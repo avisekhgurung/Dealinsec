@@ -7,7 +7,7 @@ import { unsubscribeUrl } from "../sales/unsubscribe";
 import type { Express, Request } from "express";
 import { isAuthenticated } from "../auth";
 import { storage } from "../storage";
-import { createMailProvider, resolveGmailConfig, sendingAvailability } from "./config";
+import { createMailProvider, enabledProviders, mailProviderFor, resolveGmailConfig, sendingAvailability } from "./config";
 import { disconnectMailboxes, type MailServiceDeps, type Member } from "./connect-service";
 import { pgMailboxStore } from "./mailbox-store-pg";
 import { leadsStore } from "../leads/store";
@@ -27,7 +27,7 @@ import { loadKeyring } from "./token-crypto";
 
 const deps: MailServiceDeps = {
   status: gmailStatus,
-  provider: (config) => createMailProvider(config),
+  provider: (config, kind) => mailProviderFor(config, kind),
   store: pgMailboxStore,
   now: () => new Date(),
   cleanup() {
@@ -113,7 +113,7 @@ async function currentUser(req: Request): Promise<Member | null> {
 
 const sendDeps: SendDeps = {
   status: gmailStatus,
-  provider: (config) => createMailProvider(config),
+  provider: (config, kind) => mailProviderFor(config, kind),
   mailbox: pgMailboxStore,
   sends: pgSendStore,
   now: () => new Date(),
@@ -236,5 +236,8 @@ function logStartupConfig(): void {
   deps.log("gmail_config", {
     integration: g.enabled, reason: g.enabled ? null : g.reason, provider: g.enabled ? g.config.provider : null,
     sending: g.enabled ? sendingAvailability(g.config).ok : false, replySync: g.enabled ? g.config.replySync : false, problems: problems.join(" | ") || null,
+    // Every kind of mailbox offered (Outlook and password mailboxes are each off until their own settings are present),
+    // and why one that was asked for is not: a mistake there never switches Gmail off, so it has to be said here.
+    kinds: g.enabled ? enabledProviders(g.config).join(",") : null, kindProblems: g.enabled ? g.config.extraProblems?.join(" | ") || null : null,
   });
 }

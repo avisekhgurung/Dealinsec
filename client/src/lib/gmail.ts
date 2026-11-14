@@ -1,7 +1,7 @@
 /** Your connected Gmail: status, connect (leaves for Google), check, disconnect. */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { GmailStatusView, ResolveDecision, SendOutcome, SendView, VerifyResult } from "@shared/gmail-connect";
+import type { GmailStatusView, MailboxKind, ResolveDecision, SendOutcome, SendView, VerifyResult } from "@shared/gmail-connect";
 
 export const GMAIL_URL = "/api/integrations/gmail";
 
@@ -9,13 +9,34 @@ export const useGmailStatus = () => useQuery<GmailStatusView>({ queryKey: [GMAIL
 
 const put = (s: GmailStatusView) => queryClient.setQueryData([GMAIL_URL], s);
 
-/** Asks the server for Google's consent URL (bound to this session), then goes there. */
+/**
+ * Asks the server for the provider's consent URL (bound to this session), then goes there. With no kind it is Gmail's,
+ * as it always was; "microsoft" is Outlook's.
+ */
 export const useConnectGmail = () => useMutation({
-  mutationFn: async () => {
-    const r: { url: string } = await (await apiRequest("POST", `${GMAIL_URL}/connect`, {})).json();
+  mutationFn: async (kind?: Extract<MailboxKind, "microsoft"> | void) => {
+    const r: { url: string } = await (await apiRequest("POST", `${GMAIL_URL}/connect`, kind ? { provider: kind } : {})).json();
     window.location.assign(r.url);
   },
 });
+
+/* ── any other mailbox: its own outgoing server and a password ─────────────────────── */
+
+export const SMTP_URL = "/api/integrations/mail/smtp";
+export interface SmtpForm { email: string; host: string; port: number; username: string; password: string }
+export interface SmtpSuggestion { host: string | null; port: 465 | 587 | null; provider: string | null; note: string | null; useOutlook: boolean }
+
+/** Connects it. The server signs in to the mail server first, so a success here is a mailbox that really works. */
+export const useConnectSmtp = () => useMutation({
+  mutationFn: async (form: SmtpForm) => (await apiRequest("POST", SMTP_URL, form)).json() as Promise<{ status: GmailStatusView; reconnected: boolean }>,
+  onSuccess: (r) => put(r.status),
+});
+
+/** "Which mail server does this address use?" A guess that fills the form in; never required, never an error. */
+export async function suggestSmtp(email: string): Promise<SmtpSuggestion | null> {
+  // In the body, never the URL: an address in a query string ends up in logs.
+  try { return await (await apiRequest("POST", `${SMTP_URL}/suggest`, { email })).json(); } catch { return null; }
+}
 export const useVerifyGmail = () => useMutation({
   mutationFn: async () => (await apiRequest("POST", `${GMAIL_URL}/verify`, {})).json() as Promise<{ result: VerifyResult; status: GmailStatusView }>,
   onSuccess: (r) => put(r.status),

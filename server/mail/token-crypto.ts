@@ -13,7 +13,8 @@
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-export const MAILBOX_PROVIDERS = ["gmail", "fake"] as const;
+// "microsoft" is Outlook / Microsoft 365 (OAuth); "smtp" is any other mailbox, by its own server and password.
+export const MAILBOX_PROVIDERS = ["gmail", "fake", "microsoft", "smtp"] as const;
 export type MailboxProvider = (typeof MAILBOX_PROVIDERS)[number];
 /** Every provider whose credential may be sealed here: mailboxes, and a workspace's WhatsApp Business access token. */
 export const SEALED_PROVIDERS = [...MAILBOX_PROVIDERS, "whatsapp"] as const;

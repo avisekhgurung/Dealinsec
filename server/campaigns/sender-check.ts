@@ -53,7 +53,9 @@ const defaults = (): SenderCheckDeps => ({
   async mailbox(orgId, userId) {
     try {
       const { pgMailboxStore } = await import("../mail/mailbox-store-pg");
-      const c = await pgMailboxStore.live(orgId, userId, "gmail");
+      const { liveMailbox } = await import("../mail/connect-service");
+      // Whatever kind of mailbox it is: a person's own domain on Zoho or GoDaddy is exactly where these records matter.
+      const c = await liveMailbox(pgMailboxStore, orgId, userId);
       return c ? { address: c.accountEmail, status: c.status } : null;
     } catch { return null; }
   },

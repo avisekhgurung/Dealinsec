@@ -15,15 +15,26 @@
  *                                                    adapter (default off; the fake never sends in production)
  *   GMAIL_REPLY_SYNC_ENABLED                         "true" | "1": ask for read access and sync replies (Release B,
  *                                                    docs/gmail-reply-sync.md; default off; also needs its migration)
+ *
+ * Two more kinds of mailbox ride on the same switch, keys and tables (docs/mailbox-providers.md). Each is OFF until
+ * its own settings are present, and a mistake in them switches only that one off: it never takes Gmail down with it.
+ *   MICROSOFT_OAUTH_CLIENT_ID, MICROSOFT_OAUTH_CLIENT_SECRET   Outlook / Microsoft 365 (an Entra app registration)
+ *   MICROSOFT_OAUTH_REDIRECT_URI                               <origin>/api/integrations/outlook/callback
+ *   MAIL_SMTP_ENABLED                                          "true" | "1": any other mailbox, by its own outgoing
+ *                                                              server and password (smtp-client.ts)
  */
 import { loadKeyring, TokenCryptoError, type Keyring } from "./token-crypto";
 import { FakeMailProvider } from "./fake-provider";
 import { GmailProvider } from "./gmail-provider";
+import { isMicrosoftClientId, MicrosoftProvider } from "./microsoft-provider";
 import type { MailboxReader, MailProvider } from "./provider";
+import { SmtpProvider } from "./smtp-provider";
+import type { MailboxProvider } from "./token-crypto";
 import type { Exec } from "./mailbox-schema";
 import { mailboxSchemaPresent } from "./mailbox-schema";
 
 export const GMAIL_CALLBACK_PATH = "/api/integrations/gmail/callback";
+export const OUTLOOK_CALLBACK_PATH = "/api/integrations/outlook/callback";
 /**
  * Sending through the REAL Gmail adapter is off unless GMAIL_SENDING_ENABLED is exactly "true" or "1". Two independent
  * locks follow from it: sendingAvailability() refuses before anything is reserved, and the adapter is built with it as
@@ -45,6 +56,12 @@ export type GmailConfig = {
   sendingEnabled: boolean;
   redirectUri: string; // the one callback URL; never taken from a request
   oauth: { clientId: string; clientSecret: string } | null; // null for fake
+  /** Outlook / Microsoft 365, when its three settings are present and right. Null: not offered. */
+  microsoft?: { clientId: string; clientSecret: string; redirectUri: string } | null;
+  /** MAIL_SMTP_ENABLED: mailboxes connected by their own outgoing server and password. */
+  smtp?: boolean;
+  /** Why an extra kind of mailbox is off although someone tried to switch it on. For the boot log only. */
+  extraProblems?: string[];
 };
 
 export type GmailOff =
@@ -94,7 +111,45 @@ export function resolveGmailConfig(env: Env = process.env): GmailOff | { enabled
   if (!["", "true", "1", "false", "0"].includes(sending)) problems.push(`GMAIL_SENDING_ENABLED must be "true" or "false"`);
 
   if (problems.length || !keyring || allowedOrgIds === false) return { enabled: false, reason: "misconfigured", problems };
-  return { enabled: true, config: { provider: provider as "gmail" | "fake", keyring, allowedOrgIds, sendDailyCap: parseDailyCap(env.MAIL_SEND_DAILY_CAP), replySync: sync === "true" || sync === "1", sendingEnabled: sending === "true" || sending === "1", redirectUri, oauth } };
+  const extra = resolveExtraProviders(env);
+  return { enabled: true, config: { provider: provider as "gmail" | "fake", keyring, allowedOrgIds, sendDailyCap: parseDailyCap(env.MAIL_SEND_DAILY_CAP), replySync: sync === "true" || sync === "1", sendingEnabled: sending === "true" || sending === "1", redirectUri, oauth, ...extra } };
+}
+
+/**
+ * Outlook and password mailboxes. Unset is simply off. Half-set or wrong is off WITH a reason, and only for that kind:
+ * the Gmail connection people already rely on must not stop because a new setting was mistyped.
+ */
+export function resolveExtraProviders(env: Env = process.env): Pick<GmailConfig, "microsoft" | "smtp" | "extraProblems"> {
+  const extraProblems: string[] = [];
+  let microsoft: GmailConfig["microsoft"] = null;
+  const clientId = (env.MICROSOFT_OAUTH_CLIENT_ID ?? "").trim();
+  const clientSecret = (env.MICROSOFT_OAUTH_CLIENT_SECRET ?? "").trim();
+  const msRedirect = (env.MICROSOFT_OAUTH_REDIRECT_URI ?? "").trim();
+  if (clientId || clientSecret || msRedirect) {
+    const p: string[] = [];
+    if (!isMicrosoftClientId(clientId)) p.push("MICROSOFT_OAUTH_CLIENT_ID is missing or not an application (client) id");
+    if (!clientSecret) p.push("MICROSOFT_OAUTH_CLIENT_SECRET is missing");
+    const r = redirectProblem(msRedirect, env.NODE_ENV === "production", OUTLOOK_CALLBACK_PATH, "MICROSOFT_OAUTH_REDIRECT_URI");
+    if (r) p.push(r);
+    if (p.length) extraProblems.push(...p);
+    else microsoft = { clientId, clientSecret, redirectUri: msRedirect };
+  }
+  const smtpFlag = (env.MAIL_SMTP_ENABLED ?? "").trim().toLowerCase();
+  if (!["", "true", "1", "false", "0"].includes(smtpFlag)) extraProblems.push(`MAIL_SMTP_ENABLED must be "true" or "false"`);
+  return { microsoft, smtp: smtpFlag === "true" || smtpFlag === "1", extraProblems };
+}
+
+/** How a kind of mailbox is connected: a provider's own sign-in page, or a form for its server and password. */
+export const PROVIDER_KIND: Record<MailboxProvider, "oauth" | "password"> = { gmail: "oauth", fake: "oauth", microsoft: "oauth", smtp: "password" };
+
+/** Every kind of mailbox this server offers, the long-standing one first. */
+export function enabledProviders(config: GmailConfig): MailboxProvider[] {
+  return [config.provider, ...(config.microsoft ? (["microsoft"] as const) : []), ...(config.smtp ? (["smtp"] as const) : [])];
+}
+
+/** The callback address a provider's sign-in page returns to. Never taken from a request. */
+export function redirectUriFor(config: GmailConfig, provider: MailboxProvider): string {
+  return provider === "microsoft" && config.microsoft ? config.microsoft.redirectUri : config.redirectUri;
 }
 
 /** GMAIL_ALLOWED_ORG_IDS: unset or blank means every organization; anything malformed is false (the integration stays off). */
@@ -122,20 +177,23 @@ export function parseDailyCap(raw: string | undefined): number | null {
 }
 
 /** Whether a connected mailbox may send in this build, and why not. */
-export function sendingAvailability(config: GmailConfig, env: Env = process.env): { ok: true; cap: number } | { ok: false; reason: "sending_disabled" | "cap_invalid" } {
-  if (config.provider === "gmail" && !config.sendingEnabled) return { ok: false, reason: "sending_disabled" };
-  if (config.provider === "fake" && env.NODE_ENV === "production") return { ok: false, reason: "sending_disabled" };
+export function sendingAvailability(config: GmailConfig, env: Env = process.env, provider: MailboxProvider = config.provider): { ok: true; cap: number } | { ok: false; reason: "sending_disabled" | "cap_invalid" } {
+  // GMAIL_SENDING_ENABLED is Gmail's own staged switch. Outlook and password mailboxes send whenever they are offered:
+  // being switched on IS their switch, and unsetting their settings is how they are stopped.
+  if (provider === "gmail" && !config.sendingEnabled) return { ok: false, reason: "sending_disabled" };
+  if (provider === "fake" && env.NODE_ENV === "production") return { ok: false, reason: "sending_disabled" };
+  if (!enabledProviders(config).includes(provider)) return { ok: false, reason: "sending_disabled" };
   if (config.sendDailyCap === null) return { ok: false, reason: "cap_invalid" };
   return { ok: true, cap: config.sendDailyCap };
 }
 
-function redirectProblem(uri: string, production: boolean): string | null {
+function redirectProblem(uri: string, production: boolean, path: string = GMAIL_CALLBACK_PATH, name = "GMAIL_OAUTH_REDIRECT_URI"): string | null {
   let u: URL;
-  try { u = new URL(uri); } catch { return "GMAIL_OAUTH_REDIRECT_URI is missing or not a URL"; }
+  try { u = new URL(uri); } catch { return `${name} is missing or not a URL`; }
   const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
-  if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return "GMAIL_OAUTH_REDIRECT_URI must be https (http only for localhost)";
-  if (production && local) return "GMAIL_OAUTH_REDIRECT_URI points at localhost in production";
-  if (u.pathname !== GMAIL_CALLBACK_PATH || u.search || u.hash || u.username || u.password) return `GMAIL_OAUTH_REDIRECT_URI must be <origin>${GMAIL_CALLBACK_PATH}, nothing more`;
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return `${name} must be https (http only for localhost)`;
+  if (production && local) return `${name} points at localhost in production`;
+  if (u.pathname !== path || u.search || u.hash || u.username || u.password) return `${name} must be <origin>${path}, nothing more`;
   return null;
 }
 
@@ -155,6 +213,24 @@ export function createMailProvider(config: GmailConfig, env: Env = process.env):
   const key = `${config.oauth.clientId}|${config.oauth.clientSecret}|${config.sendingEnabled}`;
   if (gmailInstance?.key !== key) gmailInstance = { key, provider: new GmailProvider({ clientId: config.oauth.clientId, clientSecret: config.oauth.clientSecret, sendingEnabled: config.sendingEnabled }) };
   return gmailInstance.provider;
+}
+
+let microsoftInstance: { key: string; provider: MicrosoftProvider } | null = null;
+let smtpInstance: SmtpProvider | null = null;
+
+/**
+ * The adapter for one kind of mailbox. The long-standing provider (Gmail, or the fake) is createMailProvider's, so
+ * there is still exactly one of each per process; Outlook and password mailboxes are built here when they are offered.
+ */
+export function mailProviderFor(config: GmailConfig, provider: MailboxProvider = config.provider, env: Env = process.env): MailProvider {
+  if (provider === config.provider) return createMailProvider(config, env);
+  if (provider === "microsoft" && config.microsoft) {
+    const key = `${config.microsoft.clientId}|${config.microsoft.clientSecret}`;
+    if (microsoftInstance?.key !== key) microsoftInstance = { key, provider: new MicrosoftProvider({ clientId: config.microsoft.clientId, clientSecret: config.microsoft.clientSecret }) };
+    return microsoftInstance.provider;
+  }
+  if (provider === "smtp" && config.smtp) return (smtpInstance ??= new SmtpProvider());
+  throw new Error(`the ${provider} mailbox is not offered on this server`);
 }
 
 const PROVIDERS_AVAILABLE = new Set<GmailConfig["provider"]>(["fake", "gmail"]);

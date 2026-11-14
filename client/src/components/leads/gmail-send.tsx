@@ -10,33 +10,36 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useGmailStatus, useResolveSend, useSendFromGmail, useSendState } from "@/lib/gmail";
+import { mailboxWords } from "@shared/gmail-connect";
 import { leadError, refreshLeads } from "@/lib/leads";
 
 /** Whether this person can send from Gmail right now (connected, active, sending switched on in this build). */
 export function useGmailCanSend() {
   const s = useGmailStatus();
   const c = s.data?.connection;
-  return { ready: !!s.data?.sendingEnabled && c?.status === "active" && !!c.capabilities.send, account: c?.accountEmail ?? null };
+  // `kind` is which mailbox it is (Gmail, Outlook, or one connected by its own mail server): it decides the wording.
+  return { ready: !!s.data?.sendingEnabled && c?.status === "active" && !!c.capabilities.send, account: c?.accountEmail ?? null, kind: c?.provider ?? null };
 }
 
 /** The "Send from my Gmail" button for an approved message. */
 export function SendFromGmailButton({ messageId, bodyHash, to, disabled }: { messageId: number; bodyHash: string; to: string | null; disabled?: boolean }) {
-  const { ready, account } = useGmailCanSend();
+  const { ready, account, kind } = useGmailCanSend();
+  const say = (text: string) => mailboxWords(text, kind);
   const confirm = useConfirm();
   const { toast } = useToast();
   const send = useSendFromGmail();
   if (!ready || !account) return null;
   const go = async () => {
     const ok = await confirm({
-      title: "Send from your Gmail?",
-      description: <span>DealInSec sends exactly the approved text from <b>{account}</b> to <b>{to}</b>. It appears in your Gmail Sent folder. This can't be undone.</span>,
+      title: say("Send from your Gmail?"),
+      description: <span>DealInSec sends exactly the approved text from <b>{account}</b> to <b>{to}</b>. {kind === "smtp" ? "Your mail server may not keep a copy in your Sent folder." : say("It appears in your Gmail Sent folder.")} This can't be undone.</span>,
       confirmText: "Send now",
     });
     if (!ok) return;
     send.mutate({ messageId, bodyHash }, {
       onSuccess: (r) => {
         void refreshLeads();
-        if (r.outcome === "sent" || r.outcome === "already_sent") toast({ title: "Sent from your Gmail", description: "A follow-up is set for four days from now." });
+        if (r.outcome === "sent" || r.outcome === "already_sent") toast({ title: say("Sent from your Gmail"), description: "A follow-up is set for four days from now." });
         else if (r.outcome === "uncertain") toast({ title: "Not sure it went out", description: r.send.message, variant: "destructive" });
         else toast({ title: "Nothing was sent", description: r.send.message, variant: "destructive" });
       },
@@ -45,7 +48,7 @@ export function SendFromGmailButton({ messageId, bodyHash, to, disabled }: { mes
   };
   return (
     <Button size="sm" onClick={go} disabled={disabled || send.isPending} data-testid="outreach-send-gmail">
-      {send.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Mail className="mr-1.5 h-4 w-4" />}Send from my Gmail
+      {send.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Mail className="mr-1.5 h-4 w-4" />}{kind === "microsoft" ? "Send from my Outlook" : kind === "smtp" ? "Send from my email" : "Send from my Gmail"}
     </Button>
   );
 }
@@ -60,9 +63,11 @@ export function GmailSendState({ messageId, messageStatus }: { messageId: number
   const resolve = useResolveSend();
   const confirm = useConfirm();
   const { toast } = useToast();
+  const kind = useGmailStatus().data?.connection?.provider ?? null;
+  const say = (text: string) => mailboxWords(text, kind);
   const s = q.data?.send;
   if (!s || s.status === "sent" || (!sending && s.status !== "failed" && s.status !== "blocked")) {
-    return sending ? <p className="text-sm text-muted-foreground" data-testid="gmail-send-state" data-status="loading">Checking its Gmail status…</p> : null;
+    return sending ? <p className="text-sm text-muted-foreground" data-testid="gmail-send-state" data-status="loading">Checking whether it was sent…</p> : null;
   }
   const settle = async (decision: "sent" | "not_sent") => {
     const ok = await confirm(decision === "sent"
@@ -77,13 +82,13 @@ export function GmailSendState({ messageId, messageStatus }: { messageId: number
   const Icon = s.status === "sending" ? Loader2 : s.status === "uncertain" ? AlertTriangle : XCircle;
   return (
     <div role="status" className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm" data-testid="gmail-send-state" data-status={s.status} data-code={s.code ?? ""}>
-      <p className="flex gap-2"><Icon className={`mt-0.5 h-4 w-4 shrink-0 ${s.status === "sending" ? "animate-spin" : ""}`} aria-hidden /><span>{s.message}</span></p>
+      <p className="flex gap-2"><Icon className={`mt-0.5 h-4 w-4 shrink-0 ${s.status === "sending" ? "animate-spin" : ""}`} aria-hidden /><span>{say(s.message)}</span></p>
       {s.status === "uncertain" && (s.canResolve ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => settle("sent")} disabled={resolve.isPending} data-testid="gmail-resolve-sent"><CheckCircle2 className="mr-1.5 h-4 w-4" />It's in my Sent folder</Button>
           <Button size="sm" variant="outline" onClick={() => settle("not_sent")} disabled={resolve.isPending} data-testid="gmail-resolve-not-sent"><XCircle className="mr-1.5 h-4 w-4" />It isn't there</Button>
         </div>
-      ) : <p className="text-xs text-muted-foreground" data-testid="gmail-resolve-other">Only the person who sent it can confirm this, from their Gmail Sent folder.</p>)}
+      ) : <p className="text-xs text-muted-foreground" data-testid="gmail-resolve-other">Only the person who sent it can confirm this, from their own Sent folder.</p>)}
     </div>
   );
 }

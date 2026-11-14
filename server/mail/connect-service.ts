@@ -17,12 +17,14 @@
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { canReadModule, memberCan } from "@shared/permissions";
-import { problemMessage, REPLY_SYNC_PROBLEMS, type ConnectOutcome, type GmailStatusView, type ReplySyncView, type VerifyResult } from "@shared/gmail-connect";
-import { forOrg, sendingAvailability, type GmailConfig, type GmailStatus } from "./config";
+import { CONNECT_OUTCOMES, MAILBOX_NAMES, mailboxWords, problemMessage, REPLY_SYNC_PROBLEMS, SMTP_CONNECT_PROBLEMS, type ConnectOutcome, type GmailStatusView, type ReplySyncView, type SmtpConnectProblem, type VerifyResult } from "@shared/gmail-connect";
+import { enabledProviders, forOrg, PROVIDER_KIND, redirectUriFor, sendingAvailability, type GmailConfig, type GmailStatus } from "./config";
 import { FakeMailProvider } from "./fake-provider";
 import type { ConnectionView, MailboxStore } from "./mailbox-store";
-import { capabilitiesOf, MailProviderError, RELEASE_A_SCOPES, REPLY_SYNC_SCOPES, type MailProvider, type TokenGrant } from "./provider";
-import type { Keyring } from "./token-crypto";
+import { capabilitiesOf, MailProviderError, RELEASE_A_SCOPES, REPLY_SYNC_SCOPES, SMTP_SCOPES, type AccessGrant, type MailProvider, type TokenGrant } from "./provider";
+import { normalizeSmtpHost, SMTP_PORTS } from "./smtp-client";
+import { sealSmtpSettings } from "./smtp-provider";
+import { MAILBOX_PROVIDERS, type Keyring, type MailboxProvider } from "./token-crypto";
 
 /** The signed-in person, as the auth middleware loaded them. */
 export interface Member {
@@ -43,7 +45,7 @@ export interface PendingConnect {
   nonce: string;
   userId: string;
   orgId: string;
-  provider: "gmail" | "fake";
+  provider: MailboxProvider;
   expiresAt: number;
   /** Read access was asked for (reply sync on for the organization when connecting started). */
   replySync?: boolean;
@@ -51,7 +53,8 @@ export interface PendingConnect {
 
 export interface MailServiceDeps {
   status(): Promise<GmailStatus>;
-  provider(config: GmailConfig): MailProvider;
+  /** The adapter for a kind of mailbox; the server's long-standing one (Gmail, or the fake) when no kind is named. */
+  provider(config: GmailConfig, kind?: MailboxProvider): MailProvider;
   store: MailboxStore;
   now(): Date;
   /** For cleanup when the integration is switched off: the keyring and a provider to revoke with, if configured. */
@@ -91,35 +94,65 @@ export class UsedStates {
   }
 }
 
+/**
+ * The person's one live mailbox, whatever kind it is. `first` are the kinds looked at first (the ones offered now);
+ * every other kind is looked at after, so a mailbox whose kind was switched off since can still be seen and removed.
+ */
+export async function liveMailbox(store: MailboxStore, orgId: string, userId: string, first: readonly MailboxProvider[] = MAILBOX_PROVIDERS): Promise<ConnectionView | null> {
+  for (const p of [...first, ...MAILBOX_PROVIDERS.filter((x) => !first.includes(x))]) {
+    const c = await store.live(orgId, userId, p);
+    if (c) return c;
+  }
+  return null;
+}
+
+/**
+ * Stores the refresh token a provider handed back in place of the one just used (Microsoft replaces it every time).
+ * A failure here loses nothing today: the old token still works until it expires. It is logged, never thrown, so a
+ * send or a check that otherwise succeeded is not failed by it.
+ */
+export async function keepRotatedToken(store: MailboxStore, input: { conn: ConnectionView; access: AccessGrant; keyring: Keyring; now: Date }, log: MailServiceDeps["log"]): Promise<void> {
+  if (!input.access.refreshToken) return;
+  try {
+    await store.rotateToken({ orgId: input.conn.organizationId, id: input.conn.id, refreshToken: input.access.refreshToken, keyring: input.keyring, now: input.now });
+  } catch (e) {
+    log("mailbox_token_rotation_failed", { connectionId: input.conn.id, errorType: (e as Error)?.name ?? "Error" });
+  }
+}
+
+const labelOf = (kind: MailboxProvider) => (kind === "smtp" ? "email" : MAILBOX_NAMES[kind].name);
+
 function toView(c: ConnectionView | null): GmailStatusView["connection"] {
   if (!c) return null;
   const caps = capabilitiesOf(c.scopes);
   return {
     status: c.status === "active" ? "active" : "needs_reconnect",
+    provider: c.provider,
     accountEmail: c.accountEmail,
     capabilities: { identify: caps.identify, send: caps.send, read: caps.read },
     connectedAt: c.connectedAt.toISOString(),
-    problem: c.status === "needs_reconnect" ? { code: c.lastErrorCode ?? "reconnect_required", message: problemMessage(c.lastErrorCode)!, at: c.lastErrorAt?.toISOString() ?? null } : null,
+    problem: c.status === "needs_reconnect" ? { code: c.lastErrorCode ?? "reconnect_required", message: mailboxWords(problemMessage(c.lastErrorCode)!, c.provider), at: c.lastErrorAt?.toISOString() ?? null } : null,
   };
 }
 
 export async function statusFor(user: Member, deps: MailServiceDeps): Promise<GmailStatusView> {
   const all = await deps.status();
   const s = forOrg(all, user.organizationId);
-  const provider = s.enabled ? s.config.provider : null;
+  const offered = s.enabled ? enabledProviders(s.config) : [];
   let connection: ConnectionView | null = null;
   if (user.organizationId) {
     try {
       // Shown even while connecting is switched off, so a person can still see and disconnect what they connected.
-      for (const p of provider ? [provider] : all.enabled ? [all.config.provider] : (["gmail", "fake"] as const)) {
-        connection = await deps.store.live(user.organizationId, user.id, p);
-        if (connection) break;
-      }
+      connection = await liveMailbox(deps.store, user.organizationId, user.id, offered.length ? offered : all.enabled ? enabledProviders(all.config) : MAILBOX_PROVIDERS);
     } catch { connection = null; } // tables not there yet: nothing connected
   }
+  // Replies are read from Gmail only (the one adapter that can read). Another kind of mailbox never shows the offer.
+  const readable = s.enabled && (!connection || connection.provider === s.config.provider);
   return {
-    available: s.enabled, sendingEnabled: s.enabled && sendingAvailability(s.config).ok, canConnect: s.enabled && mayConnect(user), connection: toView(connection),
-    replySync: await replySyncView(user, s.enabled, connection, deps),
+    available: s.enabled, sendingEnabled: s.enabled && sendingAvailability(s.config, undefined, connection?.provider ?? s.config.provider).ok, canConnect: s.enabled && mayConnect(user), connection: toView(connection),
+    replySync: await replySyncView(user, readable, connection, deps),
+    // Left out entirely while nothing is offered, so "switched off" answers exactly as it always has.
+    ...(offered.length ? { providers: offered.map((id) => ({ id, kind: PROVIDER_KIND[id] })) } : {}),
   };
 }
 
@@ -145,19 +178,38 @@ async function replySyncView(user: Member, enabled: boolean, c: ConnectionView |
   return { ...off, state, lastSyncedAt, inProgress, problem };
 }
 
+/** A live mailbox of a DIFFERENT kind: one mailbox at a time, so it has to go before another kind is connected. */
+async function otherMailbox(store: MailboxStore, orgId: string, userId: string, kind: MailboxProvider): Promise<ConnectionView | null> {
+  for (const p of MAILBOX_PROVIDERS) {
+    if (p === kind) continue;
+    const c = await store.live(orgId, userId, p);
+    if (c) return c;
+  }
+  return null;
+}
+
 export type StartResult = { ok: true; url: string; pending: PendingConnect } | { ok: false; status: number; code: string; message: string };
 
-export async function startConnect(user: Member, deps: MailServiceDeps): Promise<StartResult> {
+/**
+ * Starts a connect on a provider's own sign-in page. `want` is the kind of mailbox ("microsoft" for Outlook); absent,
+ * it is the server's long-standing one, exactly as before there was a choice.
+ */
+export async function startConnect(user: Member, deps: MailServiceDeps, want?: unknown): Promise<StartResult> {
   const s = forOrg(await deps.status(), user.organizationId);
   if (!s.enabled) return { ok: false, status: 503, code: "unavailable", message: "Connecting Gmail isn't available right now." };
   if (!mayConnect(user)) return { ok: false, status: 403, code: "not_allowed", message: "Your role doesn't allow connecting a mailbox. Ask your organization owner." };
-  const provider = deps.provider(s.config);
+  const kind = (want === undefined || want === null ? s.config.provider : want) as MailboxProvider;
+  if (typeof kind !== "string" || !enabledProviders(s.config).includes(kind) || PROVIDER_KIND[kind] !== "oauth") return { ok: false, status: 400, code: "unsupported_provider", message: "That kind of mailbox can't be connected here." };
+  const elsewhere = await otherMailbox(deps.store, user.organizationId, user.id, kind);
+  if (elsewhere) return { ok: false, status: 409, code: "other_mailbox", message: `${elsewhere.accountEmail} is already connected. Disconnect it first: DealInSec sends from one mailbox at a time.` };
+  const provider = deps.provider(s.config, kind);
   const current = await deps.store.live(user.organizationId, user.id, provider.id);
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(48).toString("base64url"); // 64 characters (RFC 7636: 43–128)
   const nonce = randomBytes(24).toString("base64url");
-  const replySync = await replyOn(user.organizationId, deps);
-  let url = provider.authorizationUrl({ scopes: replySync ? REPLY_SYNC_SCOPES : RELEASE_A_SCOPES, state, codeChallenge: sha256(verifier), nonce, redirectUri: s.config.redirectUri, loginHint: current?.accountEmail });
+  // Reading replies is Gmail's alone; an Outlook connection asks for exactly its own scopes, whatever is passed here.
+  const replySync = provider.id === s.config.provider && (await replyOn(user.organizationId, deps));
+  let url = provider.authorizationUrl({ scopes: replySync ? REPLY_SYNC_SCOPES : RELEASE_A_SCOPES, state, codeChallenge: sha256(verifier), nonce, redirectUri: redirectUriFor(s.config, provider.id), loginHint: current?.accountEmail });
   if (provider.id === "fake") url = FakeMailProvider.consentRedirect(url); // local runs: consent is instant, no network
   const pending: PendingConnect = { stateHash: sha256(state), verifier, nonce, userId: user.id, orgId: user.organizationId, provider: provider.id, expiresAt: deps.now().getTime() + PENDING_TTL_MS, replySync };
   deps.log("gmail_connect_started", { provider: provider.id, reconnect: !!current, replySync });
@@ -185,15 +237,15 @@ export async function completeConnect(input: CallbackInput, deps: MailServiceDep
   if (!user || user.id !== pending.userId || user.organizationId !== pending.orgId) return out("invalid_request", { why: "other_session" });
   if (!mayConnect(user)) return out("not_allowed");
   const s = forOrg(await deps.status(), pending.orgId);
-  if (!s.enabled || s.config.provider !== pending.provider) return out("unavailable");
+  if (!s.enabled || !enabledProviders(s.config).includes(pending.provider) || PROVIDER_KIND[pending.provider] !== "oauth") return out("unavailable");
   if (typeof query.error === "string") return out(query.error === "access_denied" ? "denied" : "failed", { why: "provider_error" });
   const code = typeof query.code === "string" && query.code.length > 0 && query.code.length <= 2048 ? query.code : null;
   if (!code) return out("invalid_request", { why: "no_code" });
 
-  const provider = deps.provider(s.config);
+  const provider = deps.provider(s.config, pending.provider);
   let grant: TokenGrant;
   try {
-    grant = await provider.exchangeCode({ code, codeVerifier: pending.verifier, redirectUri: s.config.redirectUri, nonce: pending.nonce });
+    grant = await provider.exchangeCode({ code, codeVerifier: pending.verifier, redirectUri: redirectUriFor(s.config, pending.provider), nonce: pending.nonce });
   } catch (e) {
     const kind = e instanceof MailProviderError ? e.kind : "error";
     return out(kind === "identity_invalid" ? "identity_invalid" : "failed", { why: kind });
@@ -208,15 +260,83 @@ export async function completeConnect(input: CallbackInput, deps: MailServiceDep
   // Read access only when it was asked for (reply sync); anything that could change or delete mail, never.
   if (caps.mailboxAccess || (caps.read && !pending.replySync)) return refuse("unexpected_scope");
   if (!caps.send || !caps.identify) return refuse("missing_send_scope");
+  // Checked again here: another kind may have been connected in a second tab while this one was at the sign-in page.
+  if (await otherMailbox(deps.store, user.organizationId!, user.id, provider.id)) return refuse("other_mailbox");
 
   const saved = await deps.store.save({
     orgId: user.organizationId!, userId: user.id, provider: provider.id, account: { sub: grant.account.sub, email: grant.account.email },
     scopes: grant.scopes, refreshToken: grant.refreshToken, keyring: s.config.keyring, now: deps.now(),
   });
   if (!saved.ok) return refuse(saved.code);
-  deps.audit(user, saved.reconnected ? "reconnected Gmail" : "connected Gmail", saved.connection.id, saved.connection.accountEmail);
-  const o = out(saved.reconnected ? "reconnected" : "connected", { connectionId: saved.connection.id, read: caps.read });
+  deps.audit(user, `${saved.reconnected ? "reconnected" : "connected"} ${labelOf(provider.id)}`, saved.connection.id, saved.connection.accountEmail);
+  const o = out(saved.reconnected ? "reconnected" : "connected", { connectionId: saved.connection.id, read: caps.read, provider: provider.id });
   return { ...o, connectionId: saved.connection.id };
+}
+
+export type SmtpConnectResult =
+  | { ok: true; status: GmailStatusView; reconnected: boolean }
+  | { ok: false; status: number; code: string; message: string };
+
+const SMTP_EMAIL = /^[^\s@<>"',;:\\()[\]\x00-\x1f\x7f]{1,64}@([a-z0-9-]+\.)+[a-z]{2,}$/;
+/** Microsoft switched password sign-in off for these; the form says so instead of failing with "wrong password". */
+const MICROSOFT_CONSUMER = /@(outlook|hotmail|live|msn)\.[a-z.]{2,6}$/;
+
+/** What the form sent, checked field by field. The password is never trimmed: a space in it is the person's own. */
+export function parseSmtpForm(body: unknown): { ok: true; email: string; host: string; port: number; username: string; password: string } | { ok: false; code: SmtpConnectProblem } {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const email = typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
+  if (!SMTP_EMAIL.test(email) || email.length > 254) return { ok: false, code: "invalid_email" };
+  if (MICROSOFT_CONSUMER.test(email)) return { ok: false, code: "use_outlook" };
+  const host = normalizeSmtpHost(b.host);
+  if (!host) return { ok: false, code: "invalid_host" };
+  const port = Number(b.port);
+  if (!(SMTP_PORTS as readonly number[]).includes(port)) return { ok: false, code: "invalid_port" };
+  const username = typeof b.username === "string" && b.username.trim() ? b.username.trim() : email;
+  if (username.length > 255 || /[\x00-\x1f\x7f]/.test(username)) return { ok: false, code: "invalid_username" };
+  const password = typeof b.password === "string" ? b.password : "";
+  if (!password || password.length > 1024 || /[\r\n\0]/.test(password)) return { ok: false, code: "invalid_password" };
+  return { ok: true, email, host, port, username, password };
+}
+
+/**
+ * Connects a mailbox by its own outgoing server and password. Nothing is stored until the server itself has accepted
+ * the sign-in, so a typo never becomes a saved connection that fails on the first send. The password is sealed with
+ * the same keys, and bound to the same row, as an OAuth refresh token; it is never logged and never returned.
+ */
+export async function connectSmtp(user: Member, body: unknown, deps: MailServiceDeps): Promise<SmtpConnectResult> {
+  const s = forOrg(await deps.status(), user.organizationId);
+  if (!s.enabled || !s.config.smtp) return { ok: false, status: 503, code: "unavailable", message: "Connecting an email by its server and password isn't available right now." };
+  if (!mayConnect(user)) return { ok: false, status: 403, code: "not_allowed", message: CONNECT_OUTCOMES.not_allowed };
+  const f = parseSmtpForm(body);
+  if (!f.ok) return { ok: false, status: 400, code: f.code, message: SMTP_CONNECT_PROBLEMS[f.code] };
+  const elsewhere = await otherMailbox(deps.store, user.organizationId, user.id, "smtp");
+  if (elsewhere) return { ok: false, status: 409, code: "other_mailbox", message: `${elsewhere.accountEmail} is already connected. Disconnect it first: DealInSec sends from one mailbox at a time.` };
+
+  const provider = deps.provider(s.config, "smtp");
+  const secret = sealSmtpSettings({ host: f.host, port: f.port, username: f.username, password: f.password });
+  try {
+    const access = await provider.refreshAccessToken(secret);
+    await provider.check?.(access.accessToken); // signs in to the server and leaves: proves all four settings at once
+  } catch (e) {
+    const kind = e instanceof MailProviderError ? e.kind : "error";
+    deps.log("mailbox_smtp_connect_failed", { kind, port: f.port });
+    if (kind === "invalid_grant") return { ok: false, status: 422, code: "smtp_auth_failed", message: SMTP_CONNECT_PROBLEMS.smtp_auth_failed };
+    if (kind === "unavailable" || kind === "rate_limited") return { ok: false, status: 502, code: "smtp_unreachable", message: SMTP_CONNECT_PROBLEMS.smtp_unreachable };
+    // "rejected" carries one of smtp-client.ts's own fixed sentences (never the server's words): it says what to change.
+    const why = e instanceof MailProviderError && kind === "rejected" ? e.message : "";
+    return { ok: false, status: 422, code: "smtp_refused", message: why ? `Couldn't connect: ${why}. Nothing was saved.` : SMTP_CONNECT_PROBLEMS.smtp_refused };
+  }
+
+  // The mailbox's stable id: the server and the user name, never the password. Two people can't hold the same one.
+  const sub = sha256(`smtp|${f.host}|${f.port}|${f.username.toLowerCase()}`);
+  const saved = await deps.store.save({
+    orgId: user.organizationId, userId: user.id, provider: "smtp", account: { sub, email: f.email },
+    scopes: [...SMTP_SCOPES], refreshToken: secret, keyring: s.config.keyring, now: deps.now(),
+  });
+  if (!saved.ok) return { ok: false, status: 409, code: saved.code, message: mailboxWords(CONNECT_OUTCOMES[saved.code], "smtp") };
+  deps.audit(user, `${saved.reconnected ? "reconnected" : "connected"} email`, saved.connection.id, saved.connection.accountEmail);
+  deps.log("mailbox_smtp_connected", { connectionId: saved.connection.id, port: f.port, reconnect: saved.reconnected });
+  return { ok: true, status: await statusFor(user, deps), reconnected: saved.reconnected };
 }
 
 async function revokeUnlessLive(provider: MailProvider, grant: TokenGrant, deps: MailServiceDeps): Promise<void> {
@@ -235,7 +355,10 @@ async function revokeUnlessLive(provider: MailProvider, grant: TokenGrant, deps:
 export async function verifyConnection(user: Member, deps: MailServiceDeps): Promise<{ result: VerifyResult; status: GmailStatusView }> {
   const s = forOrg(await deps.status(), user.organizationId);
   if (!s.enabled || !user.organizationId) return { result: "temporarily_unavailable", status: await statusFor(user, deps) };
-  const provider = deps.provider(s.config);
+  const mine = await liveMailbox(deps.store, user.organizationId, user.id, enabledProviders(s.config));
+  // A mailbox whose kind is no longer offered here can't be checked (there is no adapter for it): it can be removed.
+  if (mine && !enabledProviders(s.config).includes(mine.provider)) return { result: "temporarily_unavailable", status: await statusFor(user, deps) };
+  const provider = deps.provider(s.config, mine?.provider);
   const t = await deps.store.token(user.organizationId, user.id, provider.id, s.config.keyring);
   let result: VerifyResult;
   if (!t) result = "not_connected";
@@ -245,6 +368,8 @@ export async function verifyConnection(user: Member, deps: MailServiceDeps): Pro
   } else {
     try {
       const access = await provider.refreshAccessToken(t.refreshToken);
+      await keepRotatedToken(deps.store, { conn: t.connection, access, keyring: s.config.keyring, now: deps.now() }, deps.log);
+      await provider.check?.(access.accessToken); // a password mailbox: only signing in proves the password still works
       if (capabilitiesOf(access.scopes).send || access.scopes.length === 0) {
         await deps.store.markHealthy({ orgId: user.organizationId, id: t.connection.id, scopes: access.scopes.length ? access.scopes : t.connection.scopes, now: deps.now() });
         result = "ok";
@@ -278,8 +403,14 @@ export async function disconnectMailboxes(
 ): Promise<{ disconnected: number; revoked: boolean | null }> {
   const s = await deps.status();
   const { keyring, provider } = s.enabled ? { keyring: s.config.keyring, provider: deps.provider(s.config) } : deps.cleanup();
+  /** The adapter that can take back a connection of this kind, if this server still has one. */
+  const adapterFor = (kind: MailboxProvider): MailProvider | null => {
+    if (provider && provider.id === kind) return provider;
+    if (!s.enabled || !enabledProviders(s.config).includes(kind)) return null;
+    try { return deps.provider(s.config, kind); } catch { return null; }
+  };
   const rows = await deps.store.disconnect({ orgId: input.orgId, userId: input.userId, keyring, now: deps.now() });
-  const what = input.reason === "user" ? "disconnected Gmail" : input.reason === "member_removed" ? "disconnected Gmail (member removed)" : "disconnected Gmail (account deleted)";
+  const why = input.reason === "user" ? "" : input.reason === "member_removed" ? " (member removed)" : " (account deleted)";
   let revoked: boolean | null = rows.length ? true : null;
   for (const r of rows) {
     // Synced conversations go with the connection (the person's decision when connecting: disconnect deletes them).
@@ -288,16 +419,17 @@ export async function disconnectMailboxes(
         deps.log("gmail_purge_failed", { connectionId: r.connection.id, errorType: (e as Error)?.name ?? "Error" });
       }
     }
-    if (r.refreshToken && provider && provider.id === r.connection.provider) {
+    const adapter = adapterFor(r.connection.provider);
+    if (r.refreshToken && adapter) {
       try {
-        await provider.revoke(r.refreshToken);
+        await adapter.revoke(r.refreshToken);
       } catch (e) {
         revoked = false;
         await deps.store.noteRevokeFailed(input.orgId, r.connection.id, deps.now()).catch(() => {});
         deps.log("gmail_revoke_failed", { kind: e instanceof MailProviderError ? e.kind : "error", where: input.reason });
       }
     } else revoked = false; // nothing we could revoke with (no token left, unreadable, or no provider configured)
-    deps.audit(input.actor, what, r.connection.id, r.connection.accountEmail);
+    deps.audit(input.actor, `disconnected ${labelOf(r.connection.provider)}${why}`, r.connection.id, r.connection.accountEmail);
   }
   if (rows.length) deps.log("gmail_disconnected", { reason: input.reason, count: rows.length, revoked });
   return { disconnected: rows.length, revoked };

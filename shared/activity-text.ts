@@ -63,7 +63,7 @@ export function activityDetail(kind: string, d: Record<string, unknown>, stage: 
     }
     case "message_sent":
       // `channel` on an email send is HOW it went out, not the medium.
-      return d.channel === "manual" ? "Marked sent by you, from your own email" : d.channel === "gmail" || d.channel === "gmail_confirmed" ? "Sent from your connected Gmail" : null;
+      return d.channel === "manual" ? "Marked sent by you, from your own email" : d.channel === "gmail" || d.channel === "gmail_confirmed" ? "Sent from your connected email" : null;
     case "outreach_copied":
       return on(d) ? `${on(d)}, copied by you` : "Copied by you";
     case "outreach_opened":

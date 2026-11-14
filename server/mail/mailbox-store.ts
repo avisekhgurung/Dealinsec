@@ -64,6 +64,11 @@ export interface MailboxStore {
   /** Working again (only a connection that still holds a token). */
   markHealthy(input: { orgId: string; id: number; scopes: string[]; now: Date }): Promise<void>;
   /**
+   * Replaces the stored refresh token of a connection that still holds one, and changes nothing else: for a provider
+   * that issues a new refresh token on every use (Microsoft). Not a reconnect, so "connected since" keeps its date.
+   */
+  rotateToken(input: { orgId: string; id: number; refreshToken: string; keyring: Keyring; now: Date }): Promise<void>;
+  /**
    * Disconnects the person's live connections (one provider, or all): token deleted, status disconnected, the row
    * kept as the audit record. Returns each with its token (decrypted for revoking; null when there was none, it
    * could not be read, or no keyring was given).

@@ -17,9 +17,10 @@
  */
 import { randomBytes } from "node:crypto";
 import { canReadModule, memberCan } from "@shared/permissions";
-import { RESOLVE_DECISIONS, sendMessage, type ResolveDecision, type SendOutcome, type SendView } from "@shared/gmail-connect";
-import { forOrg, sendingAvailability, type GmailStatus } from "./config";
-import { mayConnect, type Member } from "./connect-service";
+import { mailboxWords, RESOLVE_DECISIONS, sendMessage, type ResolveDecision, type SendOutcome, type SendView } from "@shared/gmail-connect";
+import { enabledProviders, forOrg, sendingAvailability, type GmailStatus } from "./config";
+import { keepRotatedToken, liveMailbox, mayConnect, type Member } from "./connect-service";
+import type { MailboxProvider } from "./token-crypto";
 import type { MailboxStore } from "./mailbox-store";
 import { capabilitiesOf, LIST_UNSUBSCRIBE_URL, MailProviderError, type MailProvider } from "./provider";
 import type { ReserveRefusal, SendJobView, SendStore } from "./send-store";
@@ -31,7 +32,8 @@ const BACKOFF_BASE_MS = 400, BACKOFF_CAP_MS = 4_000, RECORD_TRIES = 3;
 
 export interface SendDeps {
   status(): Promise<GmailStatus>;
-  provider(config: GmailConfig): MailProvider;
+  /** The adapter for a kind of mailbox; the server's long-standing one (Gmail, or the fake) when no kind is named. */
+  provider(config: GmailConfig, kind?: MailboxProvider): MailProvider;
   mailbox: MailboxStore;
   sends: SendStore;
   now(): Date;
@@ -66,6 +68,10 @@ export type Fail = { ok: false; status: number; code: string; message: string };
 const fail = (status: number, code: string, message: string): Fail => ({ ok: false, status, code, message });
 
 export function sendView(job: SendJobView, viewer: Member, canResolve = false): SendView {
+  return plainSendView(job, viewer, canResolve);
+}
+
+function plainSendView(job: SendJobView, viewer: Member, canResolve = false): SendView {
   return {
     messageId: job.messageId, status: job.status, code: job.errorCode, message: sendMessage(job.status, job.errorCode), attempts: job.attempts,
     sentAt: job.sentAt?.toISOString() ?? null, resolvedAt: job.resolvedAt?.toISOString() ?? null,
@@ -98,11 +104,12 @@ const outcomeOf = (job: SendJobView | null | undefined, fallback: SendOutcome): 
   !job ? fallback : job.status === "sent" ? "sent" : job.status === "failed" || job.status === "blocked" ? "failed" : "uncertain";
 
 /** Gates every send-related call shares: integration on, sending possible in this build, and the cap valid. */
-async function sendingGate(deps: SendDeps, orgId: string | null | undefined): Promise<Fail | { ok: true; config: GmailConfig; cap: number }> {
+async function sendingGate(deps: SendDeps, orgId: string | null | undefined, kind?: MailboxProvider): Promise<Fail | { ok: true; config: GmailConfig; cap: number }> {
   const s = forOrg(await deps.status(), orgId);
   if (!s.enabled) return fail(503, "unavailable", "Sending from Gmail isn't available right now.");
-  const a = sendingAvailability(s.config);
-  if (!a.ok) return fail(503, a.reason, a.reason === "cap_invalid" ? "Sending is switched off until its daily limit is configured correctly." : "Sending from Gmail isn't switched on yet. Open the message in your email app instead.");
+  // Each kind of mailbox has its own answer: Gmail's sending switch says nothing about Outlook, and the reverse.
+  const a = sendingAvailability(s.config, undefined, kind ?? s.config.provider);
+  if (!a.ok) return fail(503, a.reason, a.reason === "cap_invalid" ? "Sending is switched off until its daily limit is configured correctly." : mailboxWords("Sending from Gmail isn't switched on yet. Open the message in your email app instead.", kind));
   return { ok: true, config: s.config, cap: a.cap };
 }
 
@@ -124,23 +131,31 @@ async function withTransientRetry<T>(op: () => Promise<T>, retryable: (e: MailPr
  * Outcomes: sent, uncertain (check your Sent folder), failed (nothing went out), already_sent.
  */
 export async function sendApproved(user: Member, messageId: number, bodyHash: unknown, deps: SendDeps): Promise<Fail | { ok: true; outcome: SendOutcome; send: SendView; reconnect?: boolean }> {
-  const gate = await sendingGate(deps, user.organizationId);
+  // Which mailbox is theirs decides which switch applies, so it is found first. Nobody's mailbox, or one of a kind this
+  // server no longer offers: the long-standing gate answers, exactly as it did when Gmail was the only kind.
+  const first = forOrg(await deps.status(), user.organizationId);
+  const mine = first.enabled && user.organizationId ? await liveMailbox(deps.mailbox, user.organizationId, user.id, enabledProviders(first.config)).catch(() => null) : null;
+  const kind = mine && first.enabled && enabledProviders(first.config).includes(mine.provider) ? mine.provider : undefined;
+  const gate = await sendingGate(deps, user.organizationId, kind);
   if (!gate.ok) return gate;
   if (!mayConnect(user)) return fail(403, "not_allowed", REFUSALS.not_allowed[1]);
   if (typeof bodyHash !== "string" || !/^[a-f0-9]{64}$/.test(bodyHash)) return fail(400, "invalid", "Send the message you are looking at.");
   if (!Number.isSafeInteger(messageId) || messageId <= 0) return fail(404, "not_found", REFUSALS.not_found[1]);
   const orgId = user.organizationId, { config } = gate;
-  const provider = deps.provider(config);
+  const provider = deps.provider(config, kind);
+  const say = (text: string) => mailboxWords(text, kind);
+  // The status sentences were written for Gmail; a message sent from Outlook or a person's own mail server says so.
+  const sendView = (job: SendJobView, viewer: Member, canResolve = false): SendView => { const v = plainSendView(job, viewer, canResolve); return { ...v, message: say(v.message) }; };
   await deps.sends.recoverExpired({ orgId, now: deps.now() });
 
   // The mailbox, and a fresh access token, before anything is reserved: a dead connection reserves nothing.
   const conn = await deps.mailbox.live(orgId, user.id, provider.id);
-  if (!conn || conn.status !== "active") return fail(409, conn ? "mailbox_reconnect" : "no_mailbox", REFUSALS.mailbox_unavailable[1]);
-  if (!capabilitiesOf(conn.scopes).send) return fail(409, "missing_send_scope", REFUSALS.missing_send_scope[1]);
+  if (!conn || conn.status !== "active") return fail(409, conn ? "mailbox_reconnect" : "no_mailbox", say(REFUSALS.mailbox_unavailable[1]));
+  if (!capabilitiesOf(conn.scopes).send) return fail(409, "missing_send_scope", say(REFUSALS.missing_send_scope[1]));
   const t = await deps.mailbox.token(orgId, user.id, provider.id, config.keyring);
   if (!t || t.refreshToken === null) {
     if (t) await deps.mailbox.markProblem({ orgId, id: t.connection.id, code: "token_unreadable", clearToken: true, now: deps.now() });
-    return fail(409, "mailbox_reconnect", REFUSALS.mailbox_unavailable[1]);
+    return fail(409, "mailbox_reconnect", say(REFUSALS.mailbox_unavailable[1]));
   }
   let accessToken: string;
   try {
@@ -150,18 +165,19 @@ export async function sendApproved(user: Member, messageId: number, bodyHash: un
       return fail(409, "missing_send_scope", REFUSALS.missing_send_scope[1]);
     }
     accessToken = access.accessToken;
+    await keepRotatedToken(deps.mailbox, { conn, access, keyring: config.keyring, now: deps.now() }, deps.log);
   } catch (e) {
     const kind = e instanceof MailProviderError ? e.kind : "error";
     deps.log("gmail_send_refresh_failed", { kind });
     if (kind === "invalid_grant") {
       await deps.mailbox.markProblem({ orgId, id: conn.id, code: "revoked", clearToken: true, now: deps.now() });
-      return fail(409, "mailbox_reconnect", "Google no longer accepts your Gmail connection. Reconnect it in Settings. Nothing was sent.");
+      return fail(409, "mailbox_reconnect", say("Google no longer accepts your Gmail connection. Reconnect it in Settings. Nothing was sent."));
     }
     if (kind === "insufficient_scope") {
       await deps.mailbox.markProblem({ orgId, id: conn.id, code: "missing_send_scope", clearToken: false, now: deps.now() });
       return fail(409, "missing_send_scope", REFUSALS.missing_send_scope[1]);
     }
-    return fail(503, "provider_unavailable", "Gmail couldn't be reached, so nothing was sent. Try again in a moment.");
+    return fail(503, "provider_unavailable", say("Gmail couldn't be reached, so nothing was sent. Try again in a moment."));
   }
 
   // Sending needs the do-not-contact list and the outcome tables (the follow-up's outbox): without them, nothing is sent.

@@ -114,7 +114,7 @@ describe("Gmail connect: the happy path", () => {
   it("connects: identity from the provider, token sealed to the row, status shows capabilities, audit records it, nothing is sent", async () => {
     const ana = await browser("ana");
     // the fake provider can complete a send (Milestone 2); the real Gmail adapter can't in this build (config.test.ts)
-    expect(await ana.status()).toEqual({ available: true, sendingEnabled: true, canConnect: true, connection: null, replySync: { available: false, granted: false, state: "off", lastSyncedAt: null, retentionDays: null } });
+    expect(await ana.status()).toEqual({ available: true, sendingEnabled: true, canConnect: true, connection: null, replySync: { available: false, granted: false, state: "off", lastSyncedAt: null, retentionDays: null }, providers: [{ id: "fake", kind: "oauth" }] });
     const url = await ana.start();
     expect(new URL(url).pathname).toBe("/api/integrations/gmail/callback");
     expect(await ana.callback(url)).toBe("connected");

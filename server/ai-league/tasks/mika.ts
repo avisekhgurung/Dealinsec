@@ -64,7 +64,7 @@ export function mikaTask(deps: MikaDeps): TaskHandler {
         items,
         next: drafted ? { label: "Review and approve in Outreach", href: QUEUE } : null,
         notes: [
-          "Nothing was sent. You read each draft, change anything, approve the exact text and send it yourself (or from your connected Gmail).",
+          "Nothing was sent. You read each draft, change anything, approve the exact text and send it yourself (or from your connected email).",
           ...(stoppedBy ? [`Stopped early: ${stoppedBy}`] : []),
         ],
       };

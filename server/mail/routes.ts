@@ -18,7 +18,8 @@
  */
 import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import type { ConnectOutcome } from "@shared/gmail-connect";
-import { completeConnect, disconnectMailboxes, startConnect, statusFor, UsedStates, verifyConnection, type MailServiceDeps, type Member, type PendingConnect } from "./connect-service";
+import { completeConnect, connectSmtp, disconnectMailboxes, startConnect, statusFor, UsedStates, verifyConnection, type MailServiceDeps, type Member, type PendingConnect } from "./connect-service";
+import { suggestSmtp } from "./smtp-suggest";
 import { resolveSend, sendApproved, sendStateFor, type SendDeps } from "./send-service";
 
 export const SESSION_KEY = "gmailConnect";
@@ -69,6 +70,8 @@ function limiter(perHour: number) {
 
 export function registerGmailRoutes(app: Express, deps: GmailRouteDeps): void {
   const used = new UsedStates();
+  // A password form is also a way to try passwords against someone else's mail server: few tries, per person.
+  const smtpLimit = limiter(8), suggestLimit = limiter(40);
   const connectLimit = limiter(10), verifyLimit = limiter(30), disconnectLimit = limiter(20), sendLimit = limiter(60), resolveLimit = limiter(30), syncLimit = limiter(20);
   const idOf = (v: unknown) => { const n = Number(v); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
   const noStore = (_req: Request, res: Response, next: NextFunction) => { res.set("Cache-Control", "no-store"); next(); };
@@ -84,17 +87,22 @@ export function registerGmailRoutes(app: Express, deps: GmailRouteDeps): void {
 
   app.post("/api/integrations/gmail/connect", noStore, deps.auth, sameOriginJson, (req: any, res) => {
     if (!connectLimit(req.user.id, deps.now().getTime())) return limited(res);
-    startConnect(req.user, deps).then((r) => {
+    // `provider` names another kind of mailbox ("microsoft" for Outlook); absent, it is Gmail, as it always was.
+    startConnect(req.user, deps, req.body?.provider).then((r) => {
       if (!r.ok) return res.status(r.status).json({ code: r.code, error: r.message });
       (req.session as any)[SESSION_KEY] = r.pending; // one pending connect per session: a new one replaces the old
       req.session.save((err: unknown) => (err ? fail(res, "connect_session")(err) : res.json({ url: r.url })));
     }, fail(res, "connect"));
   });
 
-  app.get("/api/integrations/gmail/callback", noStore, (req: any, res) => {
+  // One handler, two addresses: Google returns to the first, Microsoft to the second. Which provider answers is decided
+  // by the pending record in the session, never by which address was called.
+  app.get(["/api/integrations/gmail/callback", "/api/integrations/outlook/callback"], noStore, (req: any, res) => {
     res.set("Referrer-Policy", "no-referrer");
-    const back = (outcome: ConnectOutcome) => res.redirect(303, `${SETTINGS_RETURN}?gmail=${outcome}`);
     const pending: PendingConnect | null = req.session?.[SESSION_KEY] ?? null;
+    // `via` only chooses whose name the fixed sentence uses on the Settings page (shared/gmail-connect.ts mailboxWords).
+    const via = pending?.provider === "microsoft" ? "&via=microsoft" : "";
+    const back = (outcome: ConnectOutcome) => res.redirect(303, `${SETTINGS_RETURN}?gmail=${outcome}${via}`);
     if (req.session) delete req.session[SESSION_KEY]; // single use, whatever happens next
     (async () => {
       const user = await deps.currentUser(req);
@@ -102,6 +110,24 @@ export function registerGmailRoutes(app: Express, deps: GmailRouteDeps): void {
       if (req.session) await new Promise<void>((ok) => req.session.save(() => ok()));
       back(r.outcome);
     })().catch((err) => { deps.log("gmail_route_error", { where: "callback", errorType: (err as Error)?.name ?? "Error" }); if (!res.headersSent) back("failed"); });
+  });
+
+  /** Any other mailbox: its outgoing server and a password. Nothing is saved unless that server accepts the sign-in. */
+  app.post("/api/integrations/mail/smtp", noStore, deps.auth, sameOriginJson, (req: any, res) => {
+    if (!smtpLimit(req.user.id, deps.now().getTime())) return limited(res);
+    connectSmtp(req.user, req.body, deps).then((r) => {
+      if (!r.ok) return res.status(r.status).json({ code: r.code, error: r.message });
+      res.json({ status: r.status, reconnected: r.reconnected });
+    }, fail(res, "smtp_connect"));
+  });
+
+  /**
+   * "Which server does this address use?": a guess from the domain's public mail records, to fill the form in.
+   * A POST with the address in the body, so an email address never sits in a URL or an access log.
+   */
+  app.post("/api/integrations/mail/smtp/suggest", noStore, deps.auth, sameOriginJson, (req: any, res) => {
+    if (!suggestLimit(req.user.id, deps.now().getTime())) return limited(res);
+    suggestSmtp(req.body?.email).then((s) => res.json(s), fail(res, "smtp_suggest"));
   });
 
   app.post("/api/integrations/gmail/verify", noStore, deps.auth, sameOriginJson, (req: any, res) => {

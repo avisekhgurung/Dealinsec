@@ -18,10 +18,34 @@ export const GMAIL_READONLY_SCOPE = "https://www.googleapis.com/auth/gmail.reado
 export const RELEASE_A_SCOPES = ["openid", "email", GMAIL_SEND_SCOPE] as const;
 /** Release B: Release A plus reading (never modify, compose, insert, labels or settings). */
 export const REPLY_SYNC_SCOPES = [...RELEASE_A_SCOPES, GMAIL_READONLY_SCOPE] as const;
-/** Google reports the "email" scope by its long name. */
-const SCOPE_ALIASES: Record<string, string> = { "https://www.googleapis.com/auth/userinfo.email": "email" };
-/** Anything that could change or delete mail, or read it beyond gmail.readonly. Never held; a grant that includes one is refused. */
-const MAILBOX_ACCESS = /^https:\/\/(mail\.google\.com\/|www\.googleapis\.com\/auth\/gmail\.(?!send$|readonly$))/;
+/**
+ * Outlook / Microsoft 365: send as the signed-in person through Microsoft Graph. A delegated permission that can send
+ * and nothing else: it cannot read, move or delete mail.
+ */
+export const MICROSOFT_SEND_SCOPE = "https://graph.microsoft.com/Mail.Send";
+/** Graph's own way to ask "which mailbox is this?" (GET /me): the address a message is sent from. */
+export const MICROSOFT_PROFILE_SCOPE = "https://graph.microsoft.com/User.Read";
+/** What the Outlook connection asks for: who you are, send, and a refresh token so you connect once. */
+export const MICROSOFT_SCOPES = ["openid", "email", "offline_access", MICROSOFT_PROFILE_SCOPE, MICROSOFT_SEND_SCOPE] as const;
+/**
+ * A mailbox connected by its own outgoing server and password (any provider). Not an OAuth scope: it is what the
+ * connection is recorded as holding, so the same "may this send?" question has one answer for every kind of mailbox.
+ */
+export const SMTP_SEND_SCOPE = "smtp:send";
+export const SMTP_SCOPES = ["email", SMTP_SEND_SCOPE] as const;
+/** Google reports the "email" scope by its long name; Microsoft reports Graph scopes with or without their address. */
+const SCOPE_ALIASES: Record<string, string> = {
+  "https://www.googleapis.com/auth/userinfo.email": "email",
+  "Mail.Send": MICROSOFT_SEND_SCOPE,
+  "User.Read": MICROSOFT_PROFILE_SCOPE,
+};
+const SEND_SCOPES: readonly string[] = [GMAIL_SEND_SCOPE, MICROSOFT_SEND_SCOPE, SMTP_SEND_SCOPE];
+/**
+ * Anything that could change or delete mail, or read it beyond gmail.readonly. Never held; a grant that includes one is
+ * refused. For Microsoft that is every Graph mail permission except Mail.Send: Mail.Read, Mail.ReadBasic, Mail.ReadWrite
+ * (and their .Shared forms), Mail.Send.Shared and MailboxSettings.
+ */
+const MAILBOX_ACCESS = /^https:\/\/(mail\.google\.com\/|www\.googleapis\.com\/auth\/gmail\.(?!send$|readonly$))|^(https:\/\/graph\.microsoft\.com\/)?(Mail\.(?!Send$)|MailboxSettings\.)/i;
 
 /** Granted scopes in one comparable form: deduplicated, aliases folded, sorted. */
 export function normalizeScopes(raw: string | string[] | undefined | null): string[] {
@@ -34,7 +58,7 @@ export function normalizeScopes(raw: string | string[] | undefined | null): stri
  */
 export function capabilitiesOf(scopes: readonly string[]): { identify: boolean; send: boolean; read: boolean; mailboxAccess: boolean } {
   const s = normalizeScopes([...scopes]);
-  return { identify: s.includes("email"), send: s.includes(GMAIL_SEND_SCOPE), read: s.includes(GMAIL_READONLY_SCOPE), mailboxAccess: s.some((x) => MAILBOX_ACCESS.test(x)) };
+  return { identify: s.includes("email"), send: s.some((x) => SEND_SCOPES.includes(x)), read: s.includes(GMAIL_READONLY_SCOPE), mailboxAccess: s.some((x) => MAILBOX_ACCESS.test(x)) };
 }
 
 export interface MailAccount {
@@ -65,6 +89,12 @@ export interface AccessGrant {
   accessToken: string;
   expiresAt: Date;
   scopes: string[];
+  /**
+   * A NEW refresh token, when the provider replaces it on every use (Microsoft does; Google does not). The caller
+   * stores it in place of the old one: the old one keeps working until it expires on its own, about 90 days after it
+   * was issued, so a connection whose replacement is never stored quietly dies three months after it was made.
+   */
+  refreshToken?: string;
 }
 
 /** One plain-text message. Header fields must not contain line breaks; adapters refuse ones that do. */
@@ -119,8 +149,14 @@ export class MailProviderError extends Error {
 }
 
 export interface MailProvider {
-  readonly id: "gmail" | "fake";
+  readonly id: "gmail" | "fake" | "microsoft" | "smtp";
   readonly scopes: readonly string[];
+  /**
+   * "Check connection", for a provider whose access token says nothing about whether the mailbox still accepts it
+   * (a password mailbox: refreshing is local, so only signing in to its server proves the password still works).
+   * Throws the same kinds as a refresh. Absent: a successful refresh is the check.
+   */
+  check?(accessToken: string): Promise<void>;
   authorizationUrl(req: AuthorizationRequest): string;
   exchangeCode(input: { code: string; codeVerifier: string; redirectUri: string; nonce: string }): Promise<TokenGrant>;
   refreshAccessToken(refreshToken: string): Promise<AccessGrant>;

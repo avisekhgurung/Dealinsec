@@ -90,6 +90,16 @@ export const pgMailboxStore: MailboxStore = {
       .where(and(eq(mailboxConnections.id, id), eq(mailboxConnections.organizationId, orgId), live, sql`${mailboxConnections.refreshTokenEnc} IS NOT NULL`));
   },
 
+  async rotateToken({ orgId, id, refreshToken, keyring, now }) {
+    await db.transaction(async (tx) => {
+      const [cur] = await tx.select().from(mailboxConnections)
+        .where(and(eq(mailboxConnections.id, id), eq(mailboxConnections.organizationId, orgId), live, sql`${mailboxConnections.refreshTokenEnc} IS NOT NULL`)).for("update");
+      if (!cur) return; // disconnected or marked for reconnecting meanwhile: nothing to keep
+      const sealed = encryptToken(refreshToken, bind(cur), keyring);
+      await tx.update(mailboxConnections).set({ refreshTokenEnc: sealed.envelope, tokenKeyVersion: sealed.keyVersion, updatedAt: now }).where(eq(mailboxConnections.id, cur.id));
+    });
+  },
+
   async disconnect({ orgId, userId, provider, keyring, now }) {
     return db.transaction(async (tx) => {
       const rows = await tx.select().from(mailboxConnections)

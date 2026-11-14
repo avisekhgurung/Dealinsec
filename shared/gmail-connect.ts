@@ -18,8 +18,18 @@ export const CONNECT_OUTCOMES = {
   account_in_use: "That Google account is already connected in DealInSec. Disconnect it there first.",
   unavailable: "Connecting Gmail isn't available right now.",
   failed: "Google didn't complete the connection. Try again in a moment.",
+  other_mailbox: "Another mailbox is already connected. Disconnect it first: DealInSec sends from one mailbox at a time.",
 } as const;
 export type ConnectOutcome = keyof typeof CONNECT_OUTCOMES;
+/**
+ * The sentence for an outcome, for the kind of mailbox it was. "Sending arrives in a later update" was true of every
+ * connection once; where sending is on, a fresh connection says what it can do now instead.
+ */
+export function connectOutcomeText(outcome: ConnectOutcome, kind?: "gmail" | "fake" | "microsoft" | "smtp" | null, sendingEnabled = false): string {
+  const names = kind === "microsoft" ? "Outlook" : kind === "smtp" ? "Your email" : "Gmail";
+  if (outcome === "connected" && sendingEnabled) return `${names} is connected. You can now send approved messages from it; nothing is ever sent automatically.`;
+  return mailboxWords(CONNECT_OUTCOMES[outcome], kind);
+}
 export const isConnectOutcome = (v: unknown): v is ConnectOutcome => typeof v === "string" && Object.prototype.hasOwnProperty.call(CONNECT_OUTCOMES, v);
 
 /** Why a connected mailbox needs reconnecting. */
@@ -83,8 +93,65 @@ export const REPLY_SYNC_TEXT: Record<ReplySyncState, string> = {
   needs_reconnect: "Your Gmail connection needs reconnecting before replies can sync.",
 };
 
+/**
+ * The kinds of mailbox a person can connect. "gmail" and "microsoft" (Outlook, Hotmail, Live, Microsoft 365) sign in
+ * on the provider's own page; "smtp" is any other mailbox, by its outgoing server and password. "fake" is local only.
+ */
+export type MailboxKind = "gmail" | "fake" | "microsoft" | "smtp";
+/**
+ * What each kind is called on screen. Every sentence in this file was written for Gmail, when Gmail was the only kind;
+ * `mailboxWords` puts another kind's names into one, so there is one set of sentences and not three that drift apart.
+ */
+export const MAILBOX_NAMES: Record<MailboxKind, { name: string; company: string }> = {
+  gmail: { name: "Gmail", company: "Google" },
+  fake: { name: "Gmail", company: "Google" },
+  microsoft: { name: "Outlook", company: "Microsoft" },
+  smtp: { name: "your email", company: "your email provider" },
+};
+export function mailboxWords(text: string, kind: MailboxKind | null | undefined): string {
+  if (!kind || kind === "gmail" || kind === "fake") return text;
+  if (kind === "microsoft") return text.replace(/Gmail/g, "Outlook").replace(/Google/g, "Microsoft");
+  return text
+    // A mail server handed a message this way often keeps no copy in Sent, so "check your Sent folder" must not promise one.
+    .replace(/Check your Gmail Sent folder/g, "Check your Sent folder (some mail servers keep no copy there; if yours doesn't, ask the person you wrote to)")
+    .replace(/\b(your|from your) Gmail\b/g, "$1 email")
+    .replace(/(^|[.!?:]\s+)Gmail's\b/g, "$1Your mail server's").replace(/\bGmail's\b/g, "your mail server's")
+    .replace(/(^|[.!?:]\s+)Gmail\b/g, "$1Your mail server").replace(/\bGmail\b/g, "your mail server")
+    .replace(/(^|[.!?:]\s+)Google\b/g, "$1Your email provider").replace(/\bGoogle\b/g, "your email provider");
+}
+
+/** What connecting each kind lets DealInSec do, said before the person connects. */
+export const CONNECT_DISCLOSURE_BY_KIND: Record<"microsoft" | "smtp", string[]> = {
+  microsoft: [
+    "DealInSec asks Microsoft only to see which mailbox this is and to send email as you. It can't read, move or delete anything in your mailbox.",
+    "Only you can send from your mailbox; owners and admins can't send as you. Every message still needs your approval first.",
+    "Disconnecting deletes the stored credentials. Microsoft gives apps no way to end the permission from their side: to remove it there too, open your Microsoft account's app permissions.",
+  ],
+  smtp: [
+    "You give DealInSec your mail server, your user name and a password. Use an app password if your provider offers one (Gmail, Yahoo, Zoho and iCloud do): it can be removed without changing your real password.",
+    "It is stored encrypted and used for one thing: handing your mail server a message you approved. DealInSec never opens, reads, moves or deletes mail. Unlike the Gmail and Outlook connections, that limit is DealInSec's own rule: a password is not limited by your provider.",
+    "Only you can send from your mailbox; owners and admins can't send as you. Disconnecting deletes the stored password.",
+  ],
+};
+
+/** Connecting a mailbox by its own server and password: the refusals, in the person's words. */
+export const SMTP_CONNECT_PROBLEMS = {
+  invalid_email: "Enter the email address you send from.",
+  invalid_host: "Enter your mail server's name, like smtp.zoho.in. No http://, no port.",
+  invalid_port: "Choose port 465 or 587. Your email provider's help page says which.",
+  invalid_username: "Enter the user name you sign in to email with. It is usually your full email address.",
+  invalid_password: "Enter your email password, or the app password your provider gave you.",
+  smtp_auth_failed: "Your mail server didn't accept that user name and password. If your provider uses app passwords (Gmail, Yahoo, Zoho, iCloud), create one and use it here. Nothing was saved.",
+  smtp_unreachable: "Your mail server couldn't be reached. Check the server name and the port. Nothing was saved.",
+  smtp_refused: "Your mail server refused the connection. Nothing was saved.",
+  use_outlook: "Microsoft no longer accepts a password here for Outlook, Hotmail and Live addresses. Use the Outlook button instead.",
+} as const;
+export type SmtpConnectProblem = keyof typeof SMTP_CONNECT_PROBLEMS;
+
 export interface GmailConnectionView {
   status: "active" | "needs_reconnect";
+  /** Which kind of mailbox this is. Absent in an answer from before there was more than one kind: then it is Gmail. */
+  provider?: MailboxKind;
   accountEmail: string;
   capabilities: { identify: boolean; send: boolean; read: boolean };
   connectedAt: string;
@@ -96,6 +163,8 @@ export interface GmailStatusView {
   canConnect: boolean; // this person's role allows it
   connection: GmailConnectionView | null;
   replySync: ReplySyncView;
+  /** The kinds of mailbox this server offers this person, and how each is connected. Absent: Gmail only. */
+  providers?: { id: MailboxKind; kind: "oauth" | "password" }[];
 }
 export type VerifyResult = "ok" | "not_connected" | "needs_reconnect" | "temporarily_unavailable";
 

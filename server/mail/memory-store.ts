@@ -79,6 +79,13 @@ export class MemoryMailboxStore implements MailboxStore {
     this.write(r, { ...r, status: "active", scopes: [...i.scopes], lastErrorCode: null, lastErrorAt: null, updatedAt: i.now });
   }
 
+  async rotateToken(i: { orgId: string; id: number; refreshToken: string; keyring: Keyring; now: Date }) {
+    const r = this.rows.find((x) => x.id === i.id && x.organizationId === i.orgId && isLive(x) && x.refreshTokenEnc !== null);
+    if (!r) return;
+    const sealed = encryptToken(i.refreshToken, bind(r), i.keyring);
+    this.write(r, { ...r, refreshTokenEnc: sealed.envelope, tokenKeyVersion: sealed.keyVersion, updatedAt: i.now });
+  }
+
   async disconnect(i: { orgId: string; userId: string; provider?: MailboxProvider; keyring: Keyring | null; now: Date }) {
     const out: { connection: ConnectionView; refreshToken: string | null }[] = [];
     for (const r of this.rows.filter((x) => x.organizationId === i.orgId && x.userId === i.userId && isLive(x) && (!i.provider || x.provider === i.provider))) {

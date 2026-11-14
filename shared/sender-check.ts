@@ -70,7 +70,7 @@ function dmarc(records: string[] | null): SenderCheckItem {
 
 export function assessSender(address: string | null | undefined, records: SenderRecords | null): SenderCheck {
   const domain = domainOfAddress(address);
-  if (!address || !domain) return { kind: "none", address: null, domain: null, items: [], ready: false, summary: "No Gmail is connected, so there is nothing to check yet." };
+  if (!address || !domain) return { kind: "none", address: null, domain: null, items: [], ready: false, summary: "No email is connected, so there is nothing to check yet." };
   if (GOOGLE_MAIL_DOMAINS.has(domain)) {
     const by = `Google sets this up for every ${domain} address.`;
     return {
