@@ -33,6 +33,14 @@ export const ONE_LINER =
 export const SUPPORTING_LINE =
   "Your AI coworkers research potential clients, prepare the outreach and keep follow-ups moving; you approve everything that reaches a client. When you win the work, the quotation, the agreement your client signs online, the invoice and payment tracking are free on every plan.";
 
+/**
+ * How it is used: any device, nothing to install, plain words. Said the same way on the homepage, in the FAQ and to
+ * assistants. True because the app is a responsive web app with an installable manifest (vite.config.ts); it is NOT a
+ * native app and is in no app store, which is why the sentence says so rather than leaving it to be assumed.
+ */
+export const EASE_OF_USE =
+  "DealInSec runs in the browser on a phone, tablet or laptop, and every screen adjusts to the device. It can be added to a phone's home screen and opened like an app; there is nothing to download from an app store. It is written in plain English and built around one clear next step on each screen.";
+
 /** A short paragraph for summaries, meta descriptions and the top of AI-readable files. */
 export const SUMMARY =
   "DealInSec finds clients for service businesses: describe the clients you want, and Client Radar searches the web or lists local businesses in a city, checks each company's own website against your profile, shows dated signals with their sources and drafts a first message. You review and approve before anything reaches a client, and you send it yourself; leads, replies and follow-ups stay on one record. Deal, quotation, agreement and invoice records exist for work you win, but finding clients is the product.";

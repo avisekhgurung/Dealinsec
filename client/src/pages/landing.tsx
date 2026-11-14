@@ -65,7 +65,7 @@ import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { BRAND_GRADIENT, GradientText, SectionHeader, fadeUp, onSectionLinkClick, scrollToSection, stagger } from "@/components/landing-shared";
 import { LandingTryDemo } from "@/components/landing-try-demo";
 import { CreditSpendExplainer, PlanAllowanceTable } from "@/components/pricing/allowance-table";
-import { AiTeamSection, AudienceCards, CtaBanner, DealSuiteSection, FaqSection, FeaturesSection, HeroSection, ManualWorkflowSection, WhatIsSection, WorkflowWalkthrough } from "@/components/landing-redesign";
+import { AiTeamSection, AudienceCards, CtaBanner, DealSuiteSection, EaseSection, FaqSection, FeaturesSection, HeroSection, ManualWorkflowSection, WhatIsSection, WorkflowWalkthrough } from "@/components/landing-redesign";
 import { useQuery } from "@tanstack/react-query";
 import { PACKS_URL } from "@/lib/credit-keys";
 import { formatRupees } from "@/hooks/use-plan-prices";
@@ -297,6 +297,7 @@ export default function LandingPage() {
         <WorkflowWalkthrough />
         <AiTeamSection />
         <FeaturesSection />
+        <EaseSection />
         <DealSuiteSection isAuthenticated={isAuthenticated} onPrimary={() => { landingCta("deal_suite"); isAuthenticated ? setLocation("/deals/new") : openAuth("signup"); }} />
         <ManualWorkflowSection />
         <AudienceCards />

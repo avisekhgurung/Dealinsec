@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Loader2, Rocket, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, Check, Globe, Loader2, Mail, Rocket, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,9 @@ import { trackEvent } from "@/lib/analytics";
 import { setFirstGoal, setTargetMarket, TARGET_MARKETS, type TargetMarket } from "@/lib/first-goal";
 import { destinationFor, type FirstGoal } from "@shared/getting-started";
 import { ConnectEmailStep } from "@/components/onboarding/connect-email-step";
+import { OnboardingStepper, type StepperStep } from "@/components/onboarding/stepper";
+import { beginOnboardingFinish, endOnboardingFinish } from "@/lib/onboarding-finish";
+import { stepCounter } from "@/lib/onboarding-steps";
 
 /**
  * What the chosen country changes on this screen. Data, not a branch: a country
@@ -80,14 +83,16 @@ const FORM_RULES_BY_COUNTRY: Record<string, CountryFormRules> = {
   },
 };
 
-const STEPS = [
-  { key: "role", label: "Your work" },
-  { key: "personal", label: "About you" },
-  { key: "regional", label: "Country & billing" },
+const STEPS: readonly StepperStep[] = [
+  { key: "role", label: "Your work", short: "Work", Icon: Briefcase },
+  { key: "personal", label: "About you", short: "You", Icon: User },
+  { key: "regional", label: "Country & billing", short: "Country", Icon: Globe },
   // The last step, after the workspace is already saved: connecting an email is useful, never required, and
   // "Skip for now" is a first-class button rather than a link nobody can find.
-  { key: "email", label: "Your email" },
-] as const;
+  { key: "email", label: "Your email", short: "Email", Icon: Mail },
+];
+/** The first step that comes after the save. From here the form behind it is closed (lib/onboarding-steps.ts). */
+const SAVED_AT = 3;
 
 /** Step content: slides in from the side it was navigated from and fades. The
  *  children share the parent's variant names, so `item` staggers each field in. */
@@ -158,6 +163,14 @@ export default function OnboardingPage() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     headingRef.current?.focus({ preventScroll: true });
   }, [step, reduceMotion]);
+
+  // The "last screen is still open" fact never outlives this page.
+  useEffect(() => endOnboardingFinish, []);
+  const finish = () => {
+    // The destination first, then the release: the app renders once, already at the right page.
+    setLocation(afterOnboarding);
+    endOnboardingFinish();
+  };
 
   const validate = (which: number): FieldErrors => {
     const e: FieldErrors = {};
@@ -281,6 +294,9 @@ export default function OnboardingPage() {
       if (market) trackEvent("onboarding_target_market", { market });
       trackEvent("onboarding_goal_selected", { goal: goal ?? "none" });
 
+      // Said BEFORE the signed-in user is refetched: that refetch reports onboarding complete, and without this the app
+      // would swap this page for the workspace before the last step is ever shown (lib/onboarding-finish.ts).
+      beginOnboardingFinish();
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       const restoring = hasPendingDealPrefill() || hasPendingOutboundPrefill();
       // The workspace is saved and onboarding is complete at this point. The email step that follows can be left at
@@ -297,6 +313,7 @@ export default function OnboardingPage() {
       trackEvent("onboarding_step_completed", { step: 4 });
       go(3);
     } catch (error: any) {
+      endOnboardingFinish();
       toast({
         title: "Couldn't save your details",
         description: parseApiError(error).error || "Check your internet connection and try again.",
@@ -325,77 +342,53 @@ export default function OnboardingPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-background to-muted">
-      {/* Header: brand and the three-step progress. */}
+      {/* Two soft lights behind the card. Decoration only: fixed, behind everything, still for reduced motion. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+        <motion.div
+          className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl sm:h-96 sm:w-96"
+          animate={reduceMotion ? undefined : { x: [0, 28, 0], y: [0, 18, 0] }}
+          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          className="absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-teal-400/10 blur-3xl sm:h-[26rem] sm:w-[26rem]"
+          animate={reduceMotion ? undefined : { x: [0, -24, 0], y: [0, -20, 0] }}
+          transition={{ duration: 19, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </div>
+
+      {/* Header: brand and where you are. */}
       <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <DealinsecLogo size="md" withText />
 
-          <nav aria-label="Setup progress" className="hidden sm:block">
-            <ol className="flex items-center gap-3">
-              {STEPS.map((s, i) => {
-                const state = i < step ? "done" : i === step ? "current" : "todo";
-                return (
-                  <li key={s.key} className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={state !== "done" || isLoading}
-                      onClick={() => go(i)}
-                      aria-current={state === "current" ? "step" : undefined}
-                      className="flex items-center gap-2 rounded-md text-sm disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <motion.span
-                        key={state}
-                        initial={reduceMotion ? false : { scale: 0.7 }}
-                        animate={{ scale: 1 }}
-                        transition={spring}
-                        className={cn(
-                          "flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold",
-                          state === "done" && "border-emerald-600 bg-emerald-600 text-white",
-                          state === "current" && "border-emerald-600 text-emerald-700 dark:text-emerald-300",
-                          state === "todo" && "border-border text-muted-foreground",
-                        )}
-                      >
-                        {state === "done" ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : i + 1}
-                      </motion.span>
-                      <span className={cn("font-medium", state === "todo" ? "text-muted-foreground" : "text-foreground")}>
-                        {s.label}
-                      </span>
-                    </button>
-                    {i < STEPS.length - 1 && (
-                      <span className="relative h-px w-10 overflow-hidden bg-border" aria-hidden>
-                        <motion.span
-                          className="absolute inset-y-0 left-0 bg-emerald-500"
-                          initial={false}
-                          animate={{ width: i < step ? "100%" : "0%" }}
-                          transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }}
-                        />
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-
+          <motion.span
+            key={step}
+            initial={reduceMotion ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
+            data-testid="onboarding-step-counter"
+          >
+            {stepCounter(step, STEPS.length)}
+          </motion.span>
         </div>
-        {/* Phone: a thin bar instead of the labelled steps. */}
-        <div className="h-1 bg-border/60 sm:hidden" aria-hidden>
+        {/* One thin line under the header, on every screen: the whole setup at a glance. */}
+        <div className="h-0.5 bg-border/60" aria-hidden>
           <motion.div
-            className="h-full bg-emerald-500"
+            className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300"
             initial={false}
             animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-            transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }}
+            transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 170, damping: 26 }}
           />
         </div>
       </header>
 
       <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:py-12">
         <div className="w-full max-w-[520px]">
-          <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:hidden">
-            Step {step + 1} of {STEPS.length} · {STEPS[step].label}
-          </p>
+          <OnboardingStepper steps={STEPS} current={step} savedAt={SAVED_AT} onGo={go} busy={isLoading} reduceMotion={reduceMotion} />
 
-          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card p-6 shadow-lg shadow-emerald-900/5 sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/95 p-6 shadow-2xl shadow-emerald-950/20 ring-1 ring-emerald-500/10 backdrop-blur sm:p-8">
+            {/* A hairline of light along the top edge of the card. */}
+            <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
             <AnimatePresence mode="wait" custom={dir} initial={false}>
               {step === 0 && (
                 <motion.form
@@ -590,7 +583,6 @@ export default function OnboardingPage() {
                     <Button type="button" variant="outline" className="h-11" onClick={() => go(0)} data-testid="button-onboarding-back">
                       <ArrowLeft className="mr-2 h-4 w-4" aria-hidden /> Back
                     </Button>
-                    <span className="text-xs text-muted-foreground">Step 2 of 3</span>
                     <Button type="submit" className="gradient-btn h-11 px-6 text-white" data-testid="button-onboarding-next">
                       Continue <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
                     </Button>
@@ -674,7 +666,21 @@ export default function OnboardingPage() {
                   className="space-y-6"
                   data-testid="onboarding-step-email"
                 >
-                  <ConnectEmailStep onDone={() => setLocation(afterOnboarding)} />
+                  {/* The workspace is already saved when this shows. Say so, once, before asking for anything more. */}
+                  <motion.div variants={itemVariants} className="flex justify-center">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300" data-testid="onboarding-workspace-ready">
+                      <motion.span
+                        className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white"
+                        initial={reduceMotion ? false : { scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 16, delay: 0.25 }}
+                      >
+                        <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden />
+                      </motion.span>
+                      Your workspace is ready. One last, optional step.
+                    </span>
+                  </motion.div>
+                  <ConnectEmailStep onDone={finish} />
                 </motion.div>
               )}
             </AnimatePresence>

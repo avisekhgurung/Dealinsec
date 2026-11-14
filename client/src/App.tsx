@@ -24,6 +24,7 @@ import NotFound from "@/pages/not-found";
 import { CookieBanner } from "@/components/cookie-banner";
 import { RouteTransition } from "@/components/motion/route-transition";
 import { MotionConfig } from "framer-motion";
+import { showsOnboarding, useFinishingOnboarding } from "@/lib/onboarding-finish";
 
 // Lazy-loaded — only fetched when the user navigates to that route
 const PublicQuotePage         = lazy(() => import("@/pages/public-quote"));
@@ -121,7 +122,8 @@ function Router() {
   }, []);
 
   // The phone's status bar wears the workspace green inside the app only.
-  const inAppShell = !isLoading && isAuthenticated && !!user?.onboardingComplete && !isFullBleedRoute(location);
+  const finishingOnboarding = useFinishingOnboarding();
+  const inAppShell = !isLoading && isAuthenticated && !!user?.onboardingComplete && !finishingOnboarding && !isFullBleedRoute(location);
   useEffect(() => {
     setAppShell(inAppShell);
   }, [inAppShell]);
@@ -151,7 +153,8 @@ function Router() {
     return isEmbedded() ? null : <AppLoader />;
   }
 
-  const needsOnboarding = isAuthenticated && user && !user.onboardingComplete;
+  // Incomplete, OR complete on the server with the last (optional) screen still open: see lib/onboarding-finish.ts.
+  const needsOnboarding = isAuthenticated && showsOnboarding(user, finishingOnboarding);
 
   // Landing page lives at "/" for everyone — logged-out visitors see marketing,
   // logged-in visitors see the same page with a Dashboard button in the header.

@@ -19,7 +19,7 @@
 
 import { LANDING_FAQS } from "@shared/landing-faqs";
 import { guidesHtml } from "./blog";
-import { ONE_LINER, PRICING, SUPPORTING_LINE, TAGLINE, WORKFLOW } from "@shared/product-facts";
+import { EASE_OF_USE, ONE_LINER, PRICING, SUPPORTING_LINE, TAGLINE, WORKFLOW } from "@shared/product-facts";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 
@@ -53,6 +53,9 @@ export function landingSeoBody(): string {
 
 <h2>What is DealInSec? Client-finding software for freelancers and small agencies in India</h2>
 <p>DealInSec is one workspace that finds the client, wins the deal and gets you paid, built first for freelancers, consultants and small service agencies in India. It has three parts. <strong>Client Radar</strong> finds clients: describe the companies you want and where, and it researches companies that fit, with a dated reason to reach out and its source, a named decision maker where one is published, and a score with its reasons; it can also list local businesses in a city from Google Maps. <strong>AI Team</strong> (Nibo, Mika and Zee) does the legwork in the background: research, first-message drafts and a daily briefing, each asking you before anything that matters. The <strong>${DEAL_SUITE_LABEL}</strong> wins the deal and gets you paid: a deal, a quotation your client accepts online, the agreement they sign online, the invoice and payment tracking, free on every plan with no monthly cap. It is not a contact database, not a marketplace, and it never sends on its own: you approve every message and send it yourself.</p>
+
+<h2>Easy to use, on every screen</h2>
+<p>${EASE_OF_USE}</p>
 
 <h2>How it works: from a search to a paid invoice</h2>
 <ol>

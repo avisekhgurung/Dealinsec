@@ -19,7 +19,7 @@ import { Link } from "wouter";
 import {
   ArrowRight, Briefcase, Building2, Check, CheckCircle2, FileText, LifeBuoy,
   Handshake, PlayCircle, ReceiptText, ShieldCheck, Signature, Sparkles, UserRound, Users,
-  Flame, Lightbulb, Link2, Radar, X, UsersRound, Lock, Wallet,
+  Flame, Lightbulb, Link2, Radar, X, UsersRound, Lock, Wallet, Smartphone, ListChecks, LayoutDashboard, MessageSquareText,
 } from "lucide-react";
 import { PRICING } from "@shared/product-facts";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
@@ -158,7 +158,7 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
             Find clients.<br />Win deals.<br /><span className="dis-gradient-text">Get paid.</span>
           </h1>
           <p style={{ animationDelay: "0.21s" }} className="dis-hero-in mt-5 max-w-[66ch] text-base font-normal leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-lg">
-            DealInSec finds potential clients for Indian freelancers, consultants and small agencies, with evidence behind every name, drafts the outreach you approve, and turns each won deal into a quotation, a signed agreement and an invoice. You pay only for finding clients; deal to invoice is free on every plan.
+            DealInSec finds clients for Indian freelancers, consultants and small agencies. It shows the proof behind every company, writes the first message for you to approve, and makes your quotation, agreement and invoice when you win. You pay only for finding clients; deal to invoice is free on every plan.
           </p>
           <div style={{ animationDelay: "0.29s" }} className="dis-hero-in mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <button type="button" onClick={() => { trackEvent("hero_cta_click", { label: isAuthenticated ? "dashboard" : "start_free" }); onPrimary(); }} data-testid="button-hero-cta"
@@ -174,7 +174,7 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />AI coworkers research and draft; you approve every message and send it yourself. Nothing is sent automatically.
           </p>
           <ul style={{ animationDelay: "0.37s" }} className="dis-hero-in mt-3 grid gap-x-5 gap-y-1.5 text-sm text-neutral-500 dark:text-neutral-400 sm:grid-cols-2">
-            {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI research searches every ${OUTBOUND_WINDOW_DAYS} days`, "Deal to invoice: free on every plan", `Pro ₹${PRICING.proMonthlyInr}/month in India`].map((t) => (
+            {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI research searches every ${OUTBOUND_WINDOW_DAYS} days`, "Deal to invoice: free on every plan", `Pro ₹${PRICING.proMonthlyInr}/month in India`, "Works on phone, tablet and laptop", "Simple to use, in plain English"].map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" />{t}</li>
             ))}
           </ul>
@@ -449,6 +449,78 @@ export function FeaturesSection() {
             <h3 className="mt-3 text-lg font-bold">One connected client record</h3>
             <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">The prospect becomes the lead, and every fact, source, message and follow-up stays on that one record — so you always know where each conversation stands and why.</p>
           </motion.li>
+        </motion.ul>
+      </div>
+    </section>
+  );
+}
+
+/* ── Easy to use, on every screen ─────────────────────────────────────────────────────────── */
+// What is promised here is what the app is: a responsive web app with an installable manifest (vite.config.ts), dark
+// throughout, with one primary action per screen. It is not a native app and is in no app store, and the copy says
+// "add it to your home screen", never "download the app". shared/product-facts.ts EASE_OF_USE says the same to
+// assistants and crawlers.
+const EASE = [
+  { Icon: Smartphone, title: "Works on your phone", text: "Use it on your phone, tablet or laptop. Every screen fits the device in your hand. Add it to your home screen and open it like an app." },
+  { Icon: ListChecks, title: "Simple to use", text: "No training and nothing to set up. Type who you want as a client in plain words, then follow one clear step at a time." },
+  { Icon: LayoutDashboard, title: "Clean, modern design", text: "Calm dark screens, clear text and big buttons. You always see what to do next, and nothing is crowded." },
+  { Icon: MessageSquareText, title: "Plain English", text: "No sales jargon. Every screen says in simple words what it does, what it costs and what happens next." },
+] as const;
+
+/** The same screen on a laptop and a phone, drawn small: the point is that it is one product on both. */
+function DevicePair() {
+  const Row = ({ w }: { w: string }) => <span className={cn("block h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-700", w)} />;
+  const Screen = ({ compact }: { compact?: boolean }) => (
+    <div className={cn("flex h-full flex-col gap-2 bg-white dark:bg-[#0B1220]", compact ? "p-2.5" : "p-3.5")}>
+      <div className="flex items-center gap-1.5">
+        <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+        <Row w={compact ? "w-10" : "w-16"} />
+      </div>
+      <div className={cn("rounded-md border border-emerald-500/40 bg-emerald-500/10", compact ? "p-1.5" : "p-2")}>
+        <span className="block h-1.5 w-3/4 rounded-full bg-emerald-500/70" />
+        <span className="mt-1.5 block h-1.5 w-1/2 rounded-full bg-emerald-500/40" />
+      </div>
+      <div className={cn("grid gap-1.5", compact ? "grid-cols-1" : "grid-cols-3")}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="space-y-1.5 rounded-md border border-neutral-200 p-1.5 dark:border-neutral-800">
+            <Row w="w-4/5" /><Row w="w-3/5" />
+          </div>
+        ))}
+      </div>
+      <span className={cn("mt-auto block rounded-md bg-gradient-to-r from-emerald-600 to-teal-600", compact ? "h-4" : "h-5 w-1/3")} />
+    </div>
+  );
+  return (
+    <div className="relative mx-auto w-full max-w-md pb-6 pr-10" aria-hidden>
+      <div className="overflow-hidden rounded-xl border-4 border-neutral-800 shadow-xl shadow-emerald-900/10 dark:border-neutral-700">
+        <div className="aspect-[16/10]"><Screen /></div>
+      </div>
+      <div className="mx-auto h-2 w-2/5 rounded-b-xl bg-neutral-800 dark:bg-neutral-700" />
+      <div className="absolute bottom-0 right-0 w-[30%] overflow-hidden rounded-2xl border-4 border-neutral-800 shadow-2xl shadow-emerald-900/20 dark:border-neutral-600">
+        <div className="aspect-[9/17]"><Screen compact /></div>
+      </div>
+    </div>
+  );
+}
+
+export function EaseSection() {
+  return (
+    <section id="easy" className="scroll-mt-20 border-t border-neutral-200/70 py-16 sm:py-20 dark:border-neutral-800" data-testid="landing-easy">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:px-8">
+        <Reveal>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">Simple but powerful</p>
+          <h2 className="mt-2 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Easy to use. Works on every screen.</h2>
+          <p className="mt-3 max-w-[58ch] text-neutral-600 dark:text-neutral-400">Finding clients is hard work. The tool should not be. Open DealInSec on the phone in your hand or the laptop on your desk, say who you want as a client, and it shows you what to do next.</p>
+          <div className="mt-8"><DevicePair /></div>
+        </Reveal>
+        <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }} variants={stagger} className="grid gap-4 sm:grid-cols-2">
+          {EASE.map(({ Icon, title, text }) => (
+            <motion.li key={title} variants={reveal} className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/60">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"><Icon className="h-5 w-5" aria-hidden /></span>
+              <h3 className="mt-3 text-lg font-bold">{title}</h3>
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{text}</p>
+            </motion.li>
+          ))}
         </motion.ul>
       </div>
     </section>

@@ -21,7 +21,8 @@ describe("homepage copy", () => {
   it("leads with the brand promise, says who it's for and what Free includes, with human approval beside the CTA", () => {
     expect(sections).toContain("Find clients.<br />Win deals.<br />");
     expect(sections).toContain("For freelancers and service providers in India");
-    expect(sections).toContain("DealInSec finds potential clients for Indian freelancers, consultants and small agencies, with evidence behind every name, drafts the outreach you approve, and turns each won deal into a quotation, a signed agreement and an invoice");
+    // Short sentences, on purpose (15 Nov 2026): the same promise, in words a busy freelancer reads once.
+    expect(sections).toContain("DealInSec finds clients for Indian freelancers, consultants and small agencies. It shows the proof behind every company, writes the first message for you to approve, and makes your quotation, agreement and invoice when you win.");
     expect(sections).toContain("deal to invoice is free on every plan");
     expect(sections).toContain('"Get started free"');
     expect(sections).toContain("See how it works");

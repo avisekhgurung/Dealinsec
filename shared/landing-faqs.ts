@@ -28,6 +28,10 @@ export const LANDING_FAQS: LandingFaq[] = [
     a: "People who sell services to clients: freelance web developers, designers, digital marketers and SEO consultants, independent consultants and other solo service providers, and small agencies of about 1 to 10 people (web development, software services, digital marketing, SEO, growth, AI automation, content and lead generation), in India and abroad. Creators doing paid brand collaborations are supported too (see below). Pro includes up to 5 team members; it is not built for large sales teams.",
   },
   {
+    q: "Does DealInSec work on my phone?",
+    a: "Yes. DealInSec runs in the browser on a phone, tablet or laptop, and every screen adjusts to the device. You can add it to your phone's home screen and open it like an app; there is nothing to download from an app store. It is built to be simple: you describe the clients you want in plain words and follow one clear step at a time.",
+  },
+  {
     q: "How do I find clients as a freelancer in India?",
     a: `Describe the clients you want (D2C brands in Bengaluru, dental clinics in Pune, SaaS startups in the US) and where, confirm the profile DealInSec reads back, and Client Radar researches companies that fit, each with a dated reason to reach out and its source. Save the good ones as leads, approve a first message drafted from those facts, send it from your own email or WhatsApp, and let the follow-up tasks keep the conversation alive. The free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, with no card.`,
   },
