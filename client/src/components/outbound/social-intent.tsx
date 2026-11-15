@@ -45,9 +45,11 @@ interface Opportunity {
   signals: { budget?: string | null; urgency?: string | null; unpaid?: boolean };
   score: number; scoreDetail: SocialScore | null; highIntent: boolean; companyUrl: string | null;
   status: "new" | "saved" | "ignored" | "contacted"; leadId: number | null;
+  /** How much of the post was really read (shared/post-check.ts). */
+  evidence?: "full" | "checked" | "snippet" | "pasted"; evidenceLabel?: string;
 }
 interface Profile { id: number; name: string; services: string[]; keywords: string[]; platforms: SocialPlatformId[]; minScore: number; status: "active" | "paused"; schedule: "off" | "daily" | "weekly"; lastRunAt: string | null; nextRunAt: string | null }
-interface ScanSummary { read: number; kept: number; fresh: number; sources: { name: string; ok: boolean; posts: number; error?: string }[] }
+interface ScanSummary { read: number; kept: number; fresh: number; dropped?: number; sources: { name: string; ok: boolean; posts: number; error?: string }[] }
 
 const INTENT_TONE: Record<string, string> = {
   hiring: "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
@@ -107,7 +109,7 @@ export function SocialIntent({ canEdit }: { canEdit: boolean }) {
       setLast(r.scan); refresh();
       // Counts only: never the services searched for or anything a post said.
       trackEvent("social_scan_done", { kept: r.scan.kept, fresh: r.scan.fresh });
-      toast({ title: r.scan.fresh ? `${r.scan.fresh} new ${r.scan.fresh === 1 ? "ask" : "asks"} for your services` : r.scan.kept ? "Nothing new since your last scan" : "No one is asking for that right now", description: `Read ${r.scan.read} posts, kept ${r.scan.kept}.` });
+      toast({ title: r.scan.fresh ? `${r.scan.fresh} new ${r.scan.fresh === 1 ? "ask" : "asks"} for your services` : r.scan.kept ? "Nothing new since your last scan" : "No one is asking for that right now", description: `Read ${r.scan.read} posts, kept ${r.scan.kept}.${r.scan.dropped ? ` Skipped ${r.scan.dropped} that were removed or already solved.` : ""}` });
     },
     onError: refusal("The scan didn't run"),
   });
@@ -217,7 +219,7 @@ export function SocialIntent({ canEdit }: { canEdit: boolean }) {
           )}
           {last && (
             <p className="text-xs text-muted-foreground" role="status" data-testid="social-last-scan">
-              Last scan read {last.read} posts and kept {last.kept} ({last.fresh} new).{" "}
+              Last scan read {last.read} posts and kept {last.kept} ({last.fresh} new){last.dropped ? `, skipped ${last.dropped} removed or already solved` : ""}.{" "}
               {last.sources.map((s) => `${o.platforms.find((p) => p.id === s.name)?.label ?? s.name}: ${s.ok ? `${s.posts} read` : SOURCE_PROBLEM[s.error ?? ""] ?? "had a problem"}`).join(" · ")}
             </p>
           )}
@@ -281,6 +283,7 @@ function OpportunityCard({ r, canEdit, busy, onAct }: { r: Opportunity; canEdit:
             <span title={r.postedAt ? new Date(r.postedAt).toLocaleString() : "The source gives no date for this post"}>· {r.postedAt ? `posted ${ago(r.postedAt)}` : "post date not given"}</span>
             <span title={new Date(r.discoveredAt).toLocaleString()}>· found {ago(r.discoveredAt)}</span>
             {r.origin === "manual" && <span>· added by you</span>}
+            {r.evidence === "checked" && <span className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400" data-testid="social-evidence" data-state="checked">· <Check className="h-3 w-3" aria-hidden />{r.evidenceLabel}</span>}
           </div>
           <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-0.5 block font-medium hover:underline" data-testid="social-opportunity-title">{r.title}</a>
         </div>
@@ -290,6 +293,12 @@ function OpportunityCard({ r, canEdit, busy, onAct }: { r: Opportunity; canEdit:
         </button>
       </div>
       <p className="text-sm text-muted-foreground">“{r.excerpt}”</p>
+      {r.evidence === "snippet" && (
+        // Found by a web search and its page couldn't be opened (a login, robots.txt, or it didn't show the post).
+        <p className="rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground" data-testid="social-evidence" data-state="snippet">
+          Only the search preview was seen: open the post and check it's real and still open before you reply.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className={cn("rounded-full border px-2 py-0.5 font-medium", INTENT_TONE[r.intent] ?? INTENT_TONE.discussion)} data-testid="social-intent-badge">{r.intentLabel}</span>
         {r.service && <span className="rounded-full border px-2 py-0.5">About: {r.service}</span>}

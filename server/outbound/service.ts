@@ -25,7 +25,7 @@ import { PROMPT_VERSIONS, angleSystemPrompt, angleUserMessage, icpSystemPrompt, 
 import { pipelineDeps, newRunId, researchOne, enrichOne, scoreProspect, runModeOf, settledSearch, type PipelineDeps, type QueryPlan, type RunCountersExt } from "./pipeline";
 import { OUTSIDE_BATCH, OUTSIDE_KIND, OUTSIDE_LABEL, outsideFindings, outsideQuery, type OutsideType } from "@shared/outside-research";
 import { prospectsTablesReady, RunActive, RunLimitReached } from "./store";
-import { isProspectFeedback, type ProspectFeedback } from "@shared/prospect-feedback";
+import { cleanReason, isProspectFeedback, type FeedbackRecord } from "@shared/prospect-feedback";
 import { dailyContactLimit, dailyRunLimit, dailySearchLimit, globalSearchLimit, outboundAllowance } from "./limits";
 import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { billingConfig } from "../billing/config-cache";
@@ -235,7 +235,7 @@ export interface ProspectCard {
   /** Types of its confirmed signals that are not over a year old: what a saved profile's buying signals are checked against (shared/acquisition-profile.ts profileMatch). */
   signalTypes: string[];
   /** The person's own verdict on this prospect, when the feedback table exists (prospect-feedback.ts). */
-  feedback?: ProspectFeedback | null;
+  feedback?: FeedbackRecord | null;
 }
 
 const LABEL: Record<string, string> = { description: "What it does", services: "Services", industry: "Industry", location: "Location", country: "Country", team_size: "Team size", target_customers: "Who they serve", business_email: "Business email", business_phone: "Phone", contact_form: "Contact page", pain_point: "Possible pain point", site_signal: "Website check" };
@@ -329,7 +329,7 @@ export interface ProspectBrief { prospect: ProspectCard; facts: Evidence[]; sign
 /* ── the person's verdict on a prospect (shared/prospect-feedback.ts) ───── */
 
 /** The verdicts on these prospects, or null when feedback isn't set up (or can't be read): never a reason to fail the page. */
-async function feedbackFor(orgId: string, ids: number[]): Promise<Map<number, ProspectFeedback> | null> {
+async function feedbackFor(orgId: string, ids: number[]): Promise<Map<number, FeedbackRecord> | null> {
   try {
     const m = await import("./prospect-feedback");
     if (!(await m.prospectFeedbackReady())) return null;
@@ -337,20 +337,24 @@ async function feedbackFor(orgId: string, ids: number[]): Promise<Map<number, Pr
   } catch { return null; }
 }
 
-/** Records (or with null clears) the person's verdict on a prospect of their workspace. It changes no score, readiness or allowance. */
-export async function setProspectFeedback(user: Who, id: number, value: unknown, d: Partial<PipelineDeps> = {}): Promise<Result<{ feedback: ProspectFeedback | null }>> {
+/**
+ * Records (or with null clears) the person's verdict on a prospect of their workspace, with an optional reason. Keep and
+ * Maybe change nothing else; Reject sets the company aside in this workspace's later searches (shared/prospect-feedback.ts).
+ */
+export async function setProspectFeedback(user: Who, id: number, value: unknown, d: Partial<PipelineDeps> = {}, reasonRaw: unknown = null): Promise<Result<{ feedback: FeedbackRecord | null }>> {
   const deps = { ...pipelineDeps(), ...d };
   const gate = writeGate(user);
   if (gate) return gate;
   if (!(await ready())) return NOT_SETUP();
-  if (value !== null && !isProspectFeedback(value)) return fail(400, "invalid", "Choose Relevant, Not relevant, Duplicate or Already contacted.");
+  if (value !== null && !isProspectFeedback(value)) return fail(400, "invalid", "Choose Keep, Maybe or Reject.");
   const orgId = user.organizationId!;
   if (!(await deps.store.getProspect(orgId, id))) return fail(404, "not_found", "That company isn't in your workspace.");
   let m: typeof import("./prospect-feedback");
   try { m = await import("./prospect-feedback"); if (!(await m.prospectFeedbackReady())) throw new Error("not set up"); }
   catch { return fail(503, "FEEDBACK_NOT_SETUP", "Feedback on prospects isn't set up on this server yet."); }
-  await m.feedbackStore.set({ orgId, prospectId: id, value, userId: user.id, now: deps.now() });
-  return { ok: true, feedback: value };
+  const reason = value === null ? null : cleanReason(reasonRaw);
+  await m.feedbackStore.set({ orgId, prospectId: id, value, reason, userId: user.id, now: deps.now() });
+  return { ok: true, feedback: value === null ? null : { value, reason } };
 }
 
 /** The stored angle scored against the findings it cites, as they stand now (a finding that is gone cites nothing). */

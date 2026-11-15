@@ -13,6 +13,7 @@ import { press } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { countryName, type Evidence, type ProspectCard as Card } from "@/lib/outbound";
 import { PROSPECT_FEEDBACK_LABEL } from "@shared/prospect-feedback";
+import { ProspectVerdict } from "./prospect-verdict";
 import { SITE_SIGNAL_NOTE } from "@shared/site-signals";
 import type { ProfileMatch } from "@shared/acquisition-profile";
 import { SIGNAL_LABEL } from "@shared/prospect";
@@ -72,7 +73,7 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
   const qual = qualificationOf(p);
   const Q = qual ? QUAL[qual.key] : null;
   return (
-    <div className={cn("flex h-full min-w-0 flex-col gap-3 rounded-2xl border bg-background p-4 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm", p.ready && "border-emerald-300 hover:border-emerald-400 dark:border-emerald-800 dark:hover:border-emerald-700")} data-testid="prospect-card">
+    <div className={cn("flex h-full min-w-0 flex-col gap-3 rounded-2xl border bg-background p-4 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm", p.ready && "border-emerald-300 hover:border-emerald-400 dark:border-emerald-800 dark:hover:border-emerald-700", p.feedback?.value === "reject" && "opacity-70")} data-testid="prospect-card">
       <div className="flex items-start gap-3">
         <ScoreBadge score={p.score} />
         <div className="min-w-0 flex-1">
@@ -112,7 +113,7 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
           </span>
         )}
         {match && match.signalsFound.length > 0 && <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300" title="A buying signal your profile asks for was found" data-testid="prospect-wanted-signal"><Flame className="h-3 w-3" aria-hidden />{match.signalsFound.map((x) => SIGNAL_LABEL[x]).join(", ")}</span>}
-        {p.feedback && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium" data-testid="prospect-feedback">You marked: {PROSPECT_FEEDBACK_LABEL[p.feedback]}</span>}
+        {p.feedback && !canEdit && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium" data-testid="prospect-feedback">Marked: {PROSPECT_FEEDBACK_LABEL[p.feedback.value]}</span>}
       </div>
 
       {(fits.length > 0 || misses.length > 0) && (
@@ -149,7 +150,8 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
         </p>
       )}
 
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+      {canEdit && <div className="mt-auto"><ProspectVerdict prospectId={p.id} feedback={p.feedback} /></div>}
+      <div className={cn("flex flex-wrap items-center gap-2 border-t pt-3", !canEdit && "mt-auto")}>
         <motion.button type="button" {...press} onClick={onEvidence ?? onOpen} className="mr-auto inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground underline-offset-2 hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60" aria-label={`Show the evidence for ${p.name} (${p.evidenceCount})`} data-testid="prospect-evidence">
           <Link2 className="h-3.5 w-3.5" aria-hidden />Evidence ({p.evidenceCount})
         </motion.button>

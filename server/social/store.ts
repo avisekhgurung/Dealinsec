@@ -109,7 +109,9 @@ export const socialStore: SocialStore = {
     const [r] = await db.select({
       total: sql<number>`count(*) FILTER (WHERE ${socialOpportunities.status} <> 'ignored')::int`,
       fresh: sql<number>`count(*) FILTER (WHERE ${socialOpportunities.status} = 'new')::int`,
-      high: sql<number>`count(*) FILTER (WHERE ${socialOpportunities.status} = 'new' AND ${socialOpportunities.score} >= ${highScore})::int`,
+      // A web post seen only as a search preview is never high intent (shared/post-check.ts readEnough).
+      high: sql<number>`count(*) FILTER (WHERE ${socialOpportunities.status} = 'new' AND ${socialOpportunities.score} >= ${highScore}
+        AND NOT (${socialOpportunities.source} = 'web' AND ${socialOpportunities.origin} = 'scan' AND COALESCE(${socialOpportunities.signals}->'check'->>'evidence', 'snippet') = 'snippet'))::int`,
       saved: sql<number>`count(*) FILTER (WHERE ${socialOpportunities.status} IN ('saved', 'contacted'))::int`,
     }).from(socialOpportunities).where(eq(socialOpportunities.organizationId, orgId));
     return { total: r?.total ?? 0, fresh: r?.fresh ?? 0, high: r?.high ?? 0, saved: r?.saved ?? 0 };

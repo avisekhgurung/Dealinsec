@@ -89,6 +89,8 @@ function harness(sources: OpportunitySource[], over: Partial<SocialDeps> = {}) {
     leads: { leadIdsByEvidenceUrls: async (_o: string, urls: string[]) => leads.byUrl.filter((x) => urls.includes(x.url)) } as any,
     createLead: (async (_u: any, raw: any, opts: any) => { leads.created.push({ raw, opts }); return { ok: true, lead: { id: 900 + leads.created.length } }; }) as any,
     addClaim: (async (_u: any, leadId: number, raw: any) => { leads.claims.push({ leadId, ...raw }); return { ok: true, claim: {} }; }) as any,
+    // Never the network in a test: by default every post page "can't be read" (robots), so posts stay search previews.
+    postReader: { name: "fake", read: async () => ({ ok: false, code: "robots" }) } as any,
     ...over,
   };
   return { deps, ...m, search, leads };
@@ -408,5 +410,60 @@ describe("the scheduler", () => {
       expect(await w.step(profile, 0)).toBe("done");
       expect(calls.scan).toEqual([]);
     }
+  });
+});
+
+describe("a post found by a web search is opened before it is trusted", () => {
+  const ask = (over: Partial<OpportunityPost> = {}) => post({ source: "web", url: "https://forum.example.org/t/need-a-web-design-agency/42", title: "Looking to hire a web design agency for our startup",
+    text: "Looking to hire a web design agency for our startup", postedAt: null, ...over });
+  const pageOf = (text: string, published: string | null = null) => ({ name: "fake", read: async (url: string) => ({ ok: true, url, title: "Looking to hire a web design agency for our startup | Forum", text, links: [], hash: "h",
+    dates: published ? { lang: null, order: null, published: { date: published, at: `${published}T00:00:00.000Z`, precision: "day", source: "json_ld" }, modified: null, discarded: [], items: [], regions: [] } : undefined }) }) as any;
+
+  it("a page that shows the post marks it checked, takes the page's date, and it can be high intent", async () => {
+    const reads: string[] = [];
+    const reader = pageOf("Looking to hire a web design agency for our startup. Budget $5,000, start this month, paid project.", "2026-11-08");
+    const h = harness([source("web", [ask({ text: "Looking to hire a web design agency for our startup. Budget $5,000, start this month, paid project." })], true)], { postReader: { name: "fake", read: async (u: string) => { reads.push(u); return reader.read(u); } } as any });
+    const s = scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
+    expect(s.kept).toBe(1);
+    expect(reads).toEqual(["https://forum.example.org/t/need-a-web-design-agency/42"]);
+    expect((h.opps[0].signals as any).check).toMatchObject({ evidence: "checked" });
+    expect(h.opps[0].postedAt?.toISOString()).toBe("2026-11-08T00:00:00.000Z");
+    const v = svc.opportunityView(h.opps[0]);
+    expect(v).toMatchObject({ evidence: "checked", evidenceLabel: "Opened and checked" });
+    expect((v.signals as any).check).toBeUndefined(); // shown as evidence, not as a signal
+  });
+
+  it("a page that can't be read keeps the post, labelled a search preview, and never high intent", async () => {
+    const h = harness([source("web", [ask({ text: "Looking to hire a web design agency for our startup. Budget $5,000, start this week, paid." })], true)]);
+    scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
+    expect(h.opps).toHaveLength(1);
+    const v = svc.opportunityView(h.opps[0]);
+    expect(v).toMatchObject({ evidence: "snippet", evidenceLabel: "Only the search preview was seen", highIntent: false });
+  });
+
+  it("a post that says it was filled or solved is not kept, and the scan says so", async () => {
+    const h = harness([source("web", [ask()], true)], { postReader: pageOf("Looking to hire a web design agency for our startup. EDIT: found someone, thanks everyone!") });
+    const s = scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
+    expect(s).toMatchObject({ kept: 0, dropped: 1 });
+    expect(h.opps).toHaveLength(0);
+  });
+
+  it("a removed post is not kept", async () => {
+    const h = harness([source("web", [ask()], true)], { postReader: pageOf("Looking to hire a web design agency for our startup. This post was removed by the moderators.") });
+    expect(scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps))).toMatchObject({ kept: 0, dropped: 1 });
+  });
+
+  it("a reader that throws or hangs leaves the post as a preview and never fails the scan", async () => {
+    const h = harness([source("web", [ask()], true)], { postReader: { name: "fake", read: async () => { throw new Error("boom"); } } as any });
+    expect(scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps)).kept).toBe(1);
+    expect(svc.opportunityView(h.opps[0]).evidence).toBe("snippet");
+  });
+
+  it("free sources are never re-read: a Hacker News post is the whole post already", async () => {
+    const reads: string[] = [];
+    const h = harness([source("hn", [post()])], { postReader: { name: "fake", read: async (u: string) => { reads.push(u); return { ok: false, code: "robots" }; } } as any });
+    scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
+    expect(reads).toEqual([]);
+    expect(svc.opportunityView(h.opps[0]).evidence).toBe("full");
   });
 });

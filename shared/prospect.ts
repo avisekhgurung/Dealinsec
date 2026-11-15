@@ -42,13 +42,13 @@ export function domainOf(url: string): string | null {
 
 export type RejectReason =
   | "not_a_url" | "blocked_site" | "non_business_host" | "listing_page" | "file" | "excluded_word"
-  | "duplicate" | "already_lead" | "unreachable" | "not_html" | "offsite_redirect" | "parked" | "no_identity" | "thin_site"
+  | "duplicate" | "already_lead" | "you_rejected" | "unreachable" | "not_html" | "offsite_redirect" | "parked" | "no_identity" | "thin_site"
   | "poor_fit" | "unclear" | "off_topic" | "not_a_company" | "budget" | "daily_limit" | "global_limit" | "workspace_budget" | "robots_disallowed" | "failed";
 
 export const REJECT_LABEL: Record<RejectReason, string> = {
   not_a_url: "Not a web address", blocked_site: "A directory, social or news site", non_business_host: "Not a business website",
   listing_page: "An article or list, not a company", file: "A file, not a website", excluded_word: "Matches something you exclude",
-  duplicate: "Same company as another result", already_lead: "Already one of your leads", unreachable: "Website didn't load",
+  duplicate: "Same company as another result", already_lead: "Already one of your leads", you_rejected: "You rejected it before", unreachable: "Website didn't load",
   not_html: "Not a web page", offsite_redirect: "Website redirects to another company", parked: "Domain parked or for sale",
   no_identity: "Couldn't tell whose site it is", thin_site: "Too little on the site to judge", poor_fit: "Doesn't fit who you want",
   unclear: "Couldn't tell what they do", off_topic: "Nothing about what you asked for", not_a_company: "A directory, marketplace, publication or institution",
@@ -474,12 +474,17 @@ export function runBudget(quantity: number): RunBudget {
  * An existing lead is never a prospect; a result that says too little about the ICP is off topic; beyond the run's
  * verify budget the rest are set aside. Pure: the run and the search diagnostics both use it, so they can't disagree.
  */
-export type RankOutcome = "keep" | "already_lead" | "off_topic" | "budget";
-export function rankCandidates<T extends { order: number; candidate: Candidate; isLead: boolean }>(found: T[], icp: Icp, verify: number): (T & { score: number; rel: number; outcome: RankOutcome })[] {
+export type RankOutcome = "keep" | "already_lead" | "you_rejected" | "off_topic" | "budget";
+/**
+ * Words-only ranking of what a search found, and who is set aside before any page is read: an existing lead, then a
+ * company the person rejected in an earlier search (shared/prospect-feedback.ts), then off-topic results, then
+ * whatever is over this run's budget. A set-aside company costs nothing and never takes a kept place.
+ */
+export function rankCandidates<T extends { order: number; candidate: Candidate; isLead: boolean; isRejected?: boolean }>(found: T[], icp: Icp, verify: number): (T & { score: number; rel: number; outcome: RankOutcome })[] {
   const ranked = found.map((f) => ({ ...f, score: preRank(f.candidate, icp), rel: relevance(f.candidate, icp) })).sort((a, b) => b.score - a.score || a.order - b.order);
   let kept = 0;
   return ranked.map((r) => {
-    const outcome: RankOutcome = r.isLead ? "already_lead" : r.rel < MIN_RELEVANCE ? "off_topic" : kept >= verify ? "budget" : (kept++, "keep");
+    const outcome: RankOutcome = r.isLead ? "already_lead" : r.isRejected ? "you_rejected" : r.rel < MIN_RELEVANCE ? "off_topic" : kept >= verify ? "budget" : (kept++, "keep");
     return { ...r, outcome };
   });
 }

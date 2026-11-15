@@ -71,7 +71,11 @@ function jsonLdDates(document: Document): { published: CalendarDate[]; generic: 
     if (types.some((t) => POST_TYPES.has(t))) { const d = calendarDate(o.datePublished); if (d) published.push(d); const m = calendarDate(o.dateModified); if (m) modified.push(m); }
     else if (types.some((t) => GENERIC_TYPES.has(t))) { const d = calendarDate(o.datePublished); if (d) generic.push(d); const m = calendarDate(o.dateModified); if (m) modified.push(m); }
     if (types.includes("jobposting")) { const d = calendarDate(o.datePosted); if (d) published.push(d); }
+    // A forum thread or a Q&A question is one post too (Social Intent opens these, shared/post-check.ts); forums often
+    // give only dateCreated. Its replies (suggestedAnswer, comment) are never walked: their dates are not the post's.
+    if (types.includes("discussionforumposting") || types.includes("question")) { const d = calendarDate(o.datePublished ?? o.dateCreated); if (d) published.push(d); }
     if (o["@graph"]) walk(o["@graph"], depth + 1);
+    if (types.includes("qapage") && o.mainEntity) walk(o.mainEntity, depth + 1);
   };
   for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]')).slice(0, 10)) {
     const raw = String(s.textContent ?? "");

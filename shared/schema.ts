@@ -1613,12 +1613,13 @@ export type ProviderCallRow = typeof providerCalls.$inferSelect;
 
 /**
  * A person's verdict on a researched prospect (shared/prospect-feedback.ts). Authoritative DDL in
- * script/migrate-prospect-feedback.ts; declared here so a fresh environment matches production.
+ * script/migrate-prospect-feedback.ts + script/migrate-radar-feedback.ts; declared here so a fresh environment matches production.
  */
 export const prospectFeedback = pgTable("prospect_feedback", {
   organizationId: varchar("organization_id").notNull(),
   prospectId: integer("prospect_id").notNull(),
-  value: varchar("value", { length: 20 }).notNull(), // relevant | not_relevant | duplicate | already_contacted (CHECK in the migration)
+  value: varchar("value", { length: 20 }).notNull(), // keep | maybe | reject (legacy: relevant | not_relevant | duplicate | already_contacted; CHECK in script/migrate-radar-feedback.ts)
+  reason: varchar("reason", { length: 200 }), // the person's own words on a Reject (or Keep/Maybe); script/migrate-radar-feedback.ts
   userId: varchar("user_id").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 }, (t) => ({

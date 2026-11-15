@@ -1,6 +1,6 @@
 import type { OpportunityPlan } from "@shared/prospect-intel";
 import type { OpportunityScore } from "@shared/opportunity-score";
-import type { ProspectFeedback } from "@shared/prospect-feedback";
+import type { FeedbackRecord } from "@shared/prospect-feedback";
 /** Client Radar: the shapes the /api/outbound routes return, and their addresses. */
 export const OUTBOUND_RUNS_URL = "/api/outbound/runs";
 export const runUrl = (id: string) => `/api/outbound/runs/${id}`;
@@ -55,7 +55,7 @@ export interface ProspectCard {
   siteSignals?: string[];
   /** Types of its confirmed, not-stale signals (checked against a saved profile's buying signals). */
   signalTypes?: string[];
-  feedback?: ProspectFeedback | null;
+  feedback?: FeedbackRecord | null;
 }
 export interface Angle { problem: string; opportunity: string; positioning: string; targetPerson: string | null; reason: string; evidenceIds: number[]; confidence: "low" | "medium"; plan?: OpportunityPlan | null }
 export interface Brief {

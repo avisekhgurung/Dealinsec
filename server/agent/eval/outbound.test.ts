@@ -1515,9 +1515,36 @@ describe("website observations, contact status and feedback", () => {
     const id = await start(); await drive(id);
     const nw = world().outbound.prospects.find((p) => p.domain === "northwind.com")!;
     expect(await setProspectFeedback(user(), nw.id, "great", deps())).toMatchObject({ ok: false, status: 400 });
-    expect(await setProspectFeedback(OTHER(), nw.id, "relevant", deps())).toMatchObject({ ok: false, status: 404 });
-    expect(await setProspectFeedback(user(), nw.id, "relevant", deps())).toMatchObject({ ok: false, status: 503, code: "FEEDBACK_NOT_SETUP" });
+    expect(await setProspectFeedback(user(), nw.id, "relevant", deps())).toMatchObject({ ok: false, status: 400 }); // the old values are read, never written
+    expect(await setProspectFeedback(OTHER(), nw.id, "keep", deps())).toMatchObject({ ok: false, status: 404 });
+    expect(await setProspectFeedback(user(), nw.id, "reject", deps(), "Too big")).toMatchObject({ ok: false, status: 503, code: "FEEDBACK_NOT_SETUP" });
     expect((await getProspect(user(), nw.id, deps()) as any).brief.prospect.feedback).toBeNull(); // the page still works
+  });
+
+  it("a company the person rejected is set aside in a later search, before any page of it is read; the first search still shows it", async () => {
+    const first = await start(); await drive(first);
+    const nw = world().outbound.prospects.find((p) => p.domain === "northwind.com")!;
+    const before = world().outbound.findings.filter((f) => f.prospectId === nw.id).length;
+    const asked: number[][] = [];
+    const d = deps({ rejectedByPerson: async (_org, ids) => { asked.push(ids); return new Set(ids.filter((x) => x === nw.id)); } });
+    const second = await start(d); const run = await drive(second, d);
+    expect(run!.status).toBe("done");
+    expect(asked.flat()).toContain(nw.id);
+    const item = world().outbound.items.find((i) => i.runId === second && i.prospectId === nw.id)!;
+    expect(item).toMatchObject({ stage: "rejected", errorCode: "you_rejected" });
+    expect(run!.counters).toMatchObject({ rejectedBy: expect.objectContaining({ you_rejected: 1 }) });
+    expect(world().outbound.findings.filter((f) => f.prospectId === nw.id)).toHaveLength(before); // nothing read or spent on it again
+    const shownFirst = (await cards(first)).prospects.find((c: any) => c.domain === "northwind.com");
+    expect(shownFirst.rejectReason).toBeFalsy(); // the run that found it is unchanged
+    const shownSecond = (await cards(second)).prospects.find((c: any) => c.domain === "northwind.com");
+    expect(shownSecond).toMatchObject({ rejectReason: "you_rejected", rejectLabel: "You rejected it before" });
+  });
+
+  it("a feedback store that can't answer sets nothing aside: the search runs as before", async () => {
+    const d = deps({ rejectedByPerson: async () => { throw new Error("db down"); } });
+    const id = await start(d); const run = await drive(id, d);
+    expect(run!.status).toBe("done");
+    expect(run!.counters.rejectedBy?.you_rejected ?? 0).toBe(0);
   });
 });
 

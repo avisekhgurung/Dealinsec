@@ -130,6 +130,7 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   });
   const data = q.data;
   const [good, aside] = useMemo(() => splitProspects(data?.prospects ?? []), [data]);
+  const youRejected = data?.run.counters.rejectedBy?.you_rejected ?? 0;
   // "Prospect research completed": once, when THIS page saw the search finish (not for a search that was already done).
   const sawRunning = useRef(false);
   useEffect(() => {
@@ -207,6 +208,12 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
         ) : null}
         {running && <StageTrack stage={run.stage} />}
         <Funnel run={run} />
+        {youRejected > 0 && (
+          // The person's own Reject at work: said out loud, so a shorter list is never a mystery.
+          <p className="text-xs text-muted-foreground" data-testid="run-you-rejected">
+            Skipped {youRejected} compan{youRejected === 1 ? "y" : "ies"} you rejected before. {youRejected === 1 ? "It's" : "They're"} under "set aside" below; press Undo there to see {youRejected === 1 ? "it" : "them"} in your next search.
+          </p>
+        )}
         {good.length > 0 && <p className="text-[11px] text-muted-foreground" data-testid="outbound-ai-disclaimer">AI results may be incomplete or inaccurate. Check important details before contacting a client.</p>}
       </CardContent></Card>
 
@@ -261,13 +268,24 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
           </button>
           {showAside && (
             <ul className="mt-2 divide-y rounded-2xl border text-sm">
-              {aside.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2"><span className="min-w-0 truncate">{p.name} <span className="text-muted-foreground">· {p.domain}</span></span><span className="shrink-0 text-xs text-muted-foreground">{p.rejectLabel}</span></li>)}
+              {aside.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2"><span className="min-w-0 truncate">{p.name} <span className="text-muted-foreground">· {p.domain}</span></span><span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{p.rejectLabel}{canEdit && p.feedback?.value === "reject" && <UndoReject id={p.id} />}</span></li>)}
             </ul>
           )}
         </div>
       )}
     </div>
   );
+}
+
+/** Takes a Reject back: the company can be offered again from the next search on (shared/prospect-feedback.ts). */
+function UndoReject({ id }: { id: number }) {
+  const { toast } = useToast();
+  const undo = useMutation({
+    mutationFn: () => leadCall("POST", prospectUrl(id, "feedback"), { value: null }),
+    onSuccess: () => { toast({ title: "Reject taken back", description: "It can be offered again from your next search." }); void queryClient.invalidateQueries({ predicate: (k) => typeof k.queryKey[0] === "string" && (k.queryKey[0] as string).startsWith("/api/outbound") }); },
+    onError: (e) => toast({ title: "Couldn't take it back", description: leadError(e), variant: "destructive" }),
+  });
+  return <button type="button" onClick={() => undo.mutate()} disabled={undo.isPending} className="font-medium text-foreground underline underline-offset-2 hover:no-underline" data-testid="undo-reject">Undo</button>;
 }
 
 /** A search loading: the shape of its header and the first cards, nothing more. */

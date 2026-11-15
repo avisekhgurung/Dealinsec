@@ -30,7 +30,8 @@ import { profileStore } from "../leads/profile-store";
 import { dailySearchLimit, globalSearchLimit, outboundAllowance } from "../outbound/limits";
 import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { outboundTier } from "../outbound/plan";
-import { costMicroUsd } from "../outbound/providers";
+import { builtinReader, costMicroUsd, RobotsReader, type PageReader } from "../outbound/providers";
+import { checkPost, POST_EVIDENCE_LABEL, postCheckOf, readEnough, type CheckResult, type PostCheck, type PostEvidence } from "@shared/post-check";
 import { outboundStore } from "../outbound/store";
 import { socialStore, socialTablesReady, type SocialStore, type SourceOutcome } from "./store";
 
@@ -56,6 +57,8 @@ export interface SocialDeps {
   now: () => Date;
   scheduleEnabled: () => boolean;
   onProfilesChanged: () => void;
+  /** Opens a post found through a web search before it is trusted (shared/post-check.ts). Free reader only, robots.txt respected. */
+  postReader: PageReader;
 }
 const defaults = (): SocialDeps => ({
   store: socialStore, search: outboundStore, sources: () => socialSources(), tier: outboundTier, ready: socialTablesReady,
@@ -63,6 +66,7 @@ const defaults = (): SocialDeps => ({
   leads: leadsStore, createLead, addClaim, now: () => new Date(),
   scheduleEnabled: socialScheduleEnabled,
   onProfilesChanged: () => { void import("./schedule").then((m) => m.socialScheduleRunner.kick()).catch(() => {}); },
+  postReader: new RobotsReader(builtinReader),
 });
 
 /** Scheduled scans are opt-in per deployment (SOCIAL_SCHEDULE_ENABLED=on): they run with nobody watching. */
@@ -80,19 +84,55 @@ export interface OpportunityView {
   intent: IntentCategory; intentLabel: string; intentMatched: string | null; service: string | null; signals: Partial<PostSignals>;
   score: number; scoreDetail: SocialScore | null; highIntent: boolean; companyUrl: string | null;
   status: "new" | "saved" | "ignored" | "contacted"; leadId: number | null;
+  /** How much of the post was really read (shared/post-check.ts): only a search preview is never high intent. */
+  evidence: PostEvidence; evidenceLabel: string;
 }
 const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
 const labelOf = (id: string) => SOCIAL_PLATFORMS.find((p) => p.id === id)?.label ?? "The web";
-export const opportunityView = (r: SocialOpportunityRow): OpportunityView => ({
+export const opportunityView = (r: SocialOpportunityRow): OpportunityView => viewWith(r, postCheckOf(r.source, r.origin, r.signals));
+const viewWith = (r: SocialOpportunityRow, check: PostCheck): OpportunityView => ({
   id: r.id, source: (isSocialPlatform(r.source) ? r.source : "web"), sourceLabel: labelOf(r.source), origin: r.origin === "manual" ? "manual" : "scan",
   url: r.url, community: r.community, title: r.title, excerpt: r.excerpt,
   postedAt: iso(r.postedAt), discoveredAt: iso(r.discoveredAt)!, lastSeenAt: iso(r.lastSeenAt)!,
   intent: r.intent as IntentCategory, intentLabel: INTENT_LABEL[r.intent as IntentCategory] ?? r.intent, intentMatched: r.intentMatched, service: r.service,
-  signals: (r.signals ?? {}) as Partial<PostSignals>, score: r.score,
+  signals: withoutCheck(r.signals), score: r.score,
   scoreDetail: r.scoreDetail && Array.isArray((r.scoreDetail as any).components) ? (r.scoreDetail as unknown as SocialScore) : null,
-  highIntent: r.score >= HIGH_INTENT_SCORE && QUALIFYING_INTENTS.includes(r.intent as IntentCategory),
+  highIntent: r.score >= HIGH_INTENT_SCORE && QUALIFYING_INTENTS.includes(r.intent as IntentCategory) && readEnough(check),
   companyUrl: r.companyUrl, status: (["new", "saved", "ignored", "contacted"].includes(r.status) ? r.status : "new") as OpportunityView["status"], leadId: r.leadId,
+  evidence: check.evidence, evidenceLabel: POST_EVIDENCE_LABEL[check.evidence],
 });
+/** The post's signals as the screens know them: the stored check is shown as `evidence`, not as a signal. */
+function withoutCheck(v: unknown): Partial<PostSignals> {
+  const { check: _check, ...rest } = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return rest as Partial<PostSignals>;
+}
+
+/** At most this many posts are opened per scan, a few at a time; any beyond stay "only the search preview". */
+const MAX_POST_CHECKS = 10;
+const POST_CHECK_MS = 10_000;
+/**
+ * Opens each post a web search found (its own page, once) and reads what the page shows. A page that can't be read
+ * leaves the post as a search preview; nothing here ever fails a scan.
+ */
+async function checkPosts(items: { url: string; title: string }[], reader: PageReader): Promise<Map<string, CheckResult>> {
+  const out = new Map<string, CheckResult>();
+  const queue = items.slice(0, MAX_POST_CHECKS);
+  const one = async (it: { url: string; title: string }) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const page = await Promise.race([
+        reader.read(it.url),
+        new Promise<{ ok: false; code: string }>((res) => { timer = setTimeout(() => res({ ok: false, code: "timeout" }), POST_CHECK_MS); }),
+      ]);
+      const published = page.ok && page.dates?.published?.precision === "day" ? page.dates.published.date : null;
+      out.set(it.url, checkPost({ title: it.title, page: page.ok ? { ok: true, title: page.title, text: page.text, published } : { ok: false, code: page.code } }));
+    } catch {
+      out.set(it.url, checkPost({ title: it.title, page: { ok: false, code: "error" } }));
+    } finally { if (timer) clearTimeout(timer); }
+  };
+  for (let i = 0; i < queue.length; i += 4) await Promise.all(queue.slice(i, i + 4).map(one));
+  return out;
+}
 
 export interface ProfileView { id: number; name: string; services: string[]; keywords: string[]; platforms: SocialPlatformId[]; minScore: number; status: "active" | "paused"; schedule: "off" | "daily" | "weekly"; lastRunAt: string | null; nextRunAt: string | null }
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -151,7 +191,9 @@ const scanSchema = z.object({
   profileId: z.number().int().positive().optional(),
 });
 
-export interface ScanSummary { id: number; read: number; kept: number; fresh: number; sources: SourceOutcome[]; purged: number }
+export interface ScanSummary { id: number; read: number; kept: number; fresh: number; sources: SourceOutcome[]; purged: number;
+  /** Posts opened and found removed or already solved ("[Filled]", "found someone"): not kept. */
+  dropped?: number }
 
 function limitFail(tier: OutboundTier, limit: number) {
   return tier === "free"
@@ -247,20 +289,37 @@ export async function scan(user: Who, raw: unknown, opts: { trigger?: "manual" |
 
   // One row per post, however many sources returned it; then only real asks about the person's services are kept.
   const seen = new Set<string>();
-  let kept = 0, fresh = 0;
+  let kept = 0, fresh = 0, dropped = 0;
   const minScore = profile?.minScore ?? 0;
   const expiresAt = new Date(now.getTime() + RETENTION_DAYS * DAY);
+  const candidates: { post: OpportunityPost; url: string }[] = [];
   for (const post of posts) {
     const url = postUrl(post.url);
     if (!url || seen.has(url)) continue;
     seen.add(url);
     const a = analysePost({ text: post.text, postedAt: post.postedAt, services, keywords, companyUrl: post.companyUrl, now });
     if (!a.qualifies || a.score.total < minScore) continue;
+    candidates.push({ post, url });
+  }
+  // A web-search result is only a preview: the post's own page is opened before it is trusted (shared/post-check.ts).
+  const checks = await checkPosts(candidates.filter((c) => c.post.source === "web").map((c) => ({ url: c.url, title: c.post.title || c.post.text })), deps.postReader);
+  for (const { post, url } of candidates) {
+    let postedAt = post.postedAt;
+    let check: PostCheck | null = null;
+    if (post.source === "web") {
+      const r = checks.get(url) ?? { evidence: "snippet" as const, postedAt: null, drop: null };
+      // Removed, or the need was already met: not an opportunity any more.
+      if (r.drop) { dropped++; continue; }
+      if (!postedAt && r.postedAt) postedAt = `${r.postedAt}T00:00:00.000Z`;
+      check = { evidence: r.evidence, checkedAt: now.toISOString() };
+    }
+    const a = analysePost({ text: post.text, postedAt, services, keywords, companyUrl: post.companyUrl, now });
+    if (!a.qualifies || a.score.total < minScore) continue;
     const r = await deps.store.upsertOpportunity(orgId, {
       profileId: profile?.id ?? null, source: post.source, origin: "scan", url, community: post.threadTitle.slice(0, 80) || null,
       title: (post.title || excerptOf(post.text)).slice(0, TITLE_CHARS), excerpt: excerptOf(post.text),
-      postedAt: post.postedAt ? new Date(post.postedAt) : null, intent: a.intent.category, intentMatched: a.intent.matched, service: a.service?.slice(0, 80) ?? null,
-      signals: a.signals as unknown as Record<string, unknown>, score: a.score.total, scoreDetail: a.score as unknown as Record<string, unknown>,
+      postedAt: postedAt ? new Date(postedAt) : null, intent: a.intent.category, intentMatched: a.intent.matched, service: a.service?.slice(0, 80) ?? null,
+      signals: { ...(a.signals as unknown as Record<string, unknown>), ...(check ? { check } : {}) }, score: a.score.total, scoreDetail: a.score as unknown as Record<string, unknown>,
       companyUrl: post.companyUrl ? post.companyUrl.slice(0, 300) : null, expiresAt,
     }, now);
     kept++;
@@ -269,7 +328,7 @@ export async function scan(user: Who, raw: unknown, opts: { trigger?: "manual" |
   await deps.store.finishScan(row.id, { sources: outcomes, read: posts.length, kept, fresh });
   if (profile) await deps.store.markProfileRun(orgId, profile.id, now).catch(() => {});
   const purged = await deps.store.purgeExpired(orgId, now).catch(() => 0);
-  return { ok: true, scan: { id: row.id, read: posts.length, kept, fresh, sources: outcomes, purged } };
+  return { ok: true, scan: { id: row.id, read: posts.length, kept, fresh, sources: outcomes, purged, dropped } };
 }
 
 /* ── list, status, delete ───────────────────────────────────────────────── */

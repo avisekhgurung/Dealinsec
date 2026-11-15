@@ -93,6 +93,16 @@ describe.skipIf(!URL_ || !loopback(URL_))("Social Intent store (real Postgres)",
     expect((await mod.socialStore.listOpportunities(o, { limit: 30, offset: 0 })).rows.map((r) => r.id)).toEqual([hi.id, kept.id]);
   });
 
+  it("a web post seen only as a search preview is never counted as high intent; an opened one, a full one and a pasted one are", async () => {
+    const o = org();
+    await mod.socialStore.upsertOpportunity(o, opp("https://f.example/preview", { source: "web", score: 95, signals: { check: { evidence: "snippet" } } }), NOW);
+    await mod.socialStore.upsertOpportunity(o, opp("https://f.example/old-row", { source: "web", score: 95, signals: {} }), NOW); // stored before checks existed
+    await mod.socialStore.upsertOpportunity(o, opp("https://f.example/opened", { source: "web", score: 95, signals: { check: { evidence: "checked" } } }), NOW);
+    await mod.socialStore.upsertOpportunity(o, opp("https://f.example/hn", { source: "hn", score: 95, signals: {} }), NOW);
+    await mod.socialStore.upsertOpportunity(o, opp("https://f.example/pasted", { source: "web", origin: "manual", score: 95, signals: {} }), NOW);
+    expect((await mod.socialStore.stats(o, 70)).high).toBe(3);
+  });
+
   // The scheduler's promise: a due search runs once per period, whatever crashes or races.
   it("a due saved search is claimed once, and its next run has already moved on", async () => {
     const o = org();

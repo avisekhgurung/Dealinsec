@@ -66,6 +66,8 @@ export interface PipelineDeps {
   company: CompanyEnrichmentProvider | null;
   contact: ContactEnrichmentProvider | null;
   leadByDomain: (orgId: string, domain: string) => Promise<{ id: number } | null>;
+  /** The prospects among these the workspace rejected (server/outbound/prospect-feedback.ts): set aside at ranking. Optional: none when absent. */
+  rejectedByPerson?: (orgId: string, prospectIds: number[]) => Promise<Set<number>>;
   now: () => Date;
   concurrency: number;
   /** Model calls this task may still make today (the allowance is exact even when items run in parallel). */
@@ -97,7 +99,7 @@ async function writeRun(deps: PipelineDeps, run: ProspectRunRow, set: Partial<Pr
 }
 export const pipelineDeps = (): PipelineDeps => ({
   store: outboundStore, chat: tracedChat, reader: pageReader(), sitemap: (s) => readSitemap(s), searchProviders: () => outboundSearchProviders(),
-  company: companyProvider(), contact: contactProvider(), leadByDomain: (o, d) => leadsStore.findByDomain(o, d), now: () => new Date(), concurrency: 3,
+  company: companyProvider(), contact: contactProvider(), leadByDomain: (o, d) => leadsStore.findByDomain(o, d), rejectedByPerson: async (o, ids) => (await import("./prospect-feedback")).rejectedAmong(o, ids), now: () => new Date(), concurrency: 3,
   // One kill switch for the combined search: LOCAL_IN_RADAR=off falls back to the web-only search of before.
   localProvider: () => (String(process.env.LOCAL_IN_RADAR ?? "").trim().toLowerCase() === "off" ? null : localBusinessProvider()),
   allowance: (task, orgId) => remainingToday(task, orgId), searchDiagnostics: searchDiagnosticsDir(), researchDiagnostics: researchDiagnosticsDir(),
@@ -444,14 +446,17 @@ async function rankStep(run: ProspectRunRow, icp: Icp, deps: PipelineDeps): Prom
   }
   const budget = runBudget(run.quantity);
   const found = [];
-  for (const i of items.filter((x) => x.stage === "found")) {
+  const fresh = items.filter((x) => x.stage === "found");
+  // Companies the person rejected in an earlier search stay out of this one (shared/prospect-feedback.ts).
+  const rejected = deps.rejectedByPerson ? await deps.rejectedByPerson(run.organizationId, fresh.map((x) => x.prospectId)).catch(() => new Set<number>()) : new Set<number>();
+  for (const i of fresh) {
     const candidate = { domain: i.prospect.domain, name: i.prospect.name, website: i.prospect.website, sources: (i.prospect.sources as any[]) ?? [], rank: 0 };
-    found.push({ i, order: i.id, candidate, isLead: !!i.prospect.leadId || !!(await deps.leadByDomain(run.organizationId, i.prospect.domain)) });
+    found.push({ i, order: i.id, candidate, isLead: !!i.prospect.leadId || !!(await deps.leadByDomain(run.organizationId, i.prospect.domain)), isRejected: rejected.has(i.prospectId) });
   }
   // A website the person chose from a local listing — or one a demand post explicitly linked — is checked whatever
   // its words say: it is there by a choice or a link, not because a web search matched it (rankCandidates' relevance
   // test is for search results).
-  const seeded = found.filter((x) => (isSeeded(x.candidate.sources) || isOpportunitySourced(x.candidate.sources)) && !x.isLead);
+  const seeded = found.filter((x) => (isSeeded(x.candidate.sources) || isOpportunitySourced(x.candidate.sources)) && !x.isLead && !x.isRejected);
   const ranked = [
     ...seeded.map((x) => ({ ...x, score: 1, rel: 1, outcome: "keep" as const })),
     ...rankCandidates(found.filter((x) => !seeded.includes(x)), icp, Math.max(0, budget.verify - seeded.length)),

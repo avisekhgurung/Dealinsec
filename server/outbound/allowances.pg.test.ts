@@ -8,7 +8,7 @@
  *   - prospect feedback: one verdict per prospect per workspace
  *
  * Runs only with MAILBOX_PG_TEST_URL set to a disposable LOCAL database with the full schema, the prospect tables and
- * script/migrate-prospect-feedback.ts applied. Fresh organization ids per case; only their rows are deleted.
+ * script/migrate-prospect-feedback.ts + script/migrate-radar-feedback.ts applied. Fresh organization ids per case; only their rows are deleted.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -99,13 +99,21 @@ describe.skipIf(!URL_ || !loopback(URL_))("plan allowances and the spend ceiling
   it("feedback: one verdict per prospect per workspace, the latest wins, null clears it, never read across workspaces", async () => {
     const [o, other] = [org(), org()];
     expect(await feedback.prospectFeedbackReady()).toBe(true);
-    await feedback.feedbackStore.set({ orgId: o, prospectId: 7, value: "relevant", userId: "u", now: new Date() });
-    await feedback.feedbackStore.set({ orgId: o, prospectId: 7, value: "duplicate", userId: "u", now: new Date() });
-    await feedback.feedbackStore.set({ orgId: other, prospectId: 7, value: "not_relevant", userId: "v", now: new Date() });
-    expect([...(await feedback.feedbackStore.forProspects(o, [7, 8]))]).toEqual([[7, "duplicate"]]);
-    await feedback.feedbackStore.set({ orgId: o, prospectId: 7, value: null, userId: "u", now: new Date() });
+    await feedback.feedbackStore.set({ orgId: o, prospectId: 7, value: "keep", reason: null, userId: "u", now: new Date() });
+    await feedback.feedbackStore.set({ orgId: o, prospectId: 7, value: "reject", reason: "Too big", userId: "u", now: new Date() });
+    await feedback.feedbackStore.set({ orgId: other, prospectId: 7, value: "maybe", reason: null, userId: "v", now: new Date() });
+    expect([...(await feedback.feedbackStore.forProspects(o, [7, 8]))]).toEqual([[7, { value: "reject", reason: "Too big" }]]);
+    // Reject is what a later search sets aside — in this workspace only.
+    expect([...(await feedback.rejectedAmong(o, [7, 8]))]).toEqual([7]);
+    expect([...(await feedback.rejectedAmong(other, [7]))]).toEqual([]);
+    await feedback.feedbackStore.set({ orgId: o, prospectId: 7, value: null, reason: null, userId: "u", now: new Date() });
     expect((await feedback.feedbackStore.forProspects(o, [7])).size).toBe(0);
-    expect([...(await feedback.feedbackStore.forProspects(other, [7]))]).toEqual([[7, "not_relevant"]]);
-    await expect(q.query(`INSERT INTO prospect_feedback VALUES ($1, 9, 'great', 'u', now())`, [o])).rejects.toThrow(); // the table refuses an unknown verdict
+    expect([...(await feedback.rejectedAmong(o, [7]))]).toEqual([]);
+    expect([...(await feedback.feedbackStore.forProspects(other, [7]))]).toEqual([[7, { value: "maybe", reason: null }]]);
+    // A row from before 15 Nov is read in today's terms (and a legacy rejection still sets aside).
+    await q.query(`INSERT INTO prospect_feedback (organization_id, prospect_id, value, user_id, updated_at) VALUES ($1, 11, 'duplicate', 'u', now())`, [o]);
+    expect([...(await feedback.feedbackStore.forProspects(o, [11]))]).toEqual([[11, { value: "reject", reason: "Duplicate" }]]);
+    expect([...(await feedback.rejectedAmong(o, [11]))]).toEqual([11]);
+    await expect(q.query(`INSERT INTO prospect_feedback (organization_id, prospect_id, value, user_id, updated_at) VALUES ($1, 9, 'great', 'u', now())`, [o])).rejects.toThrow(); // the table refuses an unknown verdict
   });
 });

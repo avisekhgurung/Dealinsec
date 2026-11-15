@@ -22,10 +22,10 @@ import { useCalmMotion } from "@/lib/motion";
 import { countryName, evidenceDateLine, prospectUrl, type Brief, type Evidence } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
-import { PROSPECT_FEEDBACK, PROSPECT_FEEDBACK_LABEL, type ProspectFeedback } from "@shared/prospect-feedback";
 import { SITE_SIGNAL_NOTE } from "@shared/site-signals";
 import { ScoreBadge } from "./prospect-card";
 import { OpportunityPlan } from "./opportunity-plan";
+import { ProspectVerdict } from "./prospect-verdict";
 
 const CONF: Record<string, string> = { low: "Mostly unknown", medium: "Partly known", high: "Well measured" };
 const SOURCE: Record<string, string> = { website: "their website", provider: "a data provider", search: "a search result", derived: "worked out from other findings" };
@@ -142,12 +142,6 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
   const angle = act("angle");
   const add = act("lead", contact ? { contactFindingId: contact } : {}, (r) => toast({ title: r.existing ? "Already in your leads" : "Added to Leads", description: "Its evidence is on the lead's Facts tab." }));
   const busy = research.isPending || contacts.isPending || angle.isPending || add.isPending || outside.isPending;
-  // The person's verdict: stored as given, changes nothing else; the same choice again clears it.
-  const verdict = useMutation({
-    mutationFn: (value: ProspectFeedback | null) => leadCall("POST", prospectUrl(id!, "feedback"), { value }),
-    onSuccess: (_r, value) => { refresh(); if (value) trackEvent("prospect_feedback", { value }); },
-    onError: (e) => toast({ title: "Couldn't save your answer", description: leadError(e), variant: "destructive" }),
-  });
   const b = q.data?.brief;
   const p = b?.prospect;
 
@@ -209,17 +203,8 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
 
             {canEdit && (
               <div className="space-y-1.5" data-testid="brief-feedback">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Is this a useful prospect?</p>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Your verdict on this prospect">
-                  {PROSPECT_FEEDBACK.map((v) => {
-                    const on = p.feedback === v;
-                    return (
-                      <Button key={v} size="sm" variant={on ? "default" : "outline"} aria-pressed={on} disabled={verdict.isPending}
-                        onClick={() => verdict.mutate(on ? null : v)} data-testid={`brief-feedback-${v}`}>{PROSPECT_FEEDBACK_LABEL[v]}</Button>
-                    );
-                  })}
-                </div>
-                <p className="text-[11px] text-muted-foreground">Your answer is kept so research quality can be measured. It doesn't change the score.</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Is this a good prospect for you?</p>
+                <ProspectVerdict prospectId={p.id} feedback={p.feedback} size="brief" />
               </div>
             )}
 
