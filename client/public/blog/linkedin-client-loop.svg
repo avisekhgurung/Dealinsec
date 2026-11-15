@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="76" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="34" font-weight="700">The LinkedIn client loop</text>
+  <text x="600" y="110" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="19">Four small habits, repeated weekly — not viral posts</text>
+
+  <g>
+    <rect x="70" y="190" width="240" height="190" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <circle cx="190" cy="245" r="26" fill="hsl(160,70%,42%)"/><text x="190" y="254" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">1</text>
+    <text x="190" y="305" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21" font-weight="700">Profile</text>
+    <text x="190" y="336" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="16">Say who you help,</text>
+    <text x="190" y="358" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="16">not your job title</text>
+  </g>
+  <g>
+    <rect x="350" y="190" width="240" height="190" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <circle cx="470" cy="245" r="26" fill="hsl(160,70%,42%)"/><text x="470" y="254" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">2</text>
+    <text x="470" y="305" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21" font-weight="700">Post</text>
+    <text x="470" y="336" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="16">Lessons from real</text>
+    <text x="470" y="358" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="16">client work, 2–3×/week</text>
+  </g>
+  <g>
+    <rect x="630" y="190" width="240" height="190" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <circle cx="750" cy="245" r="26" fill="hsl(160,70%,42%)"/><text x="750" y="254" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">3</text>
+    <text x="750" y="305" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21" font-weight="700">Engage</text>
+    <text x="750" y="336" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="16">Useful comments where</text>
+    <text x="750" y="358" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="16">your clients already read</text>
+  </g>
+  <g>
+    <rect x="910" y="190" width="240" height="190" rx="18" fill="hsl(160,40%,12%)" stroke="hsl(160,70%,42%)"/>
+    <circle cx="1030" cy="245" r="26" fill="hsl(160,70%,42%)"/><text x="1030" y="254" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">4</text>
+    <text x="1030" y="305" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="21" font-weight="700">Message</text>
+    <text x="1030" y="336" text-anchor="middle" fill="hsl(160,30%,80%)" font-size="16">Short, researched DMs</text>
+    <text x="1030" y="358" text-anchor="middle" fill="hsl(160,30%,80%)" font-size="16">to right-fit people</text>
+  </g>
+
+  <g stroke="hsl(160,70%,42%)" stroke-width="3" fill="none">
+    <path d="M310 285 L340 285"/><path d="M590 285 L620 285"/><path d="M870 285 L900 285"/>
+    <path d="M1030 390 L1030 470 L190 470 L190 390"/>
+  </g>
+  <g fill="hsl(160,70%,42%)">
+    <path d="M340 285 l-12 -7 v14 z"/><path d="M620 285 l-12 -7 v14 z"/><path d="M900 285 l-12 -7 v14 z"/>
+    <path d="M190 390 l-7 12 h14 z"/>
+  </g>
+  <text x="600" y="520" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="18">Replies warm up because people have seen your name before you write</text>
+  <text x="600" y="632" text-anchor="middle" fill="hsl(215,15%,55%)" font-size="15">dealinsec.com</text>
+</svg>

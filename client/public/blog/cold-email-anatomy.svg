@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="70" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="34" font-weight="700">Anatomy of a cold email that gets replies</text>
+
+  <!-- Email card -->
+  <rect x="120" y="110" width="640" height="490" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(217,22%,21%)"/>
+  <rect x="120" y="110" width="640" height="64" rx="18" fill="hsl(222,36%,15%)"/>
+  <text x="150" y="150" fill="hsl(210,25%,95%)" font-size="19" font-weight="700">Subject: Your Diwali collection page on mobile</text>
+
+  <g font-size="18" fill="hsl(215,15%,76%)">
+    <text x="150" y="222">Hi Meera,</text>
+    <text x="150" y="268">Saw you launched the Diwali gifting range last week —</text>
+    <text x="150" y="294">the products load slowly on mobile, where most</text>
+    <text x="150" y="320">festive buyers will be.</text>
+    <text x="150" y="366">I speed up Shopify stores for D2C brands; recent</text>
+    <text x="150" y="392">work cut load time roughly in half for a similar store.</text>
+    <text x="150" y="438">Worth a quick look before the festive rush?</text>
+    <text x="150" y="498">— Aarav</text>
+  </g>
+
+  <!-- Labels -->
+  <g font-size="17" font-weight="700" fill="hsl(160,60%,72%)">
+    <text x="820" y="150">Specific, not “Business proposal”</text>
+    <text x="820" y="300">One true, recent, dated thing</text>
+    <text x="820" y="392">What you do + believable proof</text>
+    <text x="820" y="444">Small ask — not “book a call”</text>
+  </g>
+  <g stroke="hsl(160,70%,42%)" stroke-width="2.5" fill="none" stroke-dasharray="6 5">
+    <path d="M808 144 L770 144"/>
+    <path d="M808 294 L770 294"/>
+    <path d="M808 386 L770 386"/>
+    <path d="M808 438 L770 438"/>
+  </g>
+  <g font-size="15" fill="hsl(215,15%,60%)">
+    <text x="820" y="176">Names their world, promises nothing</text>
+    <text x="820" y="326">Research they can verify in a click</text>
+    <text x="820" y="418">Hedged, honest, no fake numbers</text>
+    <text x="820" y="470">A yes costs them ten seconds</text>
+  </g>
+
+  <text x="600" y="648" text-anchor="middle" fill="hsl(215,15%,55%)" font-size="15">dealinsec.com</text>
+</svg>

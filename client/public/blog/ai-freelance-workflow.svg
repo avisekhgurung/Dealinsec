@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="72" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="34" font-weight="700">Where AI actually helps a freelancer</text>
+  <text x="600" y="106" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="19">AI does the slow parts. The judgment, the sending and the relationship stay yours.</text>
+
+  <g>
+    <rect x="75" y="180" width="245" height="300" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <text x="197" y="230" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="21" font-weight="700">Find</text>
+    <text x="197" y="268" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">Search companies that</text>
+    <text x="197" y="290" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">fit your client profile</text>
+    <rect x="100" y="400" width="195" height="48" rx="10" fill="hsl(160,40%,14%)"/>
+    <text x="197" y="430" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="15" font-weight="700">AI: hours → minutes</text>
+  </g>
+  <g>
+    <rect x="345" y="180" width="245" height="300" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <text x="467" y="230" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="21" font-weight="700">Research</text>
+    <text x="467" y="268" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">Read sites, find dated</text>
+    <text x="467" y="290" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">signals, with sources</text>
+    <rect x="370" y="400" width="195" height="48" rx="10" fill="hsl(160,40%,14%)"/>
+    <text x="467" y="430" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="15" font-weight="700">AI: the biggest win</text>
+  </g>
+  <g>
+    <rect x="615" y="180" width="245" height="300" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <text x="737" y="230" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="21" font-weight="700">Draft</text>
+    <text x="737" y="268" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">First messages that cite</text>
+    <text x="737" y="290" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">the evidence found</text>
+    <rect x="640" y="400" width="195" height="48" rx="10" fill="hsl(222,40%,9%)" stroke="hsl(217,22%,24%)"/>
+    <text x="737" y="430" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15" font-weight="700">You: edit + approve</text>
+  </g>
+  <g>
+    <rect x="885" y="180" width="245" height="300" rx="18" fill="hsl(222,36%,12%)" stroke="hsl(160,35%,26%)"/>
+    <text x="1007" y="230" text-anchor="middle" fill="hsl(160,60%,72%)" font-size="21" font-weight="700">Track</text>
+    <text x="1007" y="268" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">Leads, stages and</text>
+    <text x="1007" y="290" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="16">follow-up dates in one place</text>
+    <rect x="910" y="400" width="195" height="48" rx="10" fill="hsl(222,40%,9%)" stroke="hsl(217,22%,24%)"/>
+    <text x="1007" y="430" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15" font-weight="700">You: send + relate</text>
+  </g>
+
+  <g stroke="hsl(160,70%,42%)" stroke-width="3" fill="none">
+    <path d="M320 330 L345 330"/><path d="M590 330 L615 330"/><path d="M860 330 L885 330"/>
+  </g>
+  <g fill="hsl(160,70%,42%)">
+    <path d="M345 330 l-12 -7 v14 z"/><path d="M615 330 l-12 -7 v14 z"/><path d="M885 330 l-12 -7 v14 z"/>
+  </g>
+
+  <text x="600" y="560" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="18">No honest tool can promise clients — it can only make every week's prospecting cheaper</text>
+  <text x="600" y="632" text-anchor="middle" fill="hsl(215,15%,55%)" font-size="15">dealinsec.com</text>
+</svg>
