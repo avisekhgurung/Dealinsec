@@ -1222,3 +1222,8 @@ button:not(:disabled):active,
 .dis-streaming > div > :is(ul, ol):last-child::after { content: none; }
 @keyframes dis-caret { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .dis-streaming * { animation: none !important; } }
+
+/* Password pages: while the cookie banner is up, leave room under the card so the banner never covers its button.
+   The banner sits 5.5rem up on phones/tablets and 1.25rem up on desktop, roughly 9rem tall. */
+html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 16rem; }
+@media (min-width: 1024px) { html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 11rem; } }

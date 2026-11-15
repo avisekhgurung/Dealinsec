@@ -32,3 +32,20 @@ export function authErrorMessage(err: unknown, action: AuthAction): string {
   if ((status === 400 || status === 429) && serverMessage) return serverMessage;
   return SERVER_ERROR;
 }
+
+/**
+ * True when a reset attempt failed because the link itself can't be used any more (expired, already used, replaced
+ * by a newer email, or too many tries): the page then offers a fresh link instead of letting the person retype.
+ */
+export function isResetLinkDead(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err ?? "");
+  const match = message.match(/^(\d{3}):\s*([\s\S]*)$/);
+  if (!match) return false;
+  if (match[1] === "429") return true;
+  if (match[1] !== "400") return false;
+  try {
+    return JSON.parse(match[2])?.code === "RESET_INVALID";
+  } catch {
+    return false;
+  }
+}
