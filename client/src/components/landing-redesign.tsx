@@ -18,7 +18,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import {
   ArrowRight, Briefcase, Building2, Check, CheckCircle2, FileText, LifeBuoy,
-  Handshake, PlayCircle, ReceiptText, ShieldCheck, Signature, Sparkles, UserRound, Users,
+  Handshake, Play, PlayCircle, ReceiptText, ShieldCheck, Signature, Sparkles, UserRound, Users,
   Flame, Lightbulb, Link2, Radar, X, UsersRound, Lock, Wallet, Smartphone, ListChecks, LayoutDashboard, MessageSquareText,
 } from "lucide-react";
 import { PRICING } from "@shared/product-facts";
@@ -183,6 +183,89 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
           <HeroProduct />
           <p className="mt-3 text-left text-[11px] text-neutral-400">Real DealInSec screen (Client Radar), with example data.</p>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Watch the demo: one video, the right cut for the screen ────────────────────────────── */
+
+/** Phone held upright gets the vertical cut; everyone else the landscape one.
+ *  Decided at play time, so neither file downloads until the visitor presses
+ *  play (both are the same 1:40 narrated demo; ~12 MB / ~4.6 MB). */
+const isPortraitPhone = () =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
+
+export function DemoVideoSection() {
+  const [cut, setCut] = useState<"landscape" | "portrait" | null>(null);
+  const play = () => {
+    const variant = isPortraitPhone() ? "portrait" : "landscape";
+    trackEvent("demo_video_play", { variant });
+    setCut(variant);
+  };
+  return (
+    <section id="demo" className="scroll-mt-20 border-t border-neutral-200/70 py-16 sm:py-20 dark:border-neutral-800" data-testid="landing-demo-video">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">Watch it work</p>
+          <h2 className="mt-2 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">The whole journey in 100 seconds</h2>
+          <p className="mt-3 text-neutral-600 dark:text-neutral-400">A narrated walk through real DealInSec screens with example data: find clients, approve the message, win the deal, get paid.</p>
+        </Reveal>
+        <Reveal delay={0.08} className="mt-8">
+          <div className="relative mx-auto w-full">
+            {/* Ambient brand glow so the player is the eye-catcher of the page. */}
+            <div aria-hidden className="absolute -inset-4 rounded-[32px] bg-gradient-to-r from-emerald-500/35 via-teal-400/25 to-emerald-500/35 blur-2xl motion-safe:animate-pulse" />
+            {cut ? (
+              <video
+                key={cut}
+                className={
+                  cut === "portrait"
+                    ? "relative mx-auto aspect-[9/16] w-full max-w-[400px] rounded-2xl border border-emerald-500/30 bg-black shadow-2xl shadow-emerald-900/30"
+                    : "relative mx-auto aspect-video w-full rounded-2xl border border-emerald-500/30 bg-black shadow-2xl shadow-emerald-900/30"
+                }
+                src={cut === "portrait" ? "/videos/demo-vertical.mp4" : "/videos/demo.mp4"}
+                poster={cut === "portrait" ? "/videos/demo-poster-vertical.jpg" : "/videos/demo-poster.jpg"}
+                controls
+                autoPlay
+                playsInline
+                onEnded={() => trackEvent("demo_video_ended", { variant: cut })}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={play}
+                data-testid="button-demo-video-play"
+                aria-label="Play the DealInSec demo video (1 minute 40 seconds, with sound)"
+                className="group relative mx-auto block w-full overflow-hidden rounded-2xl border border-emerald-500/30 shadow-2xl shadow-emerald-900/30 transition duration-300 hover:scale-[1.012] hover:shadow-emerald-700/40 max-[767px]:portrait:max-w-[400px]"
+              >
+                {/* <picture> downloads only the poster that matches the screen. */}
+                <picture>
+                  <source media="(max-width: 767px) and (orientation: portrait)" srcSet="/videos/demo-poster-vertical.jpg" width={1080} height={1920} />
+                  <img
+                    src="/videos/demo-poster.jpg"
+                    alt="Preview of the DealInSec demo video: the Client Radar screen with researched prospects, example data"
+                    className="block h-auto w-full"
+                    loading="lazy"
+                    width={1920}
+                    height={1080}
+                  />
+                </picture>
+                <span className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-t from-black/60 via-black/15 to-black/10 transition group-hover:from-black/70">
+                  <span className="relative flex h-20 w-20 items-center justify-center sm:h-24 sm:w-24">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40 motion-reduce:hidden" />
+                    <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xl shadow-emerald-600/50 transition group-hover:scale-110 sm:h-24 sm:w-24">
+                      <Play className="h-9 w-9 translate-x-0.5 fill-current sm:h-10 sm:w-10" />
+                    </span>
+                  </span>
+                  <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-sm font-semibold text-neutral-900 shadow-lg">
+                    <PlayCircle className="h-5 w-5 text-emerald-600" />
+                    Watch the demo · 1:40 · with sound
+                  </span>
+                </span>
+              </button>
+            )}
+          </div>
+        </Reveal>
       </div>
     </section>
   );
