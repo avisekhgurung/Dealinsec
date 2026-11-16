@@ -43,6 +43,8 @@ describe.skipIf(!URL_ || !loopback(URL_))("results queries (real Postgres)", () 
   const message = async (o: string, leadId: number, status: string) => Number((await q.query(`INSERT INTO lead_messages (lead_id, organization_id, direction, subject, body, body_hash, status, created_at, updated_at) VALUES ($1, $2, 'out', 's', 'b', $3, $4, $5::timestamp, $5::timestamp) RETURNING id`, [leadId, o, randomBytes(32).toString("hex"), status, T])).rows[0].id);
   const event = (o: string, leadId: number, messageId: number, kind: string) => q.query(`INSERT INTO outreach_events (organization_id, lead_id, message_id, kind, source, created_at) VALUES ($1, $2, $3, $4, 'manual', $5::timestamp)`, [o, leadId, messageId, kind, T]);
   const moved = (o: string, leadId: number, to: string) => q.query(`INSERT INTO lead_events (lead_id, organization_id, kind, data) VALUES ($1, $2, 'status_changed', $3)`, [leadId, o, JSON.stringify({ to })]);
+  /** The person clicked "They replied" and recorded what it said (reply sync off: every reply arrives this way). */
+  const replyNote = (o: string, leadId: number, outcome: string) => q.query(`INSERT INTO lead_events (lead_id, organization_id, kind, data) VALUES ($1, $2, 'reply_recorded', $3)`, [leadId, o, JSON.stringify({ channel: "email", outcome })]);
   const campaign = async (o: string, name: string, profile: string | null, at = T, status = "active") => Number((await q.query(`INSERT INTO campaigns (organization_id, created_by_user, name, profile_name, status, created_at, updated_at) VALUES ($1, 'u', $2, $3, $4, $5::timestamp, $5::timestamp) RETURNING id`, [o, name, profile, status, at])).rows[0].id);
   const member = (o: string, campaignId: number, leadId: number, messageId: number | null) => q.query(`INSERT INTO campaign_members (campaign_id, organization_id, lead_id, message_id, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6::timestamp, $6::timestamp)`, [campaignId, o, leadId, messageId, messageId ? "drafted" : "queued", T]);
 
@@ -75,9 +77,12 @@ describe.skipIf(!URL_ || !loopback(URL_))("results queries (real Postgres)", () 
     for (const [l, m] of [[l1, m1], [l2, m2], [l3, m3], [l4, m4], [l5, m5]] as const) await member(o, c1, l, m);
     await member(o, c1, await lead(o), null);                 // still waiting for a draft
     await event(o, l1, m1, "replied"); await event(o, l1, m1, "sent");
+    await replyNote(o, l1, "interested");                       // hand-recorded while reply sync is off: counts as interested
     await event(o, l2, m2, "replied"); await moved(o, l2, "proposal"); // lost now, but it reached proposal
+    await replyNote(o, l2, "not_interested");                   // a recorded reply that wasn't interest counts nothing
     await event(o, l3, m3, "bounced");
     await event(o, l5, m5, "replied");                          // a reply on a message that was never sent is not a campaign reply
+    await replyNote(o, l5, "interested");                       // same rule for a hand-recorded one: no send, no count
     const c2 = await campaign(o, "Empty", null);
     await campaign(o, "Old one", "Brands", OLD);
     const c3 = await campaign(o, "Archived", "Brands", T, "archived");
@@ -86,7 +91,7 @@ describe.skipIf(!URL_ || !loopback(URL_))("results queries (real Postgres)", () 
     const rows = (await mod.queryCampaigns(o, SINCE))!;
     expect(rows.map((r) => r.name).sort()).toEqual(["Archived", "Diwali", "Empty"]);
     const by = new Map(rows.map((r) => [r.id, r]));
-    expect(by.get(c1)).toMatchObject({ name: "Diwali", profileName: "Brands", archived: false, createdAt: "2026-11-10T12:00:00.000Z", members: 6, sent: 3, replied: 2, interested: 0, bounced: 1, optedOut: 0, meeting: 2, proposal: 1, won: 0, wonValueMinor: 0 });
+    expect(by.get(c1)).toMatchObject({ name: "Diwali", profileName: "Brands", archived: false, createdAt: "2026-11-10T12:00:00.000Z", members: 6, sent: 3, replied: 2, interested: 1, bounced: 1, optedOut: 0, meeting: 2, proposal: 1, won: 0, wonValueMinor: 0 });
     expect(by.get(c2)).toMatchObject({ members: 0, sent: 0, replied: 0, profileName: null });
     expect(by.get(c3)).toMatchObject({ archived: true, members: 0 });
     expect(await mod.queryCampaigns(other, SINCE)).toHaveLength(1);

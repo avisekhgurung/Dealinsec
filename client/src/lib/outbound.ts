@@ -99,4 +99,6 @@ export const RUN_ERROR: Record<string, string> = {
   cap_unavailable: "The AI or search budget couldn't be checked, so the search stopped safely.",
   cancelled: "You stopped this search.",
   stuck: "This search stopped responding and was ended.",
+  error: "This search kept hitting an error and was ended. What was found so far is below.",
+  too_long: "This search ran too long and was ended. What was found so far is below.",
 };

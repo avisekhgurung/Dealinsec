@@ -51,9 +51,12 @@ export const queryDiscovery: ResultsDeps["discovery"] = async (orgId, since) => 
 export const queryCampaigns: ResultsDeps["campaigns"] = async (orgId, since) => {
   if (!(await campaignsReady().catch(() => false))) return null;
   const { db } = await import("../db");
+  // A reply the person recorded by hand ("They replied → Interested") counts the same as one reply sync read:
+  // while sync is off, every reply is hand-recorded, and Results showing 0 interested would be wrong, not cautious.
+  const handRecorded = sql`EXISTS (SELECT 1 FROM lead_events le2 WHERE le2.organization_id = cm.organization_id AND le2.lead_id = cm.lead_id AND le2.kind = 'reply_recorded' AND le2.data->>'outcome' = 'interested')`;
   const interested = (await threadsReady().catch(() => false))
-    ? sql`EXISTS (SELECT 1 FROM mail_threads t WHERE t.organization_id = cm.organization_id AND t.lead_message_id = cm.message_id AND t.status = 'interested')`
-    : sql`false`;
+    ? sql`(EXISTS (SELECT 1 FROM mail_threads t WHERE t.organization_id = cm.organization_id AND t.lead_message_id = cm.message_id AND t.status = 'interested') OR ${handRecorded})`
+    : handRecorded;
   const outcome = (kind: string) => sql`EXISTS (SELECT 1 FROM outreach_events e WHERE e.organization_id = cm.organization_id AND e.message_id = cm.message_id AND e.kind = ${kind})`;
   // A stage a lead is in now, or ever moved to (the funnel's own rule: server/outbound/funnel.ts).
   const reached = (stages: ReturnType<typeof sql>) => sql`(

@@ -99,6 +99,43 @@ function Funnel({ run }: { run: RunView }) {
   );
 }
 
+/** Each readiness blocker with the one action that clears it (the blockers themselves come from shared/prospect.ts readiness). */
+const BLOCKER_ACTIONS: [RegExp, string, string][] = [
+  [/dated reason/, "a dated reason to get in touch", "Open a company and research it again, or use “Look outside their website” on its brief."],
+  [/way to reach/, "a way to reach someone there", "Open a company’s brief and use Find contact, or pick a person named on their site."],
+  [/fit with who you want/, "a fit with who you want", "Check your ideal client in Settings, or broaden this search’s profile."],
+  [/verified website/, "a verified website", "Their site couldn’t be confirmed, so little can be done with them."],
+  [/permission to contact/, "permission to contact", "You marked them do-not-contact."],
+];
+
+/** When a finished search has companies but nothing Ready: the top blockers by count, each with what to do about it —
+ *  so the person knows what to CHANGE, instead of reading the same gap card by card. */
+function WhyNotReady({ cards }: { cards: Card_[] }) {
+  const counts = new Map<string, number>();
+  for (const p of cards) {
+    if (p.ready || p.classification === "ready") continue;
+    for (const b of p.blockers ?? p.score?.readyMissing ?? []) counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+  const rows = BLOCKER_ACTIONS
+    .map(([re, label, action]) => { const hit = Array.from(counts.entries()).find(([b]) => re.test(b)); return hit ? { label, action, count: hit[1] } : null; })
+    .filter((x): x is { label: string; action: string; count: number } => !!x)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+  if (!rows.length) return null;
+  return (
+    <div className="rounded-xl border bg-muted/30 px-3 py-2 text-sm" role="status" data-testid="run-why-not-ready">
+      <p className="font-medium">Why nothing is Ready yet</p>
+      <ul className="mt-1 space-y-1 text-muted-foreground">
+        {rows.map((r) => (
+          <li key={r.label}>
+            <strong className="tabular-nums">{r.count}</strong> of {cards.length} lack {r.label}. <span className="text-foreground/80">{r.action}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Which stage a running search is in, from its stage field only. Unknown stages show nothing rather than a guess. */
 function StageTrack({ stage }: { stage: string }) {
   const at = STAGES.findIndex((s) => s.key === stage);
@@ -208,6 +245,7 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
         ) : null}
         {running && <StageTrack stage={run.stage} />}
         <Funnel run={run} />
+        {!running && readyN === 0 && good.length > 0 && <WhyNotReady cards={good} />}
         {youRejected > 0 && (
           // The person's own Reject at work: said out loud, so a shorter list is never a mystery.
           <p className="text-xs text-muted-foreground" data-testid="run-you-rejected">

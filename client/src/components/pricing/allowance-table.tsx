@@ -46,6 +46,12 @@ const ROWS: { what: string; note?: string; free: string; pro: string }[] = [
     pro: `${OB.pro.monthlyDrafts}`,
   },
   {
+    what: "In-app sends",
+    note: "Through your connected mailbox or WhatsApp Business — sending from your own apps is never counted",
+    free: `${OB.free.monthlySends}`,
+    pro: `${OB.pro.monthlySends}`,
+  },
+  {
     what: "AI coworker tasks",
     note: "Nibo, Mika and Zee, running in the background",
     free: `${LG.free.monthlyRuns}`,
@@ -137,8 +143,12 @@ const SPENDS: { action: string; cost: string }[] = [
     cost: "1 AI draft, when it is written and saved — a failed draft costs nothing",
   },
   {
-    action: "Edit, improve, copy or send a draft — or write your own",
+    action: "Edit, improve, copy a draft — or write your own",
     cost: "Nothing. Only a new AI-written draft is counted",
+  },
+  {
+    action: "Send a message",
+    cost: "1 in-app send when DealInSec sends it (connected mailbox or WhatsApp Business); sending from your own email app or phone costs nothing",
   },
   {
     action: "Give a coworker a task",

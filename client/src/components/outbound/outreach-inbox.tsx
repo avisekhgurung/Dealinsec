@@ -67,7 +67,7 @@ function SyncBar() {
   const rs = data.replySync;
   const settings = <Link href="/settings?tab=integrations" className="font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400">Settings</Link>;
   // Asked first: where reading replies is off, connecting Gmail would not bring replies here, so don't suggest it.
-  if (!rs?.available) return <p className="rounded-lg border bg-muted/40 p-3 text-sm" data-testid="inbox-sync" data-state="off">Reply sync isn't switched on for your workspace yet, so only conversations synced earlier appear here.</p>;
+  if (!rs?.available) return <p className="rounded-lg border bg-muted/40 p-3 text-sm" data-testid="inbox-sync" data-state="off">Reply sync isn't switched on for your workspace yet, so only conversations synced earlier appear here. When someone answers you, open their lead and click "They replied" — that stops the planned follow-ups and counts them in Results.</p>;
   if (!data.connection) return <p className="rounded-lg border bg-muted/40 p-3 text-sm" data-testid="inbox-sync" data-state="disconnected">Connect your Gmail in {settings} to see replies to your outreach here.</p>;
   if (rs.state === "needs_permission" || rs.state === "needs_reconnect") {
     return (
