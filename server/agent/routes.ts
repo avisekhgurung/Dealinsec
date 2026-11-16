@@ -100,28 +100,40 @@ export function registerAgentRoutes(app: Express) {
   };
   const guard = [isAuthenticated, gate] as const;
 
-  app.get("/api/agent/status", isAuthenticated, async (req: any, res) => {
+  /** Express 4 ignores a rejected async handler, which becomes a process-level unhandled
+   *  rejection — fatal on Node 22. Every async handler without its own try/catch goes through
+   *  this: log the type (never the message), answer 500, keep the process alive. */
+  const uh = (h: (req: any, res: Response) => Promise<unknown>) => async (req: any, res: Response) => {
+    try {
+      await h(req, res);
+    } catch (err) {
+      agentLog("error", { errorType: (err as Error)?.name ?? "Error", where: `${req.method} ${req.path}` });
+      if (!res.headersSent) res.status(500).json({ error: "Something went wrong on our side. Nothing was changed." });
+    }
+  };
+
+  app.get("/api/agent/status", isAuthenticated, uh(async (req: any, res) => {
     if (!agentModeEnabled()) return res.json({ enabled: false, tablesReady: false, providerConfigured: copilotConfigured(), autonomyLevel: 0 });
     let ready = false;
     try { ready = !!req.user.organizationId && (await agentTablesReady()); } catch { /* reported as not ready */ }
     const enabled = ready && copilotConfigured();
     res.json({ enabled, tablesReady: ready, providerConfigured: copilotConfigured(), autonomyLevel: enabled ? await agentStore.getAutonomy(req.user.organizationId) : 0 });
-  });
+  }));
 
-  app.get("/api/agent/settings", ...guard, async (req: any, res) => {
+  app.get("/api/agent/settings", ...guard, uh(async (req: any, res) => {
     res.json({ autonomyLevel: await agentStore.getAutonomy(req.user.organizationId), maxAutonomyLevel: 1 });
-  });
+  }));
 
-  app.patch("/api/agent/settings", ...guard, async (req: any, res) => {
+  app.patch("/api/agent/settings", ...guard, uh(async (req: any, res) => {
     if (req.user.orgRole !== "OWNER") return res.status(403).json({ error: "Only the workspace owner can change this." });
     const level = Number(req.body?.autonomyLevel);
     // Levels 2 and 3 (external actions, predefined workflows) are not built.
     if (level !== 0 && level !== 1) return res.status(400).json({ field: "autonomyLevel", error: "Choose 0 (ask before every change) or 1 (allow safe internal changes)." });
     await agentStore.setAutonomy(req.user.organizationId, level);
     res.json({ autonomyLevel: level });
-  });
+  }));
 
-  app.post("/api/agent/sessions", ...guard, async (req: any, res) => {
+  app.post("/api/agent/sessions", ...guard, uh(async (req: any, res) => {
     const body = sessionBody.safeParse(req.body ?? {});
     if (!body.success) return res.status(400).json({ error: "Invalid request." });
     if (body.data.dealId) {
@@ -131,34 +143,34 @@ export function registerAgentRoutes(app: Express) {
     }
     const s = await agentStore.createSession(req.user, { dealId: body.data.dealId ?? null });
     res.status(201).json({ id: s.id });
-  });
+  }));
 
-  app.get("/api/agent/sessions", ...guard, async (req: any, res) => {
+  app.get("/api/agent/sessions", ...guard, uh(async (req: any, res) => {
     res.json(await agentStore.listSessions(req.user));
-  });
+  }));
 
-  app.get("/api/agent/sessions/:id", ...guard, async (req: any, res) => {
+  app.get("/api/agent/sessions/:id", ...guard, uh(async (req: any, res) => {
     const s = await agentStore.getSession(req.user, req.params.id);
     if (!s) return res.status(404).json({ error: "Conversation not found" });
     res.json({ session: { id: s.id, title: s.title, state: s.state, dealId: s.dealId }, ...(await agentStore.transcript(s)) });
-  });
+  }));
 
-  app.delete("/api/agent/sessions/:id", ...guard, async (req: any, res) => {
+  app.delete("/api/agent/sessions/:id", ...guard, uh(async (req: any, res) => {
     const ok = await agentStore.deleteSession(req.user, req.params.id);
     if (!ok) return res.status(404).json({ error: "Conversation not found" });
     res.json({ ok: true });
-  });
+  }));
 
-  app.patch("/api/agent/sessions/:id", ...guard, async (req: any, res) => {
+  app.patch("/api/agent/sessions/:id", ...guard, uh(async (req: any, res) => {
     const { renameBody } = await import("./pins");
     const body = renameBody.safeParse(req.body ?? {});
     if (!body.success) return res.status(400).json({ field: "title", error: body.error.issues[0]?.message ?? "Give the conversation a name." });
     const ok = await agentStore.renameSession(req.user, String(req.params.id).slice(0, 64), body.data.title);
     if (!ok) return res.status(404).json({ error: "Conversation not found" });
     res.json({ ok: true, title: body.data.title });
-  });
+  }));
 
-  app.put("/api/agent/sessions/:id/pin", ...guard, async (req: any, res) => {
+  app.put("/api/agent/sessions/:id/pin", ...guard, uh(async (req: any, res) => {
     const { pinBody, PIN_LIMIT } = await import("./pins");
     const body = pinBody.safeParse(req.body ?? {});
     if (!body.success) return res.status(400).json({ error: "Invalid request." });
@@ -167,7 +179,7 @@ export function registerAgentRoutes(app: Express) {
     if (r === "limit") return res.status(409).json({ code: "pin_limit", error: `You can pin up to ${PIN_LIMIT} conversations. Unpin one first.` });
     if (r === "unavailable") return res.status(503).json({ code: "PINS_NOT_SETUP", error: "Pinning isn't set up on this server yet." });
     res.json({ ok: true, pinned: body.data.pinned });
-  });
+  }));
 
   // The web adapter: the browser's text in, the agent's events out as SSE. All
   // the real work is in converse() (conversation.ts), which knows nothing about
@@ -208,10 +220,10 @@ export function registerAgentRoutes(app: Express) {
     }
   });
 
-  app.post("/api/agent/approvals/:id/reject", ...guard, async (req: any, res) => {
+  app.post("/api/agent/approvals/:id/reject", ...guard, uh(async (req: any, res) => {
     const ok = await agentStore.rejectApproval(req.params.id, req.user);
     if (!ok) return res.status(404).json({ error: "That request isn't available any more." });
     agentLog("approval", { approvalId: req.params.id, status: "rejected" });
     res.json({ ok: true });
-  });
+  }));
 }

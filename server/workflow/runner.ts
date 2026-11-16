@@ -78,7 +78,7 @@ export function createRunner<J>(wf: Workflow<J>, opts: RunnerOptions = {}): Runn
     try {
       while (state === "more" && now() < deadline) state = await wf.step(job, deadline);
     } catch (e) {
-      log("workflow_error", { workflow: wf.name, errorType: (e as Error)?.name ?? "Error" }); // never the message: it may hold page text
+      log("workflow_error", { workflow: wf.name, job: (job as { id?: unknown })?.id, errorType: (e as Error)?.name ?? "Error" }); // never the message: it may hold page text
       try { await wf.failed(job, e); } catch { /* the lease expires on its own */ }
       return true;
     }

@@ -68,6 +68,23 @@ function canonicalRedirect(req: Request, res: Response, next: NextFunction) {
   return next();
 }
 
+// The first stack frame's location (file:line only, never the message: messages may hold page
+// text or customer data) — enough to find a crash site in journalctl.
+const frameOf = (e: unknown) =>
+  ((e as Error)?.stack?.split("\n").find((l) => l.trimStart().startsWith("at ")) ?? "").trim().slice(0, 200);
+
+// On Node 22 an unhandled rejection kills the process by default, so one forgotten await in any
+// route would take the site down for every user. Log it and keep serving.
+process.on("unhandledRejection", (e) => {
+  console.error(JSON.stringify({ kind: "unhandled_rejection", errorType: (e as Error)?.name ?? typeof e, code: (e as NodeJS.ErrnoException)?.code, at: frameOf(e) }));
+});
+// A synchronous crash is genuinely fatal: leave one structured line for journalctl, then exit so
+// systemd restarts the process clean rather than letting it limp on in an unknown state.
+process.on("uncaughtException", (e) => {
+  console.error(JSON.stringify({ kind: "uncaught_exception", errorType: (e as Error)?.name ?? "Error", code: (e as NodeJS.ErrnoException)?.code, at: frameOf(e) }));
+  process.exit(1);
+});
+
 (async () => {
   useSecurityHeaders(app);
   app.use(canonicalRedirect);
@@ -79,6 +96,30 @@ function canonicalRedirect(req: Request, res: Response, next: NextFunction) {
   // cron-job.org. Not linked publicly, so it stays out of the sitemap.
   app.get("/healthz", (_req, res) => {
     res.set("Cache-Control", "no-store").type("text/plain").send("ok");
+  });
+
+  // Readiness probe: /healthz says the process answers; this says it can actually serve (the
+  // database reachable) and whether any Client Radar run has been "running" suspiciously long —
+  // the two failure modes a healthy-looking process hides. For the uptime pinger and journalctl.
+  app.get("/healthz/deep", async (_req, res) => {
+    const out: Record<string, unknown> = {};
+    let ok = true;
+    try {
+      await db.execute(sql`select 1`);
+      out.db = "ok";
+    } catch {
+      out.db = "fail";
+      ok = false;
+    }
+    try {
+      const r: any = await db.execute(
+        sql`select coalesce(extract(epoch from (now() - min(created_at)))::int, 0) as age from prospect_runs where status = 'running'`,
+      );
+      out.oldestRunningRadarRunSeconds = Number((r.rows?.[0] as any)?.age ?? 0);
+    } catch {
+      out.oldestRunningRadarRunSeconds = null; // table not migrated yet: not a health failure
+    }
+    res.set("Cache-Control", "no-store").status(ok ? 200 : 503).json(out);
   });
 
   // robots.txt — allow crawling, point at the sitemap. App/API routes are not
@@ -409,12 +450,17 @@ function canonicalRedirect(req: Request, res: Response, next: NextFunction) {
   registerCategoryPages(app);
   registerComparisonPages(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    // One structured line for journalctl (type and route only, never the message: it may hold
+    // customer data). The old version rethrew after responding, which handed the error to
+    // Express's final handler — an unstructured stack dump and a destroyed socket.
+    if (status >= 500) {
+      console.error(JSON.stringify({ kind: "route_error", method: req.method, path: req.path, status, errorType: err?.name ?? "Error" }));
+    }
+    if (!res.headersSent) res.status(status).json({ message });
   });
 
   if (process.env.NODE_ENV === "production") {
