@@ -13,7 +13,7 @@
  * are named generically, never by logo. Scroll-in reveals use framer; continuous motion is CSS, and everything holds
  * still for people who prefer reduced motion.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import {
@@ -160,15 +160,24 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
           <p style={{ animationDelay: "0.21s" }} className="dis-hero-in mt-5 max-w-[66ch] text-base font-normal leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-lg">
             DealInSec finds clients for Indian freelancers, consultants and small agencies. It shows the proof behind every company, writes the first message for you to approve, and makes your quotation, agreement and invoice when you win. You pay only for finding clients; deal to invoice is free on every plan.
           </p>
-          <div style={{ animationDelay: "0.29s" }} className="dis-hero-in mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <button type="button" onClick={() => { trackEvent("hero_cta_click", { label: isAuthenticated ? "dashboard" : "start_free" }); onPrimary(); }} data-testid="button-hero-cta"
-              className="group inline-flex h-12 items-center justify-center whitespace-nowrap rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-md font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:shadow-emerald-600/40">
-              {isAuthenticated ? "Go to Home" : "Get started free"}<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          {/* One hero CTA: watch the demo ("Get started" lives in the nav). Clicking scrolls to the
+              player and starts the right cut for this screen (see DemoVideoSection). */}
+          <div style={{ animationDelay: "0.29s" }} className="dis-hero-in mt-7">
+            <button type="button" data-testid="button-hero-cta"
+              onClick={() => { trackEvent("hero_cta_click", { label: "watch_demo" }); window.dispatchEvent(new CustomEvent(PLAY_DEMO_EVENT)); }}
+              className="dis-cta-shine dis-cta-glow group relative inline-flex h-14 items-center justify-center gap-3 overflow-hidden whitespace-nowrap rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 pl-4 pr-6 text-white transition duration-300 hover:scale-[1.03]">
+              <span className="relative flex h-9 w-9 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-25 motion-reduce:hidden" />
+                <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/40">
+                  <Play className="h-4 w-4 translate-x-px fill-current" />
+                </span>
+              </span>
+              <span className="text-left leading-tight">
+                <span className="block text-[15px] font-bold">Watch the demo</span>
+                <span className="block text-[11.5px] font-medium text-emerald-100">1:40 · with sound · real screens</span>
+              </span>
+              <ArrowRight className="ml-1 h-4 w-4 opacity-80 transition-transform group-hover:translate-x-0.5" />
             </button>
-            <a href="#how" onClick={(e) => { trackEvent("hero_cta_click", { label: "see_how" }); onSectionLinkClick(e); }} data-testid="link-hero-demo"
-              className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-5 text-md font-semibold shadow-sm transition hover:border-emerald-300 dark:border-neutral-700 dark:bg-neutral-900">
-              <PlayCircle className="mr-2 h-5 w-5 text-emerald-600" />See how it works
-            </a>
           </div>
           <p style={{ animationDelay: "0.33s" }} className="dis-hero-in mt-4 flex items-start gap-2 text-sm font-medium text-neutral-800 dark:text-neutral-200" data-testid="hero-approval">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />AI coworkers research and draft; you approve every message and send it yourself. Nothing is sent automatically.
@@ -196,6 +205,9 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
 const isPortraitPhone = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
 
+/** Fired by the hero's "Watch the demo" button; the section scrolls itself into view and plays. */
+export const PLAY_DEMO_EVENT = "dealinsec:play-demo";
+
 export function DemoVideoSection() {
   const [cut, setCut] = useState<"landscape" | "portrait" | null>(null);
   const play = () => {
@@ -203,6 +215,15 @@ export function DemoVideoSection() {
     trackEvent("demo_video_play", { variant });
     setCut(variant);
   };
+  useEffect(() => {
+    const onPlayRequest = () => {
+      document.getElementById("demo")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      play();
+    };
+    window.addEventListener(PLAY_DEMO_EVENT, onPlayRequest);
+    return () => window.removeEventListener(PLAY_DEMO_EVENT, onPlayRequest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- play only touches stable setState + analytics
+  }, []);
   return (
     <section id="demo" className="scroll-mt-20 border-t border-neutral-200/70 py-16 sm:py-20 dark:border-neutral-800" data-testid="landing-demo-video">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">

@@ -1153,9 +1153,22 @@ button:not(:disabled):active,
 @keyframes dis-sign { to { stroke-dashoffset: 0; } }
 .dark .dis-journey-on .dis-rail-step > span:first-child { animation-name: dis-rail-light-dark; }
 @keyframes dis-rail-light-dark { 0%, 18%, 100% { background: #171717; color: #34D399; box-shadow: none; } 6%, 12% { background: #10B981; color: #fff; box-shadow: 0 0 0 6px rgba(16,185,129,.22); } }
+/* Hero "Watch the demo" button: a light sweep + a breathing glow that invite the click. */
+.dis-cta-shine::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.38) 48%, transparent 64%);
+  background-size: 260% 100%; animation: dis-cta-shine 2.8s ease-in-out infinite;
+}
+@keyframes dis-cta-shine { 0% { background-position: 130% 0; } 55%, 100% { background-position: -130% 0; } }
+.dis-cta-glow { animation: dis-cta-glow 2.8s ease-in-out infinite; }
+@keyframes dis-cta-glow {
+  0%, 100% { box-shadow: 0 10px 28px -6px rgba(16,185,129,.45); }
+  50% { box-shadow: 0 10px 38px -4px rgba(16,185,129,.75); }
+}
 @media (prefers-reduced-motion: reduce) {
   .dis-hero-in, .dis-row-in, .dis-invoice-in, .dis-bob, .dis-bar, .dis-float, .dis-nudge, .dis-orb, .dis-draw, .dis-sign,
-  .dis-journey-on .dis-slide, .dis-journey-on .dis-rail-step, .dis-journey-on .dis-rail-step > span:first-child { animation: none !important; }
+  .dis-cta-glow, .dis-journey-on .dis-slide, .dis-journey-on .dis-rail-step, .dis-journey-on .dis-rail-step > span:first-child { animation: none !important; }
+  .dis-cta-shine::after { animation: none !important; background: none; }
   .dis-journey .dis-slide, .dis-journey .dis-rail-step { opacity: 1; }
   .dis-draw, .dis-sign { stroke-dashoffset: 0; }
 }
