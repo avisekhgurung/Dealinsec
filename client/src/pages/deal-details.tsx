@@ -23,8 +23,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { fadeUp, stagger, useCalmMotion } from "@/lib/motion";
-import { ArrowLeft, Calendar, FileCheck, CheckCircle, Loader2, FileText, Receipt, Pencil, Scissors, Check, AlertTriangle, ChevronRight, Crown, Briefcase, ScrollText, ListChecks, Copy, Zap, Sparkles } from "lucide-react";
-import { hasProAccess, STANDARD_TERMS } from "@shared/schema";
+import { ArrowLeft, Calendar, FileCheck, CheckCircle, Loader2, FileText, Receipt, Pencil, Scissors, Check, AlertTriangle, ChevronRight, Briefcase, ScrollText, ListChecks, Copy, Zap, Sparkles } from "lucide-react";
+import { STANDARD_TERMS } from "@shared/schema";
 import { memberCan } from "@shared/permissions";
 import { isAgreementSigned } from "@shared/agreement-lifecycle";
 import { dealAudienceLabels } from "@shared/audience";
@@ -397,32 +397,17 @@ export default function DealDetailsPage() {
                   </Button>
                 )}
 
-                {/* Step 2 → 3: Create Agreement (Pro feature) */}
+                {/* Step 2 → 3: Create Agreement — free on every plan */}
                 {hasQuote && !hasContract && canAgree && (
-                  hasProAccess(user) ? (
-                    <Link href={`/deals/${deal.id}/contract`}>
-                      <Button
-                        className="w-full h-12 font-semibold rounded-xl gradient-btn text-white"
-                        data-testid="button-create-contract"
-                      >
-                        <FileCheck className="w-5 h-5 mr-2" />
-                        Create agreement
-                        <span className="ml-auto text-xs bg-white/20 rounded-full px-2 py-0.5">Pro</span>
-                      </Button>
-                    </Link>
-                  ) : (
+                  <Link href={`/deals/${deal.id}/contract`}>
                     <Button
                       className="w-full h-12 font-semibold rounded-xl gradient-btn text-white"
-                      onClick={() => openUpgradeModal({ feature: "agreements" })}
-                      data-testid="button-create-contract-upgrade"
+                      data-testid="button-create-contract"
                     >
                       <FileCheck className="w-5 h-5 mr-2" />
                       Create agreement
-                      <span className="ml-auto flex items-center gap-1 text-xs bg-white/20 rounded-full px-2 py-0.5">
-                        <Crown className="w-3 h-3" /> Pro
-                      </span>
                     </Button>
-                  )
+                  </Link>
                 )}
 
                 {/* Step 3: Agreement created — tappable to open it, plus upload-proof action */}
@@ -450,23 +435,8 @@ export default function DealDetailsPage() {
                   </div>
                 )}
 
-                {/* Step 3 → 4: Generate Invoice for Brand (Pro feature) */}
-                {hasContract && isSigned && !hasInvoice && canInvoice && !hasProAccess(user) && (
-                  <div className="space-y-2">
-                    <Button
-                      className="w-full h-12 font-semibold rounded-xl gradient-btn text-white"
-                      onClick={() => openUpgradeModal({ feature: "invoices" })}
-                      data-testid="button-generate-invoice-upgrade"
-                    >
-                      <Receipt className="w-5 h-5 mr-2" />
-                      Create invoice
-                      <span className="ml-auto flex items-center gap-1 text-xs bg-white/20 rounded-full px-2 py-0.5">
-                        <Crown className="w-3 h-3" /> Pro
-                      </span>
-                    </Button>
-                  </div>
-                )}
-                {hasContract && isSigned && !hasInvoice && canInvoice && hasProAccess(user) && (
+                {/* Step 3 → 4: Generate Invoice for Brand — free on every plan */}
+                {hasContract && isSigned && !hasInvoice && canInvoice && (
                   <div className="space-y-2">
                     <Link href={contract ? `/contracts/${contract.id}` : "/contracts"}>
                       <Button

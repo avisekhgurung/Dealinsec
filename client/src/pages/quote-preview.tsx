@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { BottomNav } from "@/components/bottom-nav";
 import { ArrowLeft, Download, ArrowRight, CheckCircle2, AlertTriangle } from "lucide-react";
 import type { Deal, Quote } from "@shared/schema";
-import { STANDARD_TERMS, termsForPhase, recordNo, hasProAccess } from "@shared/schema";
+import { STANDARD_TERMS, termsForPhase, recordNo } from "@shared/schema";
 import { getDeliverableLabels } from "@shared/dealTypeTaxonomy";
 import { brandTermRows, dealAudienceLabels } from "@shared/audience";
 import { PagedDocument, type DocBlock } from "@/components/document/paged";
@@ -439,16 +439,12 @@ export default function QuotePreviewPage() {
           <QuoteSharePanel dealId={deal.id} party={dealAudienceLabels(deal.dealType).partyLower} />
         </div>
 
-        {/* Only for a user who'd actually hit the Pro gate one tap later — a
-            Pro/trial user proceeds straight through, no reason to mention it. */}
-        {!hasProAccess(user) && (
-          <p className="text-xs text-muted-foreground px-1 pt-4 print:hidden">
-            Your quotation is ready. Next, create the agreement from this deal, get it signed online and raise the invoices, free on every plan.
-          </p>
-        )}
+        <p className="text-xs text-muted-foreground px-1 pt-4 print:hidden">
+          Your quotation is ready. Next, create the agreement from this deal, get it signed online and raise the invoices, free on every plan.
+        </p>
 
         {/* Stacked on narrow phones: side by side, the two labels need ~420px. */}
-        <div className={`flex flex-col min-[440px]:flex-row gap-3 pb-2 print:hidden ${hasProAccess(user) ? "pt-4" : "pt-2"}`}>
+        <div className="flex flex-col min-[440px]:flex-row gap-3 pb-2 print:hidden pt-2">
           <Button variant="outline" className="flex-1 h-12 rounded-xl font-semibold" onClick={() => window.print()}>
             <Download className="w-4 h-4 mr-2" /> Download PDF
           </Button>
