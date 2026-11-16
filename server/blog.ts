@@ -23,6 +23,8 @@ import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS } from "./to
 import { FONT_HEAD, FONT_STACK_SANS } from "./fonts";
 import { consentBanner } from "@shared/consent-script";
 import { PRICING, TAGLINE } from "@shared/product-facts";
+import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
+import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_WINDOW_DAYS } from "@shared/ai-league";
 
 // ?ref=, not utm_*: an internal UTM would overwrite the organic session source in GA4.
 const SIGNUP = "/auth?mode=signup&ref=blog";
@@ -119,6 +121,9 @@ const STYLES = `<style>
   .lead{font-size:19.5px;color:var(--ink)}
   .hero-img{margin:0 0 26px}
   .hero-img img{width:100%;height:auto;border-radius:16px;display:block;box-shadow:0 4px 18px rgba(16,24,40,.10)}
+  .shot{margin:22px 0 26px}
+  .shot img{width:auto;max-width:100%;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line);display:block;background:var(--card)}
+  .shot figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;text-align:center}
   .sample-cap,.cta-inline p,.post-meta{font-family:${FONT_STACK_SANS}}
   .answer{background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:14px;padding:16px 18px;margin:0 0 22px}
   .answer p{margin:0;font-size:16.5px}
@@ -309,6 +314,12 @@ ${o.bodyHtml.includes('class="tpl"') ? COPY_SCRIPT : ""}
 
 const fmtDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+
+/** A real screen of the app (client/public/blog/<name>.webp, example data only), with a one-line caption. */
+function shot(name: string, alt: string, w: number, h: number, caption?: string): string {
+  const cap = caption ? `<figcaption>${esc(caption)}</figcaption>` : "";
+  return `<figure class="shot"><img src="/blog/${name}.webp" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" />${cap}</figure>`;
+}
 
 function ctaInline(heading: string, sub: string, href: string, label: string): string {
   return `<div class="cta-inline"><div><b>${esc(heading)}</b><p>${esc(sub)}</p></div><a class="btn" href="${esc(href)}" data-cta>${esc(label)}</a></div>`;
@@ -2654,6 +2665,544 @@ __CTA__
       ),
     ),
   },
+
+  /* ── Product guides for beginners (16 Nov 2026): real screens of the app, example data only ─────────────── */
+
+  {
+    slug: "how-to-use-dealinsec-beginner-guide",
+    cluster: "finding-clients",
+    region: "IN",
+    updated: "2026-11-16",
+    related: ["client-research-with-client-radar", "freelance-lead-pipeline-beginners", "outreach-with-dealinsec-approve-and-send", "how-to-find-clients-as-a-freelancer-in-india"],
+    title: "How to Use DealInSec as a Beginner Freelancer: From Sign-Up to Your First Client",
+    metaTitle: "How to Use DealInSec: Beginner's Guide (2026)",
+    description:
+      "A step-by-step walkthrough of DealInSec for a new freelancer: sign up free, describe your ideal client, let Client Radar research companies, approve a first message, send it yourself, and track the lead to a signed deal.",
+    date: "2026-11-16",
+    readMins: 9,
+    excerpt:
+      "New to DealInSec? Here is the whole loop with real screens: describe who you want, review the companies Client Radar finds, approve a message, send it from your own email, and turn the yes into a quotation, agreement and invoice, free.",
+    hero: { src: "/blog/app-radar-search.webp", alt: "DealInSec Client Radar: the six-step strip and the search box asking who you want as clients", w: 1600, h: 631 },
+    faq: [
+      {
+        q: "Do I need a credit card to start using DealInSec?",
+        a: "No. The free plan is permanent and needs no card. It includes a few Client Radar searches and AI drafts every 30 days, the lead pipeline, and the whole deal-to-invoice flow with no monthly cap.",
+      },
+      {
+        q: "How long does it take to get the first result?",
+        a: "About ten minutes from sign-up: two minutes to describe who you want, a few minutes while Client Radar researches companies, and the rest reading the evidence and approving a first message. Replies, of course, take as long as clients take.",
+      },
+      {
+        q: "Does DealInSec send the messages for me?",
+        a: "No. It drafts, you approve, and you send from your own email, WhatsApp, LinkedIn or other channel, then mark it sent. Where Gmail is connected, the email can go from your Gmail account; nothing is ever sent without your approval.",
+      },
+      {
+        q: "Is DealInSec only for freelancers in India?",
+        a: "It is built first for India (rupee pricing, UPI, GST-aware documents) but Client Radar searches companies anywhere, and the free plan is open in every country.",
+      },
+    ],
+    body: `<p class="lead">If you have never used a client-finding tool before, DealInSec is built so the first hour makes sense without a manual. This guide walks the whole loop once, with the real screens: sign up, describe who you want, review what Client Radar finds, approve a message, send it yourself, and turn a yes into a deal.</p>
+
+<div class="answer"><p><b>Quick answer:</b> create a free account, type who you want as clients in plain words, run one Client Radar search, save the companies whose evidence convinces you as leads, approve the first message your AI team drafts, send it from your own email, and mark it sent. From there the Leads page tells you what to do next, every day.</p></div>
+
+<h2>Step 1: Create a free account (2 minutes)</h2>
+<p>Go to the sign-up page and use Google or an email address. There is no card step, no trial clock and nothing to cancel later: the free plan is permanent.</p>
+${"__SHOT_SIGNUP__"}
+<p>Right after sign-up, DealInSec asks what you want to do first and what kind of work you do. Answer honestly rather than aspirationally; this sets the wording of your documents and the first screen you see. You can change it any time in Settings.</p>
+${"__SHOT_ONBOARDING__"}
+
+<h2>Step 2: Know your way around Home</h2>
+<p>Home is a to-do list, not a dashboard. The left side says what needs you today: follow-ups due, approved messages waiting to be sent, new leads to review. The right side has the three starting points and shows how much of your plan's allowance is left.</p>
+${"__SHOT_HOME__"}
+
+<h2>Step 3: Describe who you want as clients</h2>
+<p>Open <b>Client Radar</b> and type it the way you would say it to a friend: <i>dentists in Siliguri</i>, <i>SEO agencies in the US with 5 to 30 people</i>, <i>cafes in Pune without a website</i>. Local shops in a city are looked up on Google Maps; companies anywhere are found on the web. Before anything runs, DealInSec reads the profile back to you and you confirm it, so a search never starts on a misunderstanding.</p>
+<p>The line under the search box tells you what a search costs you: the free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, each researching up to ${OB.free.maxCompanies} companies. A search that stops before it searches the web is not counted. <a href="/blog/client-research-with-client-radar">How the research works</a> is its own guide.</p>
+
+<h2>Step 4: Review the prospects, not just the list</h2>
+<p>Every company a search found appears under Prospects with the evidence behind it: a fit score against your profile, dated reasons to reach out with their source, named decision makers where the company publishes them, and a readiness label. Nothing on this page contacts anyone.</p>
+${"__SHOT_PROSPECTS__"}
+<p>Open the ones that look right, read the evidence, and save the convincing ones to Leads. Reject the rest with a reason; rejected companies do not come back in later searches.</p>
+
+<h2>Step 5: Work the Leads page</h2>
+<p>Leads is your pipeline: New, Researching, Qualified, Contacted, Replied, Meeting, Proposal, Won. Follow-ups that are due sit at the top, and your ideal-client line is always visible so you can see whether the pipeline still matches it.</p>
+${"__SHOT_LEADS__"}
+<p>Each lead has one <b>next best action</b> at the top of its page, a stage bar, and a score out of 100 with the unknown points shown rather than hidden. You never have to decide what to do next from memory. The pipeline is covered in <a href="/blog/freelance-lead-pipeline-beginners">leads for beginners</a>.</p>
+${"__SHOT_NEXT_STEP__"}
+
+<h2>Step 6: Approve the message, send it yourself</h2>
+<p>Press <b>Write outreach</b> on a lead and Mika, the AI coworker who drafts, writes a first message only from facts that were verified about that company. Read it beside the evidence, edit it, approve it. Then send it from your own email app (one click opens it with the email filled in), or copy it to WhatsApp, LinkedIn, Instagram, X or Messenger, and press <b>I sent it</b>. A follow-up reminder is created; DealInSec never sends a follow-up by itself.</p>
+${"__SHOT_SEND__"}
+<p>Why the extra click? Because a message from your own address, in your own name, gets replies that a message from a tool does not, and because your email reputation stays yours. The whole approach is in <a href="/blog/outreach-with-dealinsec-approve-and-send">outreach without spam</a>.</p>
+
+<h2>Step 7: Turn the yes into a deal, free</h2>
+<p>When a lead says yes, press <b>Mark won and create deal</b>. The deal holds the quotation your client accepts online, the agreement they sign online, the invoices and what has been paid. This half of DealInSec is free on every plan with no monthly cap, including the free one.</p>
+${"__SHOT_DEALS__"}
+
+<h2>What to do every week after that</h2>
+<ol>
+<li>Open Home and clear the Today list: follow-ups, approved messages, new leads.</li>
+<li>Run one or two searches with a slightly different wording and compare what comes back.</li>
+<li>Reject leads honestly so the pipeline stays real. A pipeline of 9 true leads beats 90 maybes.</li>
+<li>When the allowance runs out, either wait for it to free up, go Pro (₹${PRICING.proMonthlyInr} a month, ${OB.pro.monthlySearches} searches and ${OB.pro.monthlyDrafts} drafts every ${OUTBOUND_WINDOW_DAYS} days), or buy a one-time booster pack for just the next few searches.</li>
+</ol>
+
+__CTA__
+
+<p>None of this promises a client, and DealInSec never will. What it promises is that every week a few more right-fit companies hear from you, for reasons specific to them, and that nothing you started goes quiet by accident.</p>`.replace(
+      "__CTA__",
+      ctaInline(
+        "Start the loop today",
+        `Free plan, no card: ${OB.free.monthlySearches} Client Radar searches and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, the lead pipeline, and the deal-to-invoice flow with no cap.`,
+        SIGNUP,
+        "Create a free account →",
+      ),
+    )
+      .replace("__SHOT_SIGNUP__", shot("app-signup", "DealInSec sign-up page beside the three steps: find clients, win deals, get paid", 1600, 1000, "Sign-up: Google or email, no card."))
+      .replace("__SHOT_ONBOARDING__", shot("app-onboarding", "Onboarding question: what would you like to do first, with find new clients selected", 1600, 1000, "The first question sets your starting screen."))
+      .replace("__SHOT_HOME__", shot("app-home-start", "Home's Start here panel: find clients, ask your AI team, create a client deal, and the plan allowance", 805, 840, "Home: three starting points and what is left of your allowance."))
+      .replace("__SHOT_PROSPECTS__", shot("app-radar-prospects", "Prospects counts: companies found, ready in your workspace, needing evidence, with a named decision maker", 1600, 200, "Prospects: every company a search found, with its status."))
+      .replace("__SHOT_LEADS__", shot("app-leads-pipeline", "Leads page: pipeline stages from New to Lost with counts, and the ideal-client line", 1600, 375, "Leads: the pipeline, with your ideal client always in view."))
+      .replace("__SHOT_NEXT_STEP__", shot("app-lead-next-step", "A lead's next best action, its stage bar from New to Won, and the Mark won and create deal button", 1600, 602, "Every lead has one next best action."))
+      .replace("__SHOT_SEND__", shot("app-outreach-send", "Send it yourself panel: copy or open in the email app, I sent it, and the follow-up reminder", 678, 774, "You press send; DealInSec records it."))
+      .replace("__SHOT_DEALS__", shot("app-deals-empty", "Deals page with the Create deal button", 1600, 1000, "Deals: quotation, agreement, invoice. Free on every plan.")),
+  },
+
+  {
+    slug: "client-research-with-client-radar",
+    cluster: "finding-clients",
+    region: "IN",
+    updated: "2026-11-16",
+    related: ["how-to-use-dealinsec-beginner-guide", "how-to-research-a-company-before-outreach", "freelance-lead-pipeline-beginners", "ai-tools-for-freelancers"],
+    title: "Client Research for Freelancers: How Client Radar Finds Companies That Need You",
+    metaTitle: "Client Research With Client Radar: How It Works",
+    description:
+      "What happens inside a Client Radar search: web search against your profile, each company's own website read, dated reasons to reach out with sources, named decision makers, guesses labelled as guesses. Plus local search on Google Maps and the limits.",
+    date: "2026-11-16",
+    readMins: 8,
+    excerpt:
+      "A Client Radar search is not a list download. It searches the web for companies that fit you, reads each one's website, finds dated reasons to write now, and shows the source of every fact. Here is what it does, what it refuses to guess, and where it stops.",
+    hero: { src: "/blog/app-radar-results.webp", alt: "Client Radar results: plan allowance, and how many companies found were real, fitting and ready to contact", w: 1600, h: 662 },
+    faq: [
+      {
+        q: "Where does Client Radar get its companies from?",
+        a: "From web search against the profile you confirmed, and from Google Maps for local businesses in a city. It is not a contact database: it finds companies live, then reads their own websites. Contact details appear only where a company publishes them or a connected data provider returns them.",
+      },
+      {
+        q: "What is a 'dated reason to reach out'?",
+        a: "Something recent and specific the company itself published or that was reported about it: a new product, a hiring post, an expansion, a steady run of blog posts on a topic you serve. Each one carries its date and source, so you can judge whether it is still true before you mention it.",
+      },
+      {
+        q: "Why does a search find fewer than ten companies?",
+        a: "Because a search keeps only companies that pass its checks: a real, reachable website and a fit with your profile. Ten slots are the ceiling, not a promise. A search that finds four good companies is doing its job.",
+      },
+      {
+        q: "How many searches do I get?",
+        a: "The free plan includes 3 every 30 days and Pro 20, each up to 10 companies, with at most 5 a day. A search that stops before searching the web is not counted. Booster packs add one-time searches when the allowance is used up.",
+      },
+    ],
+    body: `<p class="lead">Most "lead generation" tools hand you a spreadsheet of names and leave the hard part, knowing why you should write to any of them, to you. Client Radar does the research first and the list second. This guide shows what a search does step by step, what it refuses to invent, and how to read what comes back.</p>
+
+<div class="answer"><p><b>Quick answer:</b> you describe who you want, confirm the profile DealInSec reads back, and a search looks for companies that match, opens each company's own website, extracts what it does and who runs it, looks for recent dated signals, scores the fit, and shows every fact with its source and date. Guesses are labelled as guesses. You decide who becomes a lead.</p></div>
+
+<h2>The six steps of a search</h2>
+<p>The strip at the top of Client Radar is the whole method: describe who you want, confirm the profile, research, review prospects, add to Leads and prepare a first message, approve and send from your own email. Each search walks those steps and stops wherever you tell it to.</p>
+${"__SHOT_SEARCH__"}
+
+<h3>1. Describe, then confirm</h3>
+<p>Write it the way you would say it. "D2C skincare brands in Bengaluru doing their first serious e-commerce push" is a profile; "I do web design" is not. DealInSec turns your sentence into a structured profile (industry, size, geography, the problem you fix) and shows it to you. Nothing runs until you confirm it, so a vague sentence costs you a correction, not a search.</p>
+
+<h3>2. Find candidates</h3>
+<p>For companies anywhere, the search queries the web with several phrasings of your profile and collects candidate companies. For local businesses in a city (dentists in Siliguri, coaching institutes in Kota), it lists matching businesses from Google Maps with their address, phone, website if listed and a link to the listing. Those listings are shown for that search and not stored; you choose which websites to research.</p>
+
+<h3>3. Read each company's own website</h3>
+<p>This is the step that separates research from a list. For every candidate, Client Radar opens the company's site and reads what it sells, who it sells to, its size signals, its team or founder pages, and recent posts. A company with no real, reachable website is set aside rather than padded out.</p>
+
+<h3>4. Look for a dated reason to write now</h3>
+<p>Good outreach says why now. The search looks for recent, dated events: a product launch, a hiring post for a role near your service, an expansion, a publishing pattern. Each one carries its date and its source link. An undated signal is shown as undated, not dressed up as news.</p>
+
+<h3>5. Find the decision maker, honestly</h3>
+<p>Where the company publishes a founder, CEO or head of the relevant function, the search names them with the page it found them on. Where it does not, the field stays empty. Email addresses are shown when they are on the company's site or a connected contact provider returns them; DealInSec never generates an address by pattern-guessing and calls it verified.</p>
+
+<h3>6. Score and label</h3>
+<p>Each company gets a fit score against your profile and a readiness label: ready, needs evidence or review, excluded. Anything inferred (a likely pain, a possible opportunity) is marked as a guess. You can see how many points of the score are unknown rather than being shown a confident number built on air.</p>
+
+<h2>Reading the results</h2>
+<p>The Results tab is the honest scoreboard of your searches: how many companies were found, how many had a real reachable website, how many fit, how many are ready to contact, and who you can actually reach.</p>
+${"__SHOT_RESULTS__"}
+<p>Read those bars as a funnel, not a failure. If few companies fit, your profile may be too wide or the phrasing may be pulling in the wrong kind of business; change one word and search again. If many fit but few are ready, the evidence is thin and a deeper research pass on the best ones is the next step.</p>
+
+<h2>People already asking for your work</h2>
+<p>Beside company search, the Social Intent tab scans public discussions where someone is asking for exactly what you do, such as developer and founder forums, and shows the post with its source. Posts are opened and checked before they are trusted. Nobody is contacted from here; it is a list of doors that are already open.</p>
+
+<h2>What Client Radar will not do</h2>
+<ul>
+<li><b>It does not guarantee contacts.</b> Some markets publish little. A company with no public way in is still shown, with that fact visible.</li>
+<li><b>It does not invent intent.</b> "Publishes a lot of blog posts" is a signal, not proof that they want to buy anything.</li>
+<li><b>It does not keep Google Maps listings.</b> Local results exist for that search; you save what you want as a lead under the name you give it.</li>
+<li><b>It does not search without limits.</b> Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days (free ${OB.free.monthlySearches}, Pro ${OB.pro.monthlySearches}), at most five a day, because each one really reads the web and costs real money to run.</li>
+</ul>
+
+<h2>How to get more from each search</h2>
+<ol>
+<li><b>One market per search.</b> "Digital marketing agencies in the US with 5 to 30 people" beats "agencies".</li>
+<li><b>Save the profile.</b> A saved ideal client can be reused with one click and tells the drafting step how to describe you.</li>
+<li><b>Reject with a reason.</b> Rejected companies never come back, and the reason sharpens the next search.</li>
+<li><b>Export when you want a spreadsheet.</b> Every prospect, with its evidence, exports to CSV. The research is yours.</li>
+</ol>
+
+__CTA__
+
+<p>The manual version of this, 15 to 30 minutes per company, is exactly why most freelancers skip research and why cold outreach has a bad name. Doing it properly for ten companies at once is the whole point.</p>`.replace(
+      "__CTA__",
+      ctaInline(
+        "Run your first search",
+        `Describe who you want in one sentence. Free plan: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, up to ${OB.free.maxCompanies} companies each, sources shown.`,
+        SIGNUP,
+        "Start free →",
+      ),
+    )
+      .replace("__SHOT_SEARCH__", shot("app-radar-search", "Client Radar's search box with example prompts, saved ideal client button, and the allowance line", 1600, 631, "Type it the way you would say it; the profile is read back before anything runs."))
+      .replace("__SHOT_RESULTS__", shot("app-radar-results", "Results: found, real reachable website, fits what you asked for, ready to contact, and who you can reach", 1600, 662, "Results: the funnel from found to reachable, in numbers.")),
+  },
+
+  {
+    slug: "freelance-lead-pipeline-beginners",
+    cluster: "finding-clients",
+    region: "IN",
+    updated: "2026-11-16",
+    related: ["how-to-use-dealinsec-beginner-guide", "outreach-with-dealinsec-approve-and-send", "client-research-with-client-radar", "how-to-find-clients-as-a-freelancer-in-india"],
+    title: "Leads for Beginners: Turn Research Into a Pipeline You Actually Work",
+    metaTitle: "Freelance Lead Pipeline for Beginners (DealInSec)",
+    description:
+      "How the Leads page in DealInSec works for a first-time user: the eight stages, the next best action on every lead, the score out of 100, follow-up reminders, honest rejection, and the one rule that keeps a pipeline alive.",
+    date: "2026-11-16",
+    readMins: 7,
+    excerpt:
+      "A lead is a company you decided to pursue. This guide explains the stages from New to Won, why every lead shows one next action, how the score is built, and how to keep the list honest so it keeps producing.",
+    hero: { src: "/blog/app-leads-pipeline.webp", alt: "DealInSec Leads page: pipeline stages with counts, and the ideal-client line", w: 1600, h: 375 },
+    faq: [
+      {
+        q: "What is the difference between a prospect and a lead in DealInSec?",
+        a: "A prospect is a company a search found; nothing happens to it. A lead is a prospect you chose to pursue, or added by hand or by import. Leads have a stage, a next step and follow-up reminders; prospects do not.",
+      },
+      {
+        q: "What do the lead stages mean?",
+        a: "New (just added), Researching (you are checking the evidence), Qualified (it fits and is worth writing to), Contacted (your first message went out), Replied, Meeting, Proposal, Won. Lost sits beside them for the ones that said no or went quiet.",
+      },
+      {
+        q: "Can I delete a lead?",
+        a: "Yes. A deleted lead leaves the pipeline and its counts but is kept, so it can be restored later from the deleted view. Rejecting a prospect with a reason is the better move when the company simply does not fit; rejected companies are not shown again.",
+      },
+      {
+        q: "Does DealInSec follow up with leads automatically?",
+        a: "No. Follow-ups are reminders for you, due on a date. The message, the channel and the send are yours.",
+      },
+    ],
+    body: `<p class="lead">Most freelance pipelines do not die of rejection. They die of forgetting: a prospect said "ask me next month", and nobody asked. The Leads page exists so that never happens, and so that at any moment you know the one thing to do next.</p>
+
+<div class="answer"><p><b>Quick answer:</b> save only companies whose evidence convinced you, move each lead through eight stages, do the next best action shown at the top of its page, finish follow-ups on the day they are due, and mark the no's as Lost. The rule: no lead without a written next step.</p></div>
+
+<h2>The pipeline at a glance</h2>
+${"__SHOT_PIPELINE__"}
+<p>The strip shows every stage with its count, and the bar above it shows the mix. Under it, your ideal-client line stays visible so you can see whether what you are chasing still matches what you set out to find. Below that come the follow-ups due, then the list.</p>
+
+<h2>The eight stages, and when to move</h2>
+<ol>
+<li><b>New.</b> Just saved from Client Radar, imported, or added by hand. Do not write yet.</li>
+<li><b>Researching.</b> You are reading the facts tab: what they do, who runs it, the dated signals and their sources.</li>
+<li><b>Qualified.</b> It fits, there is a reason to write now, and you know who to write to. This is the only stage from which a first message should go.</li>
+<li><b>Contacted.</b> Your message went out, from your own address, and you marked it sent. A follow-up reminder was created.</li>
+<li><b>Replied.</b> Any reply at all. Where Gmail is connected, a reply is matched to the lead and the stage moves by itself; otherwise you move it.</li>
+<li><b>Meeting.</b> A call or a visit is agreed.</li>
+<li><b>Proposal.</b> You sent a quotation. In DealInSec that happens through <b>Mark won and create deal</b> or through a deal you start from the lead.</li>
+<li><b>Won.</b> They said yes. <b>Lost</b> is beside the stages for the no's; use it without shame, a clean Lost column is what makes the rest of the numbers true.</li>
+</ol>
+
+<h2>One next action, always</h2>
+${"__SHOT_NEXT_STEP__"}
+<p>The top of every lead page says what to do now: send the approved message, finish the follow-up, review new evidence, move the stage. You never have to work out the next step from memory or scroll a timeline. Under it, the stage bar and the move buttons; under those, the score.</p>
+
+<h2>How the score is built</h2>
+<p>Each lead has a score out of 100 made of parts: company fit against your profile, need or pain (what the evidence suggests they struggle with), buying signal (recent activity, labelled as activity, not intent), reachability and timing. The part that matters most for a beginner is the line beside it: how many of the 100 points are <i>unknown</i>. A 44 with 25 points unknown is a different lead from a 44 with everything checked. The score tells you where to look, not whom to love.</p>
+
+<h2>Follow-ups: reminders, not robots</h2>
+<p>Marking a message sent creates a follow-up with a due date. Due and overdue follow-ups appear at the top of Leads and in your Today list on Home. When the day comes, open the lead, read what you said last time, and write the follow-up yourself or ask Mika for a draft that refers to the first message. DealInSec never sends a follow-up on its own, and never will.</p>
+
+<h2>Keeping the list honest</h2>
+<ul>
+<li><b>Reject prospects with a reason</b> before they become leads. The reason is remembered and the company is not shown again.</li>
+<li><b>Mark Lost early.</b> Silence after two polite follow-ups is a no for now. Lost leads can be reopened if they come back.</li>
+<li><b>Delete only mistakes.</b> A deleted lead leaves the pipeline but is kept and can be restored from the deleted view.</li>
+<li><b>Edit the ideal client, not the leads,</b> when you notice the pipeline drifting. The line at the top of Leads is the thing to fix.</li>
+</ul>
+
+<h2>From lead to deal</h2>
+<p>When a lead says yes, press <b>Mark won and create deal</b>. The deal is where the quotation, the online-signed agreement and the invoices live, and it is free on every plan with no cap. The lead keeps its history, so a year later you can still see what you found, what you wrote and what they said.</p>
+
+__CTA__
+
+<p>A pipeline of nine real leads with next steps beats a spreadsheet of ninety names. Start small, keep it true, and let the Today list run your mornings.</p>`.replace(
+      "__CTA__",
+      ctaInline(
+        "Build a pipeline you can trust",
+        "Leads with a next step, follow-up reminders and a score that shows what it does not know. Free plan, no card.",
+        SIGNUP,
+        "Start free →",
+      ),
+    )
+      .replace("__SHOT_PIPELINE__", shot("app-leads-pipeline", "Leads page header with the pipeline stages New, Researching, Qualified, Contacted, Replied, Meeting, Proposal, Won, Lost", 1600, 375, "The pipeline, the mix, and your ideal client in one view."))
+      .replace("__SHOT_NEXT_STEP__", shot("app-lead-next-step", "A lead's next best action card with the stage bar and the Mark won and create deal button", 1600, 602, "The top of every lead: do this next.")),
+  },
+
+  {
+    slug: "outreach-with-dealinsec-approve-and-send",
+    cluster: "finding-clients",
+    region: "IN",
+    updated: "2026-11-16",
+    related: ["personalized-cold-email", "cold-email-templates-for-freelancers", "how-to-use-dealinsec-beginner-guide", "freelance-lead-pipeline-beginners"],
+    title: "Outreach Without Spam: How DealInSec Drafts, You Approve, You Send",
+    metaTitle: "Outreach in DealInSec: AI Drafts, You Approve and Send",
+    description:
+      "How outreach works in DealInSec for a beginner: a draft written only from verified facts, six channels (email, WhatsApp, LinkedIn, Instagram, X, Messenger), approval before anything leaves, sending from your own account, follow-up reminders and the honest counts.",
+    date: "2026-11-16",
+    readMins: 8,
+    excerpt:
+      "DealInSec never sends a message you did not approve, and never sends from an address that is not yours. Here is the drafting, approval and sending flow across six channels, and why the extra click gets more replies.",
+    hero: { src: "/blog/app-outreach-counts.webp", alt: "Your outreach in DealInSec: leads ready, drafts ready, sent, replies, follow-ups due, interested, meetings", w: 1600, h: 506 },
+    faq: [
+      {
+        q: "Which channels can I reach a lead on?",
+        a: "Email, WhatsApp, LinkedIn, Instagram, X and Messenger. Every channel gets its own draft in the right length and tone. Email can be sent from a connected Gmail account where that is switched on; the others you copy into the app you already use, then mark sent.",
+      },
+      {
+        q: "What does the AI use to write the message?",
+        a: "Only what was verified about the company: facts from its own website, dated signals with sources, and the ideal-client profile you saved in Settings for how to describe you. If the evidence is too thin, the draft says so instead of inventing a reason.",
+      },
+      {
+        q: "Can DealInSec see whether my email was opened?",
+        a: "No. On channels you send from yourself, DealInSec can only count what you record. Where Gmail is connected, a reply is matched to the lead; opens and deliveries are not tracked.",
+      },
+      {
+        q: "Is there an unsubscribe link?",
+        a: "Campaign emails sent from a connected mailbox carry a signed unsubscribe link and the standard one-click unsubscribe headers. A person who opts out goes on your do-not-contact list, which is checked before anything is drafted.",
+      },
+    ],
+    body: `<p class="lead">Cold outreach has a bad name because most of it is a template sprayed at a list by a tool. DealInSec is built the other way round: the research comes first, the draft is written from it, you approve the exact words, and the message leaves from your own account. This guide walks that flow.</p>
+
+<div class="answer"><p><b>Quick answer:</b> open a qualified lead, press Write outreach, pick the channel, read the draft beside its evidence, edit it, approve it, then send it from your own email or messaging app and press "I sent it". A follow-up reminder is created. Nothing is sent by DealInSec on its own, ever.</p></div>
+
+<h2>Six channels, one record</h2>
+${"__SHOT_CHANNELS__"}
+<p>Each lead's outreach page has a tab per channel. A WhatsApp draft is short and plain; a LinkedIn note fits the connection-request limit; an email has a subject line. Whichever you use, it is recorded on the same lead, so the timeline stays in one place.</p>
+
+<h2>What goes into a draft</h2>
+<p>Mika, the coworker who drafts, is given three things: the facts verified about the company (from its own website, with dates and sources), the ideal-client profile you saved in Settings (which is the only place a draft is allowed to describe you from), and your do-not-contact list. The draft names one true, recent thing about them, connects it to a problem you fix, and asks a small question. It does not attach a portfolio, open with your life story or ask for a call in the first line.</p>
+<p>If the evidence is thin, the draft panel tells you before you spend a draft: no email found, nothing verified yet, or the allowance for AI drafts used up. You can always write your own message instead, which never counts against the allowance.</p>
+
+<h2>Approve means approve</h2>
+<p>A draft is a draft until you press Approve. Editing an approved message moves it back to draft, and you approve it again. The whole point is that the words that leave are the words you read. The "Improve" button rewrites in place and does not count as a new draft.</p>
+
+<h2>Sending from your own account</h2>
+${"__SHOT_SEND__"}
+<p>For email, "Email app" opens your mail client with the address, subject and message filled in; you press send there. "Copy" puts the text on your clipboard for WhatsApp, LinkedIn or anything else. Then press <b>I sent it</b>, and the lead moves to Contacted with a follow-up reminder due in a few days.</p>
+<p>Where Gmail (or a Google Workspace address) is connected and switched on for your workspace, the email can go from DealInSec through your own Gmail account, and a reply is matched back to the lead. Even then, it is your address and your approval. Reply handling uses fixed rules, never an AI model reading your inbox.</p>
+
+<h2>Why the extra click gets more replies</h2>
+<ul>
+<li>A founder replies to a person, not to a sending platform. Your address, your name, your signature.</li>
+<li>Your domain's reputation stays yours. Nothing is blasted; nothing is batch-sent from a shared server.</li>
+<li>Reading every message once more before sending catches the one wrong fact that would have cost the reply.</li>
+</ul>
+
+<h2>Follow-ups and campaigns</h2>
+<p>Follow-ups are reminders with a due date, shown on the lead, on the Leads page and in your Today list. When one comes due you write it or ask for a draft that refers to the first message. For a batch of similar leads, Campaigns prepares a draft per lead from each one's own facts and lets you review them one after another; sending is still manual, one approved message at a time. Campaign emails sent from a connected mailbox carry an unsubscribe link, and anyone who opts out is never drafted to again.</p>
+
+<h2>The honest counts</h2>
+<p>Your outreach page counts leads ready, drafts ready, sent, replies, follow-ups due, interested and meetings. On channels you send from yourself, DealInSec can only count what you record, and the page says so. There are no open rates to chase, because there are no tracking pixels in your messages.</p>
+
+__CTA__
+
+<p>Fewer, researched, personally sent messages beat volume every time, and they keep your name worth something. The tool's job is to make the good way the easy way.</p>`.replace(
+      "__CTA__",
+      ctaInline(
+        "Draft from evidence, send as yourself",
+        `Free plan: ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days across six channels; Pro ${OB.pro.monthlyDrafts}. Your own message never counts.`,
+        SIGNUP,
+        "Start free →",
+      ),
+    )
+      .replace("__SHOT_CHANNELS__", shot("app-channels", "Channel tabs on a lead's outreach page: Email (approved), WhatsApp, LinkedIn, Instagram, X, Messenger", 1600, 76, "One draft per channel, in the right length."))
+      .replace("__SHOT_SEND__", shot("app-outreach-send", "Send it yourself: copy or open in the email app, then I sent it; follow-ups are reminders only", 678, 774, "Approved, not sent: the message waits for you.")),
+  },
+
+  {
+    slug: "ai-team-nibo-mika-zee-beginners-guide",
+    cluster: "finding-clients",
+    region: "IN",
+    updated: "2026-11-16",
+    related: ["how-to-use-dealinsec-beginner-guide", "ai-tools-for-freelancers", "client-research-with-client-radar", "outreach-with-dealinsec-approve-and-send"],
+    title: "Meet Your AI Team: What Nibo, Mika and Zee Actually Do for a Freelancer",
+    metaTitle: "AI Team in DealInSec: Nibo, Mika and Zee Explained",
+    description:
+      "A beginner's guide to DealInSec's three AI coworkers: Nibo finds and researches clients, Mika drafts outreach and follow-ups for your approval, Zee briefs you from your own records. What they can do, what they ask first, and what they never do.",
+    date: "2026-11-16",
+    readMins: 6,
+    excerpt:
+      "Three coworkers with clear jobs: Nibo finds clients, Mika writes the message, Zee tells you what needs you today. They work in the background, ask before spending or changing anything, and never send, pay or sign. Here is how to use them.",
+    hero: { src: "/blog/app-ai-team.webp", alt: "DealInSec AI Team page: Nibo the deal finder, Mika the deal closer and Zee the business buddy, each with Open chat and Start a task", w: 1600, h: 1000 },
+    faq: [
+      {
+        q: "Do I have to use the AI Team, or can I just use Client Radar and Leads?",
+        a: "You can ignore it entirely. Client Radar, Leads and outreach work on their own. The AI Team is the conversational way to do the same things: ask Nibo for a search in a sentence, ask Mika to draft, ask Zee what is due.",
+      },
+      {
+        q: "What can the AI Team never do?",
+        a: "Send a message, pay anything, sign anything, delete your records, or spend your allowance without asking. Anything that spends or changes something comes to you as an approval first.",
+      },
+      {
+        q: "How many coworker tasks do I get?",
+        a: "The free plan includes 10 coworker tasks every 30 days and Pro 60. A chat that only answers a question is cheap; a task that runs a search also uses a Client Radar search from your plan.",
+      },
+      {
+        q: "Does the AI Team read my Gmail?",
+        a: "No. Gmail content is never sent to an AI model. Replies are sorted by fixed rules and matched to leads; the coworkers only see what is on your lead records.",
+      },
+    ],
+    body: `<p class="lead">If "AI coworkers" sounds like marketing, here is the plain version. DealInSec has three, each with one job, and the only reason they exist is so a freelancer can say what they want in a sentence instead of learning a tool.</p>
+
+<div class="answer"><p><b>Quick answer:</b> Nibo finds potential clients and researches them, saving the qualified ones to Leads with evidence. Mika drafts outreach and follow-ups from verified facts and lines them up for your approval. Zee reads your own records and tells you what needs you today. They work in the background, ask before anything that spends or changes something, and never send, pay or sign.</p></div>
+
+<h2>Nibo, the deal finder</h2>
+<p>Tell Nibo who you want in plain words: <i>find ten dental clinics in Siliguri that could use a better website</i>. Nibo runs a Client Radar search (it uses one search from your plan, and tells you so before it starts), reads the companies' websites, and saves the ones that fit to Leads with the evidence attached. It can also start from a saved client profile, so a repeat search is one message.</p>
+${"__SHOT_NIBO__"}
+
+<h2>Mika, the deal closer</h2>
+<p>Mika writes. Ask for a first email to a lead, a WhatsApp version, or a follow-up that refers to what you sent last week. Every draft is built only from what was verified about that company and from the ideal-client profile you saved in Settings, which is the one place Mika is allowed to describe you from. Drafts wait under Approvals; nothing leaves until you approve it and send it yourself.</p>
+
+<h2>Zee, the business buddy</h2>
+<p>Zee does not search the web. Zee reads your own workspace: which follow-ups are due, which leads replied, which approved messages are still waiting to be sent, which invoices are overdue. "Brief me" gives you the morning list in a few lines. Zee can also set small reminders and schedules for the other two.</p>
+
+<h2>What "asks first" means</h2>
+<p>Anything that spends your allowance (a search, a draft) or changes a record (a stage move, a new lead) shows up as an approval before it happens, with the cost in plain words. A coworker will tell you "this will use 1 of your 3 searches" and wait. The Approvals tab is where those sit, and the Activity tab is the log of everything they did.</p>
+
+<h2>What they never do</h2>
+<ul>
+<li>Send an email, a WhatsApp message or anything else.</li>
+<li>Pay, refund, sign or accept anything.</li>
+<li>Delete records or edit your documents without an approval.</li>
+<li>Read your Gmail. Reply sorting is rules only; no inbox content reaches an AI model.</li>
+<li>Promise a client. A coworker that finds four fitting companies will say four, not ten.</li>
+</ul>
+
+<h2>How to use them in your first week</h2>
+<ol>
+<li>Day 1: ask Nibo for one search in your own words. Read what it saved to Leads and why.</li>
+<li>Day 2: pick two qualified leads and ask Mika for a first email to each. Edit, approve, send from your own email, mark sent.</li>
+<li>Every morning after: open Zee's brief and clear the list. That is the whole habit.</li>
+</ol>
+<p>The allowances are the same ones the rest of the app uses: ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days on the free plan, ${LG.pro.monthlyRuns} on Pro, with Nibo's searches drawn from your Client Radar allowance.</p>
+
+__CTA__
+
+<p>The three of them are not a replacement for you. They are the slow parts, done in the background, so your time goes on reading evidence and talking to clients.</p>`.replace(
+      "__CTA__",
+      ctaInline(
+        "Say it in a sentence",
+        `Nibo finds, Mika drafts, Zee briefs. Free plan: ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days, approvals before anything that spends.`,
+        SIGNUP,
+        "Meet your AI team →",
+      ),
+    ).replace("__SHOT_NIBO__", shot("app-nibo-chat", "Chat with Nibo, the deal finder, offering example tasks such as finding dental clinics in Siliguri", 1600, 1000, "Nibo: say who you want; the search runs with your approval.")),
+  },
+
+  {
+    slug: "what-makes-dealinsec-different",
+    cluster: "finding-clients",
+    region: "IN",
+    updated: "2026-11-16",
+    related: ["how-to-use-dealinsec-beginner-guide", "best-freelancing-sites-in-india", "ai-tools-for-freelancers", "what-is-deal-management-software"],
+    title: "DealInSec vs Lead Databases, Marketplaces and Big CRMs: What Is Actually Different",
+    metaTitle: "What Makes DealInSec Different From Other Tools",
+    description:
+      "An honest comparison for freelancers and small agencies in India: how DealInSec differs from contact databases, freelance marketplaces, sales-team CRMs and a chatbot, and where each of those is the better choice. Pricing in rupees, free deal-to-invoice flow, booster packs.",
+    date: "2026-11-16",
+    readMins: 8,
+    excerpt:
+      "Not a contact database, not a marketplace, not a CRM for a 40-person sales team. DealInSec researches companies with sources, drafts for your approval, and gives you the quotation-to-invoice flow free. Here is where it is different and where other tools win.",
+    hero: { src: "/blog/app-landing.webp", alt: "DealInSec landing page: Find clients. Win deals. Get paid., beside a real Client Radar screen with example data", w: 1600, h: 1000 },
+    faq: [
+      {
+        q: "Is DealInSec a database of contacts like Apollo or Lusha?",
+        a: "No. Those sell access to a stored list of people and emails. DealInSec finds companies live against your profile, reads their own websites, and shows contact details only where the company publishes them or a connected provider returns them. It gives you reasons and evidence, not a list.",
+      },
+      {
+        q: "Is DealInSec a freelance marketplace?",
+        a: "No. It does not list jobs or take a commission. It helps you find and contact clients directly, so the relationship, the price and the record are yours.",
+      },
+      {
+        q: "How is it different from HubSpot or Zoho CRM?",
+        a: "Those are built for sales teams managing a pipeline they already have. DealInSec starts earlier (finding the companies and the reason to write) and ends later (the signed agreement and the invoice), for one person or a team of up to five, at ₹299 a month in India with a permanent free plan.",
+      },
+      {
+        q: "Why not just use ChatGPT to write cold emails?",
+        a: "You can, and the words may be fine. What a chatbot cannot do is research the company with sources and dates, remember which facts were verified, keep the lead's history, remind you to follow up, and turn the yes into a quotation and invoice. DealInSec's drafts are written only from verified facts, and the whole loop is one record.",
+      },
+    ],
+    body: `<p class="lead">Every tool in this space claims to "find clients with AI". Before you pay for any of them, including this one, it helps to know what category each one is really in. Here is where DealInSec sits beside the four kinds of tool a freelancer in India usually compares it with, and where each of those is the better choice.</p>
+
+<div class="answer"><p><b>Quick answer:</b> DealInSec is research first, list second: it finds companies live against your profile, reads their websites, shows every fact with its source and date, drafts outreach only from verified facts for you to approve and send yourself, keeps the lead's history, and gives you the quotation, online-signed agreement and invoice free. It is for freelancers, consultants and agencies of one to five people, priced in rupees, with a permanent free plan and one-time booster packs instead of a bigger tier.</p></div>
+
+<h2>1. Against a contact database (Apollo, Lusha, Snov and the like)</h2>
+<p>A database sells you stored people: names, titles, emails, phone numbers, filtered by industry and size. It is fast and wide, and if your job is to send thousands of emails a month to a defined title, it is the right tool.</p>
+<p>DealInSec does the opposite job. It starts from <i>who you want</i>, finds companies live, reads each one's own website, and looks for a dated reason to write now. Contact details appear only where the company publishes them or a connected provider returns them, and an inferred address is never called verified. You get fewer names and a reason for each. For a freelancer sending ten researched messages a week, that is the right trade; for a sales team sending ten thousand, it is not.</p>
+
+<h2>2. Against a marketplace (Upwork, Fiverr, Freelancer)</h2>
+<p>A marketplace brings the clients to a page and takes a cut. For early work and a first portfolio it can be the fastest start. The costs are the ones every Indian freelancer knows: price competition with the whole world, a client relationship the platform owns, and a pipeline that can empty when a ranking changes.</p>
+<p>DealInSec is for the direct route: you choose the companies, you write, you own the relationship and the price. It does not list jobs and takes no commission. The honest version of this comparison is that most freelancers do both for a while, and move their weight toward direct clients as the pipeline fills. More in <a href="/blog/best-freelancing-sites-in-india">best freelancing sites in India</a>.</p>
+
+<h2>3. Against a sales CRM (HubSpot, Zoho, Pipedrive)</h2>
+<p>A CRM assumes the leads already exist and manages the team working them: pipelines, sequences, dashboards, seats. For a company with a sales team, those are excellent and DealInSec is not trying to replace them.</p>
+<p>For one person or a small studio, a CRM starts too late and stops too early. DealInSec starts with finding the companies and the reason to write, and continues past the yes into the <a href="/blog/how-to-manage-a-deal-from-quotation-to-invoice">quotation, the online-signed agreement and the invoice</a>, which are free on every plan with no monthly cap. One record runs from "found" to "paid". Pro includes up to five team members, with the Owner creating each role's permissions, and it is deliberately not built for forty seats.</p>
+
+<h2>4. Against a chatbot (ChatGPT, Gemini, Claude)</h2>
+<p>A chatbot writes a good cold email if you give it good facts. Most people do not have the facts, which is why chatbot cold emails sound the same. DealInSec's drafts are written only from what was verified about the company, with the sources attached, by a coworker that will refuse to invent a reason. Then it remembers the draft, the approval, the send, the follow-up and the reply on one lead, and nothing is sent until you approve it. The words are the easy part; the research and the record are the product.</p>
+
+<h2>Pricing that matches a freelancer's month</h2>
+${"__SHOT_PRICING__"}
+<ul>
+<li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar searches and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} coworker tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
+<li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} coworker tasks, up to five team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
+<li><b>Booster packs, from ₹49:</b> one-time credits of extra searches or drafts for the month you need more. They never renew, they add capacity to the same features, and they unlock nothing else. Most tools answer "I need five more searches" with a bigger tier; a booster answers it with a pack.</li>
+</ul>
+${"__SHOT_CREDITS__"}
+
+<h2>What DealInSec is honest about</h2>
+<ul>
+<li>It does not guarantee clients, replies or meetings. No tool can.</li>
+<li>It does not promise contact details. Some markets publish little; the page says so.</li>
+<li>It never sends a message you did not approve, and never from an address that is not yours.</li>
+<li>Gmail content is never sent to an AI model.</li>
+<li>In-app invoices are not GST tax invoices, and the online signature is electronic acceptance with an audit record, not a certified digital signature.</li>
+</ul>
+
+<h2>Who should use something else</h2>
+<p>A sales team of ten or more should take a real CRM and a database. A freelancer who only needs invoices should take an invoicing app, although the deal-to-invoice flow here is free if they ever want the rest. Someone who wants a tool to blast a list should look elsewhere; DealInSec is built so that is not possible.</p>
+
+__CTA__
+
+<p>The category, in one line: client-finding software for people who sell their own services, where the research is shown, the sending is yours, and the paperwork is free.</p>`.replace(
+      "__CTA__",
+      ctaInline(
+        "See it on your own ideal client",
+        `Free plan, no card. Pro ₹${PRICING.proMonthlyInr}/month in India when you want more; booster packs for the months in between.`,
+        SIGNUP,
+        "Start free →",
+      ),
+    )
+      .replace("__SHOT_PRICING__", shot("app-pricing", "DealInSec pricing: Free ₹0, Pro ₹299 a month, booster packs from ₹49", 1600, 1000, "Start free. Upgrade when you need more. Boost when you run out."))
+      .replace("__SHOT_CREDITS__", shot("app-credits", "Credits and usage page: searches and drafts included in the plan, and booster pack sizes with prices", 1600, 1000, "Credits & usage: what the plan includes and the packs beside it.")),
+  },
 ];
 
 /* ── Rendering ─────────────────────────────────────────────────────────── */
@@ -2775,7 +3324,11 @@ ${relatedPosts(p.slug)}`;
 }
 
 function indexPage(): string {
-  const cards = POSTS.map(
+  // Newest first; on the same day the post added last (further down the array) comes first.
+  const cards = POSTS.map((p, i) => ({ p, i }))
+    .sort((a, b) => b.p.date.localeCompare(a.p.date) || b.i - a.i)
+    .map(({ p }) => p)
+    .map(
     (p) => `<a class="post-card" href="/blog/${esc(p.slug)}">
       <img src="${esc(p.hero.src)}" alt="${esc(p.hero.alt)}" width="${p.hero.w}" height="${p.hero.h}" loading="lazy" />
       <div class="pc-body">
@@ -2790,7 +3343,7 @@ function indexPage(): string {
   const body = `
 <div class="hero"><div class="wrap">
   <h1>The DealInSec <span style="color:var(--green)">Blog</span></h1>
-  <p class="sub">Practical guides on quotations, agreements, invoicing and getting paid — for freelancers worldwide: designers, developers, writers, video editors &amp; photographers, marketers and consultants. Articles written for one country say so in the title.</p>
+  <p class="sub">Practical guides on finding clients, outreach that gets replies, quotations, agreements, invoicing and getting paid, for freelancers, consultants and small agencies. Articles written for one country say so in the title.</p>
 </div></div>
 <section><div class="wrap"><div class="post-grid">${cards}</div></div></section>
 <section><div class="wrap" style="text-align:center;padding-bottom:20px">
