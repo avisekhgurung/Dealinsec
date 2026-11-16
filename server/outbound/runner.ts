@@ -40,7 +40,9 @@ export function outboundWorkflow(deps: () => PipelineDeps, o: WorkflowOptions = 
         await store.setRunStatus(run.organizationId, run.id, "running", "failed", now, "stuck");
         return null;
       }
-      if (run && now.getTime() - new Date(run.createdAt).getTime() > maxAgeMs) {
+      // Never an aged-out run whose stage is already "done": that is the heal path (a crash between the two old
+      // final writes), which finishes instantly with the run's own true outcome — ending it "too_long" would lie.
+      if (run && run.stage !== "done" && now.getTime() - new Date(run.createdAt).getTime() > maxAgeMs) {
         await store.setRunStatus(run.organizationId, run.id, "running", "failed", now, "too_long");
         log("run_too_long", { runId: run.id, ageMs: now.getTime() - new Date(run.createdAt).getTime() });
         return null;

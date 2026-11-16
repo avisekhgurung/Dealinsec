@@ -611,8 +611,9 @@ describe("ownership of a run: leases, fences and takeover", () => {
     // Worker A's first three model calls hang (a stalled process); meanwhile its lease runs out and B claims the run.
     const base = world().llm; let release!: () => void; const gate = new Promise<void>((r) => { release = r; });
     world().llm = async (m) => { if (taskOf(m) === "enrich") await gate; return base(m); };
-    const wfA = outboundWorkflow(() => full, { leaseMs: 300, renewMs: 20, ready: async () => true, log: () => {} });
-    const wfB = outboundWorkflow(() => full, { leaseMs: 300, renewMs: 20, ready: async () => true, log: () => {} });
+    // maxAgeMs off: the harness backdates run rows against the real clock this test claims with; the age policy has its own test below.
+    const wfA = outboundWorkflow(() => full, { leaseMs: 300, renewMs: 20, maxAgeMs: Number.POSITIVE_INFINITY, ready: async () => true, log: () => {} });
+    const wfB = outboundWorkflow(() => full, { leaseMs: 300, renewMs: 20, maxAgeMs: Number.POSITIVE_INFINITY, ready: async () => true, log: () => {} });
     const a = (await wfA.claim(new Date()))!;
     const stepA = wfA.step(a, Date.now() + 60_000);
     await sleep(40);
@@ -634,7 +635,7 @@ describe("ownership of a run: leases, fences and takeover", () => {
     const base = world().llm; let slow = false;
     world().llm = async (m) => { if (taskOf(m) === "enrich" && !slow) { slow = true; await sleep(700); } return base(m); };
     const store = countingStore();
-    const wf = outboundWorkflow(() => full, { store: store.store, leaseMs: 200, renewMs: 40, ready: async () => true, log: () => {} });
+    const wf = outboundWorkflow(() => full, { store: store.store, leaseMs: 200, renewMs: 40, maxAgeMs: Number.POSITIVE_INFINITY, ready: async () => true, log: () => {} });
     const run = (await wf.claim(new Date()))!;
     const step = wf.step(run, Date.now() + 60_000);
     let stolen = 0;
@@ -690,6 +691,13 @@ describe("a run finishes in one statement, and an old half-finished one is heale
     expect(row).toMatchObject({ status: "failed", errorCode: "search_unavailable", stage: "done", attempts: 1 });
     expect(row.finishedAt).toBeTruthy();
     expect(store.counts.finishRun).toBe(1);
+  });
+  it("a run past the age limit is ended as too_long instead of looking alive all day", async () => {
+    const id = await start();
+    const row = world().outbound.runs.find((r) => r.id === id)!;
+    const wf = outboundWorkflow(() => ({ ...pipelineDeps(), ...deps() } as PipelineDeps), { maxAgeMs: 60_000, ready: async () => true, log: () => {} });
+    expect(await wf.claim(new Date(new Date(row.createdAt).getTime() + 61_000))).toBeNull();
+    expect(row).toMatchObject({ status: "failed", errorCode: "too_long" });
   });
   it("too many claims without finishing marks the run stuck instead of retrying it forever", async () => {
     const id = await start();
