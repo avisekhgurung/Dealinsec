@@ -43,6 +43,8 @@ export interface Facts {
   leads: number | null;
   /** Leads at stage "contacted" or later. */
   contactedLeads: number | null;
+  /** The Settings ideal client has been saved (it is what every draft describes the sender from). */
+  idealClientSet: boolean | null;
   deals: number | null;
   quotations: number | null;
   agreements: number | null;
@@ -62,7 +64,7 @@ export interface ChecklistAccess {
 }
 
 export type StepId =
-  | "run_search" | "add_lead" | "first_message" | "first_deal" | "quote_flow"
+  | "describe_offer" | "run_search" | "add_lead" | "first_message" | "first_deal" | "quote_flow"
   | "add_pipeline" | "send_quote" | "agreement" | "invoice" | "record_payment";
 
 export interface ChecklistStep {
@@ -101,6 +103,13 @@ export function checklistFor(goal: FirstGoal | null, facts: Facts, can: Checklis
     // Finding clients is the product's face, so it is also the default when no goal was chosen.
     drafts = [
       {
+        // First on purpose: every AI draft describes the sender ONLY from this profile, so without it the
+        // first messages below can't say what the person offers — and nothing else tells them that in time.
+        id: "describe_offer", module: "leads", href: "/settings", done: facts.idealClientSet,
+        title: "Say what you offer, and who you want",
+        detail: "Set your ideal client in Settings. Mika's messages can only describe you from it.",
+      },
+      {
         id: "run_search", module: "outbound", href: "/outbound", done: has(facts.outboundRuns),
         title: "Run your first client search",
         detail: "Describe who you want to work with. Client Radar finds companies that fit and shows the evidence.",
@@ -113,7 +122,7 @@ export function checklistFor(goal: FirstGoal | null, facts: Facts, can: Checklis
       {
         id: "first_message", module: "leads", href: "/leads", done: has(facts.contactedLeads),
         title: "Approve and send a first message",
-        detail: "Review the drafted message, send it from your own email app, then mark it sent.",
+        detail: "Review the drafted message, then send it from your connected mailbox or your own email app.",
       },
       // Finding and winning the conversation IS this goal, start to end. The Deal Suite is a separate, free part of
       // the product with its own goals below (manage_deals, get_paid); it is deliberately not bolted onto the end of

@@ -4,6 +4,7 @@
  * how it will look on the platform. Saving is explicit and shown; nothing here sends anything.
  */
 import { useEffect, useState } from "react";
+import { Link } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, CalendarDays, Check, ExternalLink, Eye, Loader2, PenLine, RefreshCw, Sparkles, Wand2 } from "lucide-react";
 import { CHANNEL_LABEL, KIND_DRAFT_TARGET, LINKEDIN_NOTE_PREMIUM_MAX, maxFor, type Channel, type MessageKind } from "@shared/channels";
@@ -130,7 +131,7 @@ export function Composer(p: ComposerProps) {
         if (how === "own") return leadCall("POST", draftUrl(p.leadId), { write: "own", subject, body });
         return leadCall("POST", draftUrl(p.leadId), how === "versions" ? { variants: true, confirmFit: fitConfirmed } : { confirmFit: fitConfirmed });
       }
-      return leadCall("POST", channelDraftUrl(p.leadId), { channel: p.channel, kind, to: p.pendingTo.trim() || null, write: how === "own" ? "own" : "ai", premium, ...(how === "own" ? { text: body } : {}) });
+      return leadCall("POST", channelDraftUrl(p.leadId), { channel: p.channel, kind, to: p.pendingTo.trim() || null, write: how === "own" ? "own" : "ai", premium, confirmFit: fitConfirmed, ...(how === "own" ? { text: body } : {}) });
     },
     onSuccess: () => { setOwn(false); done(); },
     onError: (e) => { done(); fail("Mika couldn't write it")(e); },
@@ -169,8 +170,9 @@ export function Composer(p: ComposerProps) {
   const busy = write.isPending || save.isPending || rewrite.isPending || choose.isPending || discardVersions.isPending;
   const outOfDrafts = !!p.allowance?.out;
   const gap = isEmail ? gapNote(p.gap, p.hasWebsite) : null;
-  // The ideal-client verdict, said before a draft is spent. Email only: the short channels go through their own route.
-  const fit = isEmail ? p.fit ?? null : null;
+  // The ideal-client verdict, said before a draft is spent. The verdict is about the lead, not the channel, and
+  // every channel's route now enforces the same gate, so it shows (and asks) on every tab.
+  const fit = p.fit ?? null;
   const [fitConfirmed, setFitConfirmed] = useState(false);
   useEffect(() => { setFitConfirmed(false); }, [p.leadId, fit?.verdict]);
   const fitStops = fit?.action === "refuse" || (fit?.action === "confirm_first" && !fitConfirmed);
@@ -230,6 +232,12 @@ export function Composer(p: ComposerProps) {
             {gap && <p className="text-sm" data-testid="studio-gap">{gap.why} <span className="text-muted-foreground">{gap.fix}</span></p>}
             {!gap && fit && (fit.action === "refuse" || fit.action === "confirm_first") && (
               <FitNotice fit={fit} confirmed={fitConfirmed} onConfirm={() => setFitConfirmed(true)} />
+            )}
+            {!gap && fit?.verdict === "no_profile" && (
+              <p className="text-sm text-muted-foreground" data-testid="studio-no-profile">
+                You haven't said what you offer yet, so Mika's message can't describe you or suggest a service.{" "}
+                <Link href="/settings" className="font-medium text-foreground underline underline-offset-2">Set your ideal client in Settings</Link> first for a much better draft.
+              </p>
             )}
             {needsNumber && <p className="text-sm text-muted-foreground">First add their WhatsApp number under "Where it goes", with the country code.</p>}
             {p.canEdit && (

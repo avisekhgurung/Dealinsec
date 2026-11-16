@@ -5,7 +5,7 @@ import {
 } from "./getting-started";
 
 const ZERO: Facts = {
-  outboundRuns: 0, leads: 0, contactedLeads: 0, deals: 0, quotations: 0, agreements: 0, invoices: 0, paidInvoices: 0,
+  outboundRuns: 0, leads: 0, contactedLeads: 0, idealClientSet: false, deals: 0, quotations: 0, agreements: 0, invoices: 0, paidInvoices: 0,
 };
 const ALL: ChecklistAccess = { outbound: true, leads: true, deals: true, agreements: true, invoices: true };
 const ids = (goal: Parameters<typeof checklistFor>[0], facts = ZERO, can = ALL) => checklistFor(goal, facts, can).map((s) => s.id);
@@ -20,8 +20,9 @@ describe("isFirstGoal", () => {
 });
 
 describe("checklistFor ordering", () => {
-  it("find_clients is the whole journey on its own: research, lead, first message — and no Deal Suite step", () => {
-    expect(ids("find_clients")).toEqual(["run_search", "add_lead", "first_message"]);
+  it("find_clients is the whole journey on its own: offer, research, lead, first message — and no Deal Suite step", () => {
+    // describe_offer first: every AI draft describes the sender only from the ideal client, so it comes before the search.
+    expect(ids("find_clients")).toEqual(["describe_offer", "run_search", "add_lead", "first_message"]);
     // The Deal Suite is a separate part of the product with its own goals; it is never a stage of this one.
     expect(checklistFor("find_clients", ZERO, ALL).every((x) => !x.discovery)).toBe(true);
   });
@@ -82,7 +83,7 @@ describe("permissions", () => {
 
 describe("unknown facts", () => {
   const unknown: Facts = {
-    outboundRuns: null, leads: null, contactedLeads: null, deals: null, quotations: null, agreements: null, invoices: null, paidInvoices: null,
+    outboundRuns: null, leads: null, contactedLeads: null, idealClientSet: null, deals: null, quotations: null, agreements: null, invoices: null, paidInvoices: null,
   };
   it("returns done = null, never false", () => {
     for (const g of [...FIRST_GOALS, null]) {
@@ -90,12 +91,12 @@ describe("unknown facts", () => {
     }
   });
   it("is never complete while anything is unknown", () => {
-    const everythingElseDone: Facts = { outboundRuns: 1, leads: 1, contactedLeads: 1, deals: 1, quotations: 1, agreements: 1, invoices: 1, paidInvoices: null };
+    const everythingElseDone: Facts = { outboundRuns: 1, leads: 1, contactedLeads: 1, idealClientSet: true, deals: 1, quotations: 1, agreements: 1, invoices: 1, paidInvoices: null };
     const state = checklistState(checklistFor("get_paid", everythingElseDone, ALL));
     expect(state).toEqual({ total: 6, done: 5, complete: false, anyUnknown: true });
   });
   it("is complete when every step is known and done", () => {
-    const all: Facts = { outboundRuns: 1, leads: 1, contactedLeads: 1, deals: 1, quotations: 1, agreements: 1, invoices: 1, paidInvoices: 1 };
+    const all: Facts = { outboundRuns: 1, leads: 1, contactedLeads: 1, idealClientSet: true, deals: 1, quotations: 1, agreements: 1, invoices: 1, paidInvoices: 1 };
     for (const g of [...FIRST_GOALS, null]) expect(checklistState(checklistFor(g, all, ALL)).complete).toBe(true);
   });
 });

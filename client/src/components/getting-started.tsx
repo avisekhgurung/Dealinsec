@@ -23,7 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { trackEvent } from "@/lib/analytics";
 import { dismissGettingStarted, getFirstGoal, isGettingStartedDismissed, setFirstGoal } from "@/lib/first-goal";
 import { DEAL_SUITE_HIDDEN } from "@shared/flags";
-import { listUrl, type LeadList } from "@/lib/leads";
+import { IDEAL_CLIENT_URL, listUrl, type LeadList } from "@/lib/leads";
 import { OUTBOUND_RUNS_URL } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
 import { Mascot } from "@/components/ai-league/mascot";
@@ -80,9 +80,11 @@ export function GettingStarted() {
   // Same keys as the Leads strip and the Client Radar page, so these share their cache.
   const leads = useQuery<LeadList>({ queryKey: [listUrl({})], enabled: visible && seeDeals });
   const runs = useQuery<{ runs: unknown[] }>({ queryKey: [OUTBOUND_RUNS_URL], enabled: visible && seeDeals, retry: false });
+  // Same key as the Settings ideal-client card, so they share a cache entry.
+  const ideal = useQuery<{ isSet?: boolean }>({ queryKey: [IDEAL_CLIENT_URL], enabled: visible && seeDeals, retry: false });
 
   if (!visible) return null;
-  if ([deals, quotes, contracts, invoices, leads, runs].some((q) => q.isLoading)) return null;
+  if ([deals, quotes, contracts, invoices, leads, runs, ideal].some((q) => q.isLoading)) return null;
 
   const can = {
     outbound: seeDeals && !unavailable(runs.error),
@@ -97,6 +99,7 @@ export function GettingStarted() {
     outboundRuns: runs.isError || !runs.data ? null : runs.data.runs.length,
     leads: leads.isError || !leads.data ? null : leads.data.total,
     contactedLeads: leads.isError || !c ? null : CONTACTED_STAGES.reduce((n, s) => n + (c[s] ?? 0), 0),
+    idealClientSet: ideal.isError || !ideal.data ? null : ideal.data.isSet === true,
     deals: count(deals),
     quotations: count(quotes),
     agreements: count(contracts, (x) => SIGNED_AGREEMENT.has(x.status)),

@@ -618,15 +618,18 @@ export async function addToLeads(user: Who, id: number, raw: { contactFindingId?
   const prof = (p.profile ?? {}) as Record<string, { value: string } | undefined>;
   const chosen = typeof raw.contactFindingId === "number" ? fs.find((f) => f.id === raw.contactFindingId && f.kind === "decision_maker") : undefined;
   if (raw.contactFindingId !== undefined && !chosen) return fail(400, "invalid", "That contact isn't one of this company's people.");
-  const top = chosen ?? bestPerson(fs.filter((f) => f.status === "confirmed"));
+  // The person's chosen contact first. Without one, prefer a person whose address the provider itself verified
+  // (that lookup was paid for — the one-click add must not drop it), then the best person named on their site.
+  const verifiedProvider = bestPerson(fs.filter((f) => (f.meta as any)?.email && (f.meta as any)?.emailStatus === "verified"));
+  const top = chosen ?? verifiedProvider ?? bestPerson(fs.filter((f) => f.status === "confirmed"));
   const meta = (top?.meta ?? {}) as Record<string, any>;
   const score = p.score as any;
   const fields = {
     companyName: p.name, website: p.website, industry: prof.industry?.value?.slice(0, 80), location: [prof.location?.value, prof.country?.value].filter(Boolean).join(", ").slice(0, 80) || undefined,
     sizeHint: prof.team_size?.value?.slice(0, 60), fitSummary: [(p.fit as any)?.headline, prof.target_customers?.value ? `Serves ${prof.target_customers.value}` : null].filter(Boolean).join(" ").slice(0, 1000) || undefined,
     contactName: meta.name?.slice(0, 100), contactRole: meta.title?.slice(0, 100),
-    // Only the person's chosen contact, and only an address the provider itself verified.
-    contactEmail: chosen && meta.email && meta.emailStatus === "verified" ? String(meta.email) : undefined,
+    // Only an address the provider itself verified, and only the address of the person being copied.
+    contactEmail: meta.email && meta.emailStatus === "verified" ? String(meta.email) : undefined,
     contactSource: top ? (top.sourceType === "website" ? `Named on ${top.sourceUrl ?? "their website"}`.slice(0, 200) : `${meta.provider ?? "provider"} (${meta.emailStatus ?? "unverified"})`) : undefined,
   };
   const created = await createLead(user, fields, { source: "outbound", actor: "user" });

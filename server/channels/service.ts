@@ -25,7 +25,11 @@ import {
 import { hashDraft } from "@shared/outreach-hash";
 import { contentIssues, scopeIssues } from "@shared/outreach-check";
 import { REWRITES_PER_MESSAGE, REWRITE_ACTIONS, rewriteShortfall, rewriteVersion, rewriteSystemPrompt, rewriteUserMessage, type RewriteAction } from "../outreach-studio/rewrite-prompt";
-import { pathToContacted } from "@shared/outreach-safety";
+import { SUPPRESSION_REASON_LABEL, normalDomain, pathToContacted, suppressionKeys, type SuppressionReason } from "@shared/outreach-safety";
+import { assessFit } from "@shared/fit";
+import { draftFitGate, fitCaution } from "@shared/draft-fit-gate";
+import { formatMoney } from "@shared/money";
+import { resolveLocaleSettings } from "@shared/schema";
 import { canMove, type LeadStatus } from "@shared/leads";
 import { siteHost } from "@shared/research";
 import { modelFor, dailyLimit } from "@shared/llm-cost";
@@ -248,7 +252,32 @@ const draftSchema = z.object({
   text: z.string().max(10_000).optional(),
   template: z.object({ name: z.string().min(1).max(120), language: z.string().min(2).max(15), params: z.array(z.string().trim().min(1).max(200)).max(10) }).optional(),
   premium: z.boolean().optional(),
+  /** The person saw the weak-fit warning and said to write anyway (same meaning as the email draft's confirmFit). */
+  confirmFit: z.boolean().optional(),
 });
+
+/**
+ * The same do-not-contact list as email, for a channel action. A channel message has no email address of its own,
+ * so the check keys on what identifies the company: the lead's email address and its site's domain. Null: go ahead.
+ * A list that exists but can't be read stops the action (fail closed), exactly as the email path does.
+ */
+async function suppressionStop(deps: ChannelDeps, orgId: string, lead: { email?: string | null; domain?: string | null; website?: string | null }) {
+  if (!(await deps.safetyReady())) return null;
+  const domain = normalDomain(lead.domain || (() => { try { return new URL(lead.website ?? "").hostname; } catch { return null; } })());
+  const keys = [...suppressionKeys(lead.email ?? ""), ...(domain ? [{ kind: "domain" as const, value: domain }] : [])];
+  const seen = new Set<string>();
+  const uniq = keys.filter((k) => { const id = `${k.kind}:${k.value}`; if (seen.has(id)) return false; seen.add(id); return true; });
+  if (!uniq.length) return null;
+  try {
+    const hit = await deps.safety.suppressedMatch(orgId, uniq);
+    if (!hit) return null;
+    const why = SUPPRESSION_REASON_LABEL[hit.reason as SuppressionReason] ?? "on your list";
+    return fail(409, "suppressed", `${hit.kind === "domain" ? `Everyone at ${hit.value}` : hit.value} is on your do-not-contact list (${why.toLowerCase()}), so nothing can be written to or sent to this lead.`);
+  } catch (err) {
+    agentLog("error", { errorType: (err as Error)?.name ?? "Error", where: "channel_suppression_check" });
+    return fail(503, "suppression_unavailable", "Your do-not-contact list couldn't be checked, so nothing was done. Try again shortly.");
+  }
+}
 
 async function connectionToken(orgId: string, deps: ChannelDeps): Promise<{ ok: true; conn: WhatsappConnectionRow; token: string } | { ok: false; refusal: ReturnType<typeof fail> }> {
   const cfg = whatsappConfig(deps.env);
@@ -306,6 +335,8 @@ export async function draftChannelMessage(user: Who, leadId: number, raw: unknow
   const stop = blocked(lead);
   if (stop) return stop;
   const orgId = user.organizationId!;
+  const listed = await suppressionStop(deps, orgId, lead);
+  if (listed) return listed;
   const to = recipient(channel, i.to);
   if (!to.ok) return to.refusal;
   if (channel === "whatsapp") {
@@ -327,7 +358,7 @@ export async function draftChannelMessage(user: Who, leadId: number, raw: unknow
     if (issues.length) return fail(422, "invalid_text", issues[0].message, { issues: issues.map((x) => x.code) });
     body = (i.text ?? "").replace(/\r\n/g, "\n").trim();
   } else {
-    const ai = await aiDraft(user, lead, claims, channel, kind, deps, i.premium === true);
+    const ai = await aiDraft(user, lead, claims, channel, kind, deps, i.premium === true, i.confirmFit === true);
     if (!ai.ok) return ai;
     ({ body, claimIds, retried, style: followed, basis } = ai);
     promptVersion = CHANNEL_PROMPT_VERSION;
@@ -355,7 +386,7 @@ const draftLimit = (tier: OutboundTier, max: number) => tier === "free"
   ? fail(402, "NO_CREDITS", `You've used the free plan's ${max} AI drafts for this 30-day period. Upgrade to Pro for more, buy extra AI drafts, or write this message yourself.`, { feature: "outbound", topUp: "draft" })
   : fail(429, "draft_allowance", `You've used the ${max} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period; you can buy extra AI drafts or write this message yourself.`, { topUp: "draft" });
 
-async function aiDraft(user: Who, lead: any, claims: any[], channel: ShortChannel, kind: MessageKind, deps: ChannelDeps, premium = false): Promise<{ ok: true; body: string; claimIds: number[]; retried: boolean; style: DraftStyle | null; basis: ReturnType<typeof basisOf> } | ReturnType<typeof fail>> {
+async function aiDraft(user: Who, lead: any, claims: any[], channel: ShortChannel, kind: MessageKind, deps: ChannelDeps, premium = false, confirmFit = false): Promise<{ ok: true; body: string; claimIds: number[]; retried: boolean; style: DraftStyle | null; basis: ReturnType<typeof basisOf> } | ReturnType<typeof fail>> {
   if (kind === "template") return fail(400, "invalid", "A template's wording is fixed by WhatsApp; fill in its values instead.");
   const orgId = user.organizationId!;
   const scoreClaims: ScoreClaim[] = claims.map((c) => ({ id: c.id, field: c.field, value: c.value, status: c.status, evidenceUrl: c.evidenceUrl, createdAt: c.createdAt }));
@@ -374,6 +405,15 @@ async function aiDraft(user: Who, lead: any, claims: any[], channel: ShortChanne
   const { storage } = await import("../storage");
   const { getIdealClient } = await import("../services/ideal-client");
   const [org, ideal, style] = await Promise.all([storage.getOrganization(orgId), getIdealClient(user), styleOf(deps, orgId, lead.id)]);
+
+  // THE IDEAL-CLIENT GATE — the same one email drafts pass (server/sales/outreach.ts): a lead the person excluded
+  // refuses on every channel, not just email, and a weak fit asks first. Confirmed facts only; a guess can't exclude.
+  const locale = resolveLocaleSettings(org, user as any).locale;
+  const verifiedFacts = claims.filter((c) => c.status === "confirmed").map((c) => ({ field: c.field, value: c.value }));
+  const fit = draftFitGate(assessFit(ideal.ok ? ideal.profile : null, { ...lead, claims: verifiedFacts }, (m, c) => formatMoney(m, c, locale)));
+  if (fit.action === "refuse") return fail(409, "fit_excluded", fit.message, { fit });
+  if (fit.action === "confirm_first" && !confirmFit) return fail(409, "fit_weak", fit.message, { fit });
+
   const input: DraftInput = {
     sender: { name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || org?.name || "The team", business: org?.name ?? "" },
     offer: ideal.ok ? { about: ideal.profile.about, services: ideal.profile.services } : { about: null, services: [] },
@@ -393,7 +433,8 @@ async function aiDraft(user: Who, lead: any, claims: any[], channel: ShortChanne
   input.lead = leadItem ? { grade: leadItem.grade, label: leadItem.label, value: leadItem.value, date: leadItem.date, dating: leadItem.dating } : null;
   const site = siteHost(lead.domain || (() => { try { return new URL(lead.website ?? "").hostname; } catch { return ""; } })());
   const trace = { task: "draft" as const, orgId, userId: user.id, leadId: lead.id, promptVersion: CHANNEL_PROMPT_VERSION };
-  const messages: ChatMessage[] = [{ role: "system", content: channelSystemPrompt(channel, kind, input.style, input.lead, premium) }, { role: "user", content: channelUserMessage(input) }];
+  // A partial match limits what the message may claim; it never adds a fact (shared/draft-fit-gate.ts).
+  const messages: ChatMessage[] = [{ role: "system", content: channelSystemPrompt(channel, kind, input.style, input.lead, premium, fitCaution(fit)) }, { role: "user", content: channelUserMessage(input) }];
   let text: string | null = null, issues: { code: string; message: string }[] = [], retried = false;
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -543,6 +584,8 @@ export async function approveChannelMessage(user: Who, id: number, bodyHash: unk
   if (!l.ok) return l.refusal;
   const stop = blocked(l.lead);
   if (stop) return stop;
+  const listed = await suppressionStop(deps, user.organizationId!, l.lead);
+  if (listed) return listed;
   if (l.row.status === "approved" && l.row.bodyHash === bodyHash) return { ok: true, message: channelMessageView(l.row) };
   if (l.row.status !== "draft") return fail(409, "not_draft", "Only a draft can be approved.");
   if (l.row.bodyHash !== bodyHash) return fail(409, "changed", "The message changed since you read it. Read it again and approve that.");
@@ -594,6 +637,8 @@ export async function markChannelSent(user: Who, id: number, bodyHash: unknown, 
   if (row.status === "sent") return { ok: true, message: channelMessageView(row), already: true };
   if (row.status !== "approved") return fail(409, "not_approved", row.status === "draft" ? "Approve the message before you record it as sent." : "That message can't be recorded as sent.");
   if (l.lead.doNotContact) return fail(409, "do_not_contact", "This lead is marked do-not-contact, so this message can't be recorded as sent.");
+  const listed = await suppressionStop(deps, orgId, l.lead);
+  if (listed) return listed;
   if (row.channel === "whatsapp") {
     // With a connected number, WhatsApp goes through the API (so delivery and replies are tracked); without one, from their own phone.
     const conn = whatsappConfig(deps.env).configured ? await deps.store.liveConnection(orgId) : null;
@@ -625,6 +670,8 @@ export async function sendWhatsapp(user: Who, id: number, bodyHash: unknown, d: 
   if (row.bodyHash !== bodyHash || hashDraft("", row.body ?? "") !== bodyHash) return fail(409, "changed", "The message changed since you approved it. Read it again and approve that.");
   const stop = blocked(l.lead);
   if (stop) return stop;
+  const listed = await suppressionStop(deps, orgId, l.lead);
+  if (listed) return listed;
   const to = row.toAddress ?? "";
   const perm = await whatsappPermission(orgId, to, deps);
   if (!perm.ok) return perm.refusal;

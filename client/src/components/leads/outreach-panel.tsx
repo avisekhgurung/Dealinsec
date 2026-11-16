@@ -155,6 +155,12 @@ export function OutreachPanel({ leadId }: { leadId: number }) {
             )}
             {current?.status === "draft" && <p className="text-sm" data-testid="outreach-draft-note">{current.byAi === false ? "Written by you. Read it once more, change anything, then approve it." : "Written by AI. Read it and change anything before you approve it."}</p>}
             {fitBlocks && canRun && <FitNotice fit={fit!} confirmed={fitConfirmed} onConfirm={() => setFitConfirmed(true)} />}
+            {!current && !lastSent && !variants.length && !gap && canRun && fit?.verdict === "no_profile" && (
+              <p className="text-sm text-muted-foreground" data-testid="outreach-no-profile">
+                You haven't said what you offer yet, so the message can't describe you or suggest a service.{" "}
+                <Link href="/settings" className="font-medium text-foreground underline underline-offset-2">Set your ideal client in Settings</Link> first for a much better draft.
+              </p>
+            )}
             {q.data?.fitStale && (current || variants.length > 0) && (
               <p className="mt-1.5 text-sm text-amber-700 dark:text-amber-400" data-testid="outreach-fit-stale">
                 You changed your ideal client after this was written, so read it against what you want now. Nothing was rewritten or thrown away.
