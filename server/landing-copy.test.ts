@@ -25,7 +25,7 @@ describe("homepage copy", () => {
     expect(sections).toContain("DealInSec finds clients for Indian freelancers, consultants and small agencies. It shows the proof behind every company, writes the first message for you to approve, and makes your quotation, agreement and invoice when you win.");
     expect(sections).toContain("deal to invoice is free on every plan");
     expect(sections).toContain('"Get started free"');
-    expect(sections).toContain("See how it works");
+    expect(sections).toContain("Watch the demo");
     expect(sections).toContain("No credit card required");
     expect(sections).toContain("you approve every message and send it yourself. Nothing is sent automatically.");
     expect(sections).toMatch(/Free: \$\{OUTBOUND_ALLOWANCE_DEFAULTS\.free\.monthlySearches\} AI research searches every \$\{OUTBOUND_WINDOW_DAYS\} days/);
