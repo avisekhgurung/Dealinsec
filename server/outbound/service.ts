@@ -26,7 +26,7 @@ import { pipelineDeps, newRunId, researchOne, enrichOne, scoreProspect, runModeO
 import { OUTSIDE_BATCH, OUTSIDE_KIND, OUTSIDE_LABEL, outsideFindings, outsideQuery, type OutsideType } from "@shared/outside-research";
 import { prospectsTablesReady, RunActive, RunLimitReached } from "./store";
 import { cleanReason, isProspectFeedback, type FeedbackRecord } from "@shared/prospect-feedback";
-import { dailyContactLimit, dailyRunLimit, dailySearchLimit, globalSearchLimit, outboundAllowance } from "./limits";
+import { dailyContactLimit, dailyOutsideLimit, dailyRunLimit, dailySearchLimit, globalMonthlyContactLimit, globalSearchLimit, outboundAllowance } from "./limits";
 import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { billingConfig } from "../billing/config-cache";
 import { outboundTier } from "./plan";
@@ -462,14 +462,18 @@ export async function researchOutside(user: Who, id: number, d: Partial<Pipeline
   if (!provider) return fail(503, "DISCOVERY_NOT_SETUP", "Web search isn't set up on this server yet.");
   const now = deps.now();
   if ((await deps.store.countProviderCalls({ orgId, operation: "search", since: new Date(now.getTime() - DAY) })) >= dailySearchLimit(orgId)) return fail(429, "daily_limit", "Today's web searches for this workspace are used. Try again tomorrow.");
-  let reservation: number | null | "workspace";
+  let reservation: number | null | "workspace" | "org";
   try {
     reservation = await deps.store.reserveSearch({
       orgId, runId: null, provider: provider.name, costMicroUsd: costMicroUsd(provider.name), limit: globalSearchLimit(), since: utcDayStart(now), now,
+      // Outside lookups share the platform's daily search cap (30 for everyone), so each workspace gets a small
+      // share, checked in the same transaction: one workspace must not use the day up for every other customer.
+      org: { limit: dailyOutsideLimit(orgId), since: new Date(now.getTime() - DAY), nullRunOnly: true },
       workspace: { since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), maxMicroUsd: await workspaceCeilingMicroUsd(orgId, process.env, now) },
     });
   } catch { return fail(503, "cap_unavailable", "The search allowance couldn't be checked just now, so nothing was searched. Try again in a moment."); }
   if (reservation === null) return fail(429, "global_limit", "Today's web searches are used up. Try again tomorrow.");
+  if (reservation === "org") return fail(429, "daily_limit", `You've used today's ${dailyOutsideLimit(orgId)} outside lookups for this workspace. Try again tomorrow.`);
   if (reservation === "workspace") return fail(429, "workspace_budget", "This workspace's usage for the last 30 days has reached its limit. It frees up as earlier usage passes 30 days.");
   let results: { url: string; title: string; snippet?: string }[];
   try { results = await settledSearch(deps, reservation, provider.name, () => provider.search(outsideQuery(p.name, p.domain), { count: 10, recency: "year" })); }
@@ -488,7 +492,7 @@ export async function researchOutside(user: Who, id: number, d: Partial<Pipeline
 }
 
 /** Named people at the company from the connected contact provider, with the provider's own verification status. */
-export async function findContacts(user: Who, id: number, runId: unknown, d: Partial<PipelineDeps> = {}): Promise<Result<{ brief: ProspectBrief; found: number }>> {
+export async function findContacts(user: Who, id: number, runId: unknown, d: Partial<PipelineDeps> = {}, opts: { force?: boolean } = {}): Promise<Result<{ brief: ProspectBrief; found: number; lookedUpAt?: string }>> {
   const deps = { ...pipelineDeps(), ...d };
   const gate = writeGate(user);
   if (gate) return gate;
@@ -502,15 +506,41 @@ export async function findContacts(user: Who, id: number, runId: unknown, d: Par
   const run = await runFor(orgId, id, runId, deps);
   const icp = (run?.icp as Icp | undefined) ?? { roles: [] as string[] } as unknown as Icp;
   const now = deps.now();
-  if ((await deps.store.countProviderCalls({ orgId, operation: "contact", since: new Date(now.getTime() - DAY) })) >= dailyContactLimit(orgId)) return fail(429, "daily_limit", `You've used today's ${dailyContactLimit(orgId)} contact lookups. Try again tomorrow.`);
+  // Looked up in the last 30 days → serve what was found then, free. A second click must not quietly
+  // spend another scarce lookup and overwrite the people it already paid for (pass force for a fresh one).
+  if (!opts.force) {
+    const prior = (await deps.store.findings(orgId, id)).filter((f) => f.batch === "contact" && f.retrievedAt && now.getTime() - f.retrievedAt.getTime() < 30 * DAY);
+    if (prior.length) {
+      const b0 = await getProspect(user, id, d);
+      return b0.ok ? { ok: true, brief: b0.brief, found: prior.length, lookedUpAt: prior[0].retrievedAt!.toISOString() } : b0;
+    }
+  }
+  // One atomic reservation covers the provider's real quota (site-wide, monthly), this workspace's daily
+  // share and its spend ceiling — parallel clicks can't slip past any of them. Failures free their slot.
+  let reservation: number | null | "workspace" | "org";
+  try {
+    reservation = await deps.store.reserveSearch({
+      orgId, runId: run?.id ?? null, provider: deps.contact.name, operation: "contact", costMicroUsd: costMicroUsd(deps.contact.name),
+      limit: globalMonthlyContactLimit(), since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), now, countFailures: false,
+      org: { limit: dailyContactLimit(orgId), since: new Date(now.getTime() - DAY) },
+      workspace: { since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), maxMicroUsd: await workspaceCeilingMicroUsd(orgId, process.env, now) },
+    });
+  } catch { return fail(503, "cap_unavailable", "The lookup allowance couldn't be checked just now, so nothing was spent. Try again in a moment."); }
+  if (reservation === null) return fail(429, "global_limit", "This month's shared contact lookups are used up across DealInSec. They free up as earlier lookups pass 30 days.");
+  if (reservation === "org") return fail(429, "daily_limit", `You've used today's ${dailyContactLimit(orgId)} contact lookups. Try again tomorrow.`);
+  if (reservation === "workspace") return fail(429, "workspace_budget", "This workspace's usage for the last 30 days has reached its limit. It frees up as earlier usage passes 30 days.");
   let people;
   const t0 = Date.now();
   try {
     people = await deps.contact.findPeople(p.domain, { limit: 10 });
-    await deps.store.recordProviderCall({ orgId, runId: run?.id ?? null, provider: deps.contact.name, operation: "contact", ok: true, errorCode: null, latencyMs: Date.now() - t0, costMicroUsd: costMicroUsd(deps.contact.name), now });
+    await deps.store.settleProviderCall(reservation, { ok: true, errorCode: null, latencyMs: Date.now() - t0, costMicroUsd: costMicroUsd(deps.contact.name) });
   } catch (e) {
-    await deps.store.recordProviderCall({ orgId, runId: run?.id ?? null, provider: deps.contact.name, operation: "contact", ok: false, errorCode: e instanceof DiscoveryError ? e.code : "error", latencyMs: Date.now() - t0, costMicroUsd: e instanceof DiscoveryError && e.code === "auth" ? 0 : costMicroUsd(deps.contact.name), now });
-    return fail(502, "provider_unavailable", "The contact data service didn't answer. Try again later.");
+    // The provider doesn't charge an errored request, so neither the ceiling nor any cap keeps it.
+    const code = e instanceof DiscoveryError ? e.code : "error";
+    await deps.store.settleProviderCall(reservation, { ok: false, errorCode: code, latencyMs: Date.now() - t0, costMicroUsd: 0 }).catch(() => {});
+    if (code === "rate_limited") return fail(429, "provider_quota", "The contact provider's own monthly lookups are used up. They come back when its billing month resets — no lookup was charged to you.");
+    if (code === "auth") return fail(503, "provider_key_refused", "The contact data connection isn't working right now (the key was refused). No lookup was spent.");
+    return fail(502, "provider_unavailable", "The contact data service didn't answer. Nothing was spent — try again later.");
   }
   // A provider's person is a third party's record: stored as INFERRED, with the provider's own email status, never upgraded.
   const findings = people.map((c) => ({

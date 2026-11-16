@@ -17,6 +17,7 @@
 import type { Express } from "express";
 import { isAuthenticated } from "../auth";
 import { aiProvider, copilotConfigured, type ChatMessage } from "./provider";
+import { CapExceeded, tracedChat } from "../llm/traced";
 import { retrieveKnowledge, AI_KNOWLEDGE_VERSION } from "./knowledge";
 import {
   toolDefs, runTool, executeCreateQuotation, executeCreateDeal, buildDealCandidate,
@@ -107,6 +108,7 @@ export function registerCopilotRoutes(app: Express) {
       if (!owns) return res.status(404).json({ error: "Invoice not found" });
       res.json(await draftChaserMessage(req.user, invoice!, req.body?.tone));
     } catch (err) {
+      if (err instanceof CapExceeded) return res.status(429).json({ error: "This workspace's AI usage has reached its limit for now. It frees up as earlier usage ages out." });
       console.error("[copilot] chaser error:", err);
       res.status(502).json({ error: "Couldn't draft the message right now. Please try again." });
     }
@@ -137,10 +139,14 @@ export function registerCopilotRoutes(app: Express) {
           const voice = voiceFor(settings.country);
           // A printed label, never the minor-unit column: see ./voice.
           const value = formatMoney(deal!.dealAmountMinor, settings.currency, settings.locale);
-          const result = await aiProvider.chat([
-            { role: "system", content: termTailorSystemPrompt(voice) },
-            { role: "user", content: `Deal: "${deal!.dealTitle}" for ${deal!.brandName}, value ${value}.\nExisting terms:\n${(deal!.customTerms ?? "(none)").slice(0, 600)}\n\nDefault protection lines to tailor:\n${termsBlock}` },
-          ], []);
+          const result = await tracedChat(
+            { task: "assist", orgId: req.user.organizationId ?? `user:${req.user.id}`, userId: req.user.id, promptVersion: "risk-v1" },
+            [
+              { role: "system", content: termTailorSystemPrompt(voice) },
+              { role: "user", content: `Deal: "${deal!.dealTitle}" for ${deal!.brandName}, value ${value}.\nExisting terms:\n${(deal!.customTerms ?? "(none)").slice(0, 600)}\n\nDefault protection lines to tailor:\n${termsBlock}` },
+            ],
+            { model: aiProvider.model },
+          );
           const lines = (result.content ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
           // Accept the tailored block only if it stayed line-shaped; else keep defaults.
           if (lines.length >= gaps.length && lines.length <= gaps.length + 1) {
@@ -177,13 +183,23 @@ export function registerCopilotRoutes(app: Express) {
       if (!history.length || history[history.length - 1].role !== "user") {
         return res.status(400).json({ error: "No message" });
       }
-      const result = await aiProvider.chat([
-        { role: "system", content: publicSystemPrompt(visitorCountry(req)) },
-        { role: "system", content: `PRODUCT KNOWLEDGE (authoritative):\n${retrieveKnowledge(history[history.length - 1].content, 4)}` },
-        ...history,
-      ], []);
+      // Traced under the sentinel workspace "public": the marketing bot's spend now counts in
+      // llm_calls, has its own daily call allowance and 30-day ceiling, and the platform's daily
+      // budget can finally see it.
+      const result = await tracedChat(
+        { task: "assist", orgId: "public", promptVersion: "public-v1" },
+        [
+          { role: "system", content: publicSystemPrompt(visitorCountry(req)) },
+          { role: "system", content: `PRODUCT KNOWLEDGE (authoritative):\n${retrieveKnowledge(history[history.length - 1].content, 4)}` },
+          ...history,
+        ],
+        { model: aiProvider.model },
+      );
       res.json({ reply: result.content ?? "I'm not sure about that one — support@dealinsec.com can help." });
     } catch (err) {
+      if (err instanceof CapExceeded) {
+        return res.status(429).json({ error: "That's all the questions I can take today — create a free account and ask the in-app Copilot." });
+      }
       console.error("[copilot] public chat error:", err);
       res.status(502).json({ error: "I couldn't answer that right now. Please try again." });
     }
@@ -240,7 +256,12 @@ export function registerCopilotRoutes(app: Express) {
       const toolLog: { name: string; ms: number }[] = [];
       let content: string | null = null;
       for (let round = 0; round < 4; round++) {
-        const result = await aiProvider.chat(messages, tools);
+        // Each round is one traced model call: llm_calls row, workspace ceiling, platform budget.
+        const result = await tracedChat(
+          { task: "assist", orgId: req.user.organizationId ?? `user:${req.user.id}`, userId: req.user.id, promptVersion: "copilot-v1" },
+          messages,
+          { model: aiProvider.model, tools },
+        );
         if (!result.toolCalls.length) {
           content = result.content;
           break;
@@ -357,6 +378,7 @@ export function registerCopilotRoutes(app: Express) {
 
       res.json({ reply: reply || "…", actions });
     } catch (err) {
+      if (err instanceof CapExceeded) return res.status(429).json({ error: "This workspace's AI usage has reached its limit for now. It frees up as earlier usage ages out." });
       console.error("[copilot] chat error:", err);
       res.status(502).json({ error: "I couldn't complete that right now. Please try again." });
     }

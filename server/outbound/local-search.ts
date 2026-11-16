@@ -103,10 +103,11 @@ export async function localSearch(user: Who, raw: unknown, d: Partial<LocalDeps>
   const refund = (code: string) => deps.store.settleFinishedRun(orgId, runId, { searched: 0, results: 0, mode: "local" }, code).catch(() => {});
   // The provider call itself is reserved under the platform's daily cap and this workspace's 30-day spend ceiling, in one
   // transaction (the same ledger and locks as web searches), then completed with what happened.
-  let reservation: number | null | "workspace";
+  let reservation: number | null | "workspace" | "org";
   try {
     reservation = await deps.store.reserveSearch({ orgId, runId, provider: deps.provider.name, operation: "local_search", costMicroUsd: cost, limit: globalLocalSearchLimit(), since: utcDayStart(now), now, workspace: { since, maxMicroUsd: await workspaceCeilingMicroUsd(orgId, process.env, now) } });
   } catch { reservation = null; }
+  if (reservation === "org") reservation = null; // no per-org cap is passed here, so this cannot happen
   if (reservation === "workspace") {
     await refund("workspace_budget");
     return fail(429, "workspace_budget", "This workspace's AI usage for the last 30 days has reached its limit. It frees up as earlier usage passes 30 days.");

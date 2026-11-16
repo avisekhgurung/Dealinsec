@@ -186,7 +186,8 @@ describe("the paid source and the search budget", () => {
     const s = scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
     expect(s.kept).toBe(1);
     expect(h.search.reserved).toHaveLength(1);
-    expect(h.search.reserved[0]).toMatchObject({ orgId: "org-a", provider: "tavily", runId: null });
+    // "social", not null: null-run search rows are the "look outside" lookups with their own daily cap.
+    expect(h.search.reserved[0]).toMatchObject({ orgId: "org-a", provider: "tavily", runId: "social" });
     expect(h.search.reserved[0].workspace.maxMicroUsd).toBeGreaterThan(0);
     expect(h.search.settled[0]).toMatchObject({ ok: true });
   });

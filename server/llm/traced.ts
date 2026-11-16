@@ -82,7 +82,7 @@ export async function remainingToday(task: LlmTask, orgId: string, deps: Partial
  * CapUnavailable when spend can't be counted: fail closed, the provider is never called); then the call; then the
  * reservation is settled at the real cost (a failed call costs nothing). Errors from the provider are rethrown after being recorded.
  */
-export async function tracedChat(ctx: TraceCtx, messages: ChatMessage[], opts: ChatOptions = {}, deps: Partial<TraceDeps> = {}, env: Record<string, string | undefined> = process.env): Promise<ChatResult> {
+export async function tracedChat(ctx: TraceCtx, messages: ChatMessage[], opts: ChatOptions & { tools?: readonly unknown[] } = {}, deps: Partial<TraceDeps> = {}, env: Record<string, string | undefined> = process.env): Promise<ChatResult> {
   const d = { ...defaultDeps(), ...deps };
   await assertWithinCap(ctx.task, ctx.orgId, d, env);
   const model = opts.model ?? modelFor(ctx.task, env);
@@ -109,7 +109,8 @@ export async function tracedChat(ctx: TraceCtx, messages: ChatMessage[], opts: C
     }
   };
   try {
-    const result = await d.provider.chat(messages, [], { ...opts, model });
+    const { tools, ...rest } = opts;
+    const result = await d.provider.chat(messages, tools ?? [], { ...rest, model });
     await write(true, result.usage, null);
     return result;
   } catch (e) {

@@ -277,14 +277,14 @@ async function searchStep(run: ProspectRunRow, icp: Icp, deadline: number, deps:
     const used = await deps.store.countProviderCalls({ orgId: run.organizationId, operation: "search", since: new Date(deps.now().getTime() - DAY) });
     // The platform-wide budget is reserved (atomically, for every workspace together) only after the workspace's own
     // limit passed; a reservation that can't be made because the searches can't be counted stops the run (fail closed).
-    let reservation: number | null | "workspace" = null;
+    let reservation: number | null | "workspace" | "org" = null;
     if (provider && used < dailySearchLimit(run.organizationId)) {
       const workspace = { since: new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * DAY), maxMicroUsd: await workspaceCeilingMicroUsd(run.organizationId, process.env, deps.now()) };
       try { reservation = await deps.store.reserveSearch({ orgId: run.organizationId, runId: run.id, provider: provider.name, costMicroUsd: costMicroUsd(provider.name), limit: globalSearchLimit(), since: utcDayStart(deps.now()), now: deps.now(), workspace }); }
       catch { throw new StopRun("cap_unavailable"); }
     }
     if (!provider) { next.done = true; next.ok = false; next.error = "not_configured"; }
-    else if (reservation === "workspace") { for (const q of plan) if (!q.done) { q.done = true; q.ok = false; q.error = "workspace_budget"; } counters.stoppedBy = "workspace_budget"; }
+    else if (reservation === "workspace" || reservation === "org") { for (const q of plan) if (!q.done) { q.done = true; q.ok = false; q.error = "workspace_budget"; } counters.stoppedBy = "workspace_budget"; } // "org" unreachable: no per-org cap is passed here
     else if (used >= dailySearchLimit(run.organizationId)) { for (const q of plan) if (!q.done) { q.done = true; q.ok = false; q.error = "daily_limit"; } counters.stoppedBy = "daily_limit"; }
     else if (reservation === null) { for (const q of plan) if (!q.done) { q.done = true; q.ok = false; q.error = "global_limit"; } counters.stoppedBy = "global_limit"; }
     else {
@@ -361,7 +361,7 @@ export async function localScan(run: Pick<ProspectRunRow, "id" | "organizationId
       workspace: { since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), maxMicroUsd: await workspaceCeilingMicroUsd(orgId, process.env, now) },
     });
     // Out of the platform's daily map budget, or the workspace's ceiling: skip the map half, keep the web search.
-    if (reservation === null || reservation === "workspace") { scan.error = reservation === null ? "global_limit" : "workspace_budget"; return; }
+    if (reservation === null || reservation === "workspace" || reservation === "org") { scan.error = reservation === null ? "global_limit" : "workspace_budget"; return; }
     const listings = await settledSearch(deps, reservation, provider.name, () =>
       provider.searchText(localQuery({ category: icp.industry, city }), { regionCode, pageSize: 20 }));
     scan.listings = listings.length;

@@ -32,11 +32,19 @@ const int = (v: string | undefined, d: number) => { const n = Number(v); return 
 /** Per-workspace daily limits; a workspace in UNLIMITED_ORG_IDS has none (pass its id where the limit is enforced). */
 export const dailyRunLimit = (orgId?: string | null) => (isUnlimitedOrg(orgId) ? UNLIMITED : int(process.env.OUTBOUND_DAILY_RUNS, 5));
 export const dailySearchLimit = (orgId?: string | null) => (isUnlimitedOrg(orgId) ? UNLIMITED : int(process.env.OUTBOUND_DAILY_SEARCHES, 60));
-export const dailyContactLimit = (orgId?: string | null) => (isUnlimitedOrg(orgId) ? UNLIMITED : int(process.env.OUTBOUND_DAILY_CONTACT_LOOKUPS, 30));
+// 5, not the old 30: the connected contact provider's whole plan is 50 lookups a month SITE-WIDE, so one
+// workspace's day must stay a small share of the month (failed lookups don't count; raise it by env when the plan grows).
+export const dailyContactLimit = (orgId?: string | null) => (isUnlimitedOrg(orgId) ? UNLIMITED : int(process.env.OUTBOUND_DAILY_CONTACT_LOOKUPS, 5));
 export const dailyCompanyLimit = (orgId?: string | null) => (isUnlimitedOrg(orgId) ? UNLIMITED : int(process.env.OUTBOUND_DAILY_COMPANY_LOOKUPS, 100));
 export const globalSearchLimit = () => int(process.env.OUTBOUND_GLOBAL_DAILY_SEARCHES, 30);
 /** Local business searches (Google Places) across all workspaces per UTC day: 30 a day stays inside the 1,000 free a month. */
 export const globalLocalSearchLimit = () => int(process.env.OUTBOUND_GLOBAL_DAILY_LOCAL_SEARCHES, 30);
+/** Contact lookups (Hunter) across ALL workspaces per rolling 30 days. The provider's free plan is 50 a month
+ *  site-wide; 45 leaves headroom for its own counting. Successful calls only — a failed lookup frees its slot. */
+export const globalMonthlyContactLimit = () => int(process.env.OUTBOUND_GLOBAL_MONTHLY_CONTACT_LOOKUPS, 45);
+/** "Look outside their website" searches per workspace per rolling day: they share the platform's daily web-search
+ *  cap (30), so one workspace must not be able to use it up for everyone. */
+export const dailyOutsideLimit = (orgId?: string | null) => (isUnlimitedOrg(orgId) ? UNLIMITED : int(process.env.OUTBOUND_DAILY_OUTSIDE_LOOKUPS, 5));
 
 
 /**

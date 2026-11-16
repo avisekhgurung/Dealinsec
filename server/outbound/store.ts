@@ -124,7 +124,15 @@ export interface OutboundStore {
    * null. Throws when the searches can't be counted (the caller refuses). The row is completed by settleProviderCall.
    */
   /** null = the platform-wide daily searches are used up; "workspace" = the workspace's spend ceiling would be passed. */
-  reserveSearch(r: { orgId: string; runId: string | null; provider: string; costMicroUsd: number; limit: number; since: Date; now: Date; workspace?: WorkspaceCeiling; /** Default "search" (web search); "local_search" for Places, counted on its own. */ operation?: string }): Promise<number | null | "workspace">;
+  reserveSearch(r: {
+    orgId: string; runId: string | null; provider: string; costMicroUsd: number; limit: number; since: Date; now: Date; workspace?: WorkspaceCeiling;
+    /** Default "search" (web search); "local_search" for Places, "contact" for people lookups — each counted on its own. */ operation?: string;
+    /** A per-workspace cap on the same operation, checked in the same transaction (no parallel-request overshoot).
+     *  nullRunOnly counts only calls outside a run (today: the on-demand "look outside" searches). */
+    org?: { limit: number; since: Date; nullRunOnly?: boolean };
+    /** false: failed calls don't consume the cap (a contact lookup that errors is not a Hunter search). Default true. */
+    countFailures?: boolean;
+  }): Promise<number | null | "workspace" | "org">;
   settleProviderCall(id: number, r: { ok: boolean; errorCode: string | null; latencyMs: number; costMicroUsd: number }): Promise<void>;
   runCostMicroUsd(runId: string): Promise<number>;
 }
@@ -395,15 +403,27 @@ export const outboundStore: OutboundStore = {
     return r?.n ?? 0;
   },
   async reserveSearch(r) {
+    const op = r.operation ?? "search";
+    // ok=true (really made) plus errorCode='reserved' (in flight); failures free their slot back.
+    const consumed = or(eq(providerCalls.ok, true), eq(providerCalls.errorCode, "reserved"));
     return db.transaction(async (tx) => {
       // The workspace's lock first, then the platform's (the same order as the model-call reservation: no deadlock).
       if (r.workspace) await tx.execute(sql`SELECT pg_advisory_xact_lock(${WORKSPACE_SPEND_LOCK}, hashtext(${r.orgId}))`);
       // Serialises check-then-reserve across every process; held for the count and the insert only, never across the search.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(${GLOBAL_SEARCH_BUDGET_LOCK})`);
-      const [c] = await tx.select({ n: sql<number>`count(*)::int` }).from(providerCalls).where(and(eq(providerCalls.operation, r.operation ?? "search"), gte(providerCalls.createdAt, r.since)));
+      const [c] = await tx.select({ n: sql<number>`count(*)::int` }).from(providerCalls)
+        .where(and(eq(providerCalls.operation, op), gte(providerCalls.createdAt, r.since), r.countFailures === false ? consumed : undefined));
       if ((c?.n ?? 0) >= r.limit) return null;
+      if (r.org) {
+        const [oc] = await tx.select({ n: sql<number>`count(*)::int` }).from(providerCalls).where(and(
+          eq(providerCalls.organizationId, r.orgId), eq(providerCalls.operation, op), gte(providerCalls.createdAt, r.org.since),
+          r.org.nullRunOnly ? isNull(providerCalls.runId) : undefined,
+          r.countFailures === false ? consumed : undefined,
+        ));
+        if ((oc?.n ?? 0) >= r.org.limit) return "org";
+      }
       if (r.workspace && (await workspaceSpendTx(tx, r.orgId, r.workspace.since)) + r.costMicroUsd > r.workspace.maxMicroUsd) return "workspace";
-      const [ins] = await tx.insert(providerCalls).values({ organizationId: r.orgId, runId: r.runId, provider: r.provider, operation: r.operation ?? "search", ok: false, errorCode: "reserved", latencyMs: 0, costMicroUsd: r.costMicroUsd, createdAt: r.now }).returning({ id: providerCalls.id });
+      const [ins] = await tx.insert(providerCalls).values({ organizationId: r.orgId, runId: r.runId, provider: r.provider, operation: op, ok: false, errorCode: "reserved", latencyMs: 0, costMicroUsd: r.costMicroUsd, createdAt: r.now }).returning({ id: providerCalls.id });
       return ins.id;
     });
   },

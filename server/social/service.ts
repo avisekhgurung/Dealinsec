@@ -212,10 +212,12 @@ function paidCallFor(deps: SocialDeps, orgId: string, why: { reason?: string }) 
     const used = await deps.search.countProviderCalls({ orgId, operation: "search", since: new Date(now.getTime() - DAY) });
     if (used >= dailySearchLimit(orgId)) { why.reason = "daily_limit"; return null; }
     const reservation = await deps.search.reserveSearch({
-      orgId, runId: null, provider, costMicroUsd: costMicroUsd(provider), limit: globalSearchLimit(), since: utcDayStart(now), now,
+      // "social", not null: run-less rows with a null runId are the on-demand "look outside" searches,
+      // which carry their own small per-workspace daily cap that a scan's search must not consume.
+      orgId, runId: "social", provider, costMicroUsd: costMicroUsd(provider), limit: globalSearchLimit(), since: utcDayStart(now), now,
       workspace: { since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), maxMicroUsd: await workspaceCeilingMicroUsd(orgId, process.env, now) },
     });
-    if (reservation === null || reservation === "workspace") { why.reason = reservation === null ? "global_limit" : "workspace_budget"; return null; }
+    if (reservation === null || reservation === "workspace" || reservation === "org") { why.reason = reservation === null ? "global_limit" : "workspace_budget"; return null; }
     const t0 = Date.now();
     const settle = (ok: boolean, errorCode: string | null) => deps.search.settleProviderCall(reservation, { ok, errorCode, latencyMs: Date.now() - t0, costMicroUsd: ok || errorCode !== "auth" ? costMicroUsd(provider) : 0 }).catch(() => {});
     try { const r = await fn(); await settle(true, null); return r; }

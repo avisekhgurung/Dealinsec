@@ -138,7 +138,8 @@ describe("Client Radar usage before a search", () => {
 
   it("contact lookups are shown when a contact provider is connected", async () => {
     const u = ok(await outboundUsage(ana, deps({ contactReady: () => true, countProviderCalls: async (o) => (o.operation === "contact" ? 7 : 0) }).d));
-    expect(u.workspace.contactLookups).toMatchObject({ used: 7, limit: 30, remaining: 23 });
+    // 5 a day per workspace: the provider's whole plan is 50 lookups a month site-wide.
+    expect(u.workspace.contactLookups).toMatchObject({ used: 7, limit: 5, remaining: 0 });
   });
 
   it("refuses without leads access or before Client Radar is set up", async () => {
