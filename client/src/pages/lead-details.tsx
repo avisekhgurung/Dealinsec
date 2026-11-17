@@ -161,7 +161,9 @@ export default function LeadDetailsPage() {
     onSuccess: (r) => {
       trackEvent("lead_converted"); refreshLeads(); setDealOpen(false);
       if (DEAL_SUITE_HIDDEN) { toast({ title: "Marked as won", description: "The win and its value now count in your results." }); return; }
-      toast({ title: "Deal created", description: "The lead is now marked as won. Next, prepare a quotation from the deal." }); setLocation(r.route || `/deals/${r.dealId}`);
+      // Edit-deal first, not the deal page: the converted deal is a skeleton (today/+30 days, one generic
+      // deliverable), and a quotation made from it unreviewed shows the client placeholder dates.
+      toast({ title: "Deal created", description: "Check its dates and deliverables — they started as placeholders — then prepare the quotation." }); setLocation(`/deals/${r.dealId}/edit`);
     },
     onError: (e) => setDealError(leadError(e, DEAL_SUITE_HIDDEN ? "Couldn't mark this as won. Please try again." : "Couldn't create the deal. Please try again.")),
   });
