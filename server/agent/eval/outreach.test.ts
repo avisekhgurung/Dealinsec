@@ -23,7 +23,7 @@ vi.mock("../../copilot/provider", async (orig) => (await import("./world-mocks")
 import { checkDraft } from "@shared/outreach-check";
 import { ProviderError } from "../../copilot/provider";
 import { messageStore } from "../../sales/message-store";
-import { addSuppression, approveMessage, cancelMessage, draftOutreach, editDraft, hashDraft, listMessages, markSent, pathToContacted, rewriteDraft, writeOwnMessage } from "../../sales/outreach";
+import { addSuppression, approveMessage, cancelMessage, draftOutreach, editDraft, hashDraft, listMessages, markSent, pathToContacted, rewriteDraft, tweakDraft, writeOwnMessage } from "../../sales/outreach";
 import { addClaim } from "../../services/leads";
 import { assessLead } from "../../services/sales";
 import { useWorld } from "./world-mocks";
@@ -798,6 +798,55 @@ describe("Mika improves a draft (Outreach Studio)", () => {
     const m = await draft(l.id);
     expect(code(await rewriteDraft(viewer(), m.id, { action: "shorten", bodyHash: m.bodyHash }))).toBe("forbidden");
     expect(code(await rewriteDraft(OTHER(), m.id, { action: "shorten", bodyHash: m.bodyHash }))).toBe("not_found");
+  });
+});
+
+describe("the chat tweak: the person tells Mika what to change, in their own words", () => {
+  const asTweak = (subject: string, body: string, note: string) => JSON.stringify({ subject, body, note });
+  const LINKED = "Hello,\n\nI saw that Casa Alma has opened a second hotel in Porto. Congratulations. My product is at https://ashastudio.com if you would like a look first. Would a short reply be worth it?\n\nAsha";
+  it("follows the instruction, may use the link the instruction itself gives, and answers with a note", async () => {
+    const l = await researched();
+    const m = await draft(l.id);
+    const drafts = () => world().messages.filter((x) => String(x.promptVersion ?? "").startsWith("draft-")).length;
+    const before = drafts();
+    script(asTweak(SUBJECT, LINKED, "Added your product link near the end."));
+    const r: any = await tweakDraft(user(), m.id, { instruction: "Add a link to my product: https://ashastudio.com", bodyHash: m.bodyHash });
+    expect(r).toMatchObject({ ok: true, note: "Added your product link near the end.", message: { status: "draft", body: LINKED } });
+    expect(prompts.at(-1)![0].content).toMatch(/the way its sender asks/);
+    expect(prompts.at(-1)![1].content).toMatch(/<untrusted source="message">/);
+    expect(prompts.at(-1)![1].content).toContain("Add a link to my product: https://ashastudio.com");
+    // Recorded as a chat tweak (ids only), and never as an AI draft against the plan.
+    expect(events(l.id, "draft_rewritten")[0].data).toEqual({ messageId: m.id, action: "chat", channel: "email" });
+    expect(world().llmCalls.at(-1)).toMatchObject({ task: "draft", promptVersion: "rw-v1:chat" });
+    expect(drafts()).toBe(before); // no new AI draft row: a tweak never counts against the plan
+  });
+  it("a link the instruction did NOT give is still refused, and the text is unchanged", async () => {
+    const l = await researched();
+    const m = await draft(l.id);
+    script(asTweak(SUBJECT, LINKED.replace("ashastudio.com", "evil.example"), "Added a link."));
+    const r: any = await tweakDraft(user(), m.id, { instruction: "Make the ending warmer", bodyHash: m.bodyHash });
+    expect(r).toMatchObject({ ok: false, status: 422, code: "draft_rejected" });
+    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(BODY);
+  });
+  it("is counted apart from the five Improve actions, with its own limit", async () => {
+    const l = await researched();
+    let m: any = await draft(l.id);
+    for (let i = 0; i < 5; i++) { reply(SUBJECT, `${BODY} ${i}`); m = (await rewriteDraft(user(), m.id, { action: "conversational", bodyHash: m.bodyHash }) as any).message; }
+    expect(await rewriteDraft(user(), m.id, { action: "conversational", bodyHash: m.bodyHash })).toMatchObject({ ok: false, code: "rewrite_limit" });
+    // The Improve buttons are used up; the chat still answers…
+    script(asTweak(SUBJECT, `${BODY} chat`, "Done."));
+    m = ((await tweakDraft(user(), m.id, { instruction: "make the first line about them", bodyHash: m.bodyHash })) as any).message;
+    // …and has its own ceiling.
+    for (let i = 1; i < 15; i++) { script(asTweak(SUBJECT, `${BODY} chat ${i}`, "Done.")); m = ((await tweakDraft(user(), m.id, { instruction: `change number ${i}`, bodyHash: m.bodyHash })) as any).message; }
+    expect(await tweakDraft(user(), m.id, { instruction: "one more", bodyHash: m.bodyHash })).toMatchObject({ ok: false, status: 429, code: "rewrite_limit" });
+  });
+  it("works only on the version the person is looking at, with their own permission and workspace", async () => {
+    const l = await researched();
+    const m = await draft(l.id);
+    expect(await tweakDraft(user(), m.id, { instruction: "shorten it", bodyHash: "0".repeat(64) })).toMatchObject({ ok: false, status: 409, code: "changed" });
+    expect(await tweakDraft(user(), m.id, { instruction: "x", bodyHash: m.bodyHash })).toMatchObject({ ok: false, status: 400 });
+    expect(code(await tweakDraft(viewer(), m.id, { instruction: "shorten it", bodyHash: m.bodyHash }))).toBe("forbidden");
+    expect(code(await tweakDraft(OTHER(), m.id, { instruction: "shorten it", bodyHash: m.bodyHash }))).toBe("not_found");
   });
 });
 

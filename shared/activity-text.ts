@@ -22,7 +22,7 @@ export const ACTIVITY_LABEL: Record<string, string> = {
 const CHANNEL_NAME: Record<string, string> = { email: "Email", whatsapp: "WhatsApp", linkedin: "LinkedIn", instagram: "Instagram", x: "X", messenger: "Messenger" };
 const on = (d: Record<string, unknown>) => (typeof d.channel === "string" && CHANNEL_NAME[d.channel] ? `On ${CHANNEL_NAME[d.channel]}` : null);
 
-const REWRITE_TEXT: Record<string, string> = { shorten: "made shorter", professional: "made more professional", conversational: "made more conversational", opening: "a better first line", ask: "a clearer ask" };
+const REWRITE_TEXT: Record<string, string> = { shorten: "made shorter", professional: "made more professional", conversational: "made more conversational", opening: "a better first line", ask: "a clearer ask", chat: "changed as you asked in the chat" };
 
 const REPLY_OUTCOME_TEXT: Record<string, string> = {
   interested: "interested", question: "asked a question", meeting: "wants to meet", not_now: "not right now", not_interested: "not interested", other: "something else",

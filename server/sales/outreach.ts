@@ -26,7 +26,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { checkDraft, checkStructure, issuesForRetry, offerDescribed, scopeIssues, type Issue } from "@shared/outreach-check";
+import { checkDraft, checkStructure, issuesForRetry, offerDescribed, personSupplied, scopeIssues, type Issue } from "@shared/outreach-check";
 import { basisOf, buildDraftEvidence, distinctLeads, type DraftEvidence, type EvidenceFinding, type EvidenceItem } from "@shared/draft-evidence";
 import { MAX_VARIANTS, selectStrategies, type OutreachStrategy, type StrategyChoice } from "@shared/outreach-strategy";
 import { scoreDraft, type Scorecard } from "@shared/draft-scorecard";
@@ -47,7 +47,7 @@ import { assessFit } from "@shared/fit";
 import { draftFitGate, fitCaution, type FitGate } from "@shared/draft-fit-gate";
 import { formatMoney } from "@shared/money";
 import { resolveLocaleSettings } from "@shared/schema";
-import { REWRITES_PER_MESSAGE, REWRITE_ACTIONS, rewriteShortfall, rewriteVersion, rewriteSystemPrompt, rewriteUserMessage, type RewriteAction } from "../outreach-studio/rewrite-prompt";
+import { REWRITES_PER_MESSAGE, REWRITE_ACTIONS, TWEAKS_PER_MESSAGE, TWEAK_MAX, TWEAK_VERSION, rewriteShortfall, rewriteVersion, rewriteSystemPrompt, rewriteUserMessage, tweakSystemPrompt, tweakUserMessage, type RewriteAction } from "../outreach-studio/rewrite-prompt";
 import { relatedKnowledge } from "../services/knowledge";
 import { createTicket, fail, getLead, moveLead, readGate, updateLead, writeGate, type Result, type Who } from "../services/leads";
 import { storage } from "../storage";
@@ -666,7 +666,8 @@ export async function rewriteDraft(user: Who, id: number, raw: unknown, d: Parti
   if (bodyHash !== l.row.bodyHash) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
   const orgId = user.organizationId!;
   const got = await getLead(user, l.row.leadId);
-  const done = got.ok ? got.detail.events.filter((e) => e.kind === "draft_rewritten" && (e.data as { messageId?: unknown } | null)?.messageId === id).length : 0;
+  // Chat tweaks (action "chat") have their own counter in tweakDraft; only the fixed actions count here.
+  const done = got.ok ? got.detail.events.filter((e) => e.kind === "draft_rewritten" && (e.data as { messageId?: unknown; action?: unknown } | null)?.messageId === id && (e.data as { action?: unknown })?.action !== "chat").length : 0;
   if (done >= REWRITES_PER_MESSAGE) return fail(429, "rewrite_limit", `Mika has improved this message ${REWRITES_PER_MESSAGE} times. Edit it by hand from here.`);
   try { await assertWithinCap("draft", orgId); }
   catch (e) { const cf = capFail(e); if (cf) return cf; throw e; }
@@ -677,13 +678,15 @@ export async function rewriteDraft(user: Who, id: number, raw: unknown, d: Parti
   const noted = offerDescribed(offer) && style?.note.trim() ? { about: [offer.about, style.note].filter(Boolean).join(". "), services: offer.services } : offer;
   const ctx = { to: l.row.toAddress ?? "", siteHost: siteHost(l.lead.domain || (() => { try { return new URL(l.lead.website ?? "").hostname; } catch { return ""; } })()) };
   const trace = { task: "draft" as const, orgId, userId: user.id, leadId: l.row.leadId, promptVersion: rewriteVersion(action as RewriteAction) };
+  // What the message ALREADY says (a link the person typed into their own draft, say) passed their eye; a rewrite that keeps it must not fail for it.
+  const kept = personSupplied("", `${l.row.subject ?? ""}\n${l.row.body}`);
   const messages: ChatMessage[] = [{ role: "system", content: rewriteSystemPrompt("email", action as RewriteAction) }, { role: "user", content: rewriteUserMessage({ subject: l.row.subject ?? "", body: l.row.body, channel: "email" }) }];
   let draft: { subject: string; body: string } | null = null, issues: Issue[] = [];
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       const reply = await deps.chat(trace, messages, { maxTokens: 2500, model: modelFor("draft") });
       draft = asDraft(reply.content);
-      issues = draft ? [...checkDraft(draft, ctx), ...scopeIssues(draft, { sampleOffered: false, offer: noted })] : [{ code: "body_length", message: "Reply with only the JSON object: {\"subject\":...,\"body\":...}." }];
+      issues = draft ? [...checkDraft(draft, ctx, kept), ...scopeIssues(draft, { sampleOffered: false, offer: noted })] : [{ code: "body_length", message: "Reply with only the JSON object: {\"subject\":...,\"body\":...}." }];
       if (!issues.length) {
         const short = attempt === 0 && draft ? rewriteShortfall(action as RewriteAction, l.row.body, draft.body) : null;
         if (!short) break;
@@ -705,6 +708,68 @@ export async function rewriteDraft(user: Who, id: number, raw: unknown, d: Parti
   if (!next) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
   await leadsStore.addEvent(orgId, l.row.leadId, { kind: "draft_rewritten", data: { messageId: id, action, channel: "email" }, actor: "user", actorUserId: user.id });
   return { ok: true, message: messageView(next), action: action as RewriteAction };
+}
+
+/**
+ * The chat tweak (Outreach Studio): the person tells Mika what to change in THIS draft, in their own words — "add a link
+ * to my product: https://…", "mention I can start next week", "end with a question about their booking flow". One chat
+ * message is one bounded model call under the same costs as Improve (the daily drafting cap, the workspace's AI budget,
+ * never the plan's AI-draft allowance), with its own per-message limit (TWEAKS_PER_MESSAGE, counted apart from the five
+ * fixed actions). The person steers what the message says about them and reads it before approving, so the sender-scope
+ * rules (scopeIssues) don't run here; everything Mika may not do on her own still can't appear — a link, address, price
+ * or promotional word passes only when the person's instruction itself supplies it (personSupplied). The result replaces
+ * the text only at the version the person is looking at (`bodyHash`), and an approved message goes back to draft.
+ */
+export async function tweakDraft(user: Who, id: number, raw: unknown, d: Partial<OutreachDeps> = {}): Promise<Result<{ message: MessageView; note: string | null }>> {
+  const deps = { ...defaults(), ...d };
+  const gate = writeGate(user);
+  if (gate) return gate;
+  if (!(await ready())) return NOT_SETUP();
+  const instruction = typeof (raw as { instruction?: unknown })?.instruction === "string" ? ((raw as { instruction: string }).instruction).replace(/\s+/g, " ").trim() : "";
+  const bodyHash = (raw as { bodyHash?: unknown })?.bodyHash;
+  if (instruction.length < 3 || instruction.length > TWEAK_MAX) return fail(400, "invalid", `Tell Mika what to change, in up to ${TWEAK_MAX} characters.`);
+  const l = await load(user, id, deps);
+  if (!l.ok) return l;
+  const stop = blocked(l.lead);
+  if (stop) return stop;
+  if (l.row.status === "sending") return SENDING();
+  if (l.row.status !== "draft" && l.row.status !== "approved") return fail(409, "not_editable", `That message is already ${l.row.status}.`);
+  if (bodyHash !== l.row.bodyHash) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
+  const orgId = user.organizationId!;
+  const got = await getLead(user, l.row.leadId);
+  const done = got.ok ? got.detail.events.filter((e) => e.kind === "draft_rewritten" && (e.data as { messageId?: unknown; action?: unknown } | null)?.messageId === id && (e.data as { action?: unknown })?.action === "chat").length : 0;
+  if (done >= TWEAKS_PER_MESSAGE) return fail(429, "rewrite_limit", `Mika has changed this message ${TWEAKS_PER_MESSAGE} times in this chat. Edit it by hand from here.`);
+  try { await assertWithinCap("draft", orgId); }
+  catch (e) { const cf = capFail(e); if (cf) return cf; throw e; }
+
+  const person = personSupplied(instruction, `${l.row.subject ?? ""}\n${l.row.body}`);
+  const ctx = { to: l.row.toAddress ?? "", siteHost: siteHost(l.lead.domain || (() => { try { return new URL(l.lead.website ?? "").hostname; } catch { return ""; } })()) };
+  const trace = { task: "draft" as const, orgId, userId: user.id, leadId: l.row.leadId, promptVersion: TWEAK_VERSION };
+  const messages: ChatMessage[] = [{ role: "system", content: tweakSystemPrompt("email") }, { role: "user", content: tweakUserMessage({ subject: l.row.subject ?? "", body: l.row.body, channel: "email", instruction }) }];
+  let draft: { subject: string; body: string } | null = null, note: string | null = null, issues: Issue[] = [];
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const reply = await deps.chat(trace, messages, { maxTokens: 2500, model: modelFor("draft") });
+      draft = asDraft(reply.content);
+      const parsed = parseJsonObject(reply.content) as { note?: unknown } | null;
+      note = parsed && typeof parsed.note === "string" ? parsed.note.trim().slice(0, 300) : null;
+      issues = draft ? checkDraft(draft, ctx, person) : [{ code: "body_length", message: "Reply with only the JSON object: {\"subject\":...,\"body\":...,\"note\":...}." }];
+      if (!issues.length) break;
+      messages.push({ role: "assistant", content: reply.content ?? "" }, { role: "user", content: `That version cannot be used. Fix these problems and return the JSON object again:\n${issuesForRetry(issues)}` });
+    }
+  } catch (e) {
+    const cf = capFail(e);
+    if (cf) return cf;
+    agentLog("error", { errorType: (e as Error)?.name ?? "Error", where: "sales_tweak", code: e instanceof ProviderError ? e.code : "internal" });
+    return fail(502, "model_unavailable", "Mika couldn't finish. Nothing was changed. Try again.");
+  }
+  if (!draft || issues.length) return fail(422, "draft_rejected", "Mika's version didn't pass the checks, so your message is unchanged.", { issues: issues.map((i) => i.code) });
+  const subject = draft.subject.trim(), body = draft.body.replace(/\r\n/g, "\n").trim(), hash = hashDraft(subject, body);
+  if (hash === l.row.bodyHash) return { ok: true, message: messageView(l.row), note: note ?? "That's already how the message reads, so nothing changed." };
+  const next = await deps.store.transition({ orgId, id, from: l.row.status as "draft" | "approved", to: "draft", hash: l.row.bodyHash, now: deps.now(), set: { subject, body, bodyHash: hash, approvedBy: null, approvedAt: null } });
+  if (!next) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
+  await leadsStore.addEvent(orgId, l.row.leadId, { kind: "draft_rewritten", data: { messageId: id, action: "chat", channel: "email" }, actor: "user", actorUserId: user.id });
+  return { ok: true, message: messageView(next), note };
 }
 
 /** The person approves exactly the text they read (`bodyHash`). Fails if it has changed, or if the lead has since become do-not-contact. */

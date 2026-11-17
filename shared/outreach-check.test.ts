@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIMITS, checkDraft, checkStructure, describesSender, issuesForRetry, offerDescribed, scopeIssues, senderClaims, type Draft, type IssueCode, type SenderOffer } from "./outreach-check";
+import { LIMITS, checkDraft, checkStructure, contentIssues, describesSender, issuesForRetry, offerDescribed, personSupplied, scopeIssues, senderClaims, type Draft, type IssueCode, type SenderOffer } from "./outreach-check";
 
 const CTX = { to: "hello@casaalma.pt", siteHost: "casaalma.pt" };
 const GOOD: Draft = {
@@ -210,5 +210,56 @@ describe("what a model draft says about the sender", () => {
       scopeIssues({ subject: "x", body: s }, { sampleOffered: false, offer: WEBSITES });
       expect(Date.now() - t0).toBeLessThan(1000);
     }
+  });
+});
+
+describe("what the person's own instruction supplies is theirs to use (the chat tweak)", () => {
+  const CTX = { to: "owner@casaalma.pt", siteHost: "casaalma.pt" };
+  const codes = (text: string, instruction?: string): IssueCode[] =>
+    contentIssues(text, CTX, instruction === undefined ? undefined : personSupplied(instruction)).map((i) => i.code);
+
+  it("a link is allowed exactly when the instruction gives it", () => {
+    const text = "Hello, you can see my work at https://ashastudio.com if that helps.";
+    expect(codes(text)).toContain("link");
+    expect(codes(text, "Add a link to my portfolio: https://ashastudio.com")).toEqual([]);
+    expect(codes(text, "Add a link to my portfolio")).toContain("link");            // no link in the instruction: still refused
+    expect(codes("See https://evil.example now.", "Add https://ashastudio.com")).toContain("link"); // a DIFFERENT link: refused
+  });
+  it("a bare domain in the instruction counts too, however the model writes it", () => {
+    expect(codes("My product is at ashastudio.com if you're curious.", "mention my product ashastudio.com")).toEqual([]);
+    expect(codes("My product is at https://www.ashastudio.com today.", "mention my product ashastudio.com")).toEqual([]);
+  });
+  it("an email address is allowed exactly when the instruction gives it", () => {
+    const text = "Hello there, you can also write to asha@ashastudio.com whenever suits you best.";
+    expect(codes(text)).toContain("email_address");
+    expect(codes(text, "add my address asha@ashastudio.com")).toEqual([]);
+  });
+  it("a price or promotional word passes only when the instruction itself states one", () => {
+    const priced = "Hello, my plans start at $99 a month, and I would be glad to tell you more.";
+    expect(codes(priced)).toContain("price");
+    expect(codes(priced, "say my plans start at $99 a month")).toEqual([]);
+    expect(codes(priced, "mention my pricing")).toContain("price");                 // no figure in the instruction: still refused
+    const promo = "Hello, I can offer a discount this month if that makes it easier to try.";
+    expect(codes(promo)).toContain("discount_or_guarantee");
+    expect(codes(promo, "offer them a discount for this month")).toEqual([]);
+  });
+  it("an invented history and instruction-like text are never allowed, whoever asked", () => {
+    expect(codes("As we discussed, here is my work.", "say 'as we discussed'")).toContain("false_history");
+  });
+  it("checkDraft threads the person through", () => {
+    const d = { subject: "A quick note on your booking flow", body: "Hello, I noticed your booking page and wondered whether a hand would help. My product is at https://ashastudio.com if you would like to look first. Would a short reply be worth it?" };
+    expect(checkDraft(d, CTX).map((i) => i.code)).toContain("link");
+    expect(checkDraft(d, CTX, personSupplied("add my product link https://ashastudio.com"))).toEqual([]);
+  });
+});
+
+describe("what the message already says stays allowed when Mika rewrites it", () => {
+  const CTX = { to: "owner@casaalma.pt", siteHost: "casaalma.pt" };
+  it("a link or price the person already has in their draft survives a rewrite that keeps it", () => {
+    const body = "Hello, my work is at https://ashastudio.com and my plans start at $99. Would a short reply be worth it?";
+    const kept = personSupplied("", body);
+    expect(contentIssues(body, CTX, kept)).toEqual([]);
+    // New content still needs the instruction: a DIFFERENT link stays refused.
+    expect(contentIssues(body.replace("ashastudio.com", "evil.example"), CTX, kept).map((i) => i.code)).toContain("link");
   });
 });

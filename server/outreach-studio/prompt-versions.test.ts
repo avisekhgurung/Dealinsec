@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { llmCalls } from "@shared/schema";
-import { PROMPT_VERSION_MAX, REWRITE_ACTIONS, rewriteVersion } from "./rewrite-prompt";
+import { PROMPT_VERSION_MAX, REWRITE_ACTIONS, TWEAK_VERSION, rewriteVersion } from "./rewrite-prompt";
 import { versionFor } from "../sales/outreach-prompt";
 import { CHANNEL_PROMPT_VERSION } from "../channels/prompt";
 import { RESEARCH_PROMPT_VERSION } from "../sales/research-prompt";
@@ -18,7 +18,7 @@ describe("prompt versions fit llm_calls.prompt_version", () => {
   });
   it("every rewrite, draft, channel, research and Radar version is short enough", () => {
     const all = [
-      ...REWRITE_ACTIONS.map(rewriteVersion),
+      ...REWRITE_ACTIONS.map(rewriteVersion), TWEAK_VERSION,
       ...OUTREACH_STRATEGIES.map((s) => versionFor(s)),
       CHANNEL_PROMPT_VERSION, RESEARCH_PROMPT_VERSION, "followup-t1", ...Object.values(PROMPT_VERSIONS),
       "zee-brief-v1", "team-summary-v1",
@@ -28,6 +28,8 @@ describe("prompt versions fit llm_calls.prompt_version", () => {
   });
   it("rewrites are never counted as AI drafts (those start with draft-)", () => {
     for (const a of REWRITE_ACTIONS) expect(rewriteVersion(a).startsWith("draft-")).toBe(false);
+    expect(TWEAK_VERSION.startsWith("draft-")).toBe(false);
+    expect(TWEAK_VERSION.startsWith("rw-")).toBe(true);
   });
 });
 

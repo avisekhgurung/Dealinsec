@@ -49,7 +49,8 @@ const BARE_DOMAIN_WORD = /^(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,24}$/i;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const FALSE_HISTORY = /\b(?:as (?:we )?discussed|following (?:up on )?our (?:call|conversation|chat|meeting|talk)|thanks for (?:your|getting back)|great (?:speaking|talking|chatting) with you|as promised|per our (?:call|conversation|chat)|nice (?:meeting|speaking to) you|good to (?:meet|speak with) you)\b/i;
 
-const hostOf = (s: string): string => { try { return new URL(/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+// The trailing dot: "see https://ashastudio.com." at a sentence's end is the same host as "ashastudio.com".
+const hostOf = (s: string): string => { try { return new URL(/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`).hostname.toLowerCase().replace(/\.+$/, "").replace(/^www\./, ""); } catch { return ""; } };
 const onSite = (host: string, site: string) => !!site && (host === site || host.endsWith(`.${site}`));
 
 /** The rules that apply to everything, written by a model or a person. */
@@ -202,8 +203,35 @@ export function scopeIssues(d: Draft, scope: SenderScope): Issue[] {
   return out;
 }
 
-export function checkDraft(d: Draft, ctx: DraftContext): Issue[] {
-  return [...checkStructure(d), ...contentIssues(`${d.subject.trim().slice(0, SCAN.subject)}\n${d.body.trim().slice(0, SCAN.body)}`, ctx)];
+export function checkDraft(d: Draft, ctx: DraftContext, person?: PersonSupplied): Issue[] {
+  return [...checkStructure(d), ...contentIssues(`${d.subject.trim().slice(0, SCAN.subject)}\n${d.body.trim().slice(0, SCAN.body)}`, ctx, person)];
+}
+
+/**
+ * What the PERSON's own words supply (the chat tweak in the Outreach Studio). A person editing by hand may quote their
+ * own price or paste their own link; the same holds when they tell Mika to do it for them, so a link, address, price or
+ * promotional word is allowed in the result exactly when the instruction itself contains it. `existing` is the message
+ * being rewritten: what it already says passed the person's eye (it was checked when written, or typed by them), so a
+ * rewrite that KEEPS it never fails for it — only NEW content must come from the instruction. Nothing else is widened:
+ * an invented history and instruction-like text are never allowed, whoever asked.
+ */
+export interface PersonSupplied { hosts: string[]; emails: string[]; price: boolean; promo: boolean }
+export function personSupplied(instruction: string, existing = ""): PersonSupplied {
+  const scan = (t: string) => {
+    const emails = Array.from(t.matchAll(EMAIL)).map((m) => m[0].toLowerCase());
+    const noEmail = t.replace(EMAIL, " ");
+    const urls = Array.from(noEmail.matchAll(URL_RE)).map((m) => hostOf(m[0]));
+    const bare = noEmail.replace(URL_RE, " ").split(/[\s,;:()<>"'\[\]{}!?]+/)
+      .map((w) => w.replace(/\.+$/, "")).filter((w) => w.length > 3 && w.length <= 253 && BARE_DOMAIN_WORD.test(w)).map((w) => hostOf(w));
+    return {
+      hosts: [...urls, ...bare].filter(Boolean),
+      emails,
+      price: CURRENCY_SYMBOL.test(t) || CURRENCY_WORD.test(t) || PERCENT.test(t) || RATE.test(t) || THOUSANDS.test(t),
+      promo: DISCOUNT.test(t),
+    };
+  };
+  const a = scan(instruction.slice(0, 600)), b = scan(existing.slice(0, SCAN.subject + SCAN.body + 1));
+  return { hosts: [...a.hosts, ...b.hosts], emails: [...a.emails, ...b.emails], price: a.price || b.price, promo: a.promo || b.promo };
 }
 
 /**
@@ -211,23 +239,25 @@ export function checkDraft(d: Draft, ctx: DraftContext): Issue[] {
  * from): no price, discount or guarantee, no link or address off the company's own site, no invented history, nothing
  * that reads like an instruction. The text is bounded by the caller.
  */
-export function contentIssues(rawText: string, ctx: DraftContext): Issue[] {
+export function contentIssues(rawText: string, ctx: DraftContext, person?: PersonSupplied): Issue[] {
   const out: Issue[] = [];
   const text = rawText.slice(0, SCAN.subject + SCAN.body + 1);
   const site = ctx.siteHost.toLowerCase().replace(/^www\./, "");
   const to = ctx.to.trim().toLowerCase();
 
-  if (CURRENCY_SYMBOL.test(text) || CURRENCY_WORD.test(text) || PERCENT.test(text) || RATE.test(text) || THOUSANDS.test(text)) {
+  if (!person?.price && (CURRENCY_SYMBOL.test(text) || CURRENCY_WORD.test(text) || PERCENT.test(text) || RATE.test(text) || THOUSANDS.test(text))) {
     out.push({ code: "price", message: "It mentions a price, rate or percentage. The sender has not set one, so none may appear." });
   }
-  if (DISCOUNT.test(text)) out.push({ code: "discount_or_guarantee", message: "It offers a discount or a guarantee. Nothing like that has been agreed." });
+  if (!person?.promo && DISCOUNT.test(text)) out.push({ code: "discount_or_guarantee", message: "It offers a discount or a guarantee. Nothing like that has been agreed." });
 
+  const okHost = new Set(person?.hosts ?? []);
   const urls = Array.from(text.matchAll(URL_RE)).map((m) => hostOf(m[0]));
   const bare = text.replace(URL_RE, " ").replace(EMAIL, " ").split(/[\s,;:()<>"'\[\]{}!?]+/)
     .map((w) => w.replace(/\.+$/, "")).filter((w) => w.length > 3 && w.length <= 253 && BARE_DOMAIN_WORD.test(w)).map((w) => hostOf(w));
-  if ([...urls, ...bare].some((h) => !onSite(h, site))) out.push({ code: "link", message: "It contains a link or web address that is not the company's own site." });
+  if ([...urls, ...bare].some((h) => !onSite(h, site) && !okHost.has(h))) out.push({ code: "link", message: "It contains a link or web address that is not the company's own site." });
 
-  if (Array.from(text.matchAll(EMAIL)).some((m) => m[0].toLowerCase() !== to)) out.push({ code: "email_address", message: "It contains an email address other than the one it is going to." });
+  const okEmail = new Set(person?.emails ?? []);
+  if (Array.from(text.matchAll(EMAIL)).some((m) => m[0].toLowerCase() !== to && !okEmail.has(m[0].toLowerCase()))) out.push({ code: "email_address", message: "It contains an email address other than the one it is going to." });
   if (FALSE_HISTORY.test(text)) out.push({ code: "false_history", message: "It talks as if you had already spoken. You have not contacted them yet." });
   if (injectionLike(text)) out.push({ code: "instruction_like", message: "It contains text that reads like an instruction to an AI." });
   return out;

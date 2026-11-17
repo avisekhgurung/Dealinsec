@@ -27,6 +27,7 @@ import { channelDraftUrl, channelMessageUrl } from "@/lib/channels";
 import { draftUrl, leadCall, leadError, messageUrl } from "@/lib/leads";
 import { REWRITE_ACTIONS, STUDIO_KINDS, type StudioMessage } from "@/lib/studio";
 import { ChannelPreview } from "./previews";
+import { TweakChat } from "./tweak-chat";
 import { cn } from "@/lib/utils";
 
 export interface ComposerProps {
@@ -337,6 +338,10 @@ export function Composer(p: ComposerProps) {
           </>
         )}
       </div>
+
+      {m && editable && m.kind !== "template" && (
+        <TweakChat message={m} dirty={dirty} busy={busy} onApplied={(before) => { done(); setUndo(before); }} />
+      )}
 
       {undo && m && !dirty && (
         <details className="rounded-lg border border-border/60 px-3 py-2 text-sm">
