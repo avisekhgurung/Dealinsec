@@ -203,7 +203,7 @@ export function campaignReport(input: TaskInput<"nibo.campaign">, cp: Checkpoint
     .sort((a, b) => Number(b.saved) - Number(a.saved) || (b.score ?? 0) - (a.score ?? 0))
     .map((r) => ({
       title: `${r.name} (${r.domain})`,
-      detail: [r.classification, r.whyNow ? `${r.whyNow.label}: ${r.whyNow.value}` : null, r.contact === "none" ? "No contact found yet" : r.contact === "verified" ? "Verified email" : "Public contact found", r.alreadyLead ? "Already in your Leads" : r.saved ? "Saved to Leads" : null, r.place ? `Searched in ${r.place}` : null].filter(Boolean).join(" · "),
+      detail: [r.classification, r.whyNow ? `${r.whyNow.label}: ${r.whyNow.value}` : null, r.contact === "none" ? "No contact found yet" : r.contact === "verified" ? "A named person's email" : "Public contact found", r.alreadyLead ? "Already in your Leads" : r.saved ? "Saved to Leads" : null, r.place ? `Searched in ${r.place}` : null].filter(Boolean).join(" · "),
       href: r.leadId ? `/leads/${r.leadId}` : runLink(r.runId),
       status: r.saved ? "done" : r.alreadyLead ? "skipped" : "info",
       sources: [r.whyNow?.url, r.website].filter((u): u is string => !!u),

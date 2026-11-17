@@ -2,7 +2,7 @@
  * The one place in Settings that shows and edits the saved ideal client and offer (client_profiles).
  * It reuses the same dialog as the Leads page and FitCard, so there is a single record and a single
  * form; this card just makes it discoverable. What's saved here feeds the fit check on every lead,
- * Client Radar's "Use my saved ideal client", and what an AI draft may say the sender offers.
+ * every Client Radar search (it fills in what a search doesn't say), and what an AI draft may say the sender offers.
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -37,7 +37,7 @@ export function IdealClientCard({ canEdit }: { canEdit: boolean }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          One saved profile drives the rest: the fit check on every lead, Client Radar's "Use my saved ideal client",
+          One saved profile drives the rest: the fit check on every lead, every Client Radar search (it fills in whatever you don't type),
           and what an AI-written message may say you offer — a draft never claims a service you haven't written here.
           A lead you've excluded is never written to, and one that doesn't match asks you first.
         </p>

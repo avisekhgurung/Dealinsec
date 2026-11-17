@@ -101,7 +101,7 @@ export function niboTask(deps: NiboDeps): TaskHandler {
       for (const p of good) {
         const leadId = saved.get(p.id) ?? p.leadId;
         const sources = [p.whyNow?.url, p.website].filter((u): u is string => !!u);
-        if (saved.has(p.id)) items.unshift({ title: `${p.name} (${p.domain})`, detail: [p.classificationLabel, p.whyNow ? `${p.whyNow.label}: ${p.whyNow.value}` : null, p.contact === "none" ? "No contact found yet" : p.contact === "verified" ? "Verified email" : "Public contact found"].filter(Boolean).join(" · "), href: `/leads/${leadId}`, status: "done", sources });
+        if (saved.has(p.id)) items.unshift({ title: `${p.name} (${p.domain})`, detail: [p.classificationLabel, p.whyNow ? `${p.whyNow.label}: ${p.whyNow.value}` : null, p.contact === "none" ? "No contact found yet" : p.contact === "verified" ? "A named person's email" : "Public contact found"].filter(Boolean).join(" · "), href: `/leads/${leadId}`, status: "done", sources });
         else if (p.leadId) items.push({ title: `${p.name} (${p.domain})`, detail: "Already in your Leads", href: `/leads/${p.leadId}`, status: "skipped", sources });
         else items.push({ title: `${p.name} (${p.domain})`, detail: input.saveLeads === false ? `${p.classificationLabel}: left in Client Radar for you to pick` : `${p.classificationLabel}: not saved (this task saves up to ${max})`, href: runLink(id), status: "info", sources });
       }

@@ -102,7 +102,7 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
 
       {/* How it can be reached, kept apart from whether it fits; the person's own verdict; what their home page shows. */}
       <div className="flex flex-wrap items-center gap-1.5" data-testid="prospect-status-chips">
-        {p.contact === "verified" && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" title="An email the contact provider itself verified" data-testid="prospect-contact" data-state="verified"><BadgeCheck className="h-3 w-3" aria-hidden />Verified contact</span>}
+        {p.contact === "verified" && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" title="A named person's email: verified by the contact provider, or printed on the company's own website" data-testid="prospect-contact" data-state="verified"><BadgeCheck className="h-3 w-3" aria-hidden />Person's email</span>}
         {p.contact === "public" && <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium" title="A business email or contact form found on their own site. Found, not verified." data-testid="prospect-contact" data-state="public"><Link2 className="h-3 w-3" aria-hidden />Public contact · not verified</span>}
         {p.contact === "none" && <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground" data-testid="prospect-contact" data-state="none"><CircleDashed className="h-3 w-3" aria-hidden />No contact found yet</span>}
         {(p.siteSignals?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground" title={`${p.siteSignals!.join(". ")}. ${SITE_SIGNAL_NOTE}`} data-testid="prospect-site-signals">Website: {p.siteSignals!.length} observation{p.siteSignals!.length === 1 ? "" : "s"}</span>}
@@ -147,6 +147,12 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
           <span className="min-w-0 truncate">{person.value}</span>
           {!p.decisionMaker && <span className="shrink-0 rounded bg-muted px-1.5 text-[10px] text-muted-foreground" title="Named on their site, but not a senior decision-maker">employee</span>}
           {person.source === "provider" && <span className="shrink-0 rounded bg-muted px-1.5 text-[10px] text-muted-foreground">{person.meta?.emailStatus === "verified" ? "email verified by provider" : "from data provider"}</span>}
+        </p>
+      )}
+      {person && typeof person.meta?.email === "string" && (person.meta.emailStatus === "verified" || person.meta.emailStatus === "on_site") && (
+        <p className="-mt-1 flex min-w-0 items-center gap-1.5 pl-[22px] text-xs" data-testid="prospect-person-email">
+          <a href={`mailto:${person.meta.email}`} className="min-w-0 truncate font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400">{person.meta.email}</a>
+          <span className="shrink-0 text-[10px] text-muted-foreground">{person.meta.emailStatus === "on_site" ? "on their site" : "verified"}</span>
         </p>
       )}
 

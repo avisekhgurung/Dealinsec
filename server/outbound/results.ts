@@ -41,7 +41,7 @@ export const queryDiscovery: ResultsDeps["discovery"] = async (orgId, since) => 
            count(*) FILTER (WHERE p.lead_id IS NOT NULL)::int AS leads,
            count(*) FILTER (WHERE ${real} AND ${has(sql`f.kind = 'decision_maker'`)})::int AS person,
            count(*) FILTER (WHERE ${real} AND ${has(sql`f.kind = 'fact' AND f.status = 'confirmed' AND (f.type = 'business_email' OR (f.type = 'contact_form' AND (f.meta->>'formConfirmed' = 'true' OR f.meta->>'detectedBy' = 'form')))`)})::int AS public_route,
-           count(*) FILTER (WHERE ${real} AND ${has(sql`f.kind = 'decision_maker' AND f.meta->>'emailStatus' = 'verified'`)})::int AS verified_email
+           count(*) FILTER (WHERE ${real} AND ${has(sql`f.kind = 'decision_maker' AND f.meta->>'emailStatus' IN ('verified', 'on_site')`)})::int AS verified_email
     FROM prospects p WHERE p.organization_id = ${orgId} AND p.created_at >= ${ts(since)}`);
   const x = rowsOf<Record<string, unknown>>(r)[0] ?? {};
   const n = (k: string) => Number(x[k] ?? 0) || 0;

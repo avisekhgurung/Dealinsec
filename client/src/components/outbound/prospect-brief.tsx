@@ -72,7 +72,8 @@ function Qualification({ b }: { b: Brief }) {
   const researchState: State = p.rejectReason ? "blocked" : cls === "ready" ? "ok" : cls === "not_a_fit" ? "blocked" : research.length ? "partial" : "ok";
   const senior = b.people.filter((e) => e.senior && e.status === "confirmed");
   const verified = b.people.filter((e) => e.meta?.email && e.meta?.emailStatus === "verified");
-  const unverified = b.people.filter((e) => e.meta?.email && e.meta?.emailStatus !== "verified");
+  const onSite = b.people.filter((e) => e.meta?.email && e.meta?.emailStatus === "on_site");
+  const unverified = b.people.filter((e) => e.meta?.email && e.meta?.emailStatus !== "verified" && e.meta?.emailStatus !== "on_site");
   const companyEmail = b.facts.find((e) => e.type === "business_email");
   const form = b.facts.find((e) => e.type === "contact_form" && e.label === "Contact page");
   const phone = b.facts.find((e) => e.type === "business_phone");
@@ -88,9 +89,10 @@ function Qualification({ b }: { b: Brief }) {
         {research.includes(MISSING_REASON) && <p className="font-medium text-foreground">Next: research again to look for a recent, dated reason. Old or year-only dates don't count.</p>}
         {research.includes("a verified website") && <p className="font-medium text-foreground">Next: open their website and check it yourself.</p>}
       </StateRow>
-      <StateRow title="Contact readiness" state={contactOk ? (verified.length ? "ok" : "partial") : "blocked"} label={contactOk ? (verified.length ? "A provider-verified email" : "A way in, not a verified email") : "No way to reach a person yet"}>
+      <StateRow title="Contact readiness" state={contactOk ? (verified.length || onSite.length ? "ok" : "partial") : "blocked"} label={contactOk ? (verified.length ? "A provider-verified email" : onSite.length ? "A named person's email, from their own site" : "A way in, not a person's email") : "No way to reach a person yet"}>
         {senior.length > 0 && <p>Decision maker named on their site: {senior.map((e) => e.meta?.name ?? e.value).join(", ")}</p>}
         {verified.length > 0 && <p>Verified by {String(verified[0].meta?.provider ?? "the provider")}: {verified.map((e) => e.meta?.email).join(", ")}</p>}
+        {onSite.length > 0 && <p>Printed on their own site: {onSite.map((e) => `${String(e.meta?.name ?? e.value)} · ${e.meta?.email}`).join(", ")}</p>}
         {unverified.filter((e) => e.meta?.emailStatus !== "invalid").length > 0 && <p>Not verified: {unverified.filter((e) => e.meta?.emailStatus !== "invalid").map((e) => e.meta?.email).join(", ")}</p>}
         {unverified.filter((e) => e.meta?.emailStatus === "invalid").length > 0 && <p className="text-rose-700 dark:text-rose-400">Invalid per the provider — don't use: {unverified.filter((e) => e.meta?.emailStatus === "invalid").map((e) => e.meta?.email).join(", ")}</p>}
         {companyEmail && <p>Company email on their site: {companyEmail.value}</p>}
@@ -250,14 +252,14 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
                       <span className="block break-words font-medium">{e.value}</span>
                       <span className={cn("block text-[11px]", e.senior ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>{e.senior ? "Decision maker" : "Employee · not a senior decision-maker"}</span>
                       {e.meta?.title && <span className="block break-words text-xs">{String(e.meta.title)}</span>}
-                      {e.meta?.email && <span className="block text-xs">{e.meta.emailStatus === "invalid" ? <s className="break-all text-muted-foreground">{e.meta.email}</s> : <span className="break-all">{e.meta.email}</span>} · <span className={e.meta.emailStatus === "verified" ? "text-emerald-700 dark:text-emerald-400" : e.meta.emailStatus === "invalid" ? "text-rose-700 dark:text-rose-400" : "text-muted-foreground"}>{e.meta.emailStatus === "verified" ? "verified by provider" : e.meta.emailStatus === "accept_all" ? "domain accepts all (unverified)" : e.meta.emailStatus === "invalid" ? "invalid per provider — don't use" : "not verified"}</span></span>}
+                      {e.meta?.email && <span className="block text-xs">{e.meta.emailStatus === "invalid" ? <s className="break-all text-muted-foreground">{e.meta.email}</s> : <span className="break-all">{e.meta.email}</span>} · <span className={e.meta.emailStatus === "verified" || e.meta.emailStatus === "on_site" ? "text-emerald-700 dark:text-emerald-400" : e.meta.emailStatus === "invalid" ? "text-rose-700 dark:text-rose-400" : "text-muted-foreground"}>{e.meta.emailStatus === "verified" ? "verified by provider" : e.meta.emailStatus === "on_site" ? "printed on their own site" : e.meta.emailStatus === "accept_all" ? "domain accepts all (unverified)" : e.meta.emailStatus === "invalid" ? "invalid per provider — don't use" : "not verified"}</span></span>}
                       <Quote e={e} />
                       {/* The person's own provenance, apart from any research evidence about the company. */}
                       <span className="block break-words text-[10px] uppercase tracking-wide text-muted-foreground">{e.source === "provider" ? `Contact from ${String(e.meta?.provider ?? "a data provider")}` : "Named on their website"}{e.retrievedAt ? ` · checked ${day(e.retrievedAt)}` : ""} · no phone or LinkedIn stored</span>
                     </span>
                   </label>
                 )) : <p className="text-sm text-muted-foreground">No one named with a role on their website.</p>}
-                {canEdit && !p.leadId && b.people.length > 0 && <p className="text-[11px] text-muted-foreground">Pick a person to make them the lead's contact. An email is added only when the provider verified it.</p>}
+                {canEdit && !p.leadId && b.people.length > 0 && <p className="text-[11px] text-muted-foreground">Pick a person to make them the lead's contact. Their email is added when the provider verified it or their own site printed it.</p>}
               </Section>
 
               {b.facts.some((e) => e.type === "site_signal") && (

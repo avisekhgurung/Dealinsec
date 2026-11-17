@@ -13,6 +13,7 @@ import { extractContactBlock, extractHtml, extractLinks, extractPeople, hasConta
 import { QUOTED_BLOCK, STAFF_BLOCK } from "@shared/staff";
 import { composePageText, datedItemsBlock, pageDatesLine, type PageDates, type PageParts } from "@shared/page-dates";
 import { pageDatesFromHtml } from "./page-dates";
+import { emailsInHtml, emailsInText } from "@shared/site-emails";
 import { fetchPublicPage, realPageIO, validatePublicUrl } from "../knowledge/net-guard";
 import { callJson, str } from "../discovery/http";
 import { DiscoveryError } from "../discovery/types";
@@ -26,6 +27,8 @@ const PAGE_BODY_KEEP = 20_000;
 export type PageRead =
   | {
     ok: true; url: string; title: string; text: string; links: PageLink[]; hash: string; hasForm?: boolean;
+    /** Addresses the page itself shows (shared/site-emails.ts): mailto links, visible text, structured data, Cloudflare-protected. */
+    emails?: string[];
     /** The page in parts (built-in reader): its dates line, its readable text and its labelled blocks, for composing
      * the text a model sees within that model's budget. `text` is the same composed at PAGE_TEXT_CHARS. */
     parts?: PageParts; dates?: PageDates; truncated?: boolean;
@@ -89,7 +92,8 @@ export async function readHtml(bytes: Uint8Array, url: URL, now: Date): Promise<
   const parts: PageParts = { head: pageDatesLine(dates), body: ex.text.slice(0, PAGE_BODY_KEEP), tail };
   const composed = composePageText(parts, PAGE_TEXT_CHARS);
   const site = siteMarkup(new TextDecoder("utf-8", { fatal: false }).decode(r.bytes.subarray(0, PAGE_BYTES)), now);
-  return { ok: true, url: r.url.toString(), title: ex.title ?? "", text: composed.text, links: await extractLinks(r.bytes), hash: hashOf(composed.text), hasForm: hasContactForm(r.bytes), parts, dates, truncated: composed.truncated || ex.truncated, site };
+  return { ok: true, url: r.url.toString(), title: ex.title ?? "", text: composed.text, links: await extractLinks(r.bytes), hash: hashOf(composed.text), hasForm: hasContactForm(r.bytes), parts, dates, truncated: composed.truncated || ex.truncated, site,
+    emails: emailsInHtml(new TextDecoder("utf-8", { fatal: false }).decode(r.bytes.subarray(0, PAGE_BYTES))) };
 }
 
 /** A page as a model is given it, within `budget` characters: the text it reads is exactly the text its quotes are checked against. */
@@ -137,7 +141,7 @@ export class FirecrawlReader implements PageReader {
     // Markdown links and images become plain text; the link list is taken from the provider's own list.
     const text = md.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*_`|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, PAGE_TEXT_CHARS);
     const links = Array.isArray(d?.links) ? (d!.links as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 200).map((href) => ({ href: href.slice(0, 500), text: "" })) : [];
-    return { ok: true, url: finalUrl, title: str(meta.title, 120) ?? "", text, links, hash: hashOf(text) };
+    return { ok: true, url: finalUrl, title: str(meta.title, 120) ?? "", text, links, hash: hashOf(text), emails: emailsInText(md) };
   }
 }
 

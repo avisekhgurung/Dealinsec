@@ -8,15 +8,14 @@
  */
 import { createHash } from "node:crypto";
 import { sanitizeQuery } from "@shared/discovery";
-import { describeIcp, icpSchema, mergeIcp, parseIcpFallback, searchStrategies, withSavedExclusions, withSavedServices, type Icp } from "@shared/icp";
+import { describeIcp, icpSchema, mergeIcp, parseIcpFallback, searchStrategies, withSavedDefaults, withSavedExclusions, type Icp } from "@shared/icp";
 import { normalizeAngle, type Angle, type OpportunityPlan } from "@shared/prospect-intel";
 import { scoreOpportunity, weightsFrom, type CitedFinding, type OpportunityScore } from "@shared/opportunity-score";
 import { FRESHNESS_LABEL, PROSPECT_CLASS_LABEL, REJECT_LABEL, SIGNAL_LABEL, TIMING_LABEL, dateLabel, isContactFormRoute, isDecisionMaker, isSignalType, readiness, runBudget, signalDating, timingOf, type FindingLike, type ProspectClass, type RejectReason, type Timing, hasVerifiedEmail } from "@shared/prospect";
-import { roleRank } from "@shared/icp";
+import { usableEmailStatus } from "@shared/site-emails";
 import type { ProspectFindingRow, ProspectRow, ProspectRunRow } from "@shared/schema";
 import { parseJsonObject } from "../agent/extraction";
 import { agentLog } from "../agent/log";
-import { DiscoveryError } from "../discovery/types";
 import { CapExceeded, CapUnavailable, GlobalCapExceeded, WorkspaceBudgetExceeded, tracedChat } from "../llm/traced";
 import { dailyLimit, utcDayStart } from "@shared/llm-cost";
 import { profileStore } from "../leads/profile-store";
@@ -26,7 +25,7 @@ import { pipelineDeps, newRunId, researchOne, enrichOne, scoreProspect, runModeO
 import { OUTSIDE_BATCH, OUTSIDE_KIND, OUTSIDE_LABEL, outsideFindings, outsideQuery, type OutsideType } from "@shared/outside-research";
 import { prospectsTablesReady, RunActive, RunLimitReached } from "./store";
 import { cleanReason, isProspectFeedback, type FeedbackRecord } from "@shared/prospect-feedback";
-import { dailyContactLimit, dailyOutsideLimit, dailyRunLimit, dailySearchLimit, globalMonthlyContactLimit, globalSearchLimit, outboundAllowance } from "./limits";
+import { dailyContactLimit, dailyOutsideLimit, dailyRunLimit, dailySearchLimit, globalSearchLimit, outboundAllowance } from "./limits";
 import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { billingConfig } from "../billing/config-cache";
 import { outboundTier } from "./plan";
@@ -75,9 +74,9 @@ export async function parseIcp(user: Who, request: unknown, d: Partial<PipelineD
   const merged = mergeIcp(modelOut, fallback);
   if (!merged) return fail(422, "unclear", "I couldn't tell what kind of company you want. Name the kind of business, for example \"digital marketing agencies\".");
   const allowance = outboundAllowance(await outboundTier(user));
-  // The saved ideal client fills what the request didn't say: the standing exclusions, and the person's own services
-  // (which plan the opportunity-led searches). The person sees and edits all of it before anything starts.
-  const icp = withSavedServices(withSavedExclusions({ ...merged, quantity: Math.min(merged.quantity, allowance.maxCompanies) }, saved), saved);
+  // The saved ideal client fills what the request didn't say: where, the company size, the standing exclusions and
+  // the person's own services (which plan the opportunity-led searches). The person sees and edits all of it first.
+  const icp = withSavedDefaults({ ...merged, quantity: Math.min(merged.quantity, allowance.maxCompanies) }, saved);
   const extra = Array.isArray(modelOut?.searches) ? (modelOut!.searches as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 4) : [];
   return { ok: true, icp, searches: searchStrategies(icp, extra), description: describeIcp(icp), source: modelOut ? "model" : "rules" };
 }
@@ -268,13 +267,14 @@ function bestSignal(fs: ProspectFindingRow[], now: Date): ProspectFindingRow | n
   return best ? fs.find((f) => f.id === best.id) ?? null : null;
 }
 const senior = (f: ProspectFindingRow) => isDecisionMaker(likeOf(f));
-/** The best person: senior decision-makers first (by the ICP's role order), then other named employees. */
+/** The best person: senior decision-makers first, those with a usable email first among them (then by the ICP's role order), then other named employees. */
 function bestPerson(fs: ProspectFindingRow[]): ProspectFindingRow | null {
   return fs.filter((f) => f.kind === "decision_maker").sort((a, b) => {
     if (senior(a) !== senior(b)) return senior(a) ? -1 : 1;
     const ra = Number((a.meta as any)?.rank ?? 99), rb = Number((b.meta as any)?.rank ?? 99);
-    const va = (a.meta as any)?.emailStatus === "verified" ? 0 : 1, vb = (b.meta as any)?.emailStatus === "verified" ? 0 : 1;
-    return ra - rb || va - vb || (a.status === "confirmed" ? -1 : 1);
+    const va = usableEmailStatus((a.meta as any)?.emailStatus) ? 0 : 1, vb = usableEmailStatus((b.meta as any)?.emailStatus) ? 0 : 1;
+    // A decision-maker who can be written to beats a slightly better-placed title who can't.
+    return va - vb || ra - rb || (a.status === "confirmed" ? -1 : 1);
   })[0] ?? null;
 }
 
@@ -520,7 +520,6 @@ export async function findContacts(user: Who, id: number, runId: unknown, d: Par
   // A paid lookup for a company that was set aside would pay to contact someone who will not be contacted.
   if (p.status === "rejected") return fail(409, "rejected", "That company was set aside, so no contact lookup was made.");
   const run = await runFor(orgId, id, runId, deps);
-  const icp = (run?.icp as Icp | undefined) ?? { roles: [] as string[] } as unknown as Icp;
   const now = deps.now();
   // Looked up in the last 30 days → serve what was found then, free. A second click must not quietly
   // spend another scarce lookup and overwrite the people it already paid for (pass force for a fresh one).
@@ -532,42 +531,21 @@ export async function findContacts(user: Who, id: number, runId: unknown, d: Par
     }
   }
   // One atomic reservation covers the provider's real quota (site-wide, monthly), this workspace's daily
-  // share and its spend ceiling — parallel clicks can't slip past any of them. Failures free their slot.
-  let reservation: number | null | "workspace" | "org";
-  try {
-    reservation = await deps.store.reserveSearch({
-      orgId, runId: run?.id ?? null, provider: deps.contact.name, operation: "contact", costMicroUsd: costMicroUsd(deps.contact.name),
-      limit: globalMonthlyContactLimit(), since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), now, countFailures: false,
-      org: { limit: dailyContactLimit(orgId), since: new Date(now.getTime() - DAY) },
-      workspace: { since: new Date(now.getTime() - OUTBOUND_WINDOW_DAYS * DAY), maxMicroUsd: await workspaceCeilingMicroUsd(orgId, process.env, now) },
-    });
-  } catch { return fail(503, "cap_unavailable", "The lookup allowance couldn't be checked just now, so nothing was spent. Try again in a moment."); }
-  if (reservation === null) return fail(429, "global_limit", "This month's shared contact lookups are used up across DealInSec. They free up as earlier lookups pass 30 days.");
-  if (reservation === "org") return fail(429, "daily_limit", `You've used today's ${dailyContactLimit(orgId)} contact lookups. Try again tomorrow.`);
-  if (reservation === "workspace") return fail(429, "workspace_budget", "This workspace's usage for the last 30 days has reached its limit. It frees up as earlier usage passes 30 days.");
-  let people;
-  const t0 = Date.now();
-  try {
-    people = await deps.contact.findPeople(p.domain, { limit: 10 });
-    await deps.store.settleProviderCall(reservation, { ok: true, errorCode: null, latencyMs: Date.now() - t0, costMicroUsd: costMicroUsd(deps.contact.name) });
-  } catch (e) {
-    // The provider doesn't charge an errored request, so neither the ceiling nor any cap keeps it.
-    const code = e instanceof DiscoveryError ? e.code : "error";
-    await deps.store.settleProviderCall(reservation, { ok: false, errorCode: code, latencyMs: Date.now() - t0, costMicroUsd: 0 }).catch(() => {});
-    if (code === "rate_limited") return fail(429, "provider_quota", "The contact provider's own monthly lookups are used up. They come back when its billing month resets — no lookup was charged to you.");
-    if (code === "auth") return fail(503, "provider_key_refused", "The contact data connection isn't working right now (the key was refused). No lookup was spent.");
+  // share and its spend ceiling — parallel clicks can't slip past any of them. Failures free their slot (contact-lookup.ts).
+  const { lookupContacts } = await import("./contact-lookup");
+  const r = await lookupContacts(deps, { orgId, prospect: p, runId: run?.id ?? null, icp: run ? (run.icp as Icp) : null, now });
+  if (!r.ok) {
+    if (r.code === "cap_unavailable") return fail(503, "cap_unavailable", "The lookup allowance couldn't be checked just now, so nothing was spent. Try again in a moment.");
+    if (r.code === "global_limit") return fail(429, "global_limit", "This month's shared contact lookups are used up across DealInSec. They free up as earlier lookups pass 30 days.");
+    if (r.code === "daily_limit") return fail(429, "daily_limit", `You've used today's ${dailyContactLimit(orgId)} contact lookups. Try again tomorrow.`);
+    if (r.code === "workspace_budget") return fail(429, "workspace_budget", "This workspace's usage for the last 30 days has reached its limit. It frees up as earlier usage passes 30 days.");
+    if (r.code === "provider_quota") return fail(429, "provider_quota", "The contact provider's own monthly lookups are used up. They come back when its billing month resets — no lookup was charged to you.");
+    if (r.code === "provider_key_refused") return fail(503, "provider_key_refused", "The contact data connection isn't working right now (the key was refused). No lookup was spent.");
+    if (r.code === "not_setup") return fail(503, "CONTACTS_NOT_SETUP", "No contact data provider is connected. People named on the company's own website are shown after research.");
     return fail(502, "provider_unavailable", "The contact data service didn't answer. Nothing was spent — try again later.");
   }
-  // A provider's person is a third party's record: stored as INFERRED, with the provider's own email status, never upgraded.
-  const findings = people.map((c) => ({
-    kind: "decision_maker", type: c.title.slice(0, 40), value: `${c.name}, ${c.title}`.slice(0, 400), status: "inferred", sourceUrl: null, sourceType: "provider", quote: null, confidence: c.confidence >= 80 ? "medium" : "low",
-    meta: { name: c.name, title: c.title, rank: roleRank(icp, c.title), email: c.email, emailStatus: c.emailStatus, providerConfidence: c.confidence, provider: c.source },
-  }));
-  await deps.store.saveStep({ orgId, prospectId: id, batch: "contact", findings, now });
-  // Only a real run's ICP may re-judge the fit; the roles-only stub above exists just to rank titles.
-  await scoreProspect(orgId, id, deps, run ? (run.icp as Icp) : null);
   const b = await getProspect(user, id, d);
-  return b.ok ? { ok: true, brief: b.brief, found: findings.length } : b;
+  return b.ok ? { ok: true, brief: b.brief, found: r.found } : b;
 }
 
 /** The outreach angle: from stored findings only (cited by id), checked by code before it is kept. */
@@ -635,8 +613,9 @@ export async function addToLeads(user: Who, id: number, raw: { contactFindingId?
   const chosen = typeof raw.contactFindingId === "number" ? fs.find((f) => f.id === raw.contactFindingId && f.kind === "decision_maker") : undefined;
   if (raw.contactFindingId !== undefined && !chosen) return fail(400, "invalid", "That contact isn't one of this company's people.");
   // The person's chosen contact first. Without one, prefer a person whose address the provider itself verified
-  // (that lookup was paid for — the one-click add must not drop it), then the best person named on their site.
-  const verifiedProvider = bestPerson(fs.filter((f) => (f.meta as any)?.email && (f.meta as any)?.emailStatus === "verified"));
+  // (that lookup was paid for — the one-click add must not drop it) or the company printed on its own site, then the best
+  // person named on their site.
+  const verifiedProvider = bestPerson(fs.filter((f) => (f.meta as any)?.email && usableEmailStatus((f.meta as any)?.emailStatus)));
   const top = chosen ?? verifiedProvider ?? bestPerson(fs.filter((f) => f.status === "confirmed"));
   const meta = (top?.meta ?? {}) as Record<string, any>;
   const score = p.score as any;
@@ -644,8 +623,8 @@ export async function addToLeads(user: Who, id: number, raw: { contactFindingId?
     companyName: p.name, website: p.website, industry: prof.industry?.value?.slice(0, 80), location: [prof.location?.value, prof.country?.value].filter(Boolean).join(", ").slice(0, 80) || undefined,
     sizeHint: prof.team_size?.value?.slice(0, 60), fitSummary: [(p.fit as any)?.headline, prof.target_customers?.value ? `Serves ${prof.target_customers.value}` : null].filter(Boolean).join(" ").slice(0, 1000) || undefined,
     contactName: meta.name?.slice(0, 100), contactRole: meta.title?.slice(0, 100),
-    // Only an address the provider itself verified, and only the address of the person being copied.
-    contactEmail: meta.email && meta.emailStatus === "verified" ? String(meta.email) : undefined,
+    // Only an address the provider itself verified or the company printed for this person, and only that person's.
+    contactEmail: meta.email && usableEmailStatus(meta.emailStatus) ? String(meta.email) : undefined,
     contactSource: top ? (top.sourceType === "website" ? `Named on ${top.sourceUrl ?? "their website"}`.slice(0, 200) : `${meta.provider ?? "provider"} (${meta.emailStatus ?? "unverified"})`) : undefined,
   };
   const created = await createLead(user, fields, { source: "outbound", actor: "user" });

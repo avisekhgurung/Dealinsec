@@ -1568,3 +1568,59 @@ describe("robots.txt", () => {
   });
 });
 
+
+describe("a named person's email, from the company's own site", () => {
+  const withEmails = () => {
+    page("northwind.com", "/", html("Northwind Digital", `<p>Northwind Digital is a digital marketing agency in Austin, Texas, United States. We are a team of 18 specialists helping B2B SaaS companies grow. ${filler}</p>`, ["/about", "/careers", "/news", "/team", "/contact"]));
+    page("northwind.com", "/team", html("Our team", `<p>Ana Silva, Founder and CEO. Ben Okafor, Head of Growth. ${filler}</p><p>Write to Ana: <a href="mailto:ana.silva@northwind.com">ana.silva@northwind.com</a></p>`));
+    // The contact page isn't one research would pick for evidence; it is read for its addresses only.
+    page("northwind.com", "/contact", html("Contact", `<p>Say hello: hello [at] northwind [dot] com. New business: dev@webstudio.example.org. Press: maya@northwind.com</p>`));
+  };
+
+  it("gives each person the address their site prints, keeps an unnamed one as a business email, and never takes another domain's", async () => {
+    withEmails();
+    const id = await start(); await drive(id);
+    const nw = world().outbound.prospects.find((p) => p.domain === "northwind.com")!;
+    const fs = world().outbound.findings.filter((f) => f.prospectId === nw.id);
+    const ana = fs.find((f) => f.kind === "decision_maker" && f.value.startsWith("Ana"))!;
+    expect(ana.meta).toMatchObject({ email: "ana.silva@northwind.com", emailStatus: "on_site", emailSourceUrl: "https://northwind.com/team" });
+    expect(fs.find((f) => f.kind === "decision_maker" && f.value.startsWith("Ben"))!.meta).toMatchObject({ email: null, emailStatus: null });
+    const emails = fs.filter((f) => f.kind === "fact" && f.type === "business_email").map((f) => f.value);
+    expect(emails).toContain("maya@northwind.com"); // a person's address the site doesn't name
+    expect(emails.some((e) => e.includes("webstudio"))).toBe(false);
+    const card = byName((await cards(id)).prospects, "Northwind");
+    expect(card.contact).toBe("verified");
+    expect(card.decisionMaker.meta.email).toBe("ana.silva@northwind.com");
+  });
+
+  it("the one-click add to Leads carries that address", async () => {
+    withEmails();
+    const id = await start(); await drive(id);
+    const nw = world().outbound.prospects.find((p) => p.domain === "northwind.com")!;
+    const r = await addToLeads(user(), nw.id, {}, deps()) as any;
+    const lead = world().leads.leads.find((l) => l.id === r.leadId)!;
+    expect(lead.contactName).toBe("Ana Silva");
+    expect(lead.contactEmail).toBe("ana.silva@northwind.com");
+  });
+
+  it("automatic provider lookups stay off unless switched on, and never re-buy what the site already gave", async () => {
+    let asked: string[] = [];
+    const contact: ContactEnrichmentProvider = { name: "fakehunter", findPeople: async (d) => { asked.push(d); return [{ name: "Ben Okafor", title: "Head of Growth", email: "ben@northwind.com", emailStatus: "verified", confidence: 96, source: "fakehunter" }]; } };
+    let id = await start(deps({ contact })); await drive(id, deps({ contact }));
+    expect(asked).toEqual([]); // off by default: the free plan's lookups are the whole site's
+
+    useWorld(createWorld()); fakeWeb(); model(); clearPageCache(); asked = [];
+    process.env.OUTBOUND_AUTO_CONTACTS = "true";
+    try {
+      id = await start(deps({ contact })); await drive(id, deps({ contact }));
+      expect(asked).toContain("northwind.com"); // fits, and its site printed nobody's address
+      expect(world().outbound.providerCalls.filter((c) => c.operation === "contact")).toHaveLength(asked.length); // each one inside the caps
+      const rejected = new Set(world().outbound.prospects.filter((p) => p.status === "rejected").map((p) => p.domain));
+      expect(asked.some((d) => rejected.has(d))).toBe(false);
+
+      useWorld(createWorld()); fakeWeb(); model(); clearPageCache(); asked = []; withEmails();
+      id = await start(deps({ contact })); await drive(id, deps({ contact }));
+      expect(asked).not.toContain("northwind.com"); // Ana's address came from the site
+    } finally { delete process.env.OUTBOUND_AUTO_CONTACTS; }
+  });
+});

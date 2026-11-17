@@ -66,7 +66,7 @@ export function workspaceRow(p: ProspectRow & { latestRunId: string | null }, fs
   // Company contact details: confirmed facts from the company's own pages.
   const fact = (type: string) => fs.filter((f) => f.kind === "fact" && f.type === type && f.status === "confirmed").sort((a, b) => b.id - a.id)[0] ?? null;
   const email = fact("business_email"), phone = fact("business_phone");
-  const emailStatus: EmailStatus = contact?.email ? (contact.emailStatus === "verified" ? "verified" : "unverified") : email ? "company_email" : "none";
+  const emailStatus: EmailStatus = contact?.email ? (contact.emailStatus === "verified" ? "verified" : contact.emailStatus === "on_site" ? "on_site" : "unverified") : email ? "company_email" : "none";
 
   // Latest evidence: the confirmed signal with the most recent STATED date (a year-only date counts as that year).
   const dated = fs.filter((f) => f.kind === "signal" && f.status === "confirmed" && f.observedAt)

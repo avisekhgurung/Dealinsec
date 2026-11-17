@@ -172,23 +172,52 @@ export function withSavedServices(icp: Icp, saved: { services?: string[] } | nul
   return services.length ? { ...icp, services } : icp;
 }
 
+/** The saved places, read by plain rules: a recognised country becomes its code, anything else stays a place. */
+function savedPlaces(targetLocations: string[] | undefined): { countries: string[]; locations: string[] } {
+  const countries: string[] = [], locations: string[] = [];
+  for (const place of targetLocations ?? []) {
+    const clean = String(place ?? "").replace(/\s+/g, " ").trim();
+    if (!clean) continue;
+    const code = COUNTRIES[clean.toLowerCase()];
+    if (code) { if (!countries.includes(code)) countries.push(code); } else if (!locations.includes(clean.slice(0, 60))) locations.push(clean.slice(0, 60));
+  }
+  return { countries: countries.slice(0, 5), locations: locations.slice(0, 5) };
+}
+const sizeOk = (n: unknown): number | null => (typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 1_000_000 ? n : null);
+
+/**
+ * The saved ideal client applied quietly to every typed search: what the request didn't say comes from the profile —
+ * where (when no place was named), the company size (when none was named), the standing exclusions and the person's own
+ * services. Anything the request did say wins. The person still sees every chip before a search starts.
+ */
+export function withSavedDefaults(icp: Icp, saved: { targetLocations?: string[]; minEmployees?: number | null; maxEmployees?: number | null; exclusions?: string[]; services?: string[] } | null | undefined): Icp {
+  let out = withSavedServices(withSavedExclusions(icp, saved), saved);
+  if (!saved) return out;
+  if (!out.countries.length && !out.locations.length) {
+    const places = savedPlaces(saved.targetLocations);
+    if (places.countries.length || places.locations.length) out = { ...out, ...places };
+  }
+  if (out.employeeMin === null && out.employeeMax === null) {
+    const min = sizeOk(saved.minEmployees), max = sizeOk(saved.maxEmployees);
+    if ((min !== null || max !== null) && (min === null || max === null || min <= max)) out = { ...out, employeeMin: min, employeeMax: max };
+  }
+  return out;
+}
+
 /**
  * The saved ideal client (shared/fit.ts), read as a search profile by plain rules: no model call, nothing
  * invented. The first target industry says what kind of company to find and the rest become keywords; a
  * target location naming a recognised country becomes its code, anything else stays a place; the saved
  * exclusions carry over. Null when no target industry is saved — a search must know what to look for.
  */
-export function icpFromIdealClient(p: { targetIndustries?: string[]; targetLocations?: string[]; exclusions?: string[]; services?: string[] } | null | undefined): Icp | null {
+export function icpFromIdealClient(p: { targetIndustries?: string[]; targetLocations?: string[]; exclusions?: string[]; services?: string[]; minEmployees?: number | null; maxEmployees?: number | null } | null | undefined): Icp | null {
   const industries = (p?.targetIndustries ?? []).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
   if (!industries.length) return null;
-  const countries: string[] = [], locations: string[] = [];
-  for (const place of p?.targetLocations ?? []) {
-    const clean = place.replace(/\s+/g, " ").trim();
-    if (!clean) continue;
-    const code = COUNTRIES[clean.toLowerCase()];
-    if (code) countries.push(code); else locations.push(clean.slice(0, 60));
-  }
+  const { countries, locations } = savedPlaces(p?.targetLocations);
+  const min = sizeOk(p?.minEmployees), max = sizeOk(p?.maxEmployees);
+  const size = min !== null && max !== null && min > max ? {} : { employeeMin: min, employeeMax: max };
   const out = icpSchema.safeParse({
+    ...size,
     industry: industries[0].slice(0, 80),
     keywords: industries.slice(1, 9).map((x) => x.slice(0, 60)),
     countries: countries.slice(0, 5),

@@ -43,10 +43,10 @@ export const CONTACT_LEVEL = ["decision_maker", "employee", "none"] as const;
 export type ContactLevel = (typeof CONTACT_LEVEL)[number];
 export const CONTACT_LABEL: Record<ContactLevel, string> = { decision_maker: "Decision maker named", employee: "Employee named", none: "No named person" };
 
-/** verified / unverified: a PERSON's email and the provider's own status; company_email: only the company's published address. */
-export const EMAIL_STATUS = ["verified", "unverified", "company_email", "none"] as const;
+/** verified / unverified: a PERSON's email and the provider's own status; on_site: a PERSON's email the company printed on its own site; company_email: only the company's published address. */
+export const EMAIL_STATUS = ["verified", "on_site", "unverified", "company_email", "none"] as const;
 export type EmailStatus = (typeof EMAIL_STATUS)[number];
-export const EMAIL_LABEL: Record<EmailStatus, string> = { verified: "Verified (provider)", unverified: "Not verified", company_email: "Company email only", none: "No email" };
+export const EMAIL_LABEL: Record<EmailStatus, string> = { verified: "Verified (provider)", on_site: "Person's email (on their site)", unverified: "Not verified", company_email: "Company email only", none: "No email" };
 
 /** No person phone numbers are collected; a company number is a confirmed fact from its own site. */
 export const PHONE_STATUS = ["company_phone", "none"] as const;
@@ -249,7 +249,7 @@ export function queryRows(rows: WorkspaceRow[], q: WorkspaceQuery, asOf?: string
       ready: matched.filter((r) => r.readiness === "ready").length,
       needsReview: matched.filter((r) => r.readiness === "qualified" || r.readiness === "needs_evidence" || r.readiness === "stale").length,
       withDecisionMaker: matched.filter((r) => r.contactLevel === "decision_maker").length,
-      verifiedEmail: matched.filter((r) => r.emailStatus === "verified").length,
+      verifiedEmail: matched.filter((r) => r.emailStatus === "verified" || r.emailStatus === "on_site").length,
     },
     facets: { countries: count(rows.map((r) => r.country).filter((c): c is string => !!c)), sources: count(rows.flatMap((r) => r.sources)) },
   };

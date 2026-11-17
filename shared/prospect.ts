@@ -11,6 +11,7 @@ import { countryLabel, isSeniorDecisionMaker, type Icp } from "./icp";
 import { classifyHiring } from "./opportunity-signals";
 import type { ScoreClaim } from "./lead-score";
 import { numericDate, type DateOrder } from "./page-dates";
+import { usableEmailStatus } from "./site-emails";
 
 /* ── URLs and domains ───────────────────────────────────────────────────── */
 
@@ -369,8 +370,8 @@ export function findingsAsClaims(findings: FindingLike[], now: Date, opts: { sma
     else if (f.kind === "decision_maker") {
       // Only a senior decision-maker counts as one; another employee is a named contact, which the score does not count.
       if (isDecisionMaker(f)) out.push({ ...base, field: "decision_maker" });
-      // A person's business email that the contact PROVIDER itself verified is a way in; an unverified one is not.
-      if (f.meta?.emailStatus === "verified" && typeof f.meta?.email === "string") out.push({ ...base, field: "business_email", status: "confirmed", value: f.meta.email });
+      // A person's business email the contact PROVIDER verified, or the company printed on its own site, is a way in; an unverified one is not.
+      if (usableEmailStatus(f.meta?.emailStatus) && typeof f.meta?.email === "string") out.push({ ...base, field: "business_email", status: "confirmed", value: f.meta.email });
     }
     else if (f.kind === "opportunity") out.push({ ...base, field: "opportunity", status: "inferred" });
     else if (f.kind === "signal" && isSignalType(f.type)) {
@@ -402,7 +403,8 @@ export const isDecisionMaker = (f: Pick<FindingLike, "kind" | "type" | "value" |
 export const isContactFormRoute = (f: Pick<FindingLike, "kind" | "type" | "status" | "meta">): boolean =>
   f.kind === "fact" && f.type === "contact_form" && f.status === "confirmed" && (f.meta?.formConfirmed === true || f.meta?.detectedBy === "form");
 /** A provider-verified business email on a person: an email route, whatever the person's seniority. */
-export const hasVerifiedEmail = (f: Pick<FindingLike, "kind" | "meta">): boolean => f.kind === "decision_maker" && f.meta?.emailStatus === "verified" && typeof f.meta?.email === "string";
+/** (Or an address the company printed on its own site for that person, shared/site-emails.ts.) */
+export const hasVerifiedEmail = (f: Pick<FindingLike, "kind" | "meta">): boolean => f.kind === "decision_maker" && usableEmailStatus(f.meta?.emailStatus) && typeof f.meta?.email === "string";
 
 export interface ReadyInput {
   verified: boolean;
@@ -539,6 +541,26 @@ const RESEARCH_PATHS: [RegExp, number][] = [
   [/(case-stud|clients|work|portfolio|results|success)/i, 3],
 ];
 const TEAM_PAGE = /(team|leadership|people|meet|founders?|staff)/i;
+const CONTACT_PAGE = /^\/(?:[a-z-]+\/)?(contact|contact-?us|contacts|reach-?us|get-?in-?touch|enquir(y|ies)|connect(-with-us)?|talk-to-us|say-hello)\/?$/i;
+
+/**
+ * The site's contact page, where a company most often prints its people's addresses: the shortest same-site https link
+ * whose path is a contact page, unless it is already being read. Null when the home page links none.
+ */
+export function pickContactLink(candidates: string[], home: URL, skip: string[] = []): string | null {
+  const site = home.hostname.replace(/^www\./, "");
+  const seen = new Set(skip.map((u) => u.replace(/\/+$/, "")));
+  let best: string | null = null;
+  for (const raw of candidates.slice(0, 600)) {
+    let u: URL;
+    try { u = new URL(raw, home); } catch { continue; }
+    if (u.protocol !== "https:" || u.hostname.replace(/^www\./, "") !== site || !CONTACT_PAGE.test(u.pathname)) continue;
+    const href = `${u.origin}${u.pathname}`.replace(/\/+$/, "");
+    if (seen.has(href)) return null; // already read with the others
+    if (!best || href.length < best.length) best = href;
+  }
+  return best;
+}
 const SKIP = /\.(pdf|jpe?g|png|gif|svg|webp|zip|mp4|css|js|xml)(\?|$)|\/(login|signin|signup|register|cart|checkout|privacy|terms|cookie|legal|wp-admin|feed|tag|category|author)(\/|$)|[?#]/i;
 
 /**

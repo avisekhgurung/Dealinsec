@@ -12,13 +12,14 @@
  * crash redoes at most the slice in flight. The model only ever proposes; shared/prospect-intel.ts decides.
  */
 import { randomUUID } from "node:crypto";
-import { isSeeded, isOpportunitySourced, byResearchPriority, worthResearchingEarly, rankCandidates, collectCandidates, checkSite, emptyCounters, findingsAsClaims, readiness, runBudget, pickResearchLinks, junkReason, canonicalUrl, domainOf, SIGNAL_LABEL, timingOf, isDecisionMaker, type Provenance, type RejectReason, type RunCounters, type SearchHit, type FindingLike } from "@shared/prospect";
+import { isSeeded, isOpportunitySourced, byResearchPriority, worthResearchingEarly, rankCandidates, collectCandidates, checkSite, emptyCounters, findingsAsClaims, readiness, runBudget, pickResearchLinks, pickContactLink, junkReason, canonicalUrl, domainOf, SIGNAL_LABEL, timingOf, isDecisionMaker, type Provenance, type RejectReason, type RunCounters, type SearchHit, type FindingLike } from "@shared/prospect";
 import { MAX_DIRECT_ASKS, MAX_OPPORTUNITY_PROSPECTS, directAskOf, relevantAsks, type DirectAsk } from "@shared/opportunity-sources";
 import { contactFormFinding, normalizeEnrichment, normalizeResearch, type FactDraft } from "@shared/prospect-intel";
 import { COUNTRIES, countryOfQuery, industryMatched, isSeniorDecisionMaker, prospectFit, type Icp, type ProspectProfile } from "@shared/icp";
 import { classifyHiring, knownBigApplies } from "@shared/opportunity-signals";
 import { scoreLead } from "@shared/lead-score";
 import { pickLinks, sameSite, type ResearchPage, siteHost } from "@shared/research";
+import { classifySiteEmails, ON_SITE } from "@shared/site-emails";
 import type { ProspectFindingRow, ProspectRow, ProspectRunRow } from "@shared/schema";
 import { ProviderError } from "../copilot/provider";
 import { parseJsonObject } from "../agent/extraction";
@@ -717,7 +718,9 @@ export async function researchOne(run: Pick<ProspectRunRow, "id" | "organization
     let links = home.links.map((l) => l.href);
     let picked = pickResearchLinks(links, homeUrl, 4);
     if (picked.length < 3) { links = [...links, ...(await deps.sitemap(p.domain).catch(() => []))]; picked = pickResearchLinks(links, homeUrl, 4); }
-    const reads = await Promise.all(picked.map((u) => readPage(deps, u, readFor)));
+    // The contact page too, when the picks missed it: read only for the addresses it prints, never shown to the model.
+    const contactUrl = pickContactLink(links, homeUrl, picked);
+    const [reads, contactRead] = await Promise.all([Promise.all(picked.map((u) => readPage(deps, u, readFor))), contactUrl ? readPage(deps, contactUrl, readFor) : Promise.resolve(null)]);
     // Each page as the model will see it (SIGNALS_PAGE_CHARS): its dates line, as much of its text as fits, its labelled blocks.
     const pages: ResearchPage[] = [home, ...reads].filter((x): x is Extract<PageRead, { ok: true }> => x.ok && sameSite(new URL(x.url).hostname, p.domain)).slice(0, 5).map((x, i) => researchPage(x, i + 1, SIGNALS_PAGE_CHARS));
     const known = (await deps.store.findings(orgId, p.id)).filter((f) => f.kind === "fact" && (f.batch === "enrich" || f.batch === "company"));
@@ -741,9 +744,23 @@ export async function researchOne(run: Pick<ProspectRunRow, "id" | "organization
         // What a hiring notice means FOR A FREELANCER, read from the quoted wording once, at storage time (pure rules).
         ...(s.type === "HIRING" ? { hiringKind: classifyHiring(`${s.value} ${s.quote ?? ""}`) } : {}) } });
     }
-    for (const m of r.people) {
+    // Addresses the company prints on its own pages, each given to the named person it spells out (shared/site-emails.ts).
+    const onSite = classifySiteEmails(
+      [home, ...reads, contactRead].flatMap((x) => (x?.ok && sameSite(new URL(x.url).hostname, p.domain) ? (x.emails ?? []).map((email) => ({ email, url: x.url })) : [])),
+      p.domain, r.people.map((m) => ({ name: m.name, title: m.title })));
+    const emailOf = new Map(onSite.filter((e) => e.kind === "person").map((e) => [e.personIndex!, e]));
+    r.people.forEach((m, i) => {
       localOf.set(m.index, list.length);
-      list.push({ kind: "decision_maker", type: m.title.slice(0, 40), value: `${m.name}, ${m.title}`.slice(0, 400), status: "confirmed", sourceUrl: m.url, sourceType: "website", quote: m.quote, confidence: "high", meta: { name: m.name, title: m.title, rank: m.rank, senior: isSeniorDecisionMaker(m.title), staffEvidence: m.staffEvidence, email: null, emailStatus: null } });
+      const mine = emailOf.get(i);
+      list.push({ kind: "decision_maker", type: m.title.slice(0, 40), value: `${m.name}, ${m.title}`.slice(0, 400), status: "confirmed", sourceUrl: m.url, sourceType: "website", quote: m.quote, confidence: "high",
+        meta: { name: m.name, title: m.title, rank: m.rank, senior: isSeniorDecisionMaker(m.title), staffEvidence: m.staffEvidence, email: mine?.email ?? null, emailStatus: mine ? ON_SITE : null, emailSourceUrl: mine?.url ?? null } });
+    });
+    // An address nobody is named for is still the company's own: kept as a business email, quoted exactly as printed.
+    // Personal-looking ones first (they reach one person), then a shared mailbox only if none was known yet.
+    const knownEmails = new Set(known.filter((k) => k.type === "business_email").map((k) => k.value.trim().toLowerCase()));
+    const unnamed = onSite.filter((e) => e.kind === "direct").concat(knownEmails.size ? [] : onSite.filter((e) => e.kind === "general").slice(0, 1));
+    for (const e of unnamed.filter((x) => !knownEmails.has(x.email)).slice(0, 3)) {
+      list.push({ kind: "fact", type: "business_email", value: e.email, status: "confirmed", sourceUrl: e.url, sourceType: "website", quote: e.email, confidence: "high", meta: { detectedBy: "page", personal: e.kind === "direct" } });
     }
     for (const x of r.pains) {
       localOf.set(x.index, list.length);
@@ -755,6 +772,9 @@ export async function researchOne(run: Pick<ProspectRunRow, "id" | "organization
     }
     await deps.store.saveStep({ orgId, prospectId: p.id, batch: "research", findings: list, prospect: { researchedAt: now }, itemId: item?.id, item: item ? { stage: "done" } : undefined, now });
     await scoreProspect(orgId, p.id, deps, icp);
+    // A fitting company whose own site gave no named person's email: one contact-provider lookup, only when switched on
+    // (OUTBOUND_AUTO_CONTACTS) and inside the same caps as a click. Never fails the research.
+    if (deps.contact) await (await import("./contact-lookup")).autoLookupAfterResearch(deps, { orgId, prospectId: p.id, runId: run.id, icp, now }).catch(() => null);
     return { kept: list.length };
   } catch (e) {
     if (classify(e) === "stop") throw e;

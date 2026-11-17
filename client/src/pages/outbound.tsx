@@ -37,9 +37,8 @@ import { IDEAL_CLIENT_URL, leadCall, leadError, type IdealClientResponse } from 
 import { stagger, staggerItem, useCalmMotion } from "@/lib/motion";
 import { queryClient } from "@/lib/queryClient";
 import { COUNTRY_NAME, ICP_URL, OUTBOUND_RUNS_URL, RUN_ERROR, RUN_STAGE_LABEL, countryName, runUrl, prospectUrl, type ParsedIcp, type ProspectCard as Card_, type RunView } from "@/lib/outbound";
-import { MAX_QUANTITY as LIST_MAX_COMPANIES, describeIcp, icpFromIdealClient, icpSchema, searchStrategies } from "@shared/icp";
-import { SEGMENT_LABEL, SEGMENT_PRESETS, offerLine, type SegmentPreset } from "@shared/opportunity-queries";
-import { ClientProfiles } from "@/components/outbound/client-profiles";
+import { MAX_QUANTITY as LIST_MAX_COMPANIES, describeIcp, icpFromIdealClient, searchStrategies } from "@shared/icp";
+import { SEGMENT_LABEL, offerLine } from "@shared/opportunity-queries";
 import { Campaigns } from "@/components/outbound/campaigns";
 import { PlanUsage, ResultsOverview } from "@/components/outbound/results-overview";
 import { profileMatch } from "@shared/acquisition-profile";
@@ -510,30 +509,6 @@ export default function OutboundPage() {
   };
   const firstTime = !!runs.data && runs.data.runs.length === 0;
   const pickExample = (x: string) => { setMode("web"); setText(x); setParsed(null); setTimeout(() => inputRef.current?.focus(), 0); };
-  // One click builds a whole search profile from a segment preset (plain rules, no model call): the kind of company,
-  // its size cap, the person's saved services (so opportunity-led searches are planned) and the setup-market country.
-  // The person still sees and edits every chip before anything starts.
-  const applySegment = (p: SegmentPreset) => {
-    trackEvent("outbound_segment_preset_used", { segment: p.segment });
-    setMode("web"); setText("");
-    const target = getTargetMarket(user?.id);
-    const fromSetup = !!target && target !== "WW" && target in COUNTRY_NAME;
-    const base = icpSchema.parse({
-      industry: p.industry, keywords: p.keywords, targetMarket: p.targetMarket, employeeMax: p.employeeMax,
-      segment: p.segment, services: (ideal.data?.isSet ? ideal.data.profile?.services ?? [] : []).map((x) => x.slice(0, 60).trim()).filter(Boolean).slice(0, 6),
-      countries: fromSetup ? [target!] : [],
-    });
-    setParsed({ icp: base, searches: searchStrategies(base), description: describeIcp(base), source: "preset", fromSetup });
-  };
-  // A saved client profile, already turned into a search proposal by the server (plain rules, no model call). A
-  // profile that names no place starts from the market chosen at setup, like every other way of starting.
-  const applyProfile = (r: ParsedIcp) => {
-    setMode("web"); setText("");
-    const target = getTargetMarket(user?.id);
-    const fromSetup = !!target && target !== "WW" && target in COUNTRY_NAME && !r.icp.countries.length && !r.icp.locations.length;
-    const next = fromSetup ? { ...r.icp, countries: [target!] } : r.icp;
-    setParsed({ icp: next, searches: fromSetup ? searchStrategies(next) : r.searches, description: r.description, source: "profile", fromSetup });
-  };
   const applyPreset = (p: DiscoveryPreset) => {
     trackEvent("outbound_preset_used", { preset: p.key });
     if (p.mode === "local") { setMode("local"); setLocalFields((f) => ({ ...f, ...p.local })); }
@@ -616,43 +591,24 @@ export default function OutboundPage() {
                   <div className="relative min-w-0 flex-1">
                     <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
                     <Textarea ref={inputRef} id="outbound-request" value={text} onChange={(e) => { setText(e.target.value); setParsed(null); }} rows={1} maxLength={500}
-                      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !parsed) { e.preventDefault(); if (text.trim().length >= 3 && !parse.isPending && !blocked) parse.mutate(undefined); } }}
-                      placeholder="Dentists in Siliguri · SEO agencies in the US · cafes in Pune without a website"
+                      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !parsed) { e.preventDefault(); if (!parse.isPending && !blocked) { if (text.trim().length >= 3) parse.mutate(undefined); else if (!text.trim() && savedIcp) useSavedProfile(); } } }}
+                      placeholder={savedIcp ? `Leave empty to find your ideal clients (${savedIcp.industry}), or type: dentists in Siliguri` : "Dentists in Siliguri · SEO agencies in the US · cafes in Pune without a website"}
                       className="min-h-[48px] resize-none py-3 pl-9 text-[15px]" disabled={parse.isPending || start.isPending} data-testid="outbound-input" />
                   </div>
                   {!parsed && (
-                    <Button onClick={() => parse.mutate(undefined)} disabled={text.trim().length < 3 || parse.isPending || !!blocked} className="gradient-btn h-12 px-5 text-white" data-testid="outbound-find">
+                    <Button onClick={() => (!text.trim() && savedIcp ? useSavedProfile() : parse.mutate(undefined))} disabled={(text.trim().length < 3 && !(savedIcp && !text.trim())) || parse.isPending || !!blocked} className="gradient-btn h-12 px-5 text-white" data-testid="outbound-find">
                       {parse.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Search className="mr-1.5 h-4 w-4" />}Find clients
                     </Button>
                   )}
                 </div>
-                {!parsed && <p className="text-xs text-muted-foreground">Type it the way you'd say it: what kind of business, and where. Local shops in a city are looked up on Google Maps; companies anywhere are found on the web. You check everything before a search starts.</p>}
+                {!parsed && <p className="text-xs text-muted-foreground" data-testid="outbound-hint">{savedIcp
+                  ? "Your saved ideal client is used for every search: where, company size, what you sell and who to skip fill in whatever you don't type. Each company's owner or decision maker is looked for, with their own email when their website shows it."
+                  : "Type it the way you'd say it: what kind of business, and where. Local shops in a city are looked up on Google Maps; companies anywhere are found on the web. You check everything before a search starts."}</p>}
                 {!text && !parsed && !runs.isLoading && <div className="flex flex-wrap gap-2" data-testid="outbound-examples">
                   {EXAMPLES.map((x) => <button key={x} onClick={() => pickExample(x)} className="rounded-full border px-3 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{x}</button>)}
-                  {!text.trim() && savedIcp && (
-                    <button onClick={useSavedProfile} disabled={parse.isPending || !!blocked} className={presetChip} data-testid="outbound-use-saved"><Sparkles className="mr-1 inline h-3.5 w-3.5" aria-hidden />Use my saved ideal client</button>
-                  )}
                 </div>}
                 {!text && !parsed && !runs.isLoading && (
-                  <details className="group rounded-lg border border-border/60 px-3 py-2" data-testid="outbound-more-ways">
-                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">More ways to start: saved client profiles, ready-made searches</summary>
-                    <div className="mt-3 space-y-3">
-                      <ClientProfiles disabled={!!blocked} onUse={applyProfile} />
-                      <div className="space-y-1.5" data-testid="outbound-segments">
-                        <p className="text-xs font-medium text-muted-foreground">Start from who you sell to (builds a search you can edit):</p>
-                        <div className="flex flex-wrap gap-2">
-                          {SEGMENT_PRESETS.map((p) => <button key={p.segment} onClick={() => applySegment(p)} title={p.note} className={presetChip} data-testid="outbound-segment-preset">{p.label}</button>)}
-                        </div>
-                      </div>
-                      <div className="space-y-1.5" data-testid="outbound-presets">
-                        <p className="text-xs font-medium text-muted-foreground">Ready-made searches:</p>
-                        <div className="flex flex-wrap gap-2">
-                          {PRESETS.map((x) => <button key={x.key} onClick={() => applyPreset(x)} title={x.note} className={presetChip} data-testid="outbound-preset">{x.label}</button>)}
-                        </div>
-                      </div>
-                      <button type="button" onClick={() => { setRoutedFrom(null); setMode("local"); trackEvent("outbound_mode_changed", { mode: "local" }); }} className="text-xs font-medium text-primary underline-offset-2 hover:underline" data-testid="mode-local">Search a city's local businesses on Google Maps, field by field</button>
-                    </div>
-                  </details>
+                  <button type="button" onClick={() => { setRoutedFrom(null); setMode("local"); trackEvent("outbound_mode_changed", { mode: "local" }); }} className="text-xs font-medium text-primary underline-offset-2 hover:underline" data-testid="mode-local">Search a city's local businesses on Google Maps, field by field</button>
                 )}
                 <UsageNote usage={usage.data?.usage} />
                 {parsed && icp && (

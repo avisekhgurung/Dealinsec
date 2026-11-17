@@ -297,7 +297,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
             { n: s.ready, label: `ready ${scopeWord}` },
             { n: s.needsReview, label: `need evidence or review` },
             { n: s.withDecisionMaker, label: "with a named decision maker" },
-            { n: s.verifiedEmail, label: "with a provider-verified email" },
+            { n: s.verifiedEmail, label: "with a named person's email" },
           ].map((x) => (
             // Label (dt) before value (dd) for assistive tech; shown number first.
             <div key={x.label} className="flex flex-col-reverse rounded-xl border px-3 py-2"><dt className="text-[11px] leading-tight text-muted-foreground">{x.label}</dt><dd className="text-lg font-bold tabular-nums leading-tight">{x.n}</dd></div>

@@ -40,7 +40,7 @@ export type DiscoveryStage = (typeof DISCOVERY_STAGES)[number];
 export const DISCOVERY_LABEL: Record<DiscoveryStage, string> = { discovered: "Found", verified: "Real, reachable website", qualified: "Fits what you asked for", ready: "Ready to contact" };
 export const COVERAGE_KEYS = ["person", "publicRoute", "verifiedEmail"] as const;
 export type CoverageKey = (typeof COVERAGE_KEYS)[number];
-export const COVERAGE_LABEL: Record<CoverageKey, string> = { person: "A named person", publicRoute: "A public way in (business email or contact form)", verifiedEmail: "A verified email address" };
+export const COVERAGE_LABEL: Record<CoverageKey, string> = { person: "A named person", publicRoute: "A public way in (business email or contact form)", verifiedEmail: "A named person's email (verified, or on their own site)" };
 
 export interface DiscoveryView {
   stages: { key: DiscoveryStage; label: string; count: number; fromPrevious: number | null }[];

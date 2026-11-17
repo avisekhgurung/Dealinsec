@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryFromDomain, describeIcp, isSeniorDecisionMaker, icpFromIdealClient, icpSchema, industryMatched, marketWord, mergeIcp, parseHeadcount, parseIcpFallback, prospectFit, queryKey, roleRank, searchStrategies, singular, withSavedExclusions, withSavedServices, MAX_QUANTITY, type Icp } from "./icp";
+import { countryFromDomain, describeIcp, isSeniorDecisionMaker, icpFromIdealClient, icpSchema, industryMatched, marketWord, mergeIcp, parseHeadcount, parseIcpFallback, prospectFit, queryKey, roleRank, searchStrategies, singular, withSavedDefaults, withSavedExclusions, withSavedServices, MAX_QUANTITY, type Icp } from "./icp";
 import { sanitizeQuery } from "./discovery";
 
 const DOD = "Find 30 US digital marketing agencies with 5–30 employees that serve SaaS companies.";
@@ -75,7 +75,35 @@ describe("taking a model's ICP", () => {
   });
 });
 
+describe("the saved ideal client, applied quietly to a typed search", () => {
+  const base = (o: Partial<Icp> = {}) => icpSchema.parse({ industry: "dental clinics", ...o });
+  const saved = { targetLocations: ["India", "Pune"], minEmployees: 5, maxEmployees: 50, exclusions: ["hospital chains"], services: ["websites"] };
+  it("fills where, size, exclusions and services the request didn't say", () => {
+    const r = withSavedDefaults(base(), saved);
+    expect(r.countries).toEqual(["IN"]);
+    expect(r.locations).toEqual(["Pune"]);
+    expect([r.employeeMin, r.employeeMax]).toEqual([5, 50]);
+    expect(r.exclusions).toEqual(["hospital chains"]);
+    expect(r.services).toEqual(["websites"]);
+  });
+  it("never overrides what the request said", () => {
+    const r = withSavedDefaults(base({ locations: ["Dubai"], employeeMax: 10 }), saved);
+    expect(r.countries).toEqual([]);
+    expect(r.locations).toEqual(["Dubai"]);
+    expect([r.employeeMin, r.employeeMax]).toEqual([null, 10]);
+  });
+  it("leaves the search alone with no profile, and skips a size range that makes no sense", () => {
+    expect(withSavedDefaults(base(), null)).toEqual(base());
+    const r = withSavedDefaults(base(), { minEmployees: 50, maxEmployees: 5 });
+    expect([r.employeeMin, r.employeeMax]).toEqual([null, null]);
+  });
+});
+
 describe("the saved ideal client as a search profile", () => {
+  it("carries the saved company size", () => {
+    expect(icpFromIdealClient({ targetIndustries: ["cafes"], minEmployees: 2, maxEmployees: 20 })).toMatchObject({ employeeMin: 2, employeeMax: 20 });
+    expect(icpFromIdealClient({ targetIndustries: ["cafes"], minEmployees: 20, maxEmployees: 2 })).toMatchObject({ employeeMin: null, employeeMax: null });
+  });
   it("maps industries, recognises countries among the places, and carries the exclusions", () => {
     const r = icpFromIdealClient({
       targetIndustries: ["SaaS companies", "fintech startups"],
