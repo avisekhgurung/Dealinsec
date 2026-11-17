@@ -71,6 +71,9 @@ export interface OutboundStore {
   creditBalance?(orgId: string, now: Date): Promise<number>;
   /** Researched prospects this workspace's runs hold or used since `since` (see NewRun.prospects). */
   prospectsHeldSince(orgId: string, since: Date): Promise<number>;
+  /** Companies from bulk-list runs researched one-by-one in the window: they join prospectsHeldSince in the
+   *  monthly researched-companies check (a list reserves nothing up front). */
+  listResearchedSince(orgId: string, since: Date): Promise<number>;
   /** A finished run's counters replaced (a local search that failed is set to searched: 0, so it isn't charged). */
   settleFinishedRun(orgId: string, id: string, counters: Record<string, unknown>, errorCode: string | null): Promise<void>;
   /** This workspace's prospects with these domains, or whose provenance carries these place IDs. */
@@ -257,6 +260,12 @@ export const outboundStore: OutboundStore = {
   async prospectsHeldSince(orgId, since) {
     const [r] = await db.select({ n: sql<number>`COALESCE(sum(${PROSPECTS_HELD}), 0)::int` }).from(prospectRuns)
       .where(and(eq(prospectRuns.organizationId, orgId), gte(prospectRuns.createdAt, since), COUNTS_TOWARD_LIMIT, PLAN_FUNDED));
+    return Number(r?.n ?? 0);
+  },
+  async listResearchedSince(orgId, since) {
+    const [r] = await db.select({ n: sql<number>`count(DISTINCT ${prospects.id})::int` }).from(prospects)
+      .where(and(eq(prospects.organizationId, orgId), gte(prospects.researchedAt, since),
+        sql`EXISTS (SELECT 1 FROM ${prospectRunItems} i JOIN ${prospectRuns} r ON r.id = i.run_id WHERE i.organization_id = ${prospects.organizationId} AND i.prospect_id = ${prospects.id} AND r.mode = 'list')`));
     return Number(r?.n ?? 0);
   },
   async countRunsSince(orgId, since, mode, planOnly) {

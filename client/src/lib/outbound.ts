@@ -39,7 +39,7 @@ export interface RunView {
 export interface Evidence {
   id: number; kind: "fact" | "signal" | "decision_maker" | "opportunity" | "outside"; type: string; label: string; value: string; status: string;
   source: string; url: string | null; quote: string | null; observedAt: string | null; freshness?: string; date?: string; datePrecision?: "day" | "month" | "year" | null; timing?: "strong" | "context" | "stale" | "undated" | "none"; senior?: boolean; supports?: number[]; meta?: Record<string, any>;
-  confidence?: "high" | "medium" | "low"; retrievedAt?: string | null;
+  confidence?: "high" | "medium" | "low"; retrievedAt?: string | null; dateSource?: string;
 }
 export interface ScoreComponent { key: string; label: string; max: number; points: number | null; reason: string }
 export interface ProspectCard {

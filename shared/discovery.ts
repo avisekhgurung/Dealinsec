@@ -49,6 +49,10 @@ export const NOT_A_COMPANY_SITE = new Set([
   "searchengineland.com", "searchenginejournal.com", "hubspot.com", "semrush.com", "ahrefs.com", "moz.com", "techcrunch.com", "builtin.com",
   "applytojob.com", "greenhouse.io", "lever.co", "workable.com", "bamboohr.com", "jobvite.com", "smartrecruiters.com", "ashbyhq.com",
   "calendly.com", "typeform.com", "linktr.ee", "bit.ly", "t.co", "wa.me", "whatsapp.com", "telegram.me", "t.me", "discord.gg", "discord.com",
+  // Indian aggregators, registries and trade press that kept reaching verify+enrich (a site fetch and a model call)
+  // before being rejected as not_a_company: blocked up front, they stop eating the run's budget.
+  "ambitionbox.com", "zaubacorp.com", "tofler.in", "tracxn.com", "yourstory.com", "inc42.com", "moneycontrol.com",
+  "business-standard.com", "exportersindia.com", "techbehemoths.com", "f6s.com",
 ]);
 /** A platform's own country domains (pinterest.co.uk, amazon.de…) are the same platform: matched by name, whatever the ending. */
 const PLATFORM_NAMES = new Set(["pinterest", "amazon", "ebay", "google", "linkedin", "facebook", "instagram", "youtube", "yelp", "glassdoor", "indeed", "trustpilot", "clutch", "sortlist"]);

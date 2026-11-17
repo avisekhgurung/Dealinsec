@@ -28,7 +28,8 @@ import { OpportunityPlan } from "./opportunity-plan";
 import { ProspectVerdict } from "./prospect-verdict";
 
 const CONF: Record<string, string> = { low: "Mostly unknown", medium: "Partly known", high: "Well measured" };
-const SOURCE: Record<string, string> = { website: "their website", provider: "a data provider", search: "a search result", derived: "worked out from other findings" };
+const SOURCE: Record<string, string> = { website: "their website", provider: "a data provider", search: "a search result", derived: "worked out from other findings", post: "a community post (Hacker News)", web: "another website" };
+const PROVIDER_NAME: Record<string, string> = { tavily: "web search", brave: "web search", serper: "web search", langsearch: "web search", hn: "Hacker News", google_places: "Google Maps" };
 const STATUS: Record<string, string> = { confirmed: "confirmed", inferred: "inferred, not confirmed", unknown: "unknown", conflicting: "sources disagree" };
 const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null);
 
@@ -90,7 +91,8 @@ function Qualification({ b }: { b: Brief }) {
       <StateRow title="Contact readiness" state={contactOk ? (verified.length ? "ok" : "partial") : "blocked"} label={contactOk ? (verified.length ? "A provider-verified email" : "A way in, not a verified email") : "No way to reach a person yet"}>
         {senior.length > 0 && <p>Decision maker named on their site: {senior.map((e) => e.meta?.name ?? e.value).join(", ")}</p>}
         {verified.length > 0 && <p>Verified by {String(verified[0].meta?.provider ?? "the provider")}: {verified.map((e) => e.meta?.email).join(", ")}</p>}
-        {unverified.length > 0 && <p>Not verified: {unverified.map((e) => e.meta?.email).join(", ")}</p>}
+        {unverified.filter((e) => e.meta?.emailStatus !== "invalid").length > 0 && <p>Not verified: {unverified.filter((e) => e.meta?.emailStatus !== "invalid").map((e) => e.meta?.email).join(", ")}</p>}
+        {unverified.filter((e) => e.meta?.emailStatus === "invalid").length > 0 && <p className="text-rose-700 dark:text-rose-400">Invalid per the provider — don't use: {unverified.filter((e) => e.meta?.emailStatus === "invalid").map((e) => e.meta?.email).join(", ")}</p>}
         {companyEmail && <p>Company email on their site: {companyEmail.value}</p>}
         {phone && <p>Company phone on their site: {phone.value}</p>}
         {form && <p>Contact form on their site</p>}
@@ -137,7 +139,9 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
     onError: (e) => toast({ title: "Couldn't complete that", description: leadError(e), variant: "destructive" }),
   });
   const research = act("research", { runId });
-  const contacts = act("contacts", { runId }, (r) => toast({ title: r.found ? `Found ${r.found} ${r.found === 1 ? "person" : "people"}` : "No one found", description: "From the connected data provider; check before you write." }));
+  const contacts = act("contacts", { runId }, (r) => toast(r.lookedUpAt
+    ? { title: r.found ? `${r.found} ${r.found === 1 ? "person" : "people"} from the last lookup` : "No one found in the last lookup", description: `Already looked up on ${new Date(r.lookedUpAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })} — shown from that lookup, nothing new was spent.` }
+    : { title: r.found ? `Found ${r.found} ${r.found === 1 ? "person" : "people"}` : "No one found", description: `1 contact lookup was used.${r.found ? " Check before you write." : ""}` }));
   const outside = act("outside", {}, (r) => toast({ title: r.found ? `${r.found} ${r.found === 1 ? "mention" : "mentions"} found` : "Nothing found about them elsewhere", description: r.found ? "Unverified: open each one before you rely on it." : "No other site names this company alongside a business event." }));
   const angle = act("angle");
   const add = act("lead", contact ? { contactFindingId: contact } : {}, (r) => toast({ title: r.existing ? "Already in your leads" : "Added to Leads", description: "Its evidence is on the lead's Facts tab." }));
@@ -189,8 +193,8 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
 
             {canEdit && (
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => research.mutate()} disabled={busy || !runId} title={runId ? undefined : "No search found this company, so it can't be researched again here"} data-testid="brief-research">{research.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}Research again</Button>
-                <Button size="sm" variant="outline" onClick={() => contacts.mutate()} disabled={busy || !b.providers.contact || !runId} title={!b.providers.contact ? "Connect a contact data provider (Hunter) to look people up" : !runId ? "No search found this company, so contacts can't be looked up here" : undefined} data-testid="brief-contacts">{contacts.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserSearch className="mr-1.5 h-4 w-4" />}Find contact</Button>
+                <Button size="sm" variant="outline" onClick={() => research.mutate()} disabled={busy || !runId} title={runId ? (p.researched ? undefined : "Researching a bulk-list company uses 1 of your researched-companies allowance") : "No search found this company, so it can't be researched again here"} data-testid="brief-research">{research.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}{p.researched ? "Research again" : "Research"}</Button>
+                <Button size="sm" variant="outline" onClick={() => contacts.mutate()} disabled={busy || !b.providers.contact || !runId} title={!b.providers.contact ? "Connect a contact data provider (Hunter) to look people up" : !runId ? "No search found this company, so contacts can't be looked up here" : "Uses 1 of today's contact lookups (a repeat within 30 days is free)"} data-testid="brief-contacts">{contacts.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserSearch className="mr-1.5 h-4 w-4" />}Find contact</Button>
                 <Button size="sm" variant="outline" onClick={() => angle.mutate()} disabled={busy} data-testid="brief-angle">{angle.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1.5 h-4 w-4" />}{b.angle ? "New angle and plan" : "Find the opportunity"}</Button>
                 {p.leadId ? (
                   <Button size="sm" asChild><Link href={`/leads/${p.leadId}`}>Open lead · draft outreach</Link></Button>
@@ -228,10 +232,10 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
 
             <div ref={evidenceRef} id="brief-evidence" tabIndex={-1} role="region" aria-labelledby="brief-evidence-title" className="scroll-mt-4 space-y-5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-4" data-testid="brief-evidence">
               <p id="brief-evidence-title" className="border-t pt-4 text-xs font-semibold">Evidence <span className="font-normal text-muted-foreground">· what was found, each with where it came from</span></p>
-              <Section title="Why now · signals" tone="signal" hint={`stated on their site · ${p.timingLabel ?? ""}`}>
+              <Section title="Why now · signals" tone="signal" hint={`each row names its source · ${p.timingLabel ?? ""}`}>
                 {b.signals.length ? b.signals.map((e) => (
                   <div key={e.id} className={cn("rounded-lg px-3 py-2 text-sm", e.timing === "strong" ? "bg-orange-50/70 dark:bg-orange-950/20" : "border")}>
-                    <p className={cn("flex items-center gap-1.5 text-[11px] font-semibold", e.timing === "strong" ? "text-orange-700 dark:text-orange-400" : "text-muted-foreground")}>{e.timing === "strong" && <Flame className="h-3 w-3" />}{e.label} · {e.date ?? e.freshness}{e.freshness && e.date && e.freshness !== "Undated" ? ` (${e.freshness.toLowerCase()})` : ""} · {e.timing === "strong" ? "strong timing" : e.timing === "context" ? "context, not urgency" : e.timing === "stale" ? "over a year old" : "no usable date"}</p>
+                    <p className={cn("flex items-center gap-1.5 text-[11px] font-semibold", e.timing === "strong" ? "text-orange-700 dark:text-orange-400" : "text-muted-foreground")}>{e.timing === "strong" && <Flame className="h-3 w-3" />}{e.label} · {e.date ?? e.freshness}{e.date && e.dateSource === "page_published" ? " (page date)" : ""}{e.freshness && e.date && e.freshness !== "Undated" ? ` (${e.freshness.toLowerCase()})` : ""} · {e.timing === "strong" ? "strong timing" : e.timing === "context" ? "context, not urgency" : e.timing === "stale" ? "over a year old" : "no usable date"}</p>
                     <p className="break-words">{e.value}</p><Quote e={e} /><Provenance e={e} />
                   </div>
                 )) : <p className="text-sm text-muted-foreground">No dated change found on their site{p.researched ? "." : " yet. Research it to look."}</p>}
@@ -246,7 +250,7 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
                       <span className="block break-words font-medium">{e.value}</span>
                       <span className={cn("block text-[11px]", e.senior ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>{e.senior ? "Decision maker" : "Employee · not a senior decision-maker"}</span>
                       {e.meta?.title && <span className="block break-words text-xs">{String(e.meta.title)}</span>}
-                      {e.meta?.email && <span className="block text-xs"><span className="break-all">{e.meta.email}</span> · <span className={e.meta.emailStatus === "verified" ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>{e.meta.emailStatus === "verified" ? "verified by provider" : e.meta.emailStatus === "accept_all" ? "domain accepts all (unverified)" : "not verified"}</span></span>}
+                      {e.meta?.email && <span className="block text-xs">{e.meta.emailStatus === "invalid" ? <s className="break-all text-muted-foreground">{e.meta.email}</s> : <span className="break-all">{e.meta.email}</span>} · <span className={e.meta.emailStatus === "verified" ? "text-emerald-700 dark:text-emerald-400" : e.meta.emailStatus === "invalid" ? "text-rose-700 dark:text-rose-400" : "text-muted-foreground"}>{e.meta.emailStatus === "verified" ? "verified by provider" : e.meta.emailStatus === "accept_all" ? "domain accepts all (unverified)" : e.meta.emailStatus === "invalid" ? "invalid per provider — don't use" : "not verified"}</span></span>}
                       <Quote e={e} />
                       {/* The person's own provenance, apart from any research evidence about the company. */}
                       <span className="block break-words text-[10px] uppercase tracking-wide text-muted-foreground">{e.source === "provider" ? `Contact from ${String(e.meta?.provider ?? "a data provider")}` : "Named on their website"}{e.retrievedAt ? ` · checked ${day(e.retrievedAt)}` : ""} · no phone or LinkedIn stored</span>
@@ -303,7 +307,7 @@ export function ProspectBrief({ id, runId, open, onOpenChange, canEdit, focus = 
             )}
 
             <Section title="Found through">
-              <ul className="space-y-0.5 text-[11px] text-muted-foreground">{b.sources.slice(0, 5).map((s, i) => <li key={i} className="break-words">“{s.query}” · {s.provider}</li>)}</ul>
+              <ul className="space-y-0.5 text-[11px] text-muted-foreground">{b.sources.slice(0, 5).map((s, i) => <li key={i} className="break-words">“{s.query}” · {PROVIDER_NAME[s.provider] ?? s.provider}</li>)}</ul>
             </Section>
             <p className="text-[11px] text-muted-foreground" data-testid="brief-ai-disclaimer">AI results may be incomplete or inaccurate. Check important details before contacting a client.</p>
           </div>

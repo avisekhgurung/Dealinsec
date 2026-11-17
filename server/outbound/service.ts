@@ -212,7 +212,7 @@ export async function cancelRun(user: Who, id: string, d: Partial<PipelineDeps> 
 /* ── 3. prospects: the card and the brief ───────────────────────────────── */
 
 /** For a signal: `date` is the date at the precision the page gave ("14 Sep 2026", "Sep 2026", "2026 (year only)", "Undated"); `freshness` its age band, or "Undated" when no usable date. */
-export interface Evidence { id: number; kind: string; type: string; label: string; value: string; status: string; source: string; url: string | null; quote: string | null; observedAt: string | null; freshness?: string; date?: string; datePrecision?: string | null; timing?: Timing; senior?: boolean; supports?: number[]; meta?: Record<string, unknown>; confidence: string; retrievedAt: string | null }
+export interface Evidence { id: number; kind: string; type: string; label: string; value: string; status: string; source: string; url: string | null; quote: string | null; observedAt: string | null; freshness?: string; date?: string; datePrecision?: string | null; timing?: Timing; senior?: boolean; supports?: number[]; meta?: Record<string, unknown>; confidence: string; retrievedAt: string | null; /** "page_published": the date is the page's own metadata, not one the evidence states. */ dateSource?: string }
 export interface ProspectCard {
   id: number; runItemId?: number; name: string; domain: string; website: string; status: string; stage?: string; rejectReason: string | null; rejectLabel: string | null;
   score: { total: number; knownMax: number; unknownPoints: number; confidence: string; components: { key: string; label: string; max: number; points: number | null; reason: string }[]; missing: string[]; readyMissing?: string[] } | null;
@@ -251,6 +251,8 @@ export function evidenceOf(f: ProspectFindingRow, now: Date): Evidence {
     id: f.id, kind: f.kind, type: f.type, label, value: f.value, status: f.status, source: f.sourceType, url: f.sourceUrl, quote: f.quote, observedAt: iso(f.observedAt),
     freshness: fr ? FRESHNESS_LABEL[fr.band] : undefined, date: d ? dateLabel(likeOf(f)) : undefined, datePrecision: d ? d.precision : undefined, timing: d ? timingOf([{ ...likeOf(f), status: "confirmed" }], now).timing : undefined, supports: (f.supportingIds as number[]) ?? [], meta: f.kind === "decision_maker" || f.kind === OUTSIDE_KIND ? (f.meta as Record<string, unknown>) : undefined, senior: f.kind === "decision_maker" ? senior(f) : undefined,
     confidence: f.confidence, retrievedAt: iso(f.retrievedAt),
+    // "page_published": the date is the PAGE's own metadata, not one the evidence states — the brief marks it.
+    dateSource: f.kind === "signal" ? (((f.meta as Record<string, unknown> | null)?.dateSource as string | undefined) ?? undefined) : undefined,
   };
 }
 
@@ -418,6 +420,20 @@ export async function researchProspect(user: Who, id: number, runId: unknown, d:
   if (p.status === "rejected") return fail(409, "rejected", `This company was set aside: ${REJECT_LABEL[(p.rejectReason ?? "failed") as RejectReason] ?? "it couldn't be checked"}.`);
   const run = await runFor(orgId, id, runId, deps);
   if (!run) return fail(404, "not_found", "Open this company from one of your searches to research it.");
+  // A deep run reserved its companies when it started; a bulk list reserved nothing (its companies are
+  // "not researched"). So the FIRST research of a list company spends one researched-companies slot here —
+  // without this, three list sweeps quietly out-researched the whole monthly allowance.
+  if (run.mode === "list" && !p.researchedAt) {
+    const tier = await outboundTier(user);
+    const plan = outboundAllowance(tier);
+    const since = new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * DAY);
+    const used = (await deps.store.prospectsHeldSince(orgId, since)) + (await deps.store.listResearchedSince(orgId, since));
+    if (used >= plan.monthlyProspects) {
+      return tier === "free"
+        ? fail(402, "NO_CREDITS", `You've researched the free plan's ${plan.monthlyProspects} companies for this 30-day period. Upgrade to Pro for more.`, { feature: "outbound" })
+        : fail(429, "prospect_allowance", `You've researched the ${plan.monthlyProspects} companies included in your plan for this 30-day period. More free up as earlier research passes 30 days.`);
+    }
+  }
   const icp = run.icp as Icp;
   const ctxRun = { id: run.id, organizationId: orgId, createdByUser: user.id };
   try {
