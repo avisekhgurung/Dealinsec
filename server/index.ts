@@ -161,6 +161,9 @@ process.on("uncaughtException", (e) => {
 
   app.use(
     express.json({
+      // Express's own default, stated so it is a decision: the largest honest JSON body is a lead
+      // import chunk (500 rows), well under this.
+      limit: "100kb",
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       },

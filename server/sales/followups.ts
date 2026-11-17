@@ -49,6 +49,13 @@ async function draftOne(id: number, deps: FollowupDeps): Promise<Outcome> {
   const [f] = await db.update(outreachFollowups).set({ leaseUntil: new Date(now.getTime() + LEASE_MS), attempts: sql`${outreachFollowups.attempts} + 1` as any, updatedAt: now })
     .where(and(eq(outreachFollowups.id, id), eq(outreachFollowups.status, "scheduled"), or(isNull(outreachFollowups.leaseUntil), lt(outreachFollowups.leaseUntil, now)))).returning();
   if (!f) return "busy";
+  // A step that keeps erroring must not retry every lease forever while reading as "scheduled":
+  // after 5 attempts it is skipped with a reason the lead page can show.
+  if ((f.attempts ?? 0) > 5) {
+    await db.update(outreachFollowups).set({ status: "skipped", reason: "error", leaseUntil: null, updatedAt: now }).where(and(eq(outreachFollowups.id, f.id), eq(outreachFollowups.status, "scheduled")));
+    deps.log("outreach_followup_skipped", { followupId: f.id, reason: "error", attempts: f.attempts });
+    return "skipped";
+  }
   const stop = async (reason: string, status: "skipped" | "cancelled" = "skipped") => {
     await db.update(outreachFollowups).set({ status, reason, leaseUntil: null, updatedAt: now }).where(and(eq(outreachFollowups.id, f.id), eq(outreachFollowups.status, "scheduled")));
     deps.log("outreach_followup_skipped", { followupId: f.id, reason });

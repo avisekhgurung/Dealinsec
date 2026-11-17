@@ -242,9 +242,9 @@ export function SocialIntent({ canEdit }: { canEdit: boolean }) {
                   </select>
                 ) : <span className="text-xs text-muted-foreground" title="Scheduled scans aren't switched on for this server">Runs when you ask</span>}
                 <Button size="sm" variant="outline" className="h-8" onClick={() => scan.mutate({ profileId: p.id })} disabled={scan.isPending || outOfScans || p.status === "paused"} data-testid="social-profile-run"><Search className="mr-1 h-3.5 w-3.5" />Scan</Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => profileAct.mutate({ id: p.id, kind: "patch", body: { status: p.status === "paused" ? "active" : "paused" } })} aria-label={p.status === "paused" ? `Resume ${p.name}` : `Pause ${p.name}`} data-testid="social-profile-pause">{p.status === "paused" ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => profileAct.mutate({ id: p.id, kind: "duplicate" })} aria-label={`Duplicate ${p.name}`} data-testid="social-profile-duplicate"><Copy className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => profileAct.mutate({ id: p.id, kind: "delete" })} aria-label={`Delete ${p.name}`} data-testid="social-profile-delete"><Trash2 className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-10 w-10 lg:h-8 lg:w-8" onClick={() => profileAct.mutate({ id: p.id, kind: "patch", body: { status: p.status === "paused" ? "active" : "paused" } })} aria-label={p.status === "paused" ? `Resume ${p.name}` : `Pause ${p.name}`} data-testid="social-profile-pause">{p.status === "paused" ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
+                <Button size="icon" variant="ghost" className="h-10 w-10 lg:h-8 lg:w-8" onClick={() => profileAct.mutate({ id: p.id, kind: "duplicate" })} aria-label={`Duplicate ${p.name}`} data-testid="social-profile-duplicate"><Copy className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-10 w-10 lg:h-8 lg:w-8" onClick={() => { if (window.confirm(`Delete the saved search "${p.name}"? Posts you kept stay; its scans stop.`)) profileAct.mutate({ id: p.id, kind: "delete" }); }} aria-label={`Delete ${p.name}`} data-testid="social-profile-delete"><Trash2 className="h-4 w-4" /></Button>
               </>}
             </div>
           ))}

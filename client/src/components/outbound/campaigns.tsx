@@ -348,7 +348,7 @@ function CampaignDetail({ id, canEdit, onBack, fromLink = false }: { id: number;
                     <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium", STAGE_TONE[m.stage])}><Icon className="h-3 w-3" aria-hidden />{m.stageLabel}</span>
                   </button>
                   {canEdit && active && m.stage !== "sent" && m.stage !== "sending" && (
-                    <Button size="icon" variant="ghost" className="mr-1 h-8 w-8 shrink-0 text-muted-foreground" onClick={() => remove.mutate(m.leadId)} disabled={remove.isPending} title="Take out of this campaign" aria-label={`Take ${m.companyName} out of this campaign`} data-testid="campaign-member-remove"><X className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="mr-1 h-10 w-10 lg:h-8 lg:w-8 shrink-0 text-muted-foreground" onClick={() => remove.mutate(m.leadId)} disabled={remove.isPending} title="Take out of this campaign" aria-label={`Take ${m.companyName} out of this campaign`} data-testid="campaign-member-remove"><X className="h-4 w-4" /></Button>
                   )}
                 </li>
               );
@@ -410,9 +410,9 @@ function SheetSteps({ steps, onGo, leadId }: { steps: MemberSteps<Member>; onGo:
   return (
     <div ref={top} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2 py-1.5" data-testid="campaign-sheet-steps">
       <div className="flex items-center gap-1">
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => steps.previous && onGo(steps.previous.leadId)} disabled={!steps.previous} aria-label="Previous lead" title="Previous lead" data-testid="campaign-sheet-prev"><ChevronLeft className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-10 w-10 lg:h-8 lg:w-8" onClick={() => steps.previous && onGo(steps.previous.leadId)} disabled={!steps.previous} aria-label="Previous lead" title="Previous lead" data-testid="campaign-sheet-prev"><ChevronLeft className="h-4 w-4" /></Button>
         <span className="text-xs tabular-nums text-muted-foreground" data-testid="campaign-sheet-position">Lead {steps.position} of {steps.total}</span>
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => steps.next && onGo(steps.next.leadId)} disabled={!steps.next} aria-label="Next lead" title="Next lead" data-testid="campaign-sheet-next"><ChevronRight className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-10 w-10 lg:h-8 lg:w-8" onClick={() => steps.next && onGo(steps.next.leadId)} disabled={!steps.next} aria-label="Next lead" title="Next lead" data-testid="campaign-sheet-next"><ChevronRight className="h-4 w-4" /></Button>
       </div>
       {steps.nextToReview
         ? <Button size="sm" variant="outline" onClick={() => onGo(steps.nextToReview!.leadId)} data-testid="campaign-sheet-next-review">Next draft to review<span className="ml-1 text-muted-foreground">· {steps.toReview} left</span><ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Button>

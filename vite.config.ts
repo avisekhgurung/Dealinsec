@@ -137,6 +137,9 @@ export default defineConfig({
           "vendor-forms": ["react-hook-form", "@hookform/resolvers", "zod"],
           // Icons (react-icons is heavy — isolate it)
           "vendor-icons": ["react-icons", "lucide-react"],
+          // Tiny utilities every page uses: in their own chunk, so cn()'s clsx can never be hoisted
+          // into a heavy vendor chunk (it once landed in vendor-charts, which then loaded on EVERY page).
+          "vendor-utils": ["clsx", "tailwind-merge"],
           // Charts — only used in billing/analytics pages
           "vendor-charts": ["recharts"],
         },
