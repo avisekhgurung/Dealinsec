@@ -105,9 +105,9 @@ export function checklistFor(goal: FirstGoal | null, facts: Facts, can: Checklis
       {
         // First on purpose: every AI draft describes the sender ONLY from this profile, so without it the
         // first messages below can't say what the person offers — and nothing else tells them that in time.
-        id: "describe_offer", module: "leads", href: "/settings", done: facts.idealClientSet,
+        id: "describe_offer", module: "leads", href: "/outbound", done: facts.idealClientSet,
         title: "Say what you offer, and who you want",
-        detail: "Set your ideal client in Settings. Mika's messages can only describe you from it.",
+        detail: "Add your ideal client right on Client Radar. Searches get sharper, and Mika's messages can only describe you from it.",
       },
       {
         id: "run_search", module: "outbound", href: "/outbound", done: has(facts.outboundRuns),

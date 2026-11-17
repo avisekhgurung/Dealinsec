@@ -25,6 +25,7 @@ import { StrategyStats } from "@/components/outbound/strategy-stats";
 import { SocialIntent } from "@/components/outbound/social-intent";
 import { OUTBOUND_USAGE_URL, UsageNote, searchBlockedReason, useOutboundUsage } from "@/components/outbound/usage-note";
 import { LocalSearch, type LocalFields } from "@/components/outbound/local-search";
+import { IdealClientDialog } from "@/components/leads/ideal-client-dialog";
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -375,6 +376,8 @@ export default function OutboundPage() {
     return { category: "", city: "", country: t && t !== "WW" && t in COUNTRY_NAME ? t : "IN", website: "any", max: 10 };
   });
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // "Add your ideal client" opened right here, so nobody has to find it in Settings first.
+  const [icOpen, setIcOpen] = useState(false);
   // The request a local search came from (the one box sent it to the map listings), so "search online instead" can go back.
   const [routedFrom, setRoutedFrom] = useState<ParsedIcp | null>(null);
   const localReadyRef = useRef(false);
@@ -580,6 +583,19 @@ export default function OutboundPage() {
           <>
             {view !== "social" && <FlowSteps state={flow} />}
 
+            {/* The one setup step that changes everything downstream: searches read it, fit is judged against
+                it, and drafts may describe the sender ONLY from it. So it is offered here, where it is used,
+                not hidden in Settings. The card disappears by itself the moment the profile is saved. */}
+            {view !== "social" && canEdit && ideal.data && !ideal.data.isSet && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/40" data-testid="outbound-ic-nudge">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200"><Sparkles className="mr-1.5 inline h-4 w-4" aria-hidden />Start by saying who you want as clients</p>
+                  <p className="mt-0.5 text-xs text-emerald-800/90 dark:text-emerald-300/90">Two minutes, once: searches get sharper, every company is checked against it, and messages can describe what you offer. Without it, drafts have nothing true to say about you.</p>
+                </div>
+                <Button size="sm" onClick={() => { trackEvent("ideal_client_nudge_opened", { from: "radar" }); setIcOpen(true); }} className="gradient-btn shrink-0 text-white" data-testid="button-ic-nudge">Add your ideal client</Button>
+              </div>
+            )}
+
             {view === "social" ? null : canEdit ? (
               <Card className="glass-card"><CardContent className="space-y-3 p-4">
                 {mode === "local" ? <>
@@ -748,6 +764,7 @@ export default function OutboundPage() {
         )}
       </main>
       <ProspectBrief id={open?.id ?? null} runId={open?.runId ?? null} open={!!open} onOpenChange={(o) => !o && setOpen(null)} canEdit={canEdit} focus={open?.focus ?? null} />
+      <IdealClientDialog open={icOpen} onOpenChange={setIcOpen} />
       <BottomNav />
     </div>
   );
