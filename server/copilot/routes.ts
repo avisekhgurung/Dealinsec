@@ -16,6 +16,7 @@
  */
 import type { Express } from "express";
 import { isAuthenticated } from "../auth";
+import { requireOrgPermission } from "../entitlements";
 import { aiProvider, copilotConfigured, type ChatMessage } from "./provider";
 import { CapExceeded, tracedChat } from "../llm/traced";
 import { retrieveKnowledge, AI_KNOWLEDGE_VERSION } from "./knowledge";
@@ -96,7 +97,7 @@ export function registerCopilotRoutes(app: Express) {
 
   // ── Payment Chaser: AI drafts the words, the NUMBERS come from the row.
   //    Never sends anything — the user copies the message themselves. ──
-  app.post("/api/copilot/chaser", isAuthenticated, async (req: any, res) => {
+  app.post("/api/copilot/chaser", isAuthenticated, requireOrgPermission("ai.tasks"), async (req: any, res) => {
     try {
       if (readDenial("search_invoices", req.user)) return res.status(403).json({ error: "Your role doesn't allow viewing invoices." });
       if (!copilotConfigured()) return res.status(503).json({ error: "Copilot isn't available right now." });
@@ -118,7 +119,7 @@ export function registerCopilotRoutes(app: Express) {
   //    tailored term wording for the gaps. Falls back to the deterministic
   //    default wording when the model is unavailable — the feature never
   //    depends on AI being up. ──
-  app.post("/api/copilot/risk-suggest", isAuthenticated, async (req: any, res) => {
+  app.post("/api/copilot/risk-suggest", isAuthenticated, requireOrgPermission("ai.tasks"), async (req: any, res) => {
     try {
       if (readDenial("run_protection_check", req.user)) return res.status(403).json({ error: "Your role doesn't allow viewing deals." });
       const deal = await storage.getDeal(Number(req.body?.dealId));
@@ -205,7 +206,7 @@ export function registerCopilotRoutes(app: Express) {
     }
   });
 
-  app.post("/api/copilot/chat", isAuthenticated, async (req: any, res) => {
+  app.post("/api/copilot/chat", isAuthenticated, requireOrgPermission("ai.tasks"), async (req: any, res) => {
     const started = Date.now();
     try {
       if (!copilotConfigured()) {

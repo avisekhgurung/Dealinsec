@@ -18,6 +18,21 @@ import { CHANNELS, CHANNEL_LABEL, type Channel } from "@shared/channels";
 import { buildDraftEvidence, type DraftEvidence, type EvidenceFinding } from "@shared/draft-evidence";
 import { SOCIAL_FIELDS, SOCIAL_KINDS, socialLinksFrom, type SocialLinks } from "@shared/social-links";
 import { addClaim, closeTicket, createTicket, getLead, readGate, writeGate } from "../services/leads";
+import { memberCan } from "@shared/permissions";
+
+/**
+ * The Studio's own write gate: these actions (hand-offs, follow-ups, reply notes, contact-link checks) ARE
+ * outreach, and the /api/outreach guard admits outreach.send — requiring leads.manage here as well gave a
+ * send-only role a 403 the moment it tried to log what it had just sent. Either permission passes.
+ */
+function studioGate(user: Who) {
+  const r = readGate(user);
+  if (r) return r;
+  if (!memberCan(user as any, "outreach.send") && !memberCan(user as any, "leads.manage")) {
+    return fail(403, "forbidden", "Your role doesn't allow outreach. Ask your organization owner.");
+  }
+  return null;
+}
 import { leadsStore } from "../leads/store";
 import type { Result, Who } from "../services/leads";
 
@@ -37,7 +52,7 @@ export async function recordHandoff(user: Who, leadId: number, raw: unknown): Pr
   const p = handoffSchema.safeParse(raw ?? {});
   const channel = p.success ? channelOf(p.data.channel) : null;
   if (!p.success || !channel) return fail(400, "invalid", "Say which channel, and whether you copied it or opened it.");
-  const gate = writeGate(user);
+  const gate = studioGate(user);
   if (gate) return gate;
   const got = await getLead(user, leadId);
   if (!got.ok) return got;
@@ -66,7 +81,7 @@ export async function scheduleFollowUp(user: Who, leadId: number, raw: unknown, 
   if (!Number.isFinite(due.getTime()) || due.getTime() < today.getTime()) return fail(400, "invalid", "Pick today or a later day.");
   if (due.getTime() - today.getTime() > 366 * DAY) return fail(400, "invalid", "Pick a day within the next year.");
   const note = p.data.note?.trim();
-  const t = await createTicket(user, leadId, { title: `Follow up on ${CHANNEL_LABEL[channel]}${note ? `: ${note}` : ""}`.slice(0, 200), kind: "follow_up", dueAt: due.toISOString() });
+  const t = await createTicket(user, leadId, { title: `Follow up on ${CHANNEL_LABEL[channel]}${note ? `: ${note}` : ""}`.slice(0, 200), kind: "follow_up", dueAt: due.toISOString() }, { gated: true });
   if (!t.ok) return t;
   await leadsStore.addEvent(user.organizationId!, leadId, { kind: "followup_scheduled", data: { channel, dueOn: p.data.dueOn, ticketId: t.ticket.id }, actor: "user", actorUserId: user.id });
   return { ok: true, ticketId: t.ticket.id, dueOn: p.data.dueOn };
@@ -74,13 +89,13 @@ export async function scheduleFollowUp(user: Who, leadId: number, raw: unknown, 
 
 /** Marks a follow-up reminder done, and says so on the lead's timeline. */
 export async function completeFollowUp(user: Who, leadId: number, ticketId: number): Promise<Result<{ done: true }>> {
-  const gate = writeGate(user);
+  const gate = studioGate(user);
   if (gate) return gate;
   const got = await getLead(user, leadId);
   if (!got.ok) return got;
   const ticket = got.detail.tickets.find((t) => t.id === ticketId);
   if (!ticket || ticket.kind !== "follow_up") return fail(404, "not_found", "That follow-up isn't on this lead.");
-  const c = await closeTicket(user, leadId, ticketId, "done");
+  const c = await closeTicket(user, leadId, ticketId, "done", { gated: true });
   if (!c.ok) return c;
   const channel = /^Follow up on (\w+)/.exec(ticket.title)?.[1]?.toLowerCase();
   await leadsStore.addEvent(user.organizationId!, leadId, { kind: "followup_done", data: { ticketId, ...(channelOf(channel) ? { channel } : {}) }, actor: "user", actorUserId: user.id });
@@ -105,7 +120,7 @@ export async function recordReplyNote(user: Who, leadId: number, raw: unknown): 
   const p = replyNoteSchema.safeParse(raw ?? {});
   const channel = p.success ? channelOf(p.data.channel) : null;
   if (!p.success || !channel) return fail(400, "invalid", "Say which channel, and what their reply said.");
-  const gate = writeGate(user);
+  const gate = studioGate(user);
   if (gate) return gate;
   const got = await getLead(user, leadId);
   if (!got.ok) return got;
@@ -199,7 +214,7 @@ const CONTACT_PATH = /(contact|connect|reach|get-in-touch|enquir|inquir)/i;
  * respected, no paid reader, no model). Done at most once every CONTACT_CHECK_DAYS days per lead.
  */
 export async function findContactLinks(user: Who, leadId: number, deps: { read?: (url: string) => Promise<{ ok: boolean; url?: string; links?: { href: string }[] }>; now?: Date } = {}): Promise<Result<{ socials: SocialLinks; checked: boolean }>> {
-  const gate = writeGate(user);
+  const gate = studioGate(user);
   if (gate) return gate;
   const got = await getLead(user, leadId);
   if (!got.ok) return got;

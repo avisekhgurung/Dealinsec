@@ -278,8 +278,9 @@ const ticketSchema = z.object({
   }),
 });
 
-export async function createTicket(user: Who, leadId: number, raw: unknown, opts: { actor?: Actor } = {}): Promise<Result<{ ticket: LeadTicket }>> {
-  const gate = writeGate(user);
+export async function createTicket(user: Who, leadId: number, raw: unknown, opts: { actor?: Actor; gated?: boolean } = {}): Promise<Result<{ ticket: LeadTicket }>> {
+  // gated: the caller already ran its own permission gate (the Outreach Studio admits outreach.send too).
+  const gate = opts.gated ? null : writeGate(user);
   if (gate) return gate;
   const parsed = ticketSchema.safeParse(raw);
   if (!parsed.success) return fail(400, "invalid", firstIssue(parsed.error));
@@ -292,8 +293,9 @@ export async function createTicket(user: Who, leadId: number, raw: unknown, opts
   return { ok: true, ticket };
 }
 
-export async function closeTicket(user: Who, leadId: number, ticketId: number, status: "done" | "cancelled" = "done", opts: { actor?: Actor } = {}): Promise<Result<{ ticket: LeadTicket }>> {
-  const gate = writeGate(user);
+export async function closeTicket(user: Who, leadId: number, ticketId: number, status: "done" | "cancelled" = "done", opts: { actor?: Actor; gated?: boolean } = {}): Promise<Result<{ ticket: LeadTicket }>> {
+  // gated: the caller already ran its own permission gate (the Outreach Studio admits outreach.send too).
+  const gate = opts.gated ? null : writeGate(user);
   if (gate) return gate;
   const orgId = user.organizationId!;
   const existing = await store.getTicket(orgId, leadId, ticketId);

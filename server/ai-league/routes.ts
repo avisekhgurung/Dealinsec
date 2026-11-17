@@ -118,7 +118,7 @@ export function registerAiLeagueRoutes(app: Express) {
 
   /* ── approvals ── */
   app.get("/api/ai-league/approvals", isAuthenticated, guarded("league_approvals", async (req, res) => { res.setHeader("Cache-Control", "no-store"); send(res, await svc.listApprovals(req.user), (r) => ({ items: r.items })); }));
-  app.post("/api/ai-league/approvals/:id/approve", isAuthenticated, guarded("league_approve", async (req, res) => {
+  app.post("/api/ai-league/approvals/:id/approve", isAuthenticated, sameOriginJson, guarded("league_approve", async (req, res) => {
     const { executeApproval } = await import("../agent/approvals");
     const { agentStore } = await import("../agent/store");
     const { allLeagueTools } = await import("./chat");
@@ -126,7 +126,7 @@ export function registerAiLeagueRoutes(app: Express) {
     try { await executeApproval({ store: agentStore, tools: await allLeagueTools() }, req.user, String(req.params.id).slice(0, 64), stream.send); }
     finally { stream.end(); }
   }));
-  app.post("/api/ai-league/approvals/:id/reject", isAuthenticated, guarded("league_reject", async (req, res) => {
+  app.post("/api/ai-league/approvals/:id/reject", isAuthenticated, sameOriginJson, guarded("league_reject", async (req, res) => {
     const { agentStore } = await import("../agent/store");
     const ok = await agentStore.rejectApproval(String(req.params.id).slice(0, 64), req.user);
     if (!ok) return res.status(404).json({ error: "That request isn't available any more." });
@@ -175,7 +175,7 @@ export function registerAiLeagueRoutes(app: Express) {
     const id = num(req.params.id); if (!id) return res.status(404).json({ code: "not_found", error: "That schedule isn't in your workspace." });
     send(res, await svc.updateSchedule(req.user, id, req.body), (r) => ({ schedule: r.schedule }));
   }));
-  app.delete("/api/ai-league/schedules/:id", isAuthenticated, guarded("league_schedule_delete", async (req, res) => {
+  app.delete("/api/ai-league/schedules/:id", isAuthenticated, sameOriginJson, guarded("league_schedule_delete", async (req, res) => {
     const id = num(req.params.id); if (!id) return res.status(404).json({ code: "not_found", error: "That schedule isn't in your workspace." });
     send(res, await svc.deleteSchedule(req.user, id), (r) => ({ deleted: r.deleted }));
   }));
@@ -188,7 +188,7 @@ export function registerAiLeagueRoutes(app: Express) {
   app.get("/api/ai-league/usage", isAuthenticated, guarded("league_usage", async (req, res) => { res.setHeader("Cache-Control", "no-store"); send(res, await svc.usage(req.user), (r) => ({ usage: r.usage })); }));
   app.get("/api/ai-league/memory", isAuthenticated, guarded("league_memory", async (req, res) => send(res, await svc.listMemory(req.user), (r) => ({ memory: r.memory, keys: r.keys }))));
   app.put("/api/ai-league/memory", isAuthenticated, sameOriginJson, guarded("league_memory_set", async (req, res) => send(res, await svc.setMemory(req.user, req.body), (r) => ({ memory: r.memory }))));
-  app.delete("/api/ai-league/memory/:id", isAuthenticated, guarded("league_memory_delete", async (req, res) => {
+  app.delete("/api/ai-league/memory/:id", isAuthenticated, sameOriginJson, guarded("league_memory_delete", async (req, res) => {
     const id = num(req.params.id); if (!id) return res.status(404).json({ code: "not_found", error: "That memory isn't in your workspace." });
     send(res, await svc.deleteMemory(req.user, id), (r) => ({ deleted: r.deleted }));
   }));

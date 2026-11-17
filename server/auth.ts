@@ -8,6 +8,20 @@ import { sendEmail, welcomeEmail, passwordResetEmail } from "./emails";
 
 const SALT_ROUNDS = 10;
 
+/**
+ * Start the signed-in session: a FRESH session id (session fixation — a cookie planted before sign-in
+ * must not become a signed-in session), then the user id. A regenerate error falls back to the old
+ * session rather than failing the sign-in.
+ */
+export function signIn(req: any, userId: string): Promise<void> {
+  return new Promise((resolve) => {
+    req.session.regenerate(() => {
+      (req.session as any).userId = userId;
+      req.session.save(() => resolve());
+    });
+  });
+}
+
 export function generateOrgSlug(base: string): string {
   return (
     base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) +
@@ -88,7 +102,9 @@ export async function setupAuth(app: Express) {
 
   app.post("/api/auth/signup", async (req, res) => {
     try {
-      const { email, password, firstName, lastName, role } = req.body;
+      const { password, firstName, lastName, role } = req.body;
+      // Stored lower-case, so sign-in, password reset and duplicate checks can never disagree about the case.
+      const email = String(req.body?.email ?? "").trim().toLowerCase();
 
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
@@ -134,7 +150,7 @@ export async function setupAuth(app: Express) {
         joinedAt: new Date(),
       } as any);
 
-      (req.session as any).userId = user.id;
+      await signIn(req, user.id);
 
       // Welcome email — best-effort, non-blocking
       if (user.email) {
@@ -177,7 +193,7 @@ export async function setupAuth(app: Express) {
 
       clearThrottle(`login:ip:${ip}`);
       clearThrottle(`login:em:${String(email).toLowerCase()}`);
-      (req.session as any).userId = user.id;
+      await signIn(req, user.id);
 
       const { password: _, ...userWithoutPassword } = user;
       res.json(userWithoutPassword);
@@ -261,8 +277,17 @@ export async function setupAuth(app: Express) {
         resetTokenHash: null,
         resetTokenExpiresAt: null,
       } as any);
+      // A reset proves mailbox control, so every OTHER session dies with the old password: a stolen
+      // session must not outlive the reset. Best-effort — the reset itself already succeeded.
+      try {
+        const { db } = await import("./db");
+        const { sql } = await import("drizzle-orm");
+        await db.execute(sql`DELETE FROM sessions WHERE sess->>'userId' = ${user!.id}`);
+      } catch (e) {
+        console.error("reset-session-revoke:", (e as Error)?.name ?? "Error");
+      }
       // Sign them straight in — the reset email already proved mailbox control.
-      (req.session as any).userId = user!.id;
+      await signIn(req, user!.id);
       res.json({ ok: true });
     } catch (error) {
       console.error("Reset-password error:", error);

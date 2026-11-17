@@ -635,7 +635,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ["/api/outbound", "radar.search"], ["/api/social", "radar.search"], ["/api/client-profiles", "radar.search"],
     ["/api/leads", "leads.manage"], ["/api/ideal-client", "leads.manage"],
     ["/api/sales", "outreach.send"], ["/api/channels", "outreach.send"], ["/api/campaigns", "outreach.send"], ["/api/outreach", "outreach.send"],
-    ["/api/ai-league", "ai.tasks"],
+    ["/api/ai-league", "ai.tasks"], ["/api/agent", "ai.tasks"],
   ];
   app.use(FINDING_WRITE.map(([p]) => p), isAuthenticated, requireModuleRead("finding"), (req: any, res, next) => {
     if (req.method === "GET" || req.method === "HEAD") return next();
@@ -829,7 +829,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (startDate !== undefined) updates.startDate = startDate;
       if (endDate !== undefined) updates.endDate = endDate;
       if (deliverables !== undefined) updates.deliverables = deliverables;
-      if (brandUserId !== undefined) updates.brandUserId = brandUserId;
+      if (brandUserId !== undefined) {
+        // null clears the link; otherwise only a brand already on this workspace's deals may be set —
+        // an arbitrary id would push this deal into a stranger's brand view.
+        if (brandUserId !== null) {
+          const allowed = req.user.organizationId ? await storage.getBrandUsersForOrg(req.user.organizationId) : [];
+          if (!allowed.some((b) => b.id === brandUserId)) return res.status(400).json({ error: "That brand isn't linked to your workspace." });
+        }
+        updates.brandUserId = brandUserId;
+      }
       if (deliverableMode !== undefined) updates.deliverableMode = deliverableMode;
       if (standardTermIds !== undefined) updates.standardTermIds = standardTermIds;
       if (customTerms !== undefined) updates.customTerms = customTerms;
@@ -896,7 +904,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/deals/:id/quote", isAuthenticated, async (req: any, res) => {
+  app.get("/api/deals/:id/quote", isAuthenticated, requireModuleRead("quotations"), async (req: any, res) => {
     try {
       const dealId = parseInt(req.params.id);
       const deal = await storage.getDeal(dealId);
@@ -1207,7 +1215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/invoices/:id", isAuthenticated, async (req: any, res) => {
+  app.get("/api/invoices/:id", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
     try {
       const invoice = await storage.getInvoice(parseInt(req.params.id));
       if (!invoice) {
@@ -1292,7 +1300,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/brands", isAuthenticated, async (req: any, res) => {
     try {
-      const brands = await storage.getBrandUsers();
+      // Only brands already on this workspace's deals: the old platform-wide list handed every brand
+      // account's name (or email) to any signed-in user of any workspace.
+      const brands = req.user.organizationId ? await storage.getBrandUsersForOrg(req.user.organizationId) : [];
       res.json(brands.map(b => ({ id: b.id, name: `${b.firstName || ''} ${b.lastName || ''}`.trim() || b.email || 'Brand' })));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch brands" });
@@ -1310,7 +1320,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/brand-invoices/:id", isAuthenticated, async (req: any, res) => {
+  app.get("/api/brand-invoices/:id", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
     try {
       const invoice = await storage.getBrandInvoice(parseInt(req.params.id));
       if (!invoice) {
@@ -1577,7 +1587,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ── Invoice tax documents (GST invoice / TDS certificate / receipts) ──────
   // Centralises the paperwork creators need for tax filing, attached per invoice.
-  app.get("/api/brand-invoices/:id/attachments", isAuthenticated, async (req: any, res) => {
+  app.get("/api/brand-invoices/:id/attachments", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
     try {
       const invoice = await storage.getBrandInvoice(parseInt(req.params.id));
       if (!invoice) return res.status(404).json({ error: "Invoice not found" });
@@ -1641,7 +1651,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all brand invoices for a specific deal
-  app.get("/api/deals/:id/brand-invoices", isAuthenticated, async (req: any, res) => {
+  app.get("/api/deals/:id/brand-invoices", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
     try {
       const dealId = parseInt(req.params.id);
       const deal = await storage.getDeal(dealId);
@@ -1978,11 +1988,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       void sendEmail({
         to,
         subject: `Feedback ${stars} — ${req.user.email}`,
-        html: `<p><strong>${stars}</strong> (${parsed.data.rating}/5)</p>
-<p><strong>Category:</strong> ${parsed.data.category ?? "—"}</p>
+        // Every user-controlled field is escaped: a first name is freely editable via PATCH /api/profile.
+        html: (() => { const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;"); return `<p><strong>${stars}</strong> (${parsed.data.rating}/5)</p>
+<p><strong>Category:</strong> ${esc(parsed.data.category ?? "—")}</p>
 <p><strong>Testimonial use:</strong> ${row.allowTestimonial ? "✅ allowed — may publish with their name" : "❌ NOT allowed — private feedback only"}</p>
-<p><strong>From:</strong> ${[req.user.firstName, req.user.lastName].filter(Boolean).join(" ")} &lt;${req.user.email}&gt;</p>
-<p style="white-space:pre-wrap">${(parsed.data.message ?? "(no message)").replace(/</g, "&lt;")}</p>`,
+<p><strong>From:</strong> ${esc([req.user.firstName, req.user.lastName].filter(Boolean).join(" "))} &lt;${esc(req.user.email)}&gt;</p>
+<p style="white-space:pre-wrap">${esc(parsed.data.message ?? "(no message)")}</p>`; })(),
       });
 
       res.status(201).json({ ok: true, id: row.id });
@@ -2455,7 +2466,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       void sendEmail({ to: email, subject, html });
 
       logOrgActivity(req.user, "invited", "member", null, `${email} as ${roleLabel || orgRole}`);
-      res.status(201).json(inv);
+      // Never the token: it goes to the invitee's mailbox only. An admin holding it could accept the
+      // invitation themselves and claim the invitee's email address.
+      const { token: _invToken, ...invWithoutToken } = inv as any;
+      res.status(201).json(invWithoutToken);
     } catch (error) {
       console.error("Invitation error:", error);
       res.status(500).json({ error: "Failed to send invitation" });
@@ -2581,7 +2595,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         detail: `${member.email} joined as ${inv.orgRole}`,
       });
 
-      (req.session as any).userId = member.id;
+      await (await import("./auth")).signIn(req, member.id);
       const { password: _, ...userWithoutPassword } = member;
       res.status(201).json(userWithoutPassword);
     } catch (error) {
@@ -2754,9 +2768,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) return res.status(404).json({ error: "User not found" });
 
       if (!isRazorpayConfigured()) {
+        console.error("Razorpay credentials not set (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET)");
         return res.status(503).json({
           error: "Payment gateway not configured",
-          message: "Razorpay credentials not set. Configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+          message: "Payments aren't switched on for this server yet.",
         });
       }
 
@@ -2857,10 +2872,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         error?.description ||
         error?.message ||
         "Unknown error";
-      console.error("Razorpay order creation error:", JSON.stringify(error?.error || error, null, 2));
+      // The provider's own description goes to the log only: it can name keys, modes and amounts.
+      console.error("Razorpay order creation error:", rzpDesc, JSON.stringify(error?.error || error, null, 2));
       res.status(500).json({
         error: "Failed to create payment order",
-        reason: rzpDesc,
+        reason: "The payment provider refused the order. Try again in a moment, or email support@dealinsec.com.",
       });
     }
   });

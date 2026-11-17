@@ -160,8 +160,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
+    // Case-insensitive: "Name@Gmail.com" at signup and "name@gmail.com" at password reset are the same mailbox.
+    // An exact-case row wins if the table (pre-migration) still holds two rows differing only in case.
+    const rows = await db.select().from(users).where(sql`lower(${users.email}) = lower(${email.trim()})`);
+    return rows.find((u) => u.email === email) ?? rows[0];
   }
 
   async createUser(userData: UpsertUser): Promise<User> {
@@ -198,6 +200,14 @@ export class DatabaseStorage implements IStorage {
 
   async getBrandUsers(): Promise<User[]> {
     return db.select().from(users).where(eq(users.role, "brand"));
+  }
+
+  /** Brand users already linked to this organization's deals — the only ones its members may see or pick.
+   *  (The platform-wide list leaked every brand account's name/email to any signed-in user.) */
+  async getBrandUsersForOrg(orgId: string): Promise<User[]> {
+    return db.select().from(users).where(
+      sql`${users.role} = 'brand' AND ${users.id} IN (SELECT ${deals.brandUserId} FROM ${deals} WHERE ${deals.organizationId} = ${orgId} AND ${deals.brandUserId} IS NOT NULL)`,
+    );
   }
 
   async getDeals(userId: string): Promise<Deal[]> {
