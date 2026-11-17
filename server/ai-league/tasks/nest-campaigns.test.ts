@@ -273,18 +273,18 @@ function zee(over: Partial<ZeeDeps> = {}) {
 
 describe("Zee: campaigns and replies in the briefing", () => {
   it("says what each campaign needs from the person, and how it is doing once something was sent", () => {
+    // No "sending paused" item any more: the automatic send queue was removed (12 Nov), so the service
+    // never reports a send stop and the old branch was dead code.
     const items = campaignItems([
-      camp({ id: 1, name: "A", sendStop: "mailbox_reconnect", sendStopLabel: "Reconnect your Gmail in Settings", n: { approved: 4 } }),
       camp({ id: 2, name: "B", prepareStop: "draft_allowance", prepareStopLabel: "Your plan's AI drafts for this 30-day period are used up", n: { queued: 6, draft: 3 } }),
       camp({ id: 3, name: "C", n: { sent: 10, replied: 2, bounced: 1, approved: 2 }, rates: { reply: 20, bounce: 10 } }),
     ]);
     expect(items.map((i) => [i.title, i.status, i.detail])).toEqual([
-      ['Campaign "A": sending paused', "needs_you", "Reconnect your Gmail in Settings"],
       ['Campaign "B": drafting stopped', "needs_you", "Your plan's AI drafts for this 30-day period are used up · 6 leads still waiting"],
       ['Campaign "B": 3 drafts to review', "needs_you", "Read each one and approve it; nothing is sent until you do"],
       ['Campaign "C"', "info", "10 sent · 2 replies (20%) · 1 bounced · 2 approved, not sent"],
     ]);
-    expect(items[0].href).toBe("/outbound?view=campaigns&campaign=1");
+    expect(items[0].href).toBe("/outbound?view=campaigns&campaign=2");
   });
   it("leaves alone what the person decided themselves, what finished, and what is archived", () => {
     expect(campaignItems([

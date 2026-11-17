@@ -40,6 +40,10 @@ export interface LeagueStore {
 
   /** Creates the run, or returns the existing one for the same idempotency key. Throws RunLimit. */
   createRun(r: NewRun): Promise<{ run: LeagueRunRow; existing: boolean }>;
+  /** A schedule slot that couldn't start (busy, out of runs, owner left): recorded as a failed run with the reason,
+   *  so the skip is SEEN in the task list instead of a briefing silently not happening. errorCode 'not_started'
+   *  keeps it out of every count; the idemKey (one per slot) makes it idempotent. */
+  recordSkippedRun(r: { id: string; orgId: string; userId: string; bot: string; task: string; input: Record<string, unknown>; scheduleId: number | null; idemKey: string; reason: string; now: Date }): Promise<void>;
   getRun(orgId: string, userId: string, id: string): Promise<LeagueRunRow | null>;
   listRuns(orgId: string, userId: string, f: { bot?: string; status?: string[]; task?: string; since?: Date; limit: number }): Promise<LeagueRunRow[]>;
   events(orgId: string, runId: string, limit?: number): Promise<LeagueRunEventRow[]>;
@@ -112,11 +116,17 @@ export const leagueStore: LeagueStore = {
         // Same key again under the lock: a double click waits here, then gets the first run instead of a limit refusal.
         const [same] = await tx.select().from(leagueRuns).where(and(eq(leagueRuns.organizationId, r.orgId), eq(leagueRuns.idemKey, r.idemKey))).limit(1);
         if (same) return { run: same, existing: true };
-        const active = n(await tx.execute(sql`SELECT count(*)::int AS n FROM ${leagueRuns} WHERE organization_id = ${r.orgId} AND status IN ('queued', 'running', 'waiting')`));
+        // 'waiting' deliberately not counted: a parked run (a campaign scheduled days ahead, a report
+        // waiting for its delivery time) does no work, and on the free plan's single slot it used to
+        // block every other coworker task with "busy" for days.
+        const active = n(await tx.execute(sql`SELECT count(*)::int AS n FROM ${leagueRuns} WHERE organization_id = ${r.orgId} AND status IN ('queued', 'running')`));
         if (active >= r.limits.concurrent) throw new RunLimit("concurrent", r.limits.concurrent);
-        // Runs that did real work count; a run that was cancelled before it started, or failed before doing anything, doesn't.
+        // Runs that did real work count; a run that was cancelled before it started, or failed before doing anything,
+        // doesn't — and neither do the kinds the policy starts without asking (the daily briefing, a huddle):
+        // an allowance may only be spent by something the person chose. Their model spend still hits the ceiling.
         const used = n(await tx.execute(sql`SELECT count(*)::int AS n FROM ${leagueRuns} WHERE organization_id = ${r.orgId} AND created_at >= ${r.limits.monthly.since.toISOString()}::timestamp
-          AND NOT (status = 'cancelled' AND started_at IS NULL) AND NOT (status = 'failed' AND error_code IN ('not_started', 'limit'))`));
+          AND NOT (status = 'cancelled' AND started_at IS NULL) AND NOT (status = 'failed' AND error_code IN ('not_started', 'limit'))
+          AND task NOT IN ('zee.briefing', 'team.huddle')`));
         if (used >= r.limits.monthly.max) throw new RunLimit("monthly", r.limits.monthly.max);
         const [row] = await tx.insert(leagueRuns).values({
           id: r.id, organizationId: r.orgId, userId: r.userId, bot: r.bot, task: r.task, input: r.input, status: "queued", idemKey: r.idemKey,
@@ -133,6 +143,16 @@ export const leagueStore: LeagueStore = {
   async getRun(orgId, userId, id) {
     const [r] = await db.select().from(leagueRuns).where(and(eq(leagueRuns.organizationId, orgId), eq(leagueRuns.userId, userId), eq(leagueRuns.id, id))).limit(1);
     return r ?? null;
+  },
+  async recordSkippedRun(r) {
+    try {
+      const [row] = await db.insert(leagueRuns).values({
+        id: r.id, organizationId: r.orgId, userId: r.userId, bot: r.bot, task: r.task, input: r.input,
+        status: "failed", errorCode: "not_started", idemKey: r.idemKey, source: "schedule", scheduleId: r.scheduleId,
+        createdAt: r.now, finishedAt: r.now, updatedAt: r.now,
+      }).onConflictDoNothing().returning();
+      if (row) await leagueStore.addEvent({ runId: r.id, orgId: r.orgId, kind: "skipped", message: r.reason, now: r.now });
+    } catch { /* best effort: the skip is also in the server log */ }
   },
   async listRuns(orgId, userId, f) {
     return db.select().from(leagueRuns).where(and(
@@ -152,15 +172,20 @@ export const leagueStore: LeagueStore = {
     const [queued] = await db.update(leagueRuns).set({ status: "cancelled", finishedAt: now, updatedAt: now, leaseUntil: null }).where(and(scope, eq(leagueRuns.status, "queued"), sql`(${leagueRuns.leaseUntil} IS NULL OR ${leagueRuns.leaseUntil} < ${now.toISOString()}::timestamp)`)).returning();
     if (queued) { await leagueStore.addEvent({ runId: id, orgId, kind: "cancelled", message: "Cancelled before it started", now }); return queued; }
     const [asked] = await db.update(leagueRuns).set({ cancelRequested: true, updatedAt: now }).where(and(scope, inArray(leagueRuns.status, ACTIVE))).returning();
+    // A waiting (parked) run holds its lease until its wake time — a campaign scheduled days ahead would
+    // show "Stopping…" until then. Expire the lease so the next tick claims it and sees cancelRequested.
+    if (asked?.status === "waiting") await db.update(leagueRuns).set({ leaseUntil: now }).where(and(scope, eq(leagueRuns.status, "waiting")));
     return asked ?? (await leagueStore.getRun(orgId, userId, id));
   },
   async markRunRead(orgId, userId, id, now) {
     await db.update(leagueRuns).set({ readAt: now }).where(and(eq(leagueRuns.organizationId, orgId), eq(leagueRuns.userId, userId), eq(leagueRuns.id, id), sql`${leagueRuns.readAt} IS NULL`));
   },
   async usage(orgId, since) {
-    const rows = await db.select({ bot: leagueRuns.bot, status: leagueRuns.status, tokensIn: leagueRuns.tokensIn, tokensOut: leagueRuns.tokensOut, startedAt: leagueRuns.startedAt, errorCode: leagueRuns.errorCode })
+    const rows = await db.select({ bot: leagueRuns.bot, task: leagueRuns.task, status: leagueRuns.status, tokensIn: leagueRuns.tokensIn, tokensOut: leagueRuns.tokensOut, startedAt: leagueRuns.startedAt, errorCode: leagueRuns.errorCode })
       .from(leagueRuns).where(and(eq(leagueRuns.organizationId, orgId), gte(leagueRuns.createdAt, since)));
-    const counted = rows.filter((r) => !(r.status === "cancelled" && !r.startedAt) && !(r.status === "failed" && (r.errorCode === "not_started" || r.errorCode === "limit")));
+    // The same rule as the limit check in createRun: briefings and huddles are not counted, so the usage
+    // page's "runs this month" can never disagree with what the limit will actually refuse.
+    const counted = rows.filter((r) => !(r.status === "cancelled" && !r.startedAt) && !(r.status === "failed" && (r.errorCode === "not_started" || r.errorCode === "limit")) && !["zee.briefing", "team.huddle"].includes(r.task));
     const byBot: Record<string, number> = { nibo: 0, mika: 0, zee: 0 };
     for (const r of counted) byBot[r.bot] = (byBot[r.bot] ?? 0) + 1;
     return { runs: counted.length, byBot, tokensIn: rows.reduce((a, r) => a + r.tokensIn, 0), tokensOut: rows.reduce((a, r) => a + r.tokensOut, 0), failed: rows.filter((r) => r.status === "failed").length };

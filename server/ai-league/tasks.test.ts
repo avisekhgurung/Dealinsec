@@ -125,10 +125,21 @@ function mika(leads: any[], draft: MikaDeps["draftOutreach"]) {
 }
 const lead = (id: number, over: Record<string, any> = {}) => ({ id, companyName: `Lead ${id}`, status: "researching", doNotContact: false, archivedAt: null, ...over });
 
+/** Steps like the runtime: the checkpoint from each "continue" is carried into the next slice (one lead per slice). */
+async function runMika(task: { step: (c: any, s: string) => Promise<StepOutcome> }, input: Record<string, unknown>) {
+  let checkpoint: Record<string, unknown> = {};
+  for (let i = 0; i < 20; i++) {
+    const out = await task.step(ctx("mika.first_messages", input, checkpoint).c, "");
+    if (out.kind !== "continue") return finish(out);
+    checkpoint = out.checkpoint ?? checkpoint;
+  }
+  throw new Error("never finished");
+}
+
 describe("Mika: draft first messages", () => {
   it("drafts through the outreach service for eligible leads only, and sends nothing", async () => {
     const { task, drafted } = mika([lead(1), lead(2, { doNotContact: true }), lead(3, { status: "contacted" }), lead(4, { archivedAt: "2026-10-01" }), lead(5)], async (_u, id) => ({ ok: true, message: { id: 900 + id, to: `hi@lead${id}.in` } }));
-    const out = finish(await task.step(ctx("mika.first_messages", { leadIds: [], max: 3 }).c, ""));
+    const out = await runMika(task, { leadIds: [], max: 3 });
     expect(drafted).toEqual([1, 5]); // never do-not-contact, contacted or archived leads
     expect(out).toMatchObject({ status: "completed", report: { headline: "2 first messages ready for your approval", next: { href: "/outbound?view=outreach" } } });
     expect(out.report.items.every((i) => i.status === "needs_you")).toBe(true);
@@ -137,17 +148,17 @@ describe("Mika: draft first messages", () => {
 
   it("a refusal from the outreach service (suppressed, no facts, no address) is a skip with its reason", async () => {
     const { task } = mika([lead(1), lead(2)], async (_u, id) => (id === 1 ? { ok: false, status: 409, code: "suppressed", message: "This address is on your do-not-contact list" } : { ok: true, message: { id: 2, to: "a@b.in" } }));
-    const out = finish(await task.step(ctx("mika.first_messages", { leadIds: [], max: 3 }).c, ""));
+    const out = await runMika(task, { leadIds: [], max: 3 });
     expect(out.report.items.find((i) => i.title === "Lead 1")).toMatchObject({ status: "skipped", detail: "This address is on your do-not-contact list" });
     expect(out.report.counts).toEqual([{ label: "Drafted", value: 1 }, { label: "Skipped", value: 1 }]);
   });
 
   it("stops at the draft allowance and says so (partial); with no eligible leads, says that plainly", async () => {
     const { task, drafted } = mika([lead(1), lead(2), lead(3)], async (_u, id) => (id === 1 ? { ok: true, message: { id: 1, to: "a@b.in" } } : { ok: false, status: 429, code: "draft_allowance", message: "You've used the 10 AI drafts" }));
-    const out = finish(await task.step(ctx("mika.first_messages", { leadIds: [], max: 3 }).c, ""));
+    const out = await runMika(task, { leadIds: [], max: 3 });
     expect(drafted).toEqual([1, 2]);
     expect(out.status).toBe("partial");
-    const none = finish(await mika([], async () => ({ ok: true, message: { id: 1, to: null } })).task.step(ctx("mika.first_messages", { leadIds: [], max: 3 }).c, ""));
+    const none = await runMika(mika([], async () => ({ ok: true, message: { id: 1, to: null } })).task, { leadIds: [], max: 3 });
     expect(none).toMatchObject({ status: "completed", report: { headline: "No leads are waiting for a first message" } });
   });
 });

@@ -46,12 +46,16 @@ describe("starting a task", () => {
     expect(await svc.startLeagueRun(OWNER, "mika.first_messages", {}, { source: "page" }, d())).toMatchObject({ ok: false, status: 429, code: "busy" });
     mem.runs[0].status = "completed";
     process.env.LEAGUE_MONTHLY_RUNS_PRO = "1";
-    expect(await svc.startLeagueRun(OWNER, "zee.briefing", {}, { source: "page" }, d())).toMatchObject({ ok: false, code: "monthly_limit" });
+    // The completed briefing does NOT count (auto-started kinds never spend the allowance), so Mika may run…
+    ok(await svc.startLeagueRun(OWNER, "mika.first_messages", {}, { source: "page" }, d()));
+    mem.runs.forEach((r) => { if (r.organizationId === OWNER.organizationId) r.status = "completed"; });
+    // …and it is Mika's real work that uses the month up.
+    expect(await svc.startLeagueRun(OWNER, "nibo.find_clients", { request: "ten dentists" }, { source: "page" }, d())).toMatchObject({ ok: false, code: "monthly_limit" });
     tier = "free";
-    expect(await svc.startLeagueRun({ ...OWNER, organizationId: "org-free" }, "zee.briefing", {}, { source: "page" }, d())).toMatchObject({ ok: true });
-    for (let i = 0; i < 9; i++) { mem.runs.filter((r) => r.organizationId === "org-free").forEach((r) => { r.status = "completed"; }); await svc.startLeagueRun({ ...OWNER, organizationId: "org-free" }, "zee.briefing", {}, { source: "page" }, d()); }
+    expect(await svc.startLeagueRun({ ...OWNER, organizationId: "org-free" }, "mika.first_messages", {}, { source: "page" }, d())).toMatchObject({ ok: true });
+    for (let i = 0; i < 9; i++) { mem.runs.filter((r) => r.organizationId === "org-free").forEach((r) => { r.status = "completed"; }); await svc.startLeagueRun({ ...OWNER, organizationId: "org-free" }, "mika.first_messages", {}, { source: "page" }, d()); }
     mem.runs.forEach((r) => { r.status = "completed"; });
-    expect(await svc.startLeagueRun({ ...OWNER, organizationId: "org-free" }, "zee.briefing", {}, { source: "page" }, d())).toMatchObject({ ok: false, status: 402, code: "NO_CREDITS" });
+    expect(await svc.startLeagueRun({ ...OWNER, organizationId: "org-free" }, "mika.first_messages", {}, { source: "page" }, d())).toMatchObject({ ok: false, status: 402, code: "NO_CREDITS" });
   });
 
   it("a member without leads access can't start anything", async () => {

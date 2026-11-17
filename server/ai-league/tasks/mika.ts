@@ -40,20 +40,24 @@ export function mikaTask(deps: MikaDeps): TaskHandler {
       if (!candidates.length) {
         return { kind: "finish", status: "completed", report: { headline: "No leads are waiting for a first message", counts: [{ label: "Drafted", value: 0 }], items: [], next: { label: `Ask ${BOT_IDENTITY.nibo.name} to find new clients`, href: "/ai-league/nibo" }, notes: ["A first message needs a lead in New, Researching or Qualified that isn't marked do-not-contact."] } };
       }
-      await ctx.event("drafting", `Drafting first messages for up to ${max} lead${max === 1 ? "" : "s"}`);
+      if (done.size === 0) await ctx.event("drafting", `Drafting first messages for up to ${max} lead${max === 1 ? "" : "s"}`);
 
+      // ONE lead per slice, the checkpoint saved between slices: a retry after a thrown step then resumes
+      // with the leads already drafted recorded as done, instead of re-finding them as "skipped: draft exists".
       let drafted = Array.from(done.values()).filter((d) => d.ok).length, stoppedBy: string | null = null;
-      for (const l of candidates) {
-        if (drafted >= max) break;
-        if (done.has(l.id)) continue;
-        const r = await deps.draftOutreach(ctx.user, l.id);
+      const next = drafted < max ? candidates.find((l) => !done.has(l.id)) : undefined;
+      if (next) {
+        const r = await deps.draftOutreach(ctx.user, next.id);
         if (r.ok) {
           drafted++;
-          done.set(l.id, { ok: true, detail: `Draft to ${r.message.to ?? "their address"}, waiting for your approval`, company: l.companyName });
-          await ctx.event("draft_ready", `Draft ready for ${l.companyName}`.slice(0, 300), { href: `/leads/${l.id}` });
+          done.set(next.id, { ok: true, detail: `Draft to ${r.message.to ?? "their address"}, waiting for your approval`, company: next.companyName });
+          await ctx.event("draft_ready", `Draft ready for ${next.companyName}`.slice(0, 300), { href: `/leads/${next.id}` });
         } else {
-          done.set(l.id, { ok: false, detail: r.message, company: l.companyName });
-          if (STOP.has(r.code)) { stoppedBy = r.message; break; }
+          done.set(next.id, { ok: false, detail: r.message, company: next.companyName });
+          if (STOP.has(r.code)) stoppedBy = r.message;
+        }
+        if (!stoppedBy && drafted < max && candidates.some((l) => !done.has(l.id))) {
+          return { kind: "continue", stage: "drafting", checkpoint: { done: Object.fromEntries(done) } };
         }
       }
       const items: LeagueReport["items"] = Array.from(done.entries()).map(([id, d]) => ({ title: d.company, detail: d.detail, href: `/leads/${id}`, status: d.ok ? "needs_you" as const : "skipped" as const }));

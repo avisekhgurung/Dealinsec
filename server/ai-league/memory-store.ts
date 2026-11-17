@@ -6,7 +6,8 @@ import type { LeagueMemoryRow, LeagueRunEventRow, LeagueRunRow, LeagueScheduleRo
 import { RunLimit, type LeagueStore } from "./store";
 
 const ACTIVE = ["queued", "running", "waiting"];
-const counts = (r: LeagueRunRow) => !(r.status === "cancelled" && !r.startedAt) && !(r.status === "failed" && (r.errorCode === "not_started" || r.errorCode === "limit"));
+// The same rules as the Postgres store: auto-started kinds (briefing, huddle) never spend the monthly allowance.
+const counts = (r: LeagueRunRow) => !(r.status === "cancelled" && !r.startedAt) && !(r.status === "failed" && (r.errorCode === "not_started" || r.errorCode === "limit")) && !["zee.briefing", "team.huddle"].includes(r.task);
 
 export function memoryLeagueStore() {
   const runs: LeagueRunRow[] = [], events: LeagueRunEventRow[] = [], schedules: LeagueScheduleRow[] = [], memory: LeagueMemoryRow[] = [], threads: LeagueThreadRow[] = [];
@@ -27,7 +28,8 @@ export function memoryLeagueStore() {
     async createRun(r) {
       const prior = runs.find((x) => x.organizationId === r.orgId && x.idemKey === r.idemKey);
       if (prior) return { run: copy(prior), existing: true };
-      if (runs.filter((x) => x.organizationId === r.orgId && ACTIVE.includes(x.status)).length >= r.limits.concurrent) throw new RunLimit("concurrent", r.limits.concurrent);
+      // 'waiting' not counted, as in the Postgres store: a parked run does no work and must not hold the slot.
+      if (runs.filter((x) => x.organizationId === r.orgId && ["queued", "running"].includes(x.status)).length >= r.limits.concurrent) throw new RunLimit("concurrent", r.limits.concurrent);
       if (runs.filter((x) => x.organizationId === r.orgId && x.createdAt >= r.limits.monthly.since && counts(x)).length >= r.limits.monthly.max) throw new RunLimit("monthly", r.limits.monthly.max);
       const row: LeagueRunRow = {
         id: r.id, organizationId: r.orgId, userId: r.userId, bot: r.bot, task: r.task, input: r.input, status: "queued", stage: "start", checkpoint: {}, report: null, errorCode: null,
@@ -39,6 +41,15 @@ export function memoryLeagueStore() {
       return { run: copy(row), existing: false };
     },
     async getRun(o, u, id) { return copy(runs.find((r) => r.organizationId === o && r.userId === u && r.id === id) ?? null); },
+    async recordSkippedRun(r) {
+      if (runs.some((x) => x.organizationId === r.orgId && x.idemKey === r.idemKey)) return;
+      runs.push({
+        id: r.id, organizationId: r.orgId, userId: r.userId, bot: r.bot, task: r.task, input: r.input, status: "failed", stage: "start", checkpoint: {}, report: null,
+        errorCode: "not_started", idemKey: r.idemKey, scheduleId: r.scheduleId, source: "schedule", cancelRequested: false, attempts: 0, leaseUntil: null,
+        tokensIn: 0, tokensOut: 0, readAt: null, createdAt: r.now, startedAt: null, finishedAt: r.now, updatedAt: r.now,
+      });
+      events.push({ id: ++eid, runId: r.id, organizationId: r.orgId, kind: "skipped", message: r.reason, data: null, createdAt: r.now });
+    },
     async listRuns(o, u, f) {
       return runs.filter((r) => r.organizationId === o && r.userId === u && (!f.bot || r.bot === f.bot) && (!f.task || r.task === f.task) && (!f.status?.length || f.status.includes(r.status)) && (!f.since || r.createdAt >= f.since))
         .sort((a, b) => +b.createdAt - +a.createdAt).slice(0, f.limit).map(copy);
@@ -49,7 +60,7 @@ export function memoryLeagueStore() {
       const r = runs.find((x) => x.organizationId === o && x.userId === u && x.id === id);
       if (!r) return null;
       if (r.status === "queued" && (!r.leaseUntil || r.leaseUntil < now)) { Object.assign(r, { status: "cancelled", finishedAt: now, leaseUntil: null }); await store.addEvent({ runId: id, orgId: o, kind: "cancelled", message: "Cancelled before it started", now }); }
-      else if (ACTIVE.includes(r.status)) r.cancelRequested = true;
+      else if (ACTIVE.includes(r.status)) { r.cancelRequested = true; if (r.status === "waiting") r.leaseUntil = now; }
       return copy(r);
     },
     async markRunRead(o, u, id, now) { const r = runs.find((x) => x.organizationId === o && x.userId === u && x.id === id); if (r && !r.readAt) r.readAt = now; },

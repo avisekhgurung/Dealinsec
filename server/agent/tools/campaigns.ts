@@ -35,7 +35,7 @@ const listClientProfilesTool: AgentTool<Record<string, never>> = {
         `- id ${p.id}: "${p.name}"${p.isDefault ? " (default)" : ""}`,
         `  kinds of company: ${p.industries.join("; ")}`,
         `  where: ${[...p.countries.map(countryLabel), ...p.locations].join(", ") || "worldwide"} · ${size}`,
-        `  sells them: ${p.services.join(", ") || "not set"}`,
+        `  services this search targets (what the person hopes to sell them — NOT a description of the person): ${p.services.join(", ") || "not set"}`,
         p.signals.length ? `  buying signals wanted: ${p.signals.map((s) => SIGNAL_LABEL[s]).join(", ")}` : null,
         p.requirements.length ? `  a company must have: ${p.requirements.map((k) => REQUIREMENT_LABEL[k].toLowerCase()).join(", ")}` : null,
       ].filter(Boolean).join("\n");

@@ -27,7 +27,7 @@ const getIdealClientTool: AgentTool<Record<string, never>> = {
     const s = await settingsFor(ctx);
     // What they have already written down is checked before they are asked to repeat themselves.
     const sources = await knowledgeCount(who(ctx));
-    const hint = sources ? ` The user has also added ${sources} knowledge source${sources === 1 ? "" : "s"} (notes, pages, PDFs, pictures): call search_knowledge with a few words about who they want to work with before asking them anything.` : "";
+    const hint = sources ? ` The user has also added ${sources} knowledge source${sources === 1 ? "" : "s"} (notes, pages, PDFs, pictures): if you have the search_knowledge tool, call it with a few words about who they want to work with before asking them anything; without it, just ask.` : "";
     if (!r.isSet) return { ok: true, route: "/leads", summary: `The user hasn't set their ideal client yet.${hint || " Ask what they sell and who they want to work with before judging any lead."}` };
     const list = (xs: string[]) => (xs.length ? xs.join(", ") : "not set");
     return {

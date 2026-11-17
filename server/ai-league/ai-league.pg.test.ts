@@ -30,7 +30,7 @@ describe.skipIf(!URL_ || !loopback(URL_))("AI League store (real Postgres)", () 
     await q?.end();
   });
   const s = () => mod.leagueStore;
-  const newRun = (orgId: string, over: Record<string, unknown> = {}) => s().createRun({ id: `lr_${randomBytes(12).toString("hex")}`, orgId, userId: "u", bot: "zee", task: "zee.briefing", input: {}, idemKey: randomUUID(), source: "page", now: new Date(), limits: { monthly: { since: new Date(Date.now() - 30 * 86_400_000), max: 100 }, concurrent: 2 }, ...over } as any)
+  const newRun = (orgId: string, over: Record<string, unknown> = {}) => s().createRun({ id: `lr_${randomBytes(12).toString("hex")}`, orgId, userId: "u", bot: "mika", task: "mika.first_messages", input: {}, idemKey: randomUUID(), source: "page", now: new Date(), limits: { monthly: { since: new Date(Date.now() - 30 * 86_400_000), max: 100 }, concurrent: 2 }, ...over } as any)
     .then((r) => r, (e) => (e instanceof mod.RunLimit ? e.kind : Promise.reject(e)));
 
   it("concurrent starts never pass the concurrency cap; the same key creates one run", async () => {
@@ -56,6 +56,7 @@ describe.skipIf(!URL_ || !loopback(URL_))("AI League store (real Postgres)", () 
     const limits = { monthly: { since: new Date(Date.now() - 30 * 86_400_000), max: 2 }, concurrent: 10 };
     const a: any = await newRun(o, { limits });
     await s().requestCancel(o, "u", a.run.id, new Date()); // cancelled before it started: doesn't count
+    await newRun(o, { limits, task: "zee.briefing", bot: "zee" }); // auto-started kinds never count either
     await newRun(o, { limits }); await newRun(o, { limits });
     expect(await newRun(o, { limits })).toBe("monthly");
   });

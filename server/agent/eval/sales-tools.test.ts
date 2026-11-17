@@ -231,7 +231,7 @@ describe("approve_outreach", () => {
     expect(card.lines.map((x: any) => x.label)).toEqual(["To", "Subject", "Message"]);
     expect(card.lines.find((x: any) => x.label === "Message").value).toBe(BODY);
     expect(card.lines.find((x: any) => x.label === "To").value).toBe("hello@casaalma.pt");
-    expect(card.effects.join(" ")).toMatch(/does not send it/);
+    expect(card.effects.join(" ")).toMatch(/not sent by this approval/);
     await approve(store, firstApproval(store));
     expect(message().status).toBe("approved");
     expect(message().approvedBy).toBe("u1");

@@ -81,12 +81,32 @@ export function buildHandlers(): Record<LeagueTask, TaskHandler> {
   };
 }
 
+/** What a skipped slot's reason means, in the schedule owner's words. */
+const SKIP_REASON: Record<string, string> = {
+  member_left: "The schedule's owner is no longer in this workspace, so the task can't run as them.",
+  monthly: "This 30-day period's coworker tasks were used up, so the scheduled task couldn't start.",
+  concurrent: "Another coworker task was already running, so the scheduled task couldn't start.",
+  limit: "The plan's limit was reached, so the scheduled task couldn't start.",
+};
+
 /** A schedule's due slot becomes a run, once per slot, as the person who owns the schedule. */
 export async function startScheduledRun(s: LeagueScheduleRow, slot: Date): Promise<{ runId: string | null; reason?: string }> {
   const { storage } = await import("../storage");
+  const { randomUUID } = await import("node:crypto");
+  // A slot that can't start is RECORDED as a failed run with the reason, not just logged: a daily
+  // briefing that silently doesn't happen looks like a broken product, not a used-up allowance.
+  const skip = async (reason: string) => {
+    const { leagueStore } = await import("./store");
+    await leagueStore.recordSkippedRun({
+      id: `lr_${randomUUID().replace(/-/g, "").slice(0, 24)}`, orgId: s.organizationId, userId: s.userId, bot: s.bot, task: s.task,
+      input: s.input, scheduleId: s.id, idemKey: `sched:${s.id}:${slot.toISOString()}`.slice(0, 80),
+      reason: SKIP_REASON[reason] ?? `The scheduled task couldn't start (${reason}).`, now: new Date(),
+    }).catch(() => {});
+    return { runId: null, reason };
+  };
   const user = await storage.getUser(s.userId);
-  if (!user || user.organizationId !== s.organizationId || (user as { memberStatus?: string }).memberStatus === "removed") return { runId: null, reason: "member_left" };
+  if (!user || user.organizationId !== s.organizationId || (user as { memberStatus?: string }).memberStatus === "removed") return skip("member_left");
   const { startLeagueRun } = await import("./service");
   const r = await startLeagueRun(user as any, s.task, s.input, { source: "schedule", scheduleId: s.id, idemKey: `sched:${s.id}:${slot.toISOString()}` });
-  return r.ok ? { runId: r.run.id } : { runId: null, reason: r.code };
+  return r.ok ? { runId: r.run.id } : skip(r.code);
 }

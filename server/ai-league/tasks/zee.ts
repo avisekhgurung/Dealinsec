@@ -64,7 +64,6 @@ const n = (count: number, one: string, many = `${one}s`) => `${count} ${count ==
 export function campaignItems(cs: ZeeCampaign[]): LeagueReport["items"] {
   const items: LeagueReport["items"] = [];
   const active = cs.filter((c) => c.status === "active");
-  for (const c of active) if (!c.sending && c.sendStop && !["paused", "done"].includes(c.sendStop)) items.push({ title: `Campaign "${c.name}": sending paused`, detail: c.sendStopLabel ?? "It needs a look", href: campaignHref(c.id), status: "needs_you" });
   for (const c of active) if (!c.preparing && c.prepareStop && c.prepareStop !== "stopped" && c.counts.queued > 0) items.push({ title: `Campaign "${c.name}": drafting stopped`, detail: `${c.prepareStopLabel ?? "It needs a look"} · ${n(c.counts.queued, "lead")} still waiting`, href: campaignHref(c.id), status: "needs_you" });
   for (const c of active) if (c.counts.draft > 0) items.push({ title: `Campaign "${c.name}": ${n(c.counts.draft, "draft")} to review`, detail: "Read each one and approve it; nothing is sent until you do", href: campaignHref(c.id), status: "needs_you" });
   for (const c of active) if (c.counts.sent > 0) {
@@ -133,7 +132,6 @@ export function zeeTask(deps: ZeeDeps): TaskHandler {
           toReview ? `${n(toReview, "reply", "replies")} to read` : null,
           interested ? `${n(interested, "conversation")} read as interested` : null,
           drafts.length ? `${drafts.length} message${drafts.length === 1 ? "" : "s"} waiting for your approval` : null,
-          campaigns.some((c) => c.status === "active" && !c.sending && c.sendStop && !["paused", "done"].includes(c.sendStop)) ? "a campaign's sending is paused" : null,
           b && b.radar.dueThisWeek.count ? `${b.radar.dueThisWeek.count} invoice${b.radar.dueThisWeek.count === 1 ? "" : "s"} due this week` : null,
           b && b.radar.readyToInvoice.count ? `${b.radar.readyToInvoice.count} agreement${b.radar.readyToInvoice.count === 1 ? "" : "s"} ready to invoice` : null,
         ].filter(Boolean).join(" · ");

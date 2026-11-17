@@ -60,7 +60,7 @@ function briefText(b: ProspectBrief): string {
 
 const parseIcpTool: AgentTool<z.infer<typeof requestInput>> = {
   name: "parse_icp",
-  description: "Turn the user's description of who they want to reach into a structured profile (kind of company, countries, size, who they serve, roles to contact, quantity) and show the searches that would run. Nothing is searched or saved. Use it before discover_prospects when the request is unclear, or when the user asks what you understood.",
+  description: "Turn the user's description of who they want to reach into a structured profile (kind of company, countries, size, who they serve, roles to contact, quantity) and show the searches that would run. Nothing is searched or saved, but it DOES use one AI call from the workspace's daily allowance. Use it before discover_prospects when the request is unclear, or when the user asks what you understood.",
   risk: "READ_ONLY", activity: "searching", input: requestInput,
   authorize: canWrite,
   async run(ctx, { request }): Promise<ToolOutcome> {

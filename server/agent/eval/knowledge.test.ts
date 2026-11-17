@@ -278,7 +278,7 @@ describe("the pointer from get_ideal_client to the knowledge", () => {
     expect(toolResult(none.provider)).not.toMatch(/knowledge/);
     await addNote(user(), NOTE);
     const some = await run({ steps: [call("get_ideal_client", {}), say("ok")] });
-    expect(toolResult(some.provider)).toMatch(/added 1 knowledge source[\s\S]*call search_knowledge[\s\S]*before asking/);
+    expect(toolResult(some.provider)).toMatch(/added 1 knowledge source[\s\S]*search_knowledge[\s\S]*before asking/);
   });
   it("counts only the caller's own workspace, and is 0 for a member who cannot read deals", async () => {
     await addNote(OTHER(), { title: "Theirs", text: "Another business with its own private notes here." });

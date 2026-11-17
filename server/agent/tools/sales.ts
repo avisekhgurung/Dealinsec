@@ -157,7 +157,7 @@ const draftTool: AgentTool<LeadInput> = {
 
 const approveTool: AgentTool<LeadInput> = {
   name: "approve_outreach",
-  description: "Approve the draft message waiting on a lead, exactly as written. Call it only when the user says to approve that draft (read it out first if they haven't seen it). It always asks, shows the full text, and is bound to that text: if the text changes before the click, it fails. Approving does NOT send anything: DealInSec cannot send; the user opens it in their own email app and sends it.",
+  description: "Approve the draft message waiting on a lead, exactly as written. Call it only when the user says to approve that draft (read it out first if they haven't seen it). It always asks, shows the full text, and is bound to that text: if the text changes before the click, it fails. Approving does NOT send anything by itself: the user sends it from the lead page (their connected mailbox, or their own email app).",
   risk: "CONSEQUENTIAL_MUTATION", input: leadInput,
   authorize: canWrite,
   async prepare(ctx, { leadId }) {
@@ -168,20 +168,20 @@ const approveTool: AgentTool<LeadInput> = {
     const m = await messagesOf(ctx, leadId);
     if (!m.ok) return { ok: false, code: m.code, message: m.message };
     if (!m.current) return { ok: false, code: "no_draft", message: "There is no draft to approve. draft_outreach writes one." };
-    if (m.current.status === "approved") return { ok: false, code: "already_approved", message: "That message is already approved. The user sends it from their own email app, then tells you (mark_outreach_sent)." };
+    if (m.current.status === "approved") return { ok: false, code: "already_approved", message: "That message is already approved. The user sends it from the lead page (connected mailbox or their own email app), then tells you (mark_outreach_sent)." };
     return {
       ok: true, args: { leadId, messageId: m.current.id, bodyHash: m.current.bodyHash },
       preview: {
         title: `Approve the message to ${lead.companyName}`,
         lines: [{ label: "To", value: m.current.to ?? "" }, { label: "Subject", value: m.current.subject }, { label: "Message", value: m.current.body }],
-        effects: ["Marks exactly this text as approved. If it is changed afterwards, the approval is withdrawn.", "DealInSec does not send it. You open it in your email app, send it, then record that you sent it."],
+        effects: ["Marks exactly this text as approved. If it is changed afterwards, the approval is withdrawn.", "It is not sent by this approval. You send it from the lead page (connected mailbox or your own email app), then record that it went."],
       },
     };
   },
   async execute(ctx, args): Promise<ToolOutcome> {
     const r = await approveMessage(who(ctx), Number(args.messageId), args.bodyHash);
     if (!r.ok) return failFrom(r);
-    return { ok: true, route: route(Number(args.leadId)), summary: `${r.already ? "That message was already approved." : "Approved."} It has NOT been sent: DealInSec cannot send. The user opens it in their own email app from the lead page and sends it, then tells you.` };
+    return { ok: true, route: route(Number(args.leadId)), summary: `${r.already ? "That message was already approved." : "Approved."} It has NOT been sent by this approval. The user sends it from the lead page (connected mailbox or their own email app), then tells you.` };
   },
 };
 
