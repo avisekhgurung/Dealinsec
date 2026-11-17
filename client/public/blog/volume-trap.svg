@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="33" font-weight="700">The volume trap</text>
+  <text x="600" y="101" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="18">Blasting borrows replies from your future reputation — and pays them back with interest</text>
+
+  <!-- Top path: bulk -->
+  <text x="110" y="160" fill="hsl(0,60%,70%)" font-size="19" font-weight="700">1,000 automated messages</text>
+  <g>
+    <rect x="80" y="180" width="245" height="120" rx="14" fill="hsl(222,36%,12%)" stroke="hsl(0,40%,30%)"/>
+    <text x="202" y="230" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="17" font-weight="700">Same template,</text>
+    <text x="202" y="254" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="17" font-weight="700">everyone gets one</text>
+  </g>
+  <g>
+    <rect x="365" y="180" width="245" height="120" rx="14" fill="hsl(222,36%,12%)" stroke="hsl(0,40%,30%)"/>
+    <text x="487" y="222" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="17" font-weight="700">Recipients mark spam</text>
+    <text x="487" y="250" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">0.3% complaints is all</text>
+    <text x="487" y="272" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">mailbox providers tolerate</text>
+  </g>
+  <g>
+    <rect x="650" y="180" width="245" height="120" rx="14" fill="hsl(222,36%,12%)" stroke="hsl(0,40%,30%)"/>
+    <text x="772" y="222" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="17" font-weight="700">Your domain is burned</text>
+    <text x="772" y="250" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">filters remember the domain,</text>
+    <text x="772" y="272" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">not the campaign</text>
+  </g>
+  <g>
+    <rect x="935" y="180" width="195" height="120" rx="14" fill="hsl(0,45%,14%)" stroke="hsl(0,55%,40%)"/>
+    <text x="1032" y="228" text-anchor="middle" fill="hsl(0,70%,78%)" font-size="17" font-weight="700">Even your invoices</text>
+    <text x="1032" y="254" text-anchor="middle" fill="hsl(0,70%,78%)" font-size="17" font-weight="700">land in spam</text>
+  </g>
+  <g stroke="hsl(0,45%,45%)" stroke-width="3" fill="none">
+    <path d="M325 240 L360 240"/><path d="M610 240 L645 240"/><path d="M895 240 L930 240"/>
+  </g>
+  <g fill="hsl(0,45%,45%)">
+    <path d="M360 240 l-12 -7 v14 z"/><path d="M645 240 l-12 -7 v14 z"/><path d="M930 240 l-12 -7 v14 z"/>
+  </g>
+
+  <!-- Bottom path: researched -->
+  <text x="110" y="400" fill="hsl(160,60%,72%)" font-size="19" font-weight="700">10 researched messages a week</text>
+  <g>
+    <rect x="80" y="420" width="245" height="120" rx="14" fill="hsl(160,40%,11%)" stroke="hsl(160,35%,26%)"/>
+    <text x="202" y="462" text-anchor="middle" fill="hsl(160,30%,85%)" font-size="17" font-weight="700">One true, recent,</text>
+    <text x="202" y="486" text-anchor="middle" fill="hsl(160,30%,85%)" font-size="17" font-weight="700">dated reason each</text>
+  </g>
+  <g>
+    <rect x="365" y="420" width="245" height="120" rx="14" fill="hsl(160,40%,11%)" stroke="hsl(160,35%,26%)"/>
+    <text x="487" y="462" text-anchor="middle" fill="hsl(160,30%,85%)" font-size="17" font-weight="700">Read, not reported</text>
+    <text x="487" y="488" text-anchor="middle" fill="hsl(160,25%,70%)" font-size="15">a person wrote this, to me</text>
+  </g>
+  <g>
+    <rect x="650" y="420" width="245" height="120" rx="14" fill="hsl(160,40%,11%)" stroke="hsl(160,35%,26%)"/>
+    <text x="772" y="462" text-anchor="middle" fill="hsl(160,30%,85%)" font-size="17" font-weight="700">Replies and referrals</text>
+    <text x="772" y="488" text-anchor="middle" fill="hsl(160,25%,70%)" font-size="15">reputation compounds forward</text>
+  </g>
+  <g>
+    <rect x="935" y="420" width="195" height="120" rx="14" fill="hsl(160,70%,42%)"/>
+    <text x="1032" y="468" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">Your name stays</text>
+    <text x="1032" y="494" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">worth something</text>
+  </g>
+  <g stroke="hsl(160,70%,42%)" stroke-width="3" fill="none">
+    <path d="M325 480 L360 480"/><path d="M610 480 L645 480"/><path d="M895 480 L930 480"/>
+  </g>
+  <g fill="hsl(160,70%,42%)">
+    <path d="M360 480 l-12 -7 v14 z"/><path d="M645 480 l-12 -7 v14 z"/><path d="M930 480 l-12 -7 v14 z"/>
+  </g>
+
+  <text x="600" y="610" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="17">The blast gets more messages out. The research gets more messages read.</text>
+  <text x="600" y="645" text-anchor="middle" fill="hsl(215,15%,55%)" font-size="15">dealinsec.com</text>
+</svg>
