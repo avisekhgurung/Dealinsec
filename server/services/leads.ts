@@ -303,6 +303,14 @@ export async function closeTicket(user: Who, leadId: number, ticketId: number, s
   const ticket = await store.closeTicket(orgId, leadId, ticketId, status);
   if (!ticket) return fail(409, "not_open", `That ticket is already ${existing.status}.`);
   await store.addEvent(orgId, leadId, { kind: "ticket_done", data: { ticketId, status }, actor: opts.actor ?? "user", actorUserId: user.id });
+  // Marking a follow-up reminder Done means the person followed up (a call, their own app): the drafted
+  // follow-up sequence stops too, or a draft would still arrive later for someone already followed up with.
+  if (existing.kind === "follow_up" && status === "done") {
+    try {
+      const { messageStore } = await import("../sales/message-store");
+      await messageStore.stopLeadFollowups({ orgId, leadId, reason: "followed_up_manually", now: new Date() });
+    } catch { /* best effort: the reminder itself is closed either way */ }
+  }
   return { ok: true, ticket };
 }
 

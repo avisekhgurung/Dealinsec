@@ -28,7 +28,7 @@ describe("buildQuoteShareSnapshot — the public-page contract", () => {
 
   it("carries only the fields a client should see", () => {
     expect(Object.keys(snap).sort()).toEqual(
-      ["v", "issuerName", "clientName", "dealTitle", "dealType", "deliverables", "startDate", "endDate", "amountMinor", "currency", "amountLabel", "terms", "quoteNumber", "version", "validUntil"].sort(),
+      ["v", "issuerName", "clientName", "dealTitle", "dealType", "deliverables", "startDate", "endDate", "amountMinor", "currency", "amountLabel", "terms", "quoteNumber", "version", "validUntil", "validUntilIso"].sort(),
     );
   });
 

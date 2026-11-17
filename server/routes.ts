@@ -1505,7 +1505,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // they are what the document said on the day it was issued.
       const EDITABLE = [
         "status", "dealAmountMinor", "notes", "dueDate", "invoiceDate",
-        "brandName", "brandEmail", "invoiceType", "splitPercentage",
+        // brandEmail removed: brand_invoices has no such column, so the value was accepted and silently dropped.
+        "brandName", "invoiceType", "splitPercentage",
       ] as const;
       const updates: any = {};
       for (const k of EDITABLE) {

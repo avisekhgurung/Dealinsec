@@ -149,6 +149,13 @@ export function registerQuoteShareRoutes(app: Express) {
         return res.status(404).json({ error: "This quotation link is no longer available." });
       }
       if (quote.acceptedAt) return res.json({ ok: true, acceptedAt: quote.acceptedAt }); // idempotent
+      // The snapshot's own "valid until" is enforced, not just printed. Older snapshots carry no
+      // timestamp and never expire (we can't invent a stricter deadline than the client was shown).
+      const validUntilIso = (quote.shareSnapshot as { validUntilIso?: string } | null)?.validUntilIso;
+      if (validUntilIso && Date.now() > new Date(validUntilIso).getTime()) {
+        const shown = (quote.shareSnapshot as { validUntil?: string } | null)?.validUntil;
+        return res.status(410).json({ error: `This quotation was valid until ${shown ?? "an earlier date"} and can no longer be accepted. Ask ${(quote.shareSnapshot as { issuerName?: string } | null)?.issuerName ?? "the sender"} for a fresh one.` });
+      }
       const acceptedAt = new Date();
       await storage.updateQuote(quote.id, { acceptedAt });
 
@@ -165,7 +172,7 @@ export function registerQuoteShareRoutes(app: Express) {
             firstName: owner.firstName || undefined,
             clientName: deal.brandName,
             dealTitle: deal.dealTitle,
-            amountMinor: deal.dealAmountMinor,
+            amountMinor: (quote.shareSnapshot as { amountMinor?: number } | null)?.amountMinor ?? deal.dealAmountMinor,
             dealId: deal.id,
             locale: settings,
           });

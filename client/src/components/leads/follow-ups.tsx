@@ -3,6 +3,7 @@
  * what is coming up. Each row opens its lead; "Done" closes the step in one tap.
  * Renders nothing where there is nothing due or leads are unavailable.
  */
+import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Check } from "lucide-react";
@@ -16,6 +17,8 @@ import { FOLLOWUPS_URL, dateLabel, leadCall, leadError, refreshLeads, type Follo
 import { canSeeModule, memberCan } from "@shared/permissions";
 
 export function FollowUpsPanel({ max = 5, className }: { max?: number; className?: string }) {
+  // "Show all" expands IN PLACE: the old "See all leads" link pointed back at the page this panel sits on.
+  const [showAll, setShowAll] = useState(false);
   const { user } = useAuth();
   const { locale } = useMoney();
   const { toast } = useToast();
@@ -36,7 +39,7 @@ export function FollowUpsPanel({ max = 5, className }: { max?: number; className
   ];
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   if (!total) return null;
-  let budget = max;
+  let budget = showAll ? Number.POSITIVE_INFINITY : max;
 
   return (
     <section className={cn("rounded-2xl border border-border bg-background", className)} aria-label="Lead follow-ups" data-testid="follow-ups">
@@ -70,7 +73,11 @@ export function FollowUpsPanel({ max = 5, className }: { max?: number; className
             </div>
           );
         })}
-        {total > Math.max(0, max) && <Link href="/leads" className="mt-1 block px-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">See all leads</Link>}
+        {total > Math.max(0, max) && (
+          <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-1 block px-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400" data-testid="followups-show-all">
+            {showAll ? "Show fewer" : `Show all ${total}`}
+          </button>
+        )}
       </div>
     </section>
   );

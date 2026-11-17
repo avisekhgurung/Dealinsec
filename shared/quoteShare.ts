@@ -31,6 +31,10 @@ export interface QuoteShareSnapshot {
   /** The date printed as "valid until" — computed once, at share time, so it
    *  never silently moves as real time passes on an old link. */
   validUntil: string;
+  /** The same instant as a timestamp, so Accept can actually refuse after it
+   *  (the printed date alone was display text the server never checked).
+   *  Absent on snapshots shared before this field existed: those never expire. */
+  validUntilIso?: string;
   /** Brand collaborations only, and only when the deal states any. ABSENT
    *  otherwise, so an existing quotation's snapshot is unchanged. */
   brandTerms?: BrandTerms;
@@ -73,6 +77,7 @@ export function buildQuoteShareSnapshot(args: {
     quoteNumber: `QUO-${String(quoteId).padStart(4, "0")}`,
     version,
     validUntil: formatDate(validUntil, settings.locale, { day: "numeric", month: "long", year: "numeric" }),
+    validUntilIso: validUntil.toISOString(),
     ...(brandTerms ? { brandTerms } : {}),
   };
 }

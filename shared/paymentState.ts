@@ -16,9 +16,23 @@ const DAY_MS = 86_400_000;
 export function paymentState(
   invoice: { status?: string | null; dueDate?: string | Date | null },
   now: Date = new Date(),
+  /** The reader's timezone for a date-only due date; defaults to the runtime's own zone. */
+  timezone?: string,
 ): PaymentState {
   if (invoice.status === "Paid") return "paid";
   if (!invoice.dueDate) return "pending";
+  // A date-only due date means the WHOLE of that day where the reader is: parsed as a timestamp it became
+  // UTC midnight, so an invoice due today read "Overdue" from 5:30am in India (and the evening before in
+  // the US). Days compare as YYYY-MM-DD strings (en-CA prints exactly that).
+  if (typeof invoice.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(invoice.dueDate.trim())) {
+    const dayOf = (d: Date) => {
+      try { return d.toLocaleDateString("en-CA", timezone ? { timeZone: timezone } : undefined); }
+      catch { return d.toLocaleDateString("en-CA"); }
+    };
+    const due = invoice.dueDate.trim();
+    if (due < dayOf(now)) return "overdue";
+    return due <= dayOf(new Date(now.getTime() + DUE_SOON_DAYS * DAY_MS)) ? "due_soon" : "pending";
+  }
   const due = new Date(invoice.dueDate).getTime();
   if (!Number.isFinite(due)) return "pending";
   const ms = due - now.getTime();

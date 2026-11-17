@@ -129,6 +129,12 @@ export async function recordReplyNote(user: Who, leadId: number, raw: unknown): 
     data: { channel, outcome: p.data.outcome, ...(p.data.note?.trim() ? { note: p.data.note.trim() } : {}), ...(p.data.messageId ? { messageId: p.data.messageId } : {}) },
     actor: "user", actorUserId: user.id,
   });
+  // "Wants to meet" moves the conversation on, so the stage follows (stepwise, through Replied) instead of
+  // the person recording the outcome and then moving the stage by hand. Best effort: never fails the note.
+  if (p.data.outcome === "meeting") {
+    const { moveLead } = await import("../services/leads");
+    for (const to of ["replied", "meeting"] as const) await moveLead(user, leadId, to, { actor: "user" }).catch(() => null);
+  }
   return { ok: true, recorded: true };
 }
 
