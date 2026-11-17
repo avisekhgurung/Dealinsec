@@ -14,8 +14,9 @@ const put = (s: GmailStatusView) => queryClient.setQueryData([GMAIL_URL], s);
  * as it always was; "microsoft" is Outlook's.
  */
 export const useConnectGmail = () => useMutation({
-  mutationFn: async (kind?: Extract<MailboxKind, "microsoft"> | void) => {
-    const r: { url: string } = await (await apiRequest("POST", `${GMAIL_URL}/connect`, kind ? { provider: kind } : {})).json();
+  mutationFn: async (opts?: Extract<MailboxKind, "microsoft"> | { kind?: Extract<MailboxKind, "microsoft">; from?: "onboarding" } | void) => {
+    const o = typeof opts === "string" ? { kind: opts } : opts ?? {};
+    const r: { url: string } = await (await apiRequest("POST", `${GMAIL_URL}/connect`, { ...(o.kind ? { provider: o.kind } : {}), ...(o.from ? { from: o.from } : {}) })).json();
     window.location.assign(r.url);
   },
 });

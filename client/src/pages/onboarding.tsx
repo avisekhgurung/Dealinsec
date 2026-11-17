@@ -408,7 +408,7 @@ export default function OnboardingPage() {
                       {DEAL_SUITE_HIDDEN ? "Let's find your first clients" : "What would you like to do first?"}
                     </h1>
                     <p id="first-goal-hint" className="mt-1.5 text-sm text-muted-foreground">
-                      {DEAL_SUITE_HIDDEN ? "Tell DealInSec where to look and what kind of work you do." : "Optional. This helps DealInSec show you the right tools from day one. You can change it later."}
+                      {DEAL_SUITE_HIDDEN ? "Tell DealInSec where to look and what kind of work you do." : "This helps DealInSec show you the right tools from day one. You can change it later."}
                     </p>
                   </motion.div>
 

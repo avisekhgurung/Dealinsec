@@ -735,7 +735,7 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
   });
 
   it("is honest about outreach, payments, signatures and US checkout", () => {
-    expect(body).toMatch(/doesn't send (email|messages) for you and never contacts anyone on its own/);
+    expect(body).toMatch(/Nothing is ever sent without your approval, and DealInSec never contacts anyone on its own/);
     expect(body).toMatch(/does not process them/);
     expect(body).toMatch(/isn't a certified digital signature/);
     expect(body).toMatch(/paid plans can't be bought from the US yet/);

@@ -91,6 +91,8 @@ export function registerGmailRoutes(app: Express, deps: GmailRouteDeps): void {
     startConnect(req.user, deps, req.body?.provider).then((r) => {
       if (!r.ok) return res.status(r.status).json({ code: r.code, error: r.message });
       (req.session as any)[SESSION_KEY] = r.pending; // one pending connect per session: a new one replaces the old
+      // Where the person was when they started: the callback picks between two FIXED paths from it, never from a URL.
+      (req.session as any)[`${SESSION_KEY}From`] = req.body?.from === "onboarding" ? "onboarding" : undefined;
       req.session.save((err: unknown) => (err ? fail(res, "connect_session")(err) : res.json({ url: r.url })));
     }, fail(res, "connect"));
   });
@@ -100,10 +102,15 @@ export function registerGmailRoutes(app: Express, deps: GmailRouteDeps): void {
   app.get(["/api/integrations/gmail/callback", "/api/integrations/outlook/callback"], noStore, (req: any, res) => {
     res.set("Referrer-Policy", "no-referrer");
     const pending: PendingConnect | null = req.session?.[SESSION_KEY] ?? null;
+    const fromOnboarding = req.session?.[`${SESSION_KEY}From`] === "onboarding";
     // `via` only chooses whose name the fixed sentence uses on the Settings page (shared/gmail-connect.ts mailboxWords).
     const via = pending?.provider === "microsoft" ? "&via=microsoft" : "";
-    const back = (outcome: ConnectOutcome) => res.redirect(303, `${SETTINGS_RETURN}?gmail=${outcome}${via}`);
-    if (req.session) delete req.session[SESSION_KEY]; // single use, whatever happens next
+    // A connect begun on onboarding's last step lands back in the WORKSPACE on success (onboarding is already
+    // complete by that step; Settings was a detour). Anything else goes to Settings, whose page explains the
+    // outcome. Both are fixed literals: nothing from the URL ever chooses the destination.
+    const back = (outcome: ConnectOutcome) => res.redirect(303,
+      fromOnboarding && (outcome === "connected" || outcome === "reconnected") ? "/" : `${SETTINGS_RETURN}?gmail=${outcome}${via}`);
+    if (req.session) { delete req.session[SESSION_KEY]; delete req.session[`${SESSION_KEY}From`]; } // single use, whatever happens next
     (async () => {
       const user = await deps.currentUser(req);
       const r = await completeConnect({ user, pending, query: req.query ?? {}, used }, deps);

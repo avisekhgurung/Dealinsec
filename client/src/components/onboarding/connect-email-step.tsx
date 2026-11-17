@@ -18,7 +18,8 @@ import { useGmailStatus } from "@/lib/gmail";
 
 export function ConnectEmailStep({ onDone, busy }: { onDone: () => void; busy?: boolean }) {
   const status = useGmailStatus();
-  const [agreed, setAgreed] = useState(true);
+  // Unticked until the person ticks it: a pre-ticked pledge is not an agreement.
+  const [agreed, setAgreed] = useState(false);
   const connected = status.data?.connection ?? null;
 
   return (
@@ -40,7 +41,7 @@ export function ConnectEmailStep({ onDone, busy }: { onDone: () => void; busy?: 
         </div>
       ) : (
         <>
-          <ConnectMailbox status={status.data} blocked={!agreed} busy={busy} idPrefix="onboarding" />
+          <ConnectMailbox status={status.data} blocked={!agreed} busy={busy} idPrefix="onboarding" from="onboarding" />
           <label className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
             <Checkbox checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5" data-testid="onboarding-email-agree" />
             <span>

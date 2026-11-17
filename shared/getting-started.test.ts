@@ -105,7 +105,7 @@ describe("destinationFor", () => {
   it("lands each goal where its first step is", () => {
     expect(destinationFor("find_clients")).toBe("/outbound");
     expect(destinationFor("get_paid")).toBe("/deals/new"); // the deal suite is free and reachable again
-    expect(destinationFor("manage_deals")).toBe("/leads");
+    expect(destinationFor("manage_deals")).toBe("/deals/new"); // a Deal Suite goal starts inside the Deal Suite, like its checklist
     expect(destinationFor(null)).toBe("/outbound"); // no goal lands on the product's promise: finding clients
   });
 });

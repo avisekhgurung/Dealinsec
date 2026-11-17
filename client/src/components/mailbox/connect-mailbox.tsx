@@ -55,9 +55,11 @@ interface Props {
   /** A password mailbox connects in place; the other two leave for the provider's page and come back to Settings. */
   onConnected?: () => void;
   idPrefix?: string;
+  /** "onboarding": a provider-page connect returns to the workspace on success, not to Settings. */
+  from?: "onboarding";
 }
 
-export function ConnectMailbox({ status, hide = [], blocked, busy, onConnected, idPrefix = "mailbox" }: Props) {
+export function ConnectMailbox({ status, hide = [], blocked, busy, onConnected, idPrefix = "mailbox", from }: Props) {
   const { toast } = useToast();
   const reduceMotion = useReducedMotion();
   const connect = useConnectGmail();
@@ -107,8 +109,8 @@ export function ConnectMailbox({ status, hide = [], blocked, busy, onConnected, 
   const failed = (title: string) => (e: unknown) => toast({ title, description: parseApiError(e).error || "Try again in a moment.", variant: "destructive" });
 
   const go = () => {
-    if (picked === "google") return connect.mutate(undefined, { onError: failed("Couldn't start connecting") });
-    if (picked === "outlook") return connect.mutate("microsoft", { onError: failed("Couldn't start connecting") });
+    if (picked === "google") return connect.mutate({ from }, { onError: failed("Couldn't start connecting") });
+    if (picked === "outlook") return connect.mutate({ kind: "microsoft", from }, { onError: failed("Couldn't start connecting") });
     connectSmtp.mutate({ email: email.trim(), host: host.trim(), port, username: username.trim(), password }, {
       onSuccess: () => { setPassword(""); toast({ title: "Email connected", description: "Your mail server accepted the sign-in. Approved messages can now go out from this address." }); onConnected?.(); },
       onError: (e) => { setAdvanced(true); failed("Couldn't connect that email")(e); },

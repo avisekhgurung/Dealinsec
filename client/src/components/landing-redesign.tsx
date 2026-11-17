@@ -506,13 +506,13 @@ const OUTCOMES: { Icon: typeof Radar; title: string; plan: string; text: string;
   },
   {
     Icon: Sparkles, title: "Outreach you approve", plan: "Free and Pro",
-    text: "Mika drafts a personalised first message from the verified facts about each company. You edit and approve the exact text, send it from your own email, and follow-ups keep moving.",
+    text: "Mika drafts a personalised first message from the verified facts about each company. You edit and approve the exact text, send it from your connected mailbox or your own email, and follow-ups keep moving.",
     points: ["Drafts from evidence, never from guesses", "Nothing is sent automatically", "Follow-up tasks so nobody slips", "Your do-not-contact list is always respected"],
   },
   {
     Icon: Users, title: "A pipeline that remembers", plan: "Free and Pro",
     text: "Save a researched prospect as a lead and work it through stages, with every fact, message and next step on one record.",
-    points: ["Stages, next steps and follow-up dates", "A dashboard of what needs you today", "Zee briefs you each day from your own records"],
+    points: ["Stages, next steps and follow-up dates", "A dashboard of what needs you today", "Zee briefs you on schedule from your own records"],
   },
   {
     Icon: ReceiptText, title: "Deal to invoice, free", plan: "Free on every plan",
@@ -647,8 +647,8 @@ const TEAM = [
   },
   {
     key: "zee", name: "Zee", role: "Business Buddy", emoji: "🌱", verb: "briefs", does: "tells you which follow-ups are due and which messages are waiting", bar: "bg-emerald-600", tint: "bg-emerald-50 dark:bg-emerald-950/40", fg: "text-emerald-700 dark:text-emerald-300",
-    line: "Keeps you on top of the hunt: a morning briefing from your own records, follow-up tasks due and messages waiting for you.",
-    points: ["A briefing each day, from your own records", "Follow-ups due and messages waiting", "Never invents a number: checked against your records"],
+    line: "Keeps you on top of the hunt: a briefing from your own records whenever you schedule one, follow-up tasks due and messages waiting for you.",
+    points: ["A briefing on your schedule, from your own records", "Follow-ups due and messages waiting", "Never invents a number: checked against your records"],
   },
 ] as const;
 

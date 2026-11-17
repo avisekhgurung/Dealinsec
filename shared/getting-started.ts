@@ -188,7 +188,8 @@ export function destinationFor(goal: FirstGoal | null): "/outbound" | "/deals/ne
   if (DEAL_SUITE_HIDDEN) return goal === "manage_deals" ? "/leads" : "/outbound";
   switch (goal) {
     case "get_paid": return "/deals/new";
-    case "manage_deals": return "/leads";
+    // A Deal Suite goal starts inside the Deal Suite, like its checklist (whose first step is Create a deal).
+    case "manage_deals": return "/deals/new";
     default: return "/outbound";
   }
 }
