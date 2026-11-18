@@ -30,7 +30,9 @@ export function registerSocialRoutes(app: Express) {
     res.setHeader("Cache-Control", "no-store");
     try { await fn(req, res); }
     catch (err) {
-      agentLog("error", { errorType: (err as Error)?.name ?? "Error", where });
+      // The error's own words and the top of the stack, or a crash here is undiagnosable from the log (the type alone
+      // says nothing). Keys chosen to pass safeFields; it truncates both to 80 characters.
+      agentLog("error", { errorType: (err as Error)?.name ?? "Error", where, error: String((err as Error)?.message ?? err).slice(0, 300), errorAt: String((err as Error)?.stack ?? "").split("\n")[1]?.trim().slice(0, 200) ?? null });
       res.status(500).json({ code: "internal", error: "Something went wrong on our side." });
     }
   };
