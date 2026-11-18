@@ -577,17 +577,22 @@ export async function rewriteChannelMessage(user: Who, id: number, raw: unknown,
 
 /**
  * The chat tweak on a channel message: the same conversation as email's tweakDraft (server/sales/outreach.ts), with the
- * channel's own length rules. What the person's instruction itself supplies (their link, their wording) is theirs to
- * use (personSupplied); the sender-scope rules don't run, since the person is steering and approves what they read.
- * A WhatsApp template's wording is WhatsApp's, so it can't be tweaked.
+ * channel's own length rules. Mika answers in the chat with a proposed text and nothing is saved here: the draft
+ * changes only when the person approves the proposal in the chat (the client applies it through the ordinary edit).
+ * `base` carries the proposal being refined. What the person's own words supply is theirs to use (personSupplied); the
+ * sender-scope rules don't run, since the person is steering and approves what they read. A WhatsApp template's
+ * wording is WhatsApp's, so it can't be tweaked.
  */
-export async function tweakChannelMessage(user: Who, id: number, raw: unknown, d: Partial<ChannelDeps> = {}): Promise<Result<{ message: ChannelMessageView; note: string | null }>> {
+export async function tweakChannelMessage(user: Who, id: number, raw: unknown, d: Partial<ChannelDeps> = {}): Promise<Result<{ proposal: { text: string }; note: string | null }>> {
   const deps = { ...defaults(), ...d };
   const gate = writeGate(user);
   if (gate) return gate;
   if (!(await deps.ready())) return NOT_SETUP();
   const instruction = typeof (raw as { instruction?: unknown })?.instruction === "string" ? ((raw as { instruction: string }).instruction).replace(/\s+/g, " ").trim() : "";
   const bodyHash = (raw as { bodyHash?: unknown })?.bodyHash;
+  const rawBase = (raw as { base?: { text?: unknown } | null })?.base;
+  const base = rawBase && typeof rawBase.text === "string" && rawBase.text.length <= 5_000 ? { text: rawBase.text } : null;
+  if (rawBase && !base) return fail(400, "invalid", "That proposal can't be refined. Start from the draft again.");
   if (instruction.length < 3 || instruction.length > TWEAK_MAX) return fail(400, "invalid", `Tell Mika what to change, in up to ${TWEAK_MAX} characters.`);
   const l = await loadOwn(user, id, deps);
   if (!l.ok) return l.refusal;
@@ -599,17 +604,19 @@ export async function tweakChannelMessage(user: Who, id: number, raw: unknown, d
   if (bodyHash !== row.bodyHash) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
   const orgId = user.organizationId!;
   const got = await getLead(user, row.leadId);
-  const done = got.ok ? got.detail.events.filter((e) => e.kind === "draft_rewritten" && (e.data as { messageId?: unknown; action?: unknown; channel?: unknown } | null)?.messageId === id && (e.data as { action?: unknown })?.action === "chat" && (e.data as { channel?: unknown }).channel === channel).length : 0;
-  if (done >= TWEAKS_PER_MESSAGE) return fail(429, "rewrite_limit", `Mika has changed this message ${TWEAKS_PER_MESSAGE} times in this chat. Edit it by hand from here.`);
+  const done = got.ok ? got.detail.events.filter((e) => e.kind === "chat_tweak" && (e.data as { messageId?: unknown } | null)?.messageId === id).length : 0;
+  if (done >= TWEAKS_PER_MESSAGE) return fail(429, "rewrite_limit", `Mika has answered ${TWEAKS_PER_MESSAGE} times in this chat. Edit the draft by hand from here.`);
   const budget = (e: unknown) => e instanceof WorkspaceBudgetExceeded ? fail(429, "workspace_budget", "This workspace's AI usage for the last 30 days has reached its limit.")
     : e instanceof GlobalCapExceeded ? fail(429, "global_limit", "Today's AI budget for drafting is used up for everyone on DealInSec. It resets at midnight UTC.")
       : e instanceof CapExceeded ? fail(429, "daily_limit", `You've used today's ${dailyLimit("draft")} drafts. Try again tomorrow.`)
         : e instanceof CapUnavailable ? fail(503, "SALES_NOT_SETUP", "The writing assistant isn't set up on this server yet.") : null;
   try { await assertWithinCap("draft", orgId); } catch (e) { const r = budget(e); if (r) return r; throw e; }
-  const person = personSupplied(instruction, row.body ?? "");
+  // What the chat is refining: Mika's last proposal when there is one, else the stored draft. Both passed the person's eye.
+  const on = base?.text ?? row.body ?? "";
+  const person = personSupplied(instruction, on);
   const site = siteHost(l.lead.domain || (() => { try { return new URL(l.lead.website ?? "").hostname; } catch { return ""; } })());
   const trace = { task: "draft" as const, orgId, userId: user.id, leadId: row.leadId, promptVersion: TWEAK_VERSION };
-  const messages: ChatMessage[] = [{ role: "system", content: tweakSystemPrompt("short") }, { role: "user", content: tweakUserMessage({ body: row.body ?? "", channel: CHANNEL_LABEL[channel], instruction }) }];
+  const messages: ChatMessage[] = [{ role: "system", content: tweakSystemPrompt("short") }, { role: "user", content: tweakUserMessage({ body: on, channel: CHANNEL_LABEL[channel], instruction }) }];
   let text: string | null = null, note: string | null = null, issues: { code: string; message: string }[] = [];
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -628,12 +635,9 @@ export async function tweakChannelMessage(user: Who, id: number, raw: unknown, d
     return fail(502, "model_unavailable", "Mika couldn't finish. Nothing was changed. Try again.");
   }
   if (!text || issues.length) return fail(422, "draft_rejected", "Mika's version didn't pass the checks, so your message is unchanged.", { issues: issues.map((i) => i.code) });
-  const hash = hashDraft("", text);
-  if (hash === row.bodyHash) return { ok: true, message: channelMessageView(row), note: note ?? "That's already how the message reads, so nothing changed." };
-  const next = await deps.store.transition({ orgId, id, from: [row.status as "draft" | "approved"], hash: row.bodyHash ?? undefined, set: { body: text, bodyHash: hash, status: "draft", approvedAt: null, approvedBy: null, updatedAt: deps.now() } });
-  if (!next) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
-  await leadsStore.addEvent(orgId, row.leadId, { kind: "draft_rewritten", data: { messageId: id, action: "chat", channel }, actor: "user", actorUserId: user.id });
-  return { ok: true, message: channelMessageView(next), note };
+  // Count the model call (ids only, quiet: it moves nothing and shows nowhere); the draft itself is untouched.
+  await leadsStore.addEvent(orgId, row.leadId, { kind: "chat_tweak", data: { messageId: id, channel }, actor: "user", actorUserId: user.id, quiet: true });
+  return { ok: true, proposal: { text }, note };
 }
 
 const hashOk = (h: unknown): h is string => typeof h === "string" && /^[a-f0-9]{64}$/.test(h);

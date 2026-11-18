@@ -801,43 +801,58 @@ describe("Mika improves a draft (Outreach Studio)", () => {
   });
 });
 
-describe("the chat tweak: the person tells Mika what to change, in their own words", () => {
+describe("the chat tweak: Mika proposes in the chat, and the draft changes only when the person approves", () => {
   const asTweak = (subject: string, body: string, note: string) => JSON.stringify({ subject, body, note });
   const LINKED = "Hello,\n\nI saw that Casa Alma has opened a second hotel in Porto. Congratulations. My product is at https://ashastudio.com if you would like a look first. Would a short reply be worth it?\n\nAsha";
-  it("follows the instruction, may use the link the instruction itself gives, and answers with a note", async () => {
+  it("answers with a proposal and a note, may use the link the instruction gives, and touches nothing", async () => {
     const l = await researched();
     const m = await draft(l.id);
     const drafts = () => world().messages.filter((x) => String(x.promptVersion ?? "").startsWith("draft-")).length;
     const before = drafts();
     script(asTweak(SUBJECT, LINKED, "Added your product link near the end."));
     const r: any = await tweakDraft(user(), m.id, { instruction: "Add a link to my product: https://ashastudio.com", bodyHash: m.bodyHash });
-    expect(r).toMatchObject({ ok: true, note: "Added your product link near the end.", message: { status: "draft", body: LINKED } });
+    expect(r).toMatchObject({ ok: true, note: "Added your product link near the end.", proposal: { subject: SUBJECT, body: LINKED } });
     expect(prompts.at(-1)![0].content).toMatch(/the way its sender asks/);
     expect(prompts.at(-1)![1].content).toMatch(/<untrusted source="message">/);
     expect(prompts.at(-1)![1].content).toContain("Add a link to my product: https://ashastudio.com");
-    // Recorded as a chat tweak (ids only), and never as an AI draft against the plan.
-    expect(events(l.id, "draft_rewritten")[0].data).toEqual({ messageId: m.id, action: "chat", channel: "email" });
+    // The stored draft is UNTOUCHED: nothing changed and nothing shows on the timeline but a quiet counter.
+    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(BODY);
+    expect(events(l.id, "draft_rewritten")).toHaveLength(0);
+    expect(events(l.id, "chat_tweak")[0].data).toEqual({ messageId: m.id, channel: "email" });
     expect(world().llmCalls.at(-1)).toMatchObject({ task: "draft", promptVersion: "rw-v1:chat" });
     expect(drafts()).toBe(before); // no new AI draft row: a tweak never counts against the plan
+    // Approving in the chat is the ordinary edit: the person could have typed the same text by hand.
+    const a: any = await editDraft(user(), m.id, { subject: r.proposal.subject, body: r.proposal.body });
+    expect(a).toMatchObject({ ok: true, message: { status: "draft", body: LINKED, edited: true } });
   });
-  it("a link the instruction did NOT give is still refused, and the text is unchanged", async () => {
+  it("a second instruction refines the PROPOSAL (base), whose link stays allowed because the person saw it", async () => {
+    const l = await researched();
+    const m = await draft(l.id);
+    const SHORTER = "Hello,\n\nCongratulations on Casa Alma Porto. My product is at https://ashastudio.com if you would like a look. Worth a short reply?\n\nAsha";
+    script(asTweak(SUBJECT, SHORTER, "Made it shorter."));
+    const r: any = await tweakDraft(user(), m.id, { instruction: "make it shorter", bodyHash: m.bodyHash, base: { subject: SUBJECT, body: LINKED } });
+    expect(r).toMatchObject({ ok: true, proposal: { body: SHORTER } });
+    expect(prompts.at(-1)![1].content).toContain("My product is at https://ashastudio.com"); // the base, not the stored draft, is what Mika reworks
+    expect(await tweakDraft(user(), m.id, { instruction: "shorter", bodyHash: m.bodyHash, base: { subject: SUBJECT } })).toMatchObject({ ok: false, status: 400 });
+  });
+  it("a link nobody supplied is still refused, and the text is unchanged", async () => {
     const l = await researched();
     const m = await draft(l.id);
     script(asTweak(SUBJECT, LINKED.replace("ashastudio.com", "evil.example"), "Added a link."));
     const r: any = await tweakDraft(user(), m.id, { instruction: "Make the ending warmer", bodyHash: m.bodyHash });
     expect(r).toMatchObject({ ok: false, status: 422, code: "draft_rejected" });
     expect(world().messages.find((x) => x.id === m.id)!.body).toBe(BODY);
+    expect(events(l.id, "chat_tweak")).toHaveLength(0); // a refused version doesn't count against the chat
   });
   it("is counted apart from the five Improve actions, with its own limit", async () => {
     const l = await researched();
     let m: any = await draft(l.id);
     for (let i = 0; i < 5; i++) { reply(SUBJECT, `${BODY} ${i}`); m = (await rewriteDraft(user(), m.id, { action: "conversational", bodyHash: m.bodyHash }) as any).message; }
     expect(await rewriteDraft(user(), m.id, { action: "conversational", bodyHash: m.bodyHash })).toMatchObject({ ok: false, code: "rewrite_limit" });
-    // The Improve buttons are used up; the chat still answers…
-    script(asTweak(SUBJECT, `${BODY} chat`, "Done."));
-    m = ((await tweakDraft(user(), m.id, { instruction: "make the first line about them", bodyHash: m.bodyHash })) as any).message;
+    // The Improve buttons are used up; the chat still answers, and proposing never changes the draft's version…
+    reply(SUBJECT, `${BODY} chat`);
+    for (let i = 0; i < 15; i++) expect((await tweakDraft(user(), m.id, { instruction: `change number ${i}`, bodyHash: m.bodyHash }) as any).ok).toBe(true);
     // …and has its own ceiling.
-    for (let i = 1; i < 15; i++) { script(asTweak(SUBJECT, `${BODY} chat ${i}`, "Done.")); m = ((await tweakDraft(user(), m.id, { instruction: `change number ${i}`, bodyHash: m.bodyHash })) as any).message; }
     expect(await tweakDraft(user(), m.id, { instruction: "one more", bodyHash: m.bodyHash })).toMatchObject({ ok: false, status: 429, code: "rewrite_limit" });
   });
   it("works only on the version the person is looking at, with their own permission and workspace", async () => {

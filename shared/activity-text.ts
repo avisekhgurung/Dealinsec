@@ -15,6 +15,7 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   channel_opt_in: "WhatsApp permission recorded", channel_opted_out: "They asked to stop WhatsApp messages",
   // Outreach Studio (12 Nov 2026): what the person did with a message outside DealInSec. Never a delivery.
   outreach_copied: "Message copied", outreach_opened: "Opened to send", draft_rewritten: "Draft improved by Mika",
+  chat_tweak: "Asked Mika in the chat",
   followup_scheduled: "Follow-up planned", followup_done: "Follow-up done", reply_recorded: "Reply noted by you",
   contacts_checked: "Website checked for social profiles",
 };

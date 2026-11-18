@@ -718,19 +718,24 @@ describe("Mika improves a channel message (Outreach Studio)", () => {
     expect(waCalls).toHaveLength(0);
   });
 
-  it("the chat tweak follows the person's words: their own link is allowed, an invented one is not", async () => {
+  it("the chat tweak proposes in the chat and touches nothing until the person approves it there", async () => {
     const l = await lead();
-    const m = ok<any>(await svc.draftChannelMessage(OWNER(), l.id, { channel: "linkedin", kind: "message", write: "own", text: "Hello, I came across Smile Dental and wanted to introduce myself. I build simple websites for clinics. Would a short chat be useful sometime?" }, d())).message;
+    const OWN = "Hello, I came across Smile Dental and wanted to introduce myself. I build simple websites for clinics. Would a short chat be useful sometime?";
+    const m = ok<any>(await svc.draftChannelMessage(OWNER(), l.id, { channel: "linkedin", kind: "message", write: "own", text: OWN }, d())).message;
     modelText = "Hello, I build simple websites for clinics — my work is at https://ashastudio.com. Would a short chat be useful sometime?";
     const r: any = await svc.tweakChannelMessage(OWNER(), m.id, { instruction: "Add my site https://ashastudio.com", bodyHash: m.bodyHash }, d());
-    expect(r).toMatchObject({ ok: true, note: null, message: { status: "draft", body: modelText } });
-    // A later tweak that KEEPS that link is fine: what the message already says passed the person's eye…
-    modelText = "Hi, I build simple websites for clinics — my work is at https://ashastudio.com. Worth a quick chat?";
-    expect(await svc.tweakChannelMessage(OWNER(), r.message.id, { instruction: "make it shorter", bodyHash: r.message.bodyHash }, d())).toMatchObject({ ok: true });
-    // …but a link neither the person nor the message supplied is still refused.
-    const b = ok<any>(await svc.draftChannelMessage(OWNER(), (await lead({ companyName: "Second Clinic", domain: "second.in", website: "https://second.in" })).id, { channel: "linkedin", kind: "message", write: "own", text: "Hello, I came across Second Clinic and wanted to introduce myself. I build simple websites for clinics. Would a short chat be useful sometime?" }, d())).message;
+    expect(r).toMatchObject({ ok: true, note: null, proposal: { text: modelText } });
+    // A second instruction refines the PROPOSAL: its link stays allowed because the person saw it…
+    const first = modelText;
+    modelText = "Hi, my work is at https://ashastudio.com — worth a quick chat?";
+    expect(await svc.tweakChannelMessage(OWNER(), m.id, { instruction: "make it shorter", bodyHash: m.bodyHash, base: { text: first } }, d())).toMatchObject({ ok: true, proposal: { text: modelText } });
+    // …but a link neither the person nor the text supplied is still refused.
+    const good = modelText;
     modelText = "Hello, see https://evil.example for details. Would a short chat be useful sometime?";
-    expect(await svc.tweakChannelMessage(OWNER(), b.id, { instruction: "make it shorter", bodyHash: b.bodyHash }, d())).toMatchObject({ ok: false, code: "draft_rejected" });
+    expect(await svc.tweakChannelMessage(OWNER(), m.id, { instruction: "make it shorter", bodyHash: m.bodyHash }, d())).toMatchObject({ ok: false, code: "draft_rejected" });
+    // Approving in the chat is the ordinary edit; until then the stored draft never moved.
+    const a: any = await svc.editChannelMessage(OWNER(), m.id, { text: good }, d());
+    expect(a).toMatchObject({ ok: true, message: { status: "draft", body: good } });
     expect(waCalls).toHaveLength(0);
   });
 });

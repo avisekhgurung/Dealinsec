@@ -711,22 +711,28 @@ export async function rewriteDraft(user: Who, id: number, raw: unknown, d: Parti
 }
 
 /**
- * The chat tweak (Outreach Studio): the person tells Mika what to change in THIS draft, in their own words — "add a link
- * to my product: https://…", "mention I can start next week", "end with a question about their booking flow". One chat
- * message is one bounded model call under the same costs as Improve (the daily drafting cap, the workspace's AI budget,
- * never the plan's AI-draft allowance), with its own per-message limit (TWEAKS_PER_MESSAGE, counted apart from the five
- * fixed actions). The person steers what the message says about them and reads it before approving, so the sender-scope
- * rules (scopeIssues) don't run here; everything Mika may not do on her own still can't appear — a link, address, price
- * or promotional word passes only when the person's instruction itself supplies it (personSupplied). The result replaces
- * the text only at the version the person is looking at (`bodyHash`), and an approved message goes back to draft.
+ * The chat tweak (Outreach Studio): the person tells Mika what to change, in their own words — "add a link to my
+ * product: https://…", "mention I can start next week" — and Mika answers IN THE CHAT with a proposed version. Nothing
+ * is saved here: the draft changes only when the person approves the proposal in the chat (the client then applies it
+ * through the ordinary edit, which they could have typed by hand). `base` carries the proposal the chat is refining, so
+ * a second instruction reworks Mika's last proposal, not the stored draft. One chat message is one bounded model call
+ * under the same costs as Improve (the daily drafting cap, the workspace's AI budget, never the plan's AI-draft
+ * allowance), counted per message by quiet "chat_tweak" events (TWEAKS_PER_MESSAGE). The person steers what the message
+ * says about them and approves what they read, so the sender-scope rules (scopeIssues) don't run; everything Mika may
+ * not do on her own still can't appear — a link, address, price or promotional word passes only when the person's own
+ * words (the instruction, or the text being refined) supply it (personSupplied).
  */
-export async function tweakDraft(user: Who, id: number, raw: unknown, d: Partial<OutreachDeps> = {}): Promise<Result<{ message: MessageView; note: string | null }>> {
+export async function tweakDraft(user: Who, id: number, raw: unknown, d: Partial<OutreachDeps> = {}): Promise<Result<{ proposal: { subject: string; body: string }; note: string | null }>> {
   const deps = { ...defaults(), ...d };
   const gate = writeGate(user);
   if (gate) return gate;
   if (!(await ready())) return NOT_SETUP();
   const instruction = typeof (raw as { instruction?: unknown })?.instruction === "string" ? ((raw as { instruction: string }).instruction).replace(/\s+/g, " ").trim() : "";
   const bodyHash = (raw as { bodyHash?: unknown })?.bodyHash;
+  const rawBase = (raw as { base?: { subject?: unknown; body?: unknown } | null })?.base;
+  const base = rawBase && typeof rawBase.subject === "string" && typeof rawBase.body === "string" && rawBase.body.length <= 5_000 && rawBase.subject.length <= 300
+    ? { subject: rawBase.subject, body: rawBase.body } : null;
+  if (rawBase && !base) return fail(400, "invalid", "That proposal can't be refined. Start from the draft again.");
   if (instruction.length < 3 || instruction.length > TWEAK_MAX) return fail(400, "invalid", `Tell Mika what to change, in up to ${TWEAK_MAX} characters.`);
   const l = await load(user, id, deps);
   if (!l.ok) return l;
@@ -737,15 +743,18 @@ export async function tweakDraft(user: Who, id: number, raw: unknown, d: Partial
   if (bodyHash !== l.row.bodyHash) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
   const orgId = user.organizationId!;
   const got = await getLead(user, l.row.leadId);
-  const done = got.ok ? got.detail.events.filter((e) => e.kind === "draft_rewritten" && (e.data as { messageId?: unknown; action?: unknown } | null)?.messageId === id && (e.data as { action?: unknown })?.action === "chat").length : 0;
-  if (done >= TWEAKS_PER_MESSAGE) return fail(429, "rewrite_limit", `Mika has changed this message ${TWEAKS_PER_MESSAGE} times in this chat. Edit it by hand from here.`);
+  const done = got.ok ? got.detail.events.filter((e) => e.kind === "chat_tweak" && (e.data as { messageId?: unknown } | null)?.messageId === id).length : 0;
+  if (done >= TWEAKS_PER_MESSAGE) return fail(429, "rewrite_limit", `Mika has answered ${TWEAKS_PER_MESSAGE} times in this chat. Edit the draft by hand from here.`);
   try { await assertWithinCap("draft", orgId); }
   catch (e) { const cf = capFail(e); if (cf) return cf; throw e; }
 
-  const person = personSupplied(instruction, `${l.row.subject ?? ""}\n${l.row.body}`);
+  // What the chat is refining: Mika's last proposal when there is one, else the stored draft. Both passed the person's
+  // eye (the draft was checked when written; the proposal is on their screen), so what they already say stays allowed.
+  const on = { subject: base?.subject ?? l.row.subject ?? "", body: base?.body ?? l.row.body };
+  const person = personSupplied(instruction, `${on.subject}\n${on.body}`);
   const ctx = { to: l.row.toAddress ?? "", siteHost: siteHost(l.lead.domain || (() => { try { return new URL(l.lead.website ?? "").hostname; } catch { return ""; } })()) };
   const trace = { task: "draft" as const, orgId, userId: user.id, leadId: l.row.leadId, promptVersion: TWEAK_VERSION };
-  const messages: ChatMessage[] = [{ role: "system", content: tweakSystemPrompt("email") }, { role: "user", content: tweakUserMessage({ subject: l.row.subject ?? "", body: l.row.body, channel: "email", instruction }) }];
+  const messages: ChatMessage[] = [{ role: "system", content: tweakSystemPrompt("email") }, { role: "user", content: tweakUserMessage({ subject: on.subject, body: on.body, channel: "email", instruction }) }];
   let draft: { subject: string; body: string } | null = null, note: string | null = null, issues: Issue[] = [];
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -764,12 +773,9 @@ export async function tweakDraft(user: Who, id: number, raw: unknown, d: Partial
     return fail(502, "model_unavailable", "Mika couldn't finish. Nothing was changed. Try again.");
   }
   if (!draft || issues.length) return fail(422, "draft_rejected", "Mika's version didn't pass the checks, so your message is unchanged.", { issues: issues.map((i) => i.code) });
-  const subject = draft.subject.trim(), body = draft.body.replace(/\r\n/g, "\n").trim(), hash = hashDraft(subject, body);
-  if (hash === l.row.bodyHash) return { ok: true, message: messageView(l.row), note: note ?? "That's already how the message reads, so nothing changed." };
-  const next = await deps.store.transition({ orgId, id, from: l.row.status as "draft" | "approved", to: "draft", hash: l.row.bodyHash, now: deps.now(), set: { subject, body, bodyHash: hash, approvedBy: null, approvedAt: null } });
-  if (!next) return fail(409, "changed", "The message changed, so Mika didn't rewrite it. Try again.");
-  await leadsStore.addEvent(orgId, l.row.leadId, { kind: "draft_rewritten", data: { messageId: id, action: "chat", channel: "email" }, actor: "user", actorUserId: user.id });
-  return { ok: true, message: messageView(next), note };
+  // Count the model call (ids only, quiet: it moves nothing and shows nowhere); the draft itself is untouched.
+  await leadsStore.addEvent(orgId, l.row.leadId, { kind: "chat_tweak", data: { messageId: id, channel: "email" }, actor: "user", actorUserId: user.id, quiet: true });
+  return { ok: true, proposal: { subject: draft.subject.trim(), body: draft.body.replace(/\r\n/g, "\n").trim() }, note };
 }
 
 /** The person approves exactly the text they read (`bodyHash`). Fails if it has changed, or if the lead has since become do-not-contact. */
