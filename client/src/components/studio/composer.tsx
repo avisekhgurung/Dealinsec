@@ -340,7 +340,11 @@ export function Composer(p: ComposerProps) {
       </div>
 
       {m && editable && m.kind !== "template" && (
-        <TweakChat message={m} dirty={dirty} busy={busy} onApplied={(before) => { done(); setUndo(before); }} />
+        <TweakChat message={m} dirty={dirty} busy={busy} onApplied={(before) => {
+          done(); setUndo(before);
+          // Bring the person back to the draft they just changed, so they can read it and approve.
+          document.querySelector('[data-testid="studio-body"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }} />
       )}
 
       {undo && m && !dirty && (

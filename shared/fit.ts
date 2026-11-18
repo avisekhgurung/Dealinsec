@@ -108,9 +108,25 @@ export const VERDICT_LABEL: Record<FitVerdict, string> = {
 };
 
 export const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const words = (s: string) => normText(s).split(" ").filter((w) => w.length >= 4);
+/** Function words that appear in any phrase and so can never carry a match on their own. */
+const STOP = new Set(["the", "and", "for", "are", "was", "has", "had", "have", "been", "were", "will", "can", "could", "you", "your", "our", "they", "them", "their", "its", "his", "her", "all", "any", "not", "but", "who", "out", "into", "over", "only", "other", "such", "also", "more", "most", "than", "then", "that", "this", "with", "from", "etc", "per", "via", "some", "what", "when", "where", "which", "while"]);
+/**
+ * Words that say a business exists, not what it does. "Web design company" and "B2B software companies" both say
+ * "company"; letting that word carry a match would make every company every other company's kind.
+ */
+const GENERIC = new Set(["company", "agency", "firm", "startup", "business", "provider", "studio", "service", "solution", "group", "inc", "llc", "ltd"]);
+/** "companies" and "company" are one word: light singularising of regular plurals, never a guess at grammar. */
+const singular = (w: string) =>
+  w.length > 4 && w.endsWith("ies") ? w.slice(0, -3) + "y"
+  : w.length > 4 && /(?:ses|xes|zes|ches|shes)$/.test(w) ? w.slice(0, -2)
+  : w.length > 3 && w.endsWith("s") && !/(?:ss|us|is)$/.test(w) ? w.slice(0, -1) : w;
+const words = (s: string) => normText(s).split(" ").map(singular).filter((w) => w.length >= 3 && !STOP.has(w) && !GENERIC.has(w));
 
-/** One text matches another when either contains the other, or they share a whole word of 4+ letters. */
+/**
+ * One text matches another when either contains the other, or they share a whole significant word of 3+ letters
+ * ("web", "SEO"), with regular plurals folded in ("agencies" is "agency") and words that only say a business exists
+ * ("company", "firm") never carrying a match on their own.
+ */
 export function textMatches(a: string, b: string): boolean {
   const x = normText(a), y = normText(b);
   if (!x || !y) return false;
@@ -118,6 +134,45 @@ export function textMatches(a: string, b: string): boolean {
   if (y.length >= 3 && x.includes(y)) return true;
   const wy = new Set(words(y));
   return words(x).some((w) => wy.has(w));
+}
+
+/** A location target that names no place ("worldwide", "remote only", "international markets") welcomes every location. */
+const ANYWHERE = /\b(worldwide|global|globally|international|internationally|anywhere|remote|everywhere|any country|all countries)\b/;
+/** A US state code after a comma ("Atlanta, GA"): the United States without saying so. */
+export const US_STATE_CODE = /,\s*(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b/;
+/** Ways people write the same country; the first entry of each group names it. Compared as whole phrases of normText. */
+const COUNTRY_ALIASES: string[][] = [
+  ["united states", "united states of america", "usa", "u s a", "u s", "us", "america"],
+  ["united kingdom", "uk", "u k", "great britain", "britain", "england", "scotland", "wales"],
+  ["united arab emirates", "uae", "dubai", "abu dhabi"],
+  ["new zealand", "nz"],
+  ["netherlands", "holland"],
+  ["czech republic", "czechia"],
+  ["saudi arabia", "ksa"],
+  ["south korea", "korea", "republic of korea"],
+];
+/** The countries a text names, by canonical name — through an alias ("US", "Atlanta, GA") as much as in full. */
+export function countriesIn(text: string): Set<string> {
+  const padded = ` ${normText(text)} `;
+  const found = new Set<string>();
+  for (const group of COUNTRY_ALIASES) if (group.some((a) => padded.includes(` ${a} `))) found.add(group[0]);
+  if (US_STATE_CODE.test(text)) found.add("united states");
+  return found;
+}
+
+/**
+ * Whether a lead's location is covered by one location the person targets. Wider than textMatches, because places have
+ * many names for themselves: "Atlanta, GA, US" IS the United States, and a target that names no place at all
+ * ("remote", "international markets") restricts nothing.
+ */
+export function locationMatches(target: string, value: string): boolean {
+  if (textMatches(target, value)) return true;
+  if (!normText(target) || !normText(value)) return false;
+  if (ANYWHERE.test(normText(target))) return true;
+  const wanted = countriesIn(target);
+  if (!wanted.size) return false;
+  const named = countriesIn(value);
+  return Array.from(wanted).some((c) => named.has(c));
 }
 
 /** A headcount from words a company uses about itself: "a team of 12", "12 people", "11-50 employees", "over 40 staff". */
@@ -192,7 +247,8 @@ function listSignal(key: "industry" | "location", label: string, targets: string
   if (!targets.length) return null;
   const v = value?.trim();
   if (!v) return { key, label, status: "unknown", detail: `The lead has no ${label.toLowerCase()} yet, so I can't compare it with your targets.` };
-  const hit = targets.find((t) => textMatches(t, v));
+  const matcher = key === "location" ? locationMatches : textMatches;
+  const hit = targets.find((t) => matcher(t, v));
   return hit
     ? { key, label, status: "match", detail: `${label} "${v}" matches your target "${hit}".` }
     : { key, label, status: "mismatch", detail: `${label} "${v}" isn't among your targets (${targets.join(", ")}).` };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_IDEAL_CLIENT, IDEAL_ABOUT_MAX, IDEAL_ITEM_MAX, MAX_LIST, assessFit, exclusionHits, hasCriteria, idealClientInputSchema, sizeSignal, textMatches, tidyList, type IdealClient } from "./fit";
+import { EMPTY_IDEAL_CLIENT, IDEAL_ABOUT_MAX, IDEAL_ITEM_MAX, MAX_LIST, assessFit, exclusionHits, hasCriteria, idealClientInputSchema, locationMatches, sizeSignal, textMatches, tidyList, type IdealClient } from "./fit";
 
 const P = (over: Partial<IdealClient> = {}): IdealClient => ({ ...EMPTY_IDEAL_CLIENT, targetIndustries: ["logistics", "e-commerce"], targetLocations: ["India"], minDealMinor: 5_000_000, currency: "INR", ...over });
 const money = (m: number, c: string) => `${c} ${m / 100}`;
@@ -15,6 +15,35 @@ describe("textMatches", () => {
     expect(textMatches("law", "Biotech")).toBe(false);
     expect(textMatches("", "x")).toBe(false);
   });
+  it("folds regular plurals and counts short words like 'web', so near-identical industries match", () => {
+    expect(textMatches("web development agencies", "web design company")).toBe(true);
+    expect(textMatches("software development companies", "Software Development Company")).toBe(true);
+    expect(textMatches("AI startups", "ai startup")).toBe(true);
+  });
+  it("a word that only says a business exists never carries a match on its own", () => {
+    expect(textMatches("B2B software companies", "insurance company")).toBe(false);
+    expect(textMatches("digital marketing agencies", "law firm")).toBe(false);
+  });
+});
+
+describe("locationMatches", () => {
+  it("knows a country by its other names and by a US state code", () => {
+    expect(locationMatches("United States", "Atlanta, GA, US")).toBe(true);
+    expect(locationMatches("United States", "Atlanta, GA")).toBe(true);
+    expect(locationMatches("United States", "New York, USA")).toBe(true);
+    expect(locationMatches("United Kingdom", "London, UK")).toBe(true);
+    expect(locationMatches("Germany", "Berlin, Germany")).toBe(true);
+  });
+  it("a target that names no place restricts nothing", () => {
+    expect(locationMatches("Remote projects only", "Jakarta, Indonesia")).toBe(true);
+    expect(locationMatches("Singapore and other international markets", "Lagos, Nigeria")).toBe(true);
+    expect(locationMatches("worldwide", "anywhere at all")).toBe(true);
+  });
+  it("still says no when the places really differ", () => {
+    expect(locationMatches("United States", "Berlin, Germany")).toBe(false);
+    expect(locationMatches("India", "Atlanta, GA, US")).toBe(false);
+    expect(locationMatches("United Kingdom", "Dublin, Ireland")).toBe(false);
+  });
 });
 
 describe("assessFit", () => {
@@ -29,6 +58,16 @@ describe("assessFit", () => {
     expect(r.signals.map((s) => s.status)).toEqual(["match", "match", "match"]);
     expect(r.signals[0].detail).toContain('matches your target "logistics"');
     expect(r.signals[2].detail).toBe("Estimated INR 60000 meets your minimum of INR 50000.");
+  });
+  it("a US lead in an adjacent web industry matches a US-targeting web profile (the Atlanta case)", () => {
+    const p = P({
+      targetIndustries: ["SaaS startups", "B2B software companies", "digital marketing agencies", "web development agencies", "software development companies"],
+      targetLocations: ["United States", "United Kingdom", "Canada", "Singapore and other international markets. Remote projects only."],
+      minDealMinor: null, currency: null,
+    });
+    const r = assessFit(p, { companyName: "Aktiv Studios", industry: "web design company", location: "Atlanta, GA, US" }, money);
+    expect(r.signals.map((s) => [s.key, s.status])).toEqual([["industry", "match"], ["location", "match"]]);
+    expect(r.verdict).toBe("strong");
   });
   it("a missing field is UNKNOWN, never a mismatch, and the result says what to add", () => {
     const r = assessFit(P(), { companyName: "Orchid", industry: "Logistics" }, money);

@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 const TWEAK_MAX = 500;
 
 interface Proposal { subject: string; body: string }
-interface Line { who: "you" | "mika"; text: string; proposal?: Proposal; failed?: boolean }
+interface Line { who: "you" | "mika"; text: string; proposal?: Proposal; failed?: boolean; applied?: boolean }
 
 export function TweakChat({ message: m, dirty, busy, onApplied }: {
   message: StudioMessage;
@@ -56,10 +56,11 @@ export function TweakChat({ message: m, dirty, busy, onApplied }: {
   });
 
   const apply = useMutation({
-    mutationFn: (p: Proposal) => leadCall("PATCH", isEmail ? messageUrl(m.id) : channelMessageUrl(m.id), isEmail ? { subject: p.subject, body: p.body } : { text: p.body }),
-    onSuccess: () => {
+    mutationFn: (v: { p: Proposal; index: number }) => leadCall("PATCH", isEmail ? messageUrl(m.id) : channelMessageUrl(m.id), isEmail ? { subject: v.p.subject, body: v.p.body } : { text: v.p.body }),
+    onSuccess: (_r, v) => {
       onApplied({ subject: m.subject ?? "", body: m.body });
-      setLines((l) => [...l, { who: "mika", text: "It's in the draft now. Read it there, save is done — approve it when you're happy." }]);
+      // The proposal is the draft now: its button goes, so it can't be "put in" twice.
+      setLines((l) => [...l.map((x, i) => (i === v.index ? { ...x, applied: true } : x)), { who: "mika", text: "It's in the draft now. Read it there, save is done — approve it when you're happy." }]);
     },
     onError: (e) => setLines((l) => [...l, { who: "mika", text: leadError(e, "I couldn't put it in the draft. The draft is unchanged."), failed: true }]),
   });
@@ -93,12 +94,13 @@ export function TweakChat({ message: m, dirty, busy, onApplied }: {
                   <div className={cn("mt-2 rounded-md border border-border/60 bg-muted/30 p-2", l !== latest && "opacity-60")} data-testid="studio-tweak-proposal">
                     {isEmail && l.proposal.subject && <p className="text-xs font-semibold">{l.proposal.subject}</p>}
                     <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{l.proposal.body}</p>
-                    {l === latest && (
-                      <Button size="sm" className="mt-2" disabled={blocked} onClick={() => apply.mutate(l.proposal!)} data-testid="studio-tweak-apply">
+                    {l === latest && !l.applied && (
+                      <Button size="sm" className="mt-2" disabled={blocked} onClick={() => apply.mutate({ p: l.proposal!, index: i })} data-testid="studio-tweak-apply">
                         {apply.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Check className="mr-1.5 h-4 w-4" aria-hidden />}Put it in the draft
                       </Button>
                     )}
-                    {l === latest && <p className="mt-1 text-[11px] text-muted-foreground">Or keep telling her what to change — she'll rework this version.</p>}
+                    {l === latest && !l.applied && <p className="mt-1 text-[11px] text-muted-foreground">Or keep telling her what to change — she'll rework this version.</p>}
+                    {l.applied && <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground" data-testid="studio-tweak-applied"><Check className="h-3.5 w-3.5" aria-hidden />In the draft</p>}
                   </div>
                 )}
               </div>

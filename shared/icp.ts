@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { sanitizeQuery } from "./discovery";
-import { EMPTY_IDEAL_CLIENT, assessFit, normText, parseHeadcount, sizeSignal, textMatches, verdictFrom, type FitResult, type FitSignal, type IdealClient } from "./fit";
+import { EMPTY_IDEAL_CLIENT, US_STATE_CODE, assessFit, locationMatches, normText, parseHeadcount, sizeSignal, textMatches, verdictFrom, type FitResult, type FitSignal, type IdealClient } from "./fit";
 /** Re-exported: the headcount parser lives with the fit rules it feeds (shared/fit.ts), so both fit checks read a size the same way. */
 export { parseHeadcount };
 import { SEGMENTS, opportunityPhrasings } from "./opportunity-queries";
@@ -388,7 +388,6 @@ export const countryFromDomain = (domain: string | null | undefined): string | n
  */
 const CA_PROVINCE_CODE = /,\s*(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)\b/;
 const CA_PLACE = /\b(alberta|british columbia|manitoba|new brunswick|newfoundland|nova scotia|northwest territories|nunavut|ontario|prince edward island|qu[eé]bec|saskatchewan|yukon|toronto|montr[eé]al|calgary|ottawa|edmonton|winnipeg|mississauga|saskatoon|brampton|markham|gatineau|kitchener)\b/i;
-const US_STATE_CODE = /,\s*(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b/;
 const US_NAMED = /\b(usa|u\.s\.a?\.?|united states|america)\b/i;
 export function countryFromPlace(location: string | null | undefined): string | null {
   const t = String(location ?? "").slice(0, 200);
@@ -436,7 +435,7 @@ export function prospectFit(icp: Icp, p: ProspectProfile, extras: { findings?: F
     const fromPlace = stated || fromDomain ? null : countryFromPlace(p.location);
     const country = stated ?? fromDomain ?? fromPlace;
     const placeText = [p.location, country ? countryLabel(country) : null].filter(Boolean).join(", ");
-    const placeHit = icp.locations.find((l) => placeText && textMatches(l, placeText));
+    const placeHit = icp.locations.find((l) => placeText && locationMatches(l, placeText));
     if (country && icp.countries.length && !icp.countries.includes(country)) signals.push({ key: "location", label: "Location", status: "mismatch", detail: `It is in ${countryLabel(country)}${fromDomain ? ` (its web address ends .${p.domain!.split(".").pop()})` : fromPlace ? ` (its site says ${p.location!.trim().slice(0, 60)})` : ""}, not ${want}.` });
     else if ((country && icp.countries.includes(country) && !icp.locations.length) || placeHit) signals.push({ key: "location", label: "Location", status: "match", detail: `It is in ${placeText}, which matches ${want}.` });
     else if (placeText && icp.locations.length && country && icp.countries.includes(country)) signals.push({ key: "location", label: "Location", status: "unknown", detail: `It is in ${placeText}; not clear if that is ${icp.locations.join(", ")}.` });
