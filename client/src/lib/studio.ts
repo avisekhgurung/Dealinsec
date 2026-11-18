@@ -156,10 +156,10 @@ export const openLabel = (c: Channel) => (c === "email" ? "Open your email app" 
 export const HOW_YOU_SEND: Record<Channel, string> = {
   email: "Open it in your email app or in Gmail — filled in, you press send — or copy it.",
   whatsapp: "Open WhatsApp: the message is filled in. You press send.",
-  linkedin: "Copy the message, open their LinkedIn, paste it and send it.",
-  instagram: "Copy the message, open their Instagram messages, paste it and send it.",
-  x: "Copy the message, open X, paste it in a message to them and send it.",
-  messenger: "Copy the message, open Messenger, paste it and send it.",
+  linkedin: "Open their LinkedIn — the message is copied for you. Paste it and send it.",
+  instagram: "Open their Instagram — the message is copied for you. Paste it and send it.",
+  x: "Open X — the message is copied for you. Paste it in a message to them and send it.",
+  messenger: "Open Messenger — the message is copied for you. Paste it and send it.",
 };
 
 /** The address each channel needs, as the person types it. */

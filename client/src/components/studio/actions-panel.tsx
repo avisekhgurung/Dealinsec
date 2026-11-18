@@ -103,6 +103,18 @@ export function ActionsPanel(p: ActionsPanelProps) {
     try { await navigator.clipboard.writeText(m!.body); handoff("copied"); toast({ title: "Copied", description: `Copying doesn't send it. Paste it on ${CHANNEL_LABEL[p.channel]}, send it, then press "I sent it".` }); }
     catch { toast({ title: "Couldn't copy", description: "Select the text and copy it yourself.", variant: "destructive" }); }
   };
+  /**
+   * LinkedIn, Instagram, X and Messenger accept no pre-filled message from a link (WhatsApp and email do), so
+   * opening them copies the approved text at the same time: the app opens with the message one paste away.
+   */
+  const openShort = () => {
+    handoff("opened");
+    if (p.channel === "whatsapp") return;
+    navigator.clipboard.writeText(m!.body).then(
+      () => toast({ title: "Message copied", description: `${CHANNEL_LABEL[p.channel]} can't be filled in from outside. Paste the message there and send it.` }),
+      () => toast({ title: "Couldn't copy it", description: "Come back and press Copy, then paste the message there.", variant: "destructive" }),
+    );
+  };
   const iSentIt = async () => {
     const ok = await confirm({ title: isEmail ? "Did you send this email?" : `Did you send it on ${CHANNEL_LABEL[p.channel]}?`, description: "DealInSec records that you sent it yourself. It can't see your other apps, so it takes your word for it.", confirmText: "Yes, I sent it" });
     if (ok) markSent.mutate();
@@ -181,7 +193,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
                     </Button>
                   ) : openHref ? (
                     <Button variant="outline" asChild disabled={p.dirty}>
-                      <a href={openHref} target="_blank" rel="noopener noreferrer" onClick={() => handoff("opened")} data-testid="studio-open">
+                      <a href={openHref} target="_blank" rel="noopener noreferrer" onClick={openShort} data-testid="studio-open">
                         <ExternalLink className="mr-1.5 h-4 w-4" />{p.channel === "whatsapp" ? "WhatsApp" : m.to ? CHANNEL_LABEL[p.channel] : "Find them"}
                       </a>
                     </Button>
@@ -195,14 +207,14 @@ export function ActionsPanel(p: ActionsPanelProps) {
                   )}
                   {profileHref && (
                     <Button variant="ghost" asChild>
-                      <a href={profileHref} target="_blank" rel="noopener noreferrer" data-testid="studio-open-profile">
+                      <a href={profileHref} target="_blank" rel="noopener noreferrer" onClick={openShort} data-testid="studio-open-profile">
                         <ExternalLink className="mr-1.5 h-4 w-4" />Their profile
                       </a>
                     </Button>
                   )}
                 </div>
                 {signInNote && <p className="text-xs text-muted-foreground" data-testid="studio-sign-in-note">{signInNote}</p>}
-                <p className="text-xs text-muted-foreground">{isEmail ? "Email app or Gmail opens with the email filled in; you press send there." : p.channel === "whatsapp" ? "WhatsApp opens with the message filled in." : `Paste the message on ${CHANNEL_LABEL[p.channel]} and send it there.`}</p>
+                <p className="text-xs text-muted-foreground">{isEmail ? "Email app or Gmail opens with the email filled in; you press send there." : p.channel === "whatsapp" ? "WhatsApp opens with the message filled in." : `${CHANNEL_LABEL[p.channel]} can't be filled in from outside, so Open also copies the message — paste it there and send.`}</p>
                 <Button onClick={() => void iSentIt()} disabled={busy || p.dirty} variant={isEmail && gmail.ready ? "outline" : "default"} data-testid="studio-mark-sent">
                   {markSent.isPending ? <Spin /> : <CheckCheck className="mr-1.5 h-4 w-4" />}I sent it
                 </Button>
