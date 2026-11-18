@@ -146,7 +146,7 @@ export const openLabel = (c: Channel) => (c === "email" ? "Open your email app" 
 
 /** What the person does to send, in one line. Visible text (not only a tooltip), so it reads on a phone too. */
 export const HOW_YOU_SEND: Record<Channel, string> = {
-  email: "Send it from your connected email, or open it in your email app and send it there.",
+  email: "Open it in your email app and send it there, or copy it.",
   whatsapp: "Open WhatsApp: the message is filled in. You press send.",
   linkedin: "Copy the message, open their LinkedIn, paste it and send it.",
   instagram: "Copy the message, open their Instagram messages, paste it and send it.",

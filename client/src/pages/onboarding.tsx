@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowLeft, ArrowRight, Briefcase, Check, Globe, Loader2, Mail, Rocket, Sparkles, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, Globe, Loader2, Rocket, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,6 @@ import { hasPendingOutboundPrefill } from "@/lib/outbound-prefill";
 import { trackEvent } from "@/lib/analytics";
 import { setFirstGoal, setTargetMarket, TARGET_MARKETS, type TargetMarket } from "@/lib/first-goal";
 import { destinationFor, type FirstGoal } from "@shared/getting-started";
-import { ConnectEmailStep } from "@/components/onboarding/connect-email-step";
 import { OnboardingStepper, type StepperStep } from "@/components/onboarding/stepper";
 import { beginOnboardingFinish, endOnboardingFinish } from "@/lib/onboarding-finish";
 import { stepCounter } from "@/lib/onboarding-steps";
@@ -87,11 +86,8 @@ const STEPS: readonly StepperStep[] = [
   { key: "role", label: "Your work", short: "Work", Icon: Briefcase },
   { key: "personal", label: "About you", short: "You", Icon: User },
   { key: "regional", label: "Country & billing", short: "Country", Icon: Globe },
-  // The last step, after the workspace is already saved: connecting an email is useful, never required, and
-  // "Skip for now" is a first-class button rather than a link nobody can find.
-  { key: "email", label: "Your email", short: "Email", Icon: Mail },
 ];
-/** The first step that comes after the save. From here the form behind it is closed (lib/onboarding-steps.ts). */
+/** The first index that would come after the save: submitting the third step finishes onboarding. */
 const SAVED_AT = 3;
 
 /** Step content: slides in from the side it was navigated from and fades. The
@@ -118,7 +114,6 @@ export default function OnboardingPage() {
 
   const [step, setStep] = useState(0);
   /** Where the person goes once the last step is done; set when the workspace is saved. */
-  const [afterOnboarding, setAfterOnboarding] = useState<string>("/");
   // +1 moving forward, -1 back: which side the next step slides in from.
   const [dir, setDir] = useState(1);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -164,13 +159,8 @@ export default function OnboardingPage() {
     headingRef.current?.focus({ preventScroll: true });
   }, [step, reduceMotion]);
 
-  // The "last screen is still open" fact never outlives this page.
+  // The "finishing" fact never outlives this page.
   useEffect(() => endOnboardingFinish, []);
-  const finish = () => {
-    // The destination first, then the release: the app renders once, already at the right page.
-    setLocation(afterOnboarding);
-    endOnboardingFinish();
-  };
 
   const validate = (which: number): FieldErrors => {
     const e: FieldErrors = {};
@@ -295,23 +285,21 @@ export default function OnboardingPage() {
       trackEvent("onboarding_goal_selected", { goal: goal ?? "none" });
 
       // Said BEFORE the signed-in user is refetched: that refetch reports onboarding complete, and without this the app
-      // would swap this page for the workspace before the last step is ever shown (lib/onboarding-finish.ts).
+      // would swap this page for the workspace mid-handler (lib/onboarding-finish.ts).
       beginOnboardingFinish();
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       const restoring = hasPendingDealPrefill() || hasPendingOutboundPrefill();
-      // The workspace is saved and onboarding is complete at this point. The email step that follows can be left at
-      // any time, including by closing the tab, and nothing is lost.
-      setAfterOnboarding(restoring ? postAuthDestination() : destinationFor(goal));
       toast({
         title: `You're all set, ${firstName}`,
         description: restoring
           ? "Picking up right where you left off."
           : `Your workspace is ready. We'll ask for your ${rules.taxIdLabel}, bank details and signature only when you need them.`,
       });
-      // A demo deal waiting to be finished wins over the goal: it is work the person already started. The person goes
-      // there from the email step, whether they connect one or skip it.
-      trackEvent("onboarding_step_completed", { step: 4 });
-      go(3);
+      trackEvent("onboarding_step_completed", { step: 3 });
+      // A demo deal waiting to be finished wins over the goal: it is work the person already started.
+      // The destination first, then the release: the app renders once, already at the right page.
+      setLocation(restoring ? postAuthDestination() : destinationFor(goal));
+      endOnboardingFinish();
     } catch (error: any) {
       endOnboardingFinish();
       toast({
@@ -655,34 +643,6 @@ export default function OnboardingPage() {
                 </motion.form>
               )}
 
-              {step === 3 && (
-                <motion.div
-                  key="step-email"
-                  custom={dir}
-                  variants={stepVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  className="space-y-6"
-                  data-testid="onboarding-step-email"
-                >
-                  {/* The workspace is already saved when this shows. Say so, once, before asking for anything more. */}
-                  <motion.div variants={itemVariants} className="flex justify-center">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300" data-testid="onboarding-workspace-ready">
-                      <motion.span
-                        className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white"
-                        initial={reduceMotion ? false : { scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 16, delay: 0.25 }}
-                      >
-                        <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden />
-                      </motion.span>
-                      Your workspace is ready. One last, optional step.
-                    </span>
-                  </motion.div>
-                  <ConnectEmailStep onDone={finish} />
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
         </div>

@@ -152,7 +152,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
       </Block>
 
       <Block title="Send it yourself" testId="studio-send">
-        <p className="text-sm text-muted-foreground">{isEmail && !gmail.ready ? "Open it in your email app and send it there, or copy it. (Connect your email in Settings to send from here.)" : HOW_YOU_SEND[p.channel]}</p>
+        <p className="text-sm text-muted-foreground">{HOW_YOU_SEND[p.channel]}</p>
         {m && <p className="text-sm" data-testid="studio-state">Now: <span className="font-semibold">{m.stateLabel}</span>{m.sentAt && m.status === "sent" ? <span className="text-muted-foreground"> · {day(m.sentAt)}</span> : null}</p>}
         {!m && <p className="text-sm text-muted-foreground">Write the message first (in the middle).</p>}
 

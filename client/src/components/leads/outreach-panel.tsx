@@ -168,7 +168,7 @@ export function OutreachPanel({ leadId }: { leadId: number }) {
             )}
             {current?.status === "approved" && (
               <p className="text-sm" data-testid="outreach-approved-note">
-                {gmail.ready ? "Approved. Send it from your connected email, or open it in your email app, send it, then tell me here." : "Approved. Open it in your email app, send it, then tell me here."}
+                Approved. Open it in your email app, send it, then tell me here.
               </p>
             )}
           </div>

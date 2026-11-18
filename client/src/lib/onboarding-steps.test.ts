@@ -69,8 +69,10 @@ describe("the last onboarding screen stays up after the workspace is saved", () 
     expect(app).not.toMatch(/needsOnboarding = isAuthenticated && user && !user\.onboardingComplete/);
   });
 
-  it("leaving the last step goes to the destination and then releases the page", () => {
-    const go = page.indexOf("setLocation(afterOnboarding);");
+  it("finishing goes to the destination and then releases the page", () => {
+    // Since the email step was retired (the mailbox integration is gone), submitting the third step finishes:
+    // destination first, release second, so the app renders once, already at the right page.
+    const go = page.indexOf("setLocation(restoring ? postAuthDestination() : destinationFor(goal));");
     const end = page.indexOf("endOnboardingFinish();", go);
     expect(go).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(go);

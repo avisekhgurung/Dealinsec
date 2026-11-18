@@ -7,7 +7,7 @@ import { unsubscribeUrl } from "../sales/unsubscribe";
 import type { Express, Request } from "express";
 import { isAuthenticated } from "../auth";
 import { storage } from "../storage";
-import { createMailProvider, enabledProviders, mailProviderFor, resolveGmailConfig, sendingAvailability } from "./config";
+import { createMailProvider, enabledProviders, MAILBOX_INTEGRATION_RETIRED, mailProviderFor, resolveGmailConfig, sendingAvailability } from "./config";
 import { disconnectMailboxes, type MailServiceDeps, type Member } from "./connect-service";
 import { pgMailboxStore } from "./mailbox-store-pg";
 import { leadsStore } from "../leads/store";
@@ -234,6 +234,8 @@ function logStartupConfig(): void {
     retentionDays(process.env.MAIL_SYNC_RETENTION_DAYS).problem,
   ].filter((p): p is string => !!p);
   deps.log("gmail_config", {
+    // `retired` wins over everything below: when true, the runtime gate answers "disabled" whatever the env says.
+    retired: MAILBOX_INTEGRATION_RETIRED,
     integration: g.enabled, reason: g.enabled ? null : g.reason, provider: g.enabled ? g.config.provider : null,
     sending: g.enabled ? sendingAvailability(g.config).ok : false, replySync: g.enabled ? g.config.replySync : false, problems: problems.join(" | ") || null,
     // Every kind of mailbox offered (Outlook and password mailboxes are each off until their own settings are present),

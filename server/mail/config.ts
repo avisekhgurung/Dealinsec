@@ -1,5 +1,12 @@
 /**
- * The Gmail integration switch. Off unless GMAIL_INTEGRATION_ENABLED is exactly "true" or "1", and off whenever
+ * The Gmail integration switch — RETIRED in every build since 17 Nov 2026 (MAILBOX_INTEGRATION_RETIRED below):
+ * Google refused OAuth verification for first-contact outreach, so connecting and sending are off everywhere,
+ * whatever the server's environment says, and every mailbox surface in the app hides itself. The code, tables and
+ * stored (encrypted) credentials are kept, and disconnect/revoke still works, so flipping the constant back is the
+ * whole rollback if Google's ruling ever changes.
+ *
+ * The rules below still describe how the switch worked, and still work under it in tests (which pass their own env
+ * to gmailIntegrationGate): off unless GMAIL_INTEGRATION_ENABLED is exactly "true" or "1", and off whenever
  * anything it needs is missing or wrong: the token keys, the provider's settings, or the migrated tables. Callers get
  * a reason, never a half-working integration. Pure apart from the injected schema check; no database import here.
  *
@@ -239,11 +246,21 @@ const PROVIDERS_AVAILABLE = new Set<GmailConfig["provider"]>(["fake", "gmail"]);
  * The full answer to "may the Gmail integration run?": switch, settings, adapter, then migrated tables. A positive
  * schema answer is cached for the process; a negative one is rechecked at most every 30 seconds.
  */
+/**
+ * Retires the whole mailbox integration (Gmail, Outlook, SMTP — they ride the same switch) in every real build.
+ * Google's Trust & Safety ruled (17 Nov 2026) that sending first-contact outreach through the Gmail API is a
+ * prohibited use case and refused OAuth verification, so outreach stays fully manual: the person copies the message
+ * or opens their own email app. Flip to false only if that ruling changes. Tests that pass their own `env` to
+ * gmailIntegrationGate are not affected: the pure rules stay testable.
+ */
+export const MAILBOX_INTEGRATION_RETIRED = true;
+
 export function gmailIntegrationGate(schemaExec: () => Exec, opts: { env?: Env; recheckMs?: number } = {}) {
   let schemaOk = false;
   let lastCheck = 0;
   let lastMissing: string[] = ["(not checked yet)"];
   return async function status(): Promise<GmailStatus> {
+    if (MAILBOX_INTEGRATION_RETIRED && !opts.env) return { enabled: false, reason: "disabled" };
     const resolved = resolveGmailConfig(opts.env ?? process.env);
     if (!resolved.enabled) return resolved;
     if (!PROVIDERS_AVAILABLE.has(resolved.config.provider)) return { enabled: false, reason: "provider_unavailable", detail: `the ${resolved.config.provider} adapter is not available in this build` };

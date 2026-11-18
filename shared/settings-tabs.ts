@@ -2,15 +2,15 @@
  * Settings' tabs, kept pure so the rules are tested: which tabs a member sees, which one a URL opens, how the URL
  * records the open tab, and where the arrow keys go. The page (client/src/pages/settings.tsx) only applies them.
  *
- * Deep links: /settings?tab=<key> opens that tab (a few friendly aliases too, e.g. ?tab=billing). The return from
- * Google's Gmail consent (/settings?gmail=<outcome>, see server/mail/routes.ts) always opens Integrations, because
- * that is where the Gmail card lives and it reads the outcome from the URL itself. A tab the member may not see, or
- * an unknown key, falls back to Business details.
+ * Deep links: /settings?tab=<key> opens that tab (a few friendly aliases too, e.g. ?tab=billing). A tab the member
+ * may not see, or an unknown key, falls back to Business details. There is no Integrations tab any more: Google
+ * refused OAuth verification for first-contact outreach (17 Nov 2026), the mailbox integration was retired with it,
+ * and old ?tab=integrations and ?gmail=<outcome> links simply open Business details.
  */
 
 import { DEAL_SUITE_HIDDEN } from "./flags";
 
-export const SETTINGS_TABS = ["organization", "team", "integrations", "subscription", "preferences", "activity"] as const;
+export const SETTINGS_TABS = ["organization", "team", "subscription", "preferences", "activity"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export const DEFAULT_SETTINGS_TAB: SettingsTab = "organization";
@@ -23,7 +23,6 @@ export const SETTINGS_TAB_META: Record<SettingsTab, { label: string; description
       : "Your business name, work type, country and how your documents look.",
   },
   team: { label: "Team", description: "Who works in this workspace and what each person can do." },
-  integrations: { label: "Integrations", description: "DealInSec only connects what you approve, and you can disconnect any time." },
   subscription: { label: "Plan & billing", description: "Your plan and, for teams, your seats." },
   preferences: { label: "Preferences", description: "How DealInSec looks and behaves on this device, and your data." },
   activity: { label: "Activity log", description: "A record of what was done in this workspace, and by whom." },
@@ -35,9 +34,6 @@ const ALIASES: Record<string, SettingsTab> = {
   profile: "organization",
   org: "organization",
   members: "team",
-  integration: "integrations",
-  connections: "integrations",
-  gmail: "integrations",
   billing: "subscription",
   plan: "subscription",
   seats: "subscription",
@@ -62,14 +58,9 @@ export function normalizeSettingsTab(raw: string | null | undefined): SettingsTa
   return Object.prototype.hasOwnProperty.call(ALIASES, v) ? ALIASES[v] : null;
 }
 
-/**
- * The tab a URL's query string asks for, before permissions are known: the Gmail return wins (its card must be on
- * screen to show the outcome), then ?tab. Null when the URL asks for nothing in particular.
- */
+/** The tab a URL's query string asks for, before permissions are known. Null when the URL asks for nothing in particular. */
 export function requestedSettingsTab(search: string): SettingsTab | null {
-  const params = new URLSearchParams(search);
-  if ((params.get("gmail") ?? "").trim()) return "integrations";
-  return normalizeSettingsTab(params.get("tab"));
+  return normalizeSettingsTab(new URLSearchParams(search).get("tab"));
 }
 
 /** The tab to show: the requested one when this member can see it, otherwise Business details. */

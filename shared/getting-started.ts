@@ -122,7 +122,7 @@ export function checklistFor(goal: FirstGoal | null, facts: Facts, can: Checklis
       {
         id: "first_message", module: "leads", href: "/leads", done: has(facts.contactedLeads),
         title: "Approve and send a first message",
-        detail: "Review the drafted message, then send it from your connected mailbox or your own email app.",
+        detail: "Review the drafted message, then send it from your own email app.",
       },
       // Finding and winning the conversation IS this goal, start to end. The Deal Suite is a separate, free part of
       // the product with its own goals below (manage_deals, get_paid); it is deliberately not bolted onto the end of

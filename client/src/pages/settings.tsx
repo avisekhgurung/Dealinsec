@@ -1,10 +1,9 @@
 /**
- * Settings — Business details, Team, Integrations, Plan & billing, Preferences, Activity log.
+ * Settings — Business details, Team, Plan & billing, Preferences, Activity log.
  *
  * One page with a sticky left tab column (desktop) / scrolling tab strip (mobile). The open tab is in the URL
- * (?tab=<key>), and the return from Google's Gmail consent (?gmail=<outcome>) opens Integrations; the rules live in
- * shared/settings-tabs.ts. What each member can DO is role-gated with the shared permission map; the server is the
- * authority, this only hides what would 403 anyway.
+ * (?tab=<key>); the rules live in shared/settings-tabs.ts. What each member can DO is role-gated with the shared
+ * permission map; the server is the authority, this only hides what would 403 anyway.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -36,7 +35,7 @@ import {
 import {
   ArrowLeft, Building2, Users, ScrollText, CreditCard, UserPlus, Crown,
   Mail, RotateCw, Trash2, Loader2, Sparkles, Rocket, Download, Zap,
-  SlidersHorizontal, Check, Shield, Pencil, Plus, Plug,
+  SlidersHorizontal, Check, Shield, Pencil, Plus,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateRangeFilter, ALL_TIME, inRange, type DateRange } from "@/components/date-range-filter";
@@ -44,7 +43,6 @@ import { pageNumbers } from "@/components/data-table/data-table";
 import { FeedbackCard } from "@/components/feedback-card";
 import { DocumentStyleCard } from "@/components/settings/document-style-card";
 import { IdealClientCard } from "@/components/settings/ideal-client-card";
-import { IntegrationsPanel } from "@/components/settings/integrations-panel";
 import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/settings/section-card";
 import { SettingsTabsNav, settingsPanelId, settingsTabId, type SettingsTabItem } from "@/components/settings/settings-tabs-nav";
 import { LoadError } from "@/components/load-error";
@@ -170,8 +168,7 @@ export default function SettingsPage() {
   const panelRef = useRef<HTMLDivElement>(null);
   const firstTabRender = useRef(true);
 
-  // Record the open tab in the URL (replaceState: switching tabs isn't a page to go Back to). Read fresh from
-  // window.location, after GmailCard has tidied away its ?gmail outcome on mount (child effects run first).
+  // Record the open tab in the URL (replaceState: switching tabs isn't a page to go Back to).
   useEffect(() => {
     const next = settingsTabSearch(window.location.search, tab);
     if (next !== window.location.search) {
@@ -360,7 +357,7 @@ export default function SettingsPage() {
   });
 
   const TAB_ICONS: Record<SettingsTab, SettingsTabItem["icon"]> = {
-    organization: Building2, team: Users, integrations: Plug, subscription: CreditCard,
+    organization: Building2, team: Users, subscription: CreditCard,
     preferences: SlidersHorizontal, activity: ScrollText,
   };
   const TABS: SettingsTabItem[] = visibleTabs.map((key) => ({ key, label: SETTINGS_TAB_META[key].label, icon: TAB_ICONS[key] }));
@@ -746,9 +743,6 @@ export default function SettingsPage() {
                 )}
               </>
             )}
-
-            {/* ── Integrations ── */}
-            {tab === "integrations" && <IntegrationsPanel />}
 
             {/* ── Activity ── */}
             {tab === "activity" && (

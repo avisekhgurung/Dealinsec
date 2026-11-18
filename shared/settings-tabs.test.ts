@@ -9,24 +9,24 @@ const NO_LOG = visibleSettingsTabs({ canViewActivity: false });
 
 describe("visibleSettingsTabs", () => {
   it("lists every tab in display order when the activity log is permitted", () => {
-    expect(ALL).toEqual(["organization", "team", "integrations", "subscription", "preferences", "activity"]);
+    expect(ALL).toEqual(["organization", "team", "subscription", "preferences", "activity"]);
   });
   it("hides only the activity log without activity.view", () => {
-    expect(NO_LOG).toEqual(["organization", "team", "integrations", "subscription", "preferences"]);
+    expect(NO_LOG).toEqual(["organization", "team", "subscription", "preferences"]);
   });
   it("labels every tab", () => {
     for (const t of SETTINGS_TABS) expect(SETTINGS_TAB_META[t].label).toBeTruthy();
-    expect(SETTINGS_TAB_META.integrations.label).toBe("Integrations");
   });
 });
 
 describe("normalizeSettingsTab", () => {
   it("accepts keys and friendly aliases, any case", () => {
     expect(normalizeSettingsTab("team")).toBe("team");
-    expect(normalizeSettingsTab(" Integrations ")).toBe("integrations");
-    expect(normalizeSettingsTab("billing")).toBe("subscription");
+    expect(normalizeSettingsTab(" Billing ")).toBe("subscription");
     expect(normalizeSettingsTab("business")).toBe("organization");
-    expect(normalizeSettingsTab("gmail")).toBe("integrations");
+    // The Integrations tab is gone with the retired mailbox integration: its old names open nothing special.
+    expect(normalizeSettingsTab("integrations")).toBeNull();
+    expect(normalizeSettingsTab("gmail")).toBeNull();
   });
   it("rejects unknown, empty and oversized values", () => {
     expect(normalizeSettingsTab("nope")).toBeNull();
@@ -43,17 +43,11 @@ describe("requestedSettingsTab / resolveSettingsTab", () => {
     expect(resolveSettingsTab("?tab=preferences", ALL)).toBe("preferences");
     expect(resolveSettingsTab("tab=team", ALL)).toBe("team");
   });
-  it("opens Integrations on the return from Google, whatever the outcome", () => {
-    expect(resolveSettingsTab("?gmail=connected", ALL)).toBe("integrations");
-    expect(resolveSettingsTab("?gmail=denied", NO_LOG)).toBe("integrations");
-    expect(resolveSettingsTab("?gmail=something-unknown", ALL)).toBe("integrations");
-  });
-  it("lets the Gmail return win over a ?tab that would hide the Gmail card", () => {
-    expect(resolveSettingsTab("?tab=team&gmail=connected", ALL)).toBe("integrations");
-  });
-  it("ignores an empty ?gmail", () => {
+  it("an old Gmail-consent return is just a stray parameter now: ?tab still decides", () => {
+    expect(resolveSettingsTab("?gmail=connected", ALL)).toBe(DEFAULT_SETTINGS_TAB);
+    expect(resolveSettingsTab("?gmail=denied", NO_LOG)).toBe(DEFAULT_SETTINGS_TAB);
+    expect(resolveSettingsTab("?tab=team&gmail=connected", ALL)).toBe("team");
     expect(requestedSettingsTab("?gmail=")).toBeNull();
-    expect(resolveSettingsTab("?gmail=&tab=team", ALL)).toBe("team");
   });
   it("falls back to Business profile for nothing, unknown keys and tabs this member can't see", () => {
     expect(resolveSettingsTab("", ALL)).toBe(DEFAULT_SETTINGS_TAB);
@@ -72,8 +66,7 @@ describe("requestedSettingsTab / resolveSettingsTab", () => {
 describe("settingsTabSearch", () => {
   it("records the tab and keeps other parameters", () => {
     expect(settingsTabSearch("", "team")).toBe("?tab=team");
-    expect(settingsTabSearch("?tab=team", "integrations")).toBe("?tab=integrations");
-    expect(settingsTabSearch("?gmail=connected", "integrations")).toBe("?gmail=connected&tab=integrations");
+    expect(settingsTabSearch("?tab=team", "subscription")).toBe("?tab=subscription");
     expect(settingsTabSearch("?utm_source=x&tab=team", "preferences")).toBe("?utm_source=x&tab=preferences");
   });
   it("drops ?tab for the default tab", () => {

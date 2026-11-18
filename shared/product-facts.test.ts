@@ -108,10 +108,11 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(body).not.toMatch(/start (your|the) (free )?trial|\d+-day (free )?trial/i);
   });
 
-  it("states the limits plainly: Gmail limited, no auto-send, no payment collection, no AI on Gmail", () => {
+  it("states the limits plainly: no mailbox connection, no auto-send, no payment collection", () => {
     const by = (k: string) => CAPABILITIES.find((c) => c.key === k)!;
-    expect(by("gmail").status).toBe("limited");
-    expect(by("gmail").text).toMatch(/never sends Gmail content to an AI model/);
+    // The mailbox integration is retired (Google refused OAuth verification for first-contact outreach, 17 Nov 2026).
+    expect(by("gmail").status).toBe("not_available");
+    expect(by("gmail").text).toMatch(/does not connect to Gmail or any other mailbox/);
     expect(by("auto_send").status).toBe("not_available");
     expect(by("payment_collection").status).toBe("not_available");
     // Nothing unbuilt is described with a date or "coming soon".

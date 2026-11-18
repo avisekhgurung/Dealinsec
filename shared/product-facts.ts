@@ -126,8 +126,8 @@ export const CAPABILITIES: readonly Capability[] = [
     text: `Invite teammates with roles and permissions and see an activity log. Pro includes ${PRO_INCLUDED_SEATS} members; the free plan has one.`,
   },
   {
-    key: "gmail", name: "Gmail connection", status: "limited",
-    text: "Connecting Gmail, or a Google Workspace business address such as you@yourcompany.com, is in limited early access for selected workspaces while Google's verification is completed, so it isn't available to everyone yet. Where it is switched on, replies to your outreach can be synced into an inbox and sorted by fixed rules (interested, not interested, opt-out, bounce and so on), never by AI: DealInSec never sends Gmail content to an AI model. A reply, opt-out or bounce stops pending follow-ups, and an interested reply can become a deal after you review it.",
+    key: "gmail", name: "Connecting a mailbox (Gmail, Outlook or other)", status: "not_available",
+    text: "DealInSec does not connect to Gmail or any other mailbox, and never reads or sends email from one. You write and approve every message inside DealInSec, then send it yourself from your own email app, WhatsApp, LinkedIn or another channel, and record the reply when it comes — which stops any planned follow-up reminders.",
   },
   {
     key: "auto_send", name: "Sending email automatically", status: "not_available",
@@ -239,7 +239,7 @@ const STATUS_WORD: Record<CapabilityStatus, string> = { live: "Available now", l
  */
 export function productFactsMarkdown(): string {
   const byStatus = (s: CapabilityStatus) => CAPABILITIES.filter((c) => c.status === s)
-    .map((c) => `- **${c.name}** (${STATUS_WORD[s]}${c.plan ? `, ${c.plan === "all" ? "every plan" : "Pro"}` : ""}): ${c.text}`).join("\n");
+    .map((c) => `- **${c.name}** (${STATUS_WORD[s]}${c.plan ? `, ${c.plan === "all" ? "every plan" : "Pro"}` : ""}): ${c.text}`).join("\n") || "- Nothing at the moment.";
   return `# ${PRODUCT_NAME}: verified product facts
 
 ${ONE_LINER} ${TAGLINE}

@@ -506,7 +506,7 @@ const OUTCOMES: { Icon: typeof Radar; title: string; plan: string; text: string;
   },
   {
     Icon: Sparkles, title: "Outreach you approve", plan: "Free and Pro",
-    text: "Mika drafts a personalised first message from the verified facts about each company. You edit and approve the exact text, send it from your connected mailbox or your own email, and follow-ups keep moving.",
+    text: "Mika drafts a personalised first message from the verified facts about each company. You edit and approve the exact text, send it from your own email, and follow-ups keep moving.",
     points: ["Drafts from evidence, never from guesses", "Nothing is sent automatically", "Follow-up tasks so nobody slips", "Your do-not-contact list is always respected"],
   },
   {

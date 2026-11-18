@@ -92,7 +92,7 @@ export function llmsTxt(origin: string): string {
   const indiaPosts = POSTS.filter((p) => p.region === "IN");
 
   const capability = (status: "live" | "limited" | "not_available") =>
-    CAPABILITIES.filter((c) => c.status === status).map((c) => `  - ${c.name}: ${c.text}`).join("\n");
+    CAPABILITIES.filter((c) => c.status === status).map((c) => `  - ${c.name}: ${c.text}`).join("\n") || "  - Nothing at the moment.";
 
   return `# DealInSec
 

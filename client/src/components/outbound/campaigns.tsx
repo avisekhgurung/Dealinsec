@@ -362,7 +362,7 @@ function CampaignDetail({ id, canEdit, onBack, fromLink = false }: { id: number;
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-sm font-semibold">3. Send each one yourself</p>
-            <p className="text-xs text-muted-foreground" data-testid="campaign-send-yourself">Open each approved message and send it: from your connected email, or from your own email app. DealInSec never sends a campaign by itself.</p>
+            <p className="text-xs text-muted-foreground" data-testid="campaign-send-yourself">Open each approved message and send it from your own email app. DealInSec never sends a campaign by itself.</p>
           </div>
           {canEdit && active && first.nextToSend && (
             <Button size="sm" variant="outline" onClick={() => go(first.nextToSend!.leadId)} data-testid="campaign-send-by-hand"><Send className="mr-1.5 h-3.5 w-3.5" />Send {plural(first.toSend, "approved message")}, one after another</Button>
