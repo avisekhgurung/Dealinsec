@@ -6,7 +6,7 @@
  *     is skipped and says why;
  *   - every message is read and approved one at a time, on the same screen as any other outreach message. There is
  *     no "approve all";
- *   - you send each approved message yourself: from your connected Gmail, or from your own email app. DealInSec
+ *   - you send each approved message yourself, from your own email app or Gmail compose. DealInSec
  *     never sends a campaign by itself (the automatic sending queue was removed on the founder's word, 12 Nov 2026).
  * On a server where campaigns aren't set up the tab says so and nothing else changes.
  */
@@ -213,7 +213,7 @@ function SenderCheck() {
   const q = useQuery<{ check: SenderCheckView; mailbox: "none" | "active" | "needs_reconnect" }>({ queryKey: [`${CAMPAIGNS_URL}/sender-check`], retry: false, staleTime: 5 * 60_000 });
   if (!q.data) return null;
   const { check: c, mailbox } = q.data;
-  if (c.kind === "none") return <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground" data-testid="sender-check" data-kind="none">No email is connected to your account. Connect one in Settings → Integrations to send from DealInSec, or send approved messages from your own email app.</p>;
+  if (c.kind === "none") return <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground" data-testid="sender-check" data-kind="none">You send each approved message yourself: open it in your email app or Gmail, send it there, then mark it sent.</p>;
   return (
     <div className="space-y-1.5 rounded-lg border px-3 py-2" data-testid="sender-check" data-kind={c.kind} data-ready={c.ready}>
       <p className="text-xs"><span className="font-semibold">Sending from {c.address}</span>{mailbox === "needs_reconnect" && <span className="ml-1 text-amber-700 dark:text-amber-400">· reconnect it in Settings</span>}</p>

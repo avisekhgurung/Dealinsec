@@ -134,6 +134,14 @@ export const copyText = (m: Pick<StudioMessage, "channel" | "subject" | "body">)
 export const mailtoUrl = (to: string | null, subject: string, body: string) =>
   `mailto:${encodeURIComponent(to ?? "").replace(/%40/g, "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\r?\n/g, "\r\n"))}`;
 
+/**
+ * Gmail's own compose window, filled in — for people whose default mail app isn't the one they send from. It is the
+ * person's browser opening the person's Gmail (on a phone, Gmail hands over to its app); DealInSec connects to
+ * nothing and sends nothing, exactly as with mailto.
+ */
+export const gmailComposeUrl = (to: string | null, subject: string, body: string) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to ?? "")}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
 /** Where "Open" goes for a message: never anywhere that sends by itself. Null when the destination isn't known yet. */
 export function openUrlFor(m: Pick<StudioMessage, "channel" | "to" | "subject" | "body">, company: string): string | null {
   if (m.channel === "email") return m.to ? mailtoUrl(m.to, m.subject ?? "", m.body) : null;
@@ -146,7 +154,7 @@ export const openLabel = (c: Channel) => (c === "email" ? "Open your email app" 
 
 /** What the person does to send, in one line. Visible text (not only a tooltip), so it reads on a phone too. */
 export const HOW_YOU_SEND: Record<Channel, string> = {
-  email: "Open it in your email app and send it there, or copy it.",
+  email: "Open it in your email app or in Gmail — filled in, you press send — or copy it.",
   whatsapp: "Open WhatsApp: the message is filled in. You press send.",
   linkedin: "Copy the message, open their LinkedIn, paste it and send it.",
   instagram: "Copy the message, open their Instagram messages, paste it and send it.",

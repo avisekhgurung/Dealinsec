@@ -20,10 +20,11 @@ import { channelMessageUrl } from "@/lib/channels";
 import { leadCall, leadError, messageUrl, stageLabel, type LeadEventView, type LeadTicketView } from "@/lib/leads";
 import {
   DESTINATION, HOW_YOU_SEND, OUTREACH_EVENT_KINDS, REPLY_OUTCOMES, copyText, eventChannel, followUpDoneUrl, followUpsUrl, handoffUrl,
-  mailtoUrl, openLabel, openUrlFor, replyNoteUrl, type StudioMessage,
+  gmailComposeUrl, mailtoUrl, openUrlFor, replyNoteUrl, type StudioMessage,
 } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 import { SIGN_IN_NEEDED, profileUrl, type ShortChannel } from "@shared/channels";
+import { SiGmail } from "react-icons/si";
 
 export interface ActionsPanelProps {
   leadId: number;
@@ -88,8 +89,10 @@ export function ActionsPanel(p: ActionsPanelProps) {
 
   /** Email leaves only through the server's own check of the approved text (do-not-contact, the list, the exact words). */
   const emailHandOut = useMutation({
-    mutationFn: (how: "copy" | "open") => leadCall<{ to: string; subject: string; body: string }>("POST", messageUrl(m!.id, "open"), { bodyHash: m!.bodyHash }).then((r) => ({ r, how })),
+    mutationFn: (how: "copy" | "open" | "gmail") => leadCall<{ to: string; subject: string; body: string }>("POST", messageUrl(m!.id, "open"), { bodyHash: m!.bodyHash }).then((r) => ({ r, how })),
     onSuccess: async ({ r, how }) => {
+      // Gmail compose in the browser, for people whose default mail app isn't the one they send from. Still their send.
+      if (how === "gmail") { handoff("opened"); window.open(gmailComposeUrl(r.to, r.subject, r.body), "_blank", "noopener"); return; }
       if (how === "open") { handoff("opened"); window.location.href = mailtoUrl(r.to, r.subject, r.body); return; }
       try { await navigator.clipboard.writeText(copyText({ channel: "email", subject: r.subject, body: r.body })); handoff("copied"); toast({ title: "Copied", description: "Copying doesn't send it. Paste it, send it, then press \"I sent it\"." }); }
       catch { toast({ title: "Couldn't copy", description: "Select the text and copy it yourself.", variant: "destructive" }); }
@@ -185,6 +188,11 @@ export function ActionsPanel(p: ActionsPanelProps) {
                   ) : (
                     <Button variant="outline" disabled title={DESTINATION[p.channel].missing}><ExternalLink className="mr-1.5 h-4 w-4" />{CHANNEL_LABEL[p.channel]}</Button>
                   )}
+                  {isEmail && (
+                    <Button variant="outline" onClick={() => emailHandOut.mutate("gmail")} disabled={busy || p.dirty || !m.to} data-testid="studio-open-gmail">
+                      {emailHandOut.isPending && emailHandOut.variables === "gmail" ? <Spin /> : <SiGmail className="mr-1.5 h-4 w-4" aria-hidden />}Gmail
+                    </Button>
+                  )}
                   {profileHref && (
                     <Button variant="ghost" asChild>
                       <a href={profileHref} target="_blank" rel="noopener noreferrer" data-testid="studio-open-profile">
@@ -194,7 +202,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
                   )}
                 </div>
                 {signInNote && <p className="text-xs text-muted-foreground" data-testid="studio-sign-in-note">{signInNote}</p>}
-                <p className="text-xs text-muted-foreground">{isEmail ? `${openLabel("email")} fills in the email; you press send there.` : p.channel === "whatsapp" ? "WhatsApp opens with the message filled in." : `Paste the message on ${CHANNEL_LABEL[p.channel]} and send it there.`}</p>
+                <p className="text-xs text-muted-foreground">{isEmail ? "Email app or Gmail opens with the email filled in; you press send there." : p.channel === "whatsapp" ? "WhatsApp opens with the message filled in." : `Paste the message on ${CHANNEL_LABEL[p.channel]} and send it there.`}</p>
                 <Button onClick={() => void iSentIt()} disabled={busy || p.dirty} variant={isEmail && gmail.ready ? "outline" : "default"} data-testid="studio-mark-sent">
                   {markSent.isPending ? <Spin /> : <CheckCheck className="mr-1.5 h-4 w-4" />}I sent it
                 </Button>

@@ -19,6 +19,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { draftUrl, leadCall, leadError, messageUrl, messagesUrl, refreshLeads } from "@/lib/leads";
+import { gmailComposeUrl } from "@/lib/studio";
+import { SiGmail } from "react-icons/si";
 import { chipText, chipTone, pendingVariants, shortcomings } from "@/lib/outreach-variants";
 import { canWriteOwn, gapNote, ownMessageProblem, type Gap } from "@/lib/first-message-gap";
 import { FitNotice } from "@/components/leads/fit-notice";
@@ -113,8 +115,10 @@ export function OutreachPanel({ leadId }: { leadId: number }) {
   // The approved text leaves the app only through the server, checked at that moment (the lead's do-not-contact flag, the
   // organization's list, the exact text approved): never from what this page happens to hold.
   const handOut = useMutation({
-    mutationFn: (how: "open" | "copy") => leadCall<{ to: string; subject: string; body: string }>("POST", messageUrl(current!.id, "open"), { bodyHash: current!.bodyHash }).then((r) => ({ r, how })),
+    mutationFn: (how: "open" | "copy" | "gmail") => leadCall<{ to: string; subject: string; body: string }>("POST", messageUrl(current!.id, "open"), { bodyHash: current!.bodyHash }).then((r) => ({ r, how })),
     onSuccess: async ({ r, how }) => {
+      // Gmail compose in the browser, for people whose default mail app isn't the one they send from. Still their send.
+      if (how === "gmail") { window.open(gmailComposeUrl(r.to, r.subject, r.body), "_blank", "noopener"); return; }
       if (how === "open") { window.location.href = mailtoFor(r); return; }
       try { await navigator.clipboard.writeText(`Subject: ${r.subject}\n\n${r.body}`); toast({ title: "Copied" }); }
       catch { toast({ title: "Couldn't copy", description: "Select the text and copy it yourself.", variant: "destructive" }); }
@@ -273,6 +277,7 @@ export function OutreachPanel({ leadId }: { leadId: number }) {
                   <>
                     <SendFromGmailButton messageId={current.id} bodyHash={current.bodyHash} to={current.to} disabled={busy} />
                     <Button size="sm" onClick={() => handOut.mutate("open")} disabled={busy} data-testid="outreach-open">{handOut.isPending && handOut.variables === "open" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Mail className="mr-1.5 h-4 w-4" />}Open in my email app</Button>
+                    <Button size="sm" variant="outline" onClick={() => handOut.mutate("gmail")} disabled={busy} data-testid="outreach-open-gmail">{handOut.isPending && handOut.variables === "gmail" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <SiGmail className="mr-1.5 h-4 w-4" aria-hidden />}Open in Gmail</Button>
                     <Button size="sm" variant="outline" onClick={() => handOut.mutate("copy")} disabled={busy} data-testid="outreach-copy"><Copy className="mr-1.5 h-4 w-4" />Copy</Button>
                     <Button size="sm" variant="outline" onClick={() => sent.mutate()} disabled={busy} data-testid="outreach-sent">{sent.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}I sent it</Button>
                     <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={busy} data-testid="outreach-edit"><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>
