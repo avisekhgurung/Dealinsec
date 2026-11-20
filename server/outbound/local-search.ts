@@ -32,7 +32,9 @@ import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { billingConfig } from "../billing/config-cache";
 import { utcDayStart } from "@shared/llm-cost";
 import { outboundTier } from "./plan";
-import { costMicroUsd } from "./providers";
+import { builtinReader, costMicroUsd } from "./providers";
+import { comparePeers, isOwnWebsite, PEER_MIN_SITES, type PeerComparison, type PeerSummary } from "@shared/peer-gaps";
+import type { SiteMarkupView } from "@shared/site-signals";
 import { newRunId } from "./pipeline";
 import { outboundRunner } from "./runner";
 import { outboundStore, prospectsTablesReady, RunLimitReached, type OutboundStore } from "./store";
@@ -155,6 +157,73 @@ export async function localSearch(user: Who, raw: unknown, d: Partial<LocalDeps>
   return { ok: true, runId, results, source: { name: deps.provider.name, attribution: "Google Maps" } };
 }
 
+/* ── compare the websites of one search (competitor gaps) ───────────────── */
+
+const compareSchema = z.object({
+  runId: z.string().trim().min(1).max(80),
+  places: z.array(z.object({ placeId: z.string().refine(isPlaceId, "not a place ID"), website: z.string().trim().max(300) })).min(1).max(20),
+});
+/** A comparison belongs to a search just made: this long after it, the listings on screen are stale. */
+const COMPARE_WINDOW_MS = 2 * 60 * 60_000;
+/** One search's websites may be compared this many times (a reload, a retry), not used as a page fetcher. */
+const COMPARE_MAX = 2;
+/** Home pages read at the same time. */
+const COMPARE_CONCURRENCY = 8;
+
+/** A home page's markup through the same reader every prospect is checked with (or null when it can't be read). */
+async function readMarkup(url: string): Promise<SiteMarkupView | null> {
+  try { const r = await builtinReader.read(url); return r.ok && r.site ? r.site : null; } catch { return null; }
+}
+
+/**
+ * Reads the home pages of the listings the person was just shown and says, for each, what most of the others show and
+ * it doesn't (shared/peer-gaps.ts). Free: page reads only, no provider call and no model, so it uses no credit; bounded
+ * to a search this workspace made in the last two hours, twice at most. Stores only the counts per feature on that
+ * search's run, so a business researched from it later can carry its comparison; never a listing.
+ */
+export async function compareLocalSites(user: Who, raw: unknown, d: Partial<LocalDeps> & { read?: (url: string) => Promise<SiteMarkupView | null> } = {}): Promise<Result<{ comparison: PeerComparison & { search: string } }>> {
+  const deps = { ...defaults(), ...d };
+  const gate = writeGate(user);
+  if (gate) return gate;
+  if (!(await ready())) return NOT_SETUP();
+  const parsed = compareSchema.safeParse(raw ?? {});
+  if (!parsed.success) return fail(400, "invalid", "Nothing to compare.");
+  const orgId = user.organizationId!, now = deps.now();
+  const run = await deps.store.getRun(orgId, parsed.data.runId);
+  const counters = (run?.counters ?? {}) as Record<string, unknown>;
+  if (!run || counters.mode !== "local" || now.getTime() - new Date(run.createdAt).getTime() > COMPARE_WINDOW_MS) {
+    return fail(404, "not_found", "That search has expired. Search again to compare the websites.");
+  }
+  const compared = Number(counters.compared ?? 0);
+  if (compared >= COMPARE_MAX) return fail(429, "compare_limit", "These websites were already compared. Search again for a fresh comparison.");
+  // Only real web addresses, one read per site.
+  const sites: { placeId: string; url: string }[] = [];
+  const seen = new Set<string>();
+  for (const p of parsed.data.places) {
+    try {
+      const u = new URL(p.website);
+      if ((u.protocol === "http:" || u.protocol === "https:") && isOwnWebsite(u.hostname) && !seen.has(siteHost(u.hostname))) {
+        seen.add(siteHost(u.hostname));
+        // The address the listing gives, without its tracking tags: a site built at a path (name.wixsite.com/clinic) is
+        // read where it lives. The reader upgrades to HTTPS itself (a plain-HTTP site reads as unreachable).
+        sites.push({ placeId: p.placeId, url: `https://${u.host}${u.pathname}` });
+      }
+    } catch { /* not a web address: left out */ }
+  }
+  const read = d.read ?? readMarkup;
+  const marks: { id: string; markup: SiteMarkupView | null }[] = [];
+  for (let i = 0; i < sites.length; i += COMPARE_CONCURRENCY) {
+    const batch = sites.slice(i, i + COMPARE_CONCURRENCY);
+    marks.push(...(await Promise.all(batch.map(async (s) => ({ id: s.placeId, markup: await read(s.url) })))));
+  }
+  const comparison = comparePeers(marks, now);
+  const search = run.request;
+  // Counts only, on the search's own run: what a business researched from this search will be compared against.
+  const peers: PeerSummary = { search, at: now.toISOString(), readable: comparison.readable, features: comparison.features };
+  await deps.store.settleFinishedRun(orgId, run.id, { ...counters, compared: compared + 1, ...(comparison.readable >= PEER_MIN_SITES ? { peers } : {}) } as any, run.errorCode ?? null).catch(() => {});
+  return { ok: true, comparison: { ...comparison, search } };
+}
+
 /* ── research the websites the person picked ─────────────────────────────── */
 
 const researchSchema = z.object({
@@ -162,6 +231,8 @@ const researchSchema = z.object({
   city: z.string().trim().min(2).max(60),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
   places: z.array(z.object({ placeId: z.string().refine(isPlaceId, "not a place ID"), website: z.string().trim().max(300) })).min(1).max(20),
+  /** The search these listings came from, when its websites were compared: the comparison follows each business. */
+  compareRunId: z.string().trim().min(1).max(80).optional(),
 });
 
 export async function researchLocalSites(user: Who, raw: unknown, d: Partial<LocalDeps> = {}): Promise<Result<{ runId: string; queued: number; skipped: number; alreadyKnown: number }>> {
@@ -217,7 +288,8 @@ export async function researchLocalSites(user: Who, raw: unknown, d: Partial<Loc
   for (const s of seeds) {
     const p = await deps.store.upsertProspect(orgId, {
       domain: s.domain, name: s.domain, website: `https://${s.domain}/`,
-      sources: [{ provider: "google_places", query: "", url: mapsUrlFor(s.placeId), title: "", at: now.toISOString(), placeId: s.placeId }],
+      // peerRunId: only a pointer to this workspace's own search; the website check reads its counts (org-scoped) or ignores it.
+      sources: [{ provider: "google_places", query: "", url: mapsUrlFor(s.placeId), title: "", at: now.toISOString(), placeId: s.placeId, ...(parsed.data.compareRunId ? { peerRunId: parsed.data.compareRunId } : {}) }],
     }, now);
     await deps.store.addRunItem({ runId: run.id, orgId, prospectId: p.id, stage: "found", now });
   }

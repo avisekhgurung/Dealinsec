@@ -283,3 +283,27 @@ describe("a draft built on a website gap", () => {
     expect(gapIssues(d("Your site doesn't have a contact form.")).map((i) => i.code)).toContain("gap_overclaim");
   });
 });
+
+describe("a draft built on a gap compared with neighbours", () => {
+  const d = (body: string) => ({ subject: "Booking", body });
+  it("may say how many of the others show it", () => {
+    expect(gapIssues(d("Most of the dental clinics I looked at in Pune let patients book online, and I couldn't see a way to on your home page. Is it something you've considered?"))).toEqual([]);
+    expect(gapIssues(d("10 of the 14 clinic websites I checked show a way to book online; I didn't see one on your home page."))).toEqual([]);
+    expect(gapIssues(d("I wondered who is behind the bookings at the clinic."))).toEqual([]); // "behind" alone is fine
+  });
+  it("may not turn it into a race", () => {
+    for (const body of ["You're falling behind other clinics in Pune.", "Your competitors already offer this.", "Patients may be losing out to clinics nearby.", "Other clinics are ahead of you here.", "You are behind most clinics nearby."]) {
+      expect(gapIssues(d(body)).map((i) => i.code)).toContain("gap_overclaim");
+    }
+  });
+});
+
+describe("the gap check can't be hung either", () => {
+  it("200,000 characters of awkward shapes each finish well under a second", () => {
+    for (const s of ["losing ".repeat(30_000), "your website ".repeat(20_000), "behind ".repeat(30_000), "a".repeat(200_000), "costing you customers ".repeat(10_000)]) {
+      const t0 = Date.now();
+      gapIssues({ subject: s, body: s });
+      expect(Date.now() - t0).toBeLessThan(1000);
+    }
+  });
+});

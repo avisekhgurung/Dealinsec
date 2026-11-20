@@ -190,3 +190,16 @@ describe("live-check corrections, second pass", () => {
     expect(contactMarkup(page("<p>x</p>", "<title>CGHS Empanelled Hospitals List 2026</title><h1>Find a hospital near you</h1>")).appointmentBusiness).toBe(false);
   });
 });
+
+describe("no_testimonials: a rating however it is written (live check, 21 Nov 2026)", () => {
+  it("a Google rating with a star, a /5 score or 'stars' counts as reviews shown", () => {
+    const none = full.body.replace("What our patients say", "Our services");
+    for (const proof of ["Rated 4.8 &#9733; on Google", "4.9/5 from 300 patients", "4.7 stars", "4.8 ★", "Our rating on Google"]) {
+      expect(all(build({ body: `${none}<p>${proof}</p>` }))).not.toContain("no_testimonials");
+    }
+  });
+  it("a number that is not a rating is not reviews", () => {
+    const none = full.body.replace("What our patients say", "Our services");
+    expect(all(build({ body: `${none}<p>16,00,000+ smiles transformed. Open 9.30 to 6.</p>` }))).toContain("no_testimonials");
+  });
+});

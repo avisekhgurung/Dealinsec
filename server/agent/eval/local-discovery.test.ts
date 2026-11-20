@@ -28,7 +28,7 @@ vi.mock("../../copilot/provider", async (orig) => (await import("./world-mocks")
 
 import { DiscoveryError } from "../../discovery/types";
 import type { LocalBusinessProvider, PlaceListing } from "../../discovery/google-places";
-import { localSearch, researchLocalSites, saveLocalLead, type LocalDeps } from "../../outbound/local-search";
+import { compareLocalSites, localSearch, researchLocalSites, saveLocalLead, type LocalDeps } from "../../outbound/local-search";
 import { clearPageCache, pipelineDeps, stepRun, type PipelineDeps } from "../../outbound/pipeline";
 import { getRun, listRuns } from "../../outbound/service";
 import { outboundStore } from "../../outbound/store";
@@ -278,5 +278,86 @@ describe("saving a listing as a lead", () => {
     expect(await saveLocalLead(OWNER(), { placeId: PID(2), companyName: "" }, deps())).toMatchObject({ ok: false, status: 400 });
     expect(await saveLocalLead(OWNER(), { placeId: "../../x", companyName: "Abc" }, deps())).toMatchObject({ ok: false, status: 400 });
     expect(await saveLocalLead(READER(), { placeId: PID(2), companyName: "Abc" }, deps())).toMatchObject({ ok: false, status: 403 });
+  });
+});
+
+/* ── competitor gaps: the listed businesses' own websites compared with each other ─────────────────────────────── */
+
+describe("comparing the websites of one search (competitor gaps)", () => {
+  /** Markup the fake reader hands back per website: the four others show visitor tracking, smiledental doesn't. */
+  const mark = (analytics: boolean) => ({ viewport: true, copyrightYear: 2026, words: 0, title: "Dental Clinic", metaDescription: true, analytics });
+  const SITES = [
+    { placeId: PID(1), website: "https://smiledental.in/" },
+    { placeId: PID(5), website: "https://brightdental.in/?utm_source=gmb" },
+    { placeId: PID(6), website: "https://carefirstdental.in/" },
+    { placeId: PID(7), website: "https://toothfairy.in/" },
+    { placeId: PID(8), website: "https://dentalhub.in/" },
+  ];
+  let reads: string[] = [];
+  const read = async (url: string) => { reads.push(url); return mark(!url.includes("smiledental")) as any; };
+  const compare = (body: Record<string, unknown>, d: Record<string, unknown> = {}, u = OWNER()) => compareLocalSites(u, body, { ...deps(), read, ...d } as any) as Promise<any>;
+  beforeEach(() => { reads = []; });
+
+  it("says which businesses lack what most of the others show; uses no credit; keeps counts only", async () => {
+    const s = await search();
+    const runsBefore = world().outbound.runs.length, callsBefore = world().outbound.providerCalls.length;
+    const r = await compare({ runId: s.runId, places: SITES });
+    expect(r.ok).toBe(true);
+    expect(r.comparison.features.tracking).toEqual({ have: 4, of: 5 });
+    expect(r.comparison.gaps[PID(1)]).toEqual([{ feature: "tracking", gap: "no_analytics", have: 4, of: 5 }]);
+    expect(r.comparison.gaps[PID(5)]).toBeUndefined();
+    // Read where the listing points, without its tracking tags.
+    expect(reads).toContain("https://brightdental.in/");
+    // No new run, no provider call: nothing charged.
+    expect(world().outbound.runs.length).toBe(runsBefore);
+    expect(world().outbound.providerCalls.length).toBe(callsBefore);
+    // Stored on the search's own run: counts per feature and the search's own words. No place ID, no website.
+    const peers = world().outbound.runs.find((x) => x.id === s.runId)!.counters.peers;
+    expect(peers).toMatchObject({ search: "dentists in Siliguri", readable: 5, features: { tracking: { have: 4, of: 5 } } });
+    const kept = JSON.stringify(world().outbound.runs);
+    for (const x of SITES) { expect(kept).not.toContain(x.placeId); expect(kept).not.toContain(new URL(x.website).hostname); }
+    for (const l of LISTING_ONLY) expect(stored()).not.toContain(l);
+  });
+
+  it("never reads a social page, link tree or directory profile as a business's website", async () => {
+    const s = await search();
+    await compare({ runId: s.runId, places: [...SITES, { placeId: PID(9), website: "https://www.facebook.com/somedentist" }, { placeId: PID(10), website: "https://www.practo.com/siliguri/clinic/x" }] });
+    expect(reads.some((u) => /facebook|practo/.test(u))).toBe(false);
+  });
+
+  it("only for a local search this workspace just made, and only twice", async () => {
+    const s = await search();
+    expect(await compare({ runId: s.runId, places: SITES }, {}, OTHER())).toMatchObject({ ok: false, status: 404 });
+    expect(await compare({ runId: "nope", places: SITES })).toMatchObject({ ok: false, status: 404 });
+    expect(await compare({ runId: s.runId, places: SITES }, { now: () => new Date(NOW.getTime() + 3 * 3_600_000) })).toMatchObject({ ok: false, status: 404 });
+    expect(await compare({ runId: s.runId, places: SITES })).toMatchObject({ ok: true });
+    expect(await compare({ runId: s.runId, places: SITES })).toMatchObject({ ok: true });
+    expect(await compare({ runId: s.runId, places: SITES })).toMatchObject({ ok: false, status: 429, code: "compare_limit" });
+    expect(await compare({ runId: s.runId, places: SITES }, {}, READER())).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it("a business researched from a compared search carries the count beside its own gap; without it, the gap is plain", async () => {
+    const s = await search();
+    await compare({ runId: s.runId, places: SITES });
+    const r: any = await researchLocalSites(OWNER(), { category: "dentists", city: "Siliguri", country: "IN", places: [{ placeId: PID(1), website: "https://smiledental.in/" }, { placeId: PID(3), website: "https://pearlteeth.in/" }], compareRunId: s.runId }, deps());
+    expect(world().outbound.prospects.find((p) => p.domain === "smiledental.in")!.sources[0]).toMatchObject({ placeId: PID(1), peerRunId: s.runId });
+    await drive(r.runId);
+    const gap = (domain: string) => { const p = world().outbound.prospects.find((x) => x.domain === domain)!; return world().outbound.findings.find((f) => f.prospectId === p.id && f.type === "site_signal" && f.meta?.signal === "no_analytics"); };
+    // smiledental's own page (the fake web) has no tracking code: its gap now says how many of the others show it.
+    expect(gap("smiledental.in")).toMatchObject({ value: "No analytics or ad-tracking code was found in the home page's HTML. 4 of the 5 websites checked in the same Google Maps search (dentists in Siliguri) show visitor tracking.", meta: { signal: "no_analytics", peers: { have: 4, of: 5, search: "dentists in Siliguri" } } });
+    // The comparison read smiledental WITH a meta description (5 of 5), but its page now has none: "5 of the 5 show it"
+    // beside its own gap would contradict itself (the count includes it), so that gap stays plain.
+    const plain = world().outbound.findings.find((f) => f.type === "site_signal" && f.meta?.signal === "weak_search_listing");
+    expect(plain).toBeTruthy();
+    expect(plain?.meta?.peers).toBeUndefined();
+    expect(plain?.value).not.toMatch(/websites checked/);
+  });
+
+  it("a made-up or another workspace's search id adds nothing", async () => {
+    const theirs = await search({}, deps(), OTHER());
+    await compare({ runId: theirs.runId, places: SITES }, {}, OTHER());
+    const r: any = await researchLocalSites(OWNER(), { category: "dentists", city: "Siliguri", country: "IN", places: [{ placeId: PID(1), website: "https://smiledental.in/" }], compareRunId: theirs.runId }, deps());
+    await drive(r.runId);
+    expect(world().outbound.findings.filter((f) => f.type === "site_signal").some((f) => f.meta?.peers)).toBe(false);
   });
 });

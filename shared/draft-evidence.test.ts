@@ -136,3 +136,17 @@ describe("website gaps reach a draft only when they are about what the sender se
     expect(e.leads.some((x) => x.gap)).toBe(false);
   });
 });
+
+describe("a gap compared with the others in the same local search", () => {
+  const peerGap = finding("fact", "site_signal", "No online booking link or booking widget on the home page. 10 of the 14 websites checked in the same Google Maps search (dentists in Pune) show a way to book online.", { status: "confirmed", confidence: "high", sourceUrl: "https://clinic.test/", meta: { signal: "no_booking", peers: { have: 10, of: 14, search: "dentists in Pune" } } });
+  it("is marked, labelled, keeps its count in full, and ranks with dated news", () => {
+    const e = build([claim("description", "A dental clinic")], [peerGap, finding("signal", "HIRING", "Hiring a receptionist", { observedAt: ago(200), meta: { datePrecision: "day" } })], WEB_DESIGNER);
+    const g = e.leads.find((x) => x.gap)!;
+    expect(g).toMatchObject({ peer: true, label: "Seen on their home page, compared with others nearby" });
+    expect(g.value).toContain("10 of the 14 websites checked");
+    expect(e.leads[0].gap).toBe("no_booking"); // ahead of month-old context news
+  });
+  it("is still only used when it is about what the sender sells", () => {
+    expect(build([claim("description", "A dental clinic")], [peerGap], ADS).leads.some((x) => x.gap)).toBe(false);
+  });
+});

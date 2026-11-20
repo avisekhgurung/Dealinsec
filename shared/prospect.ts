@@ -76,7 +76,7 @@ export function junkReason(r: SearchResult, exclusions: string[] = []): RejectRe
 
 /* ── one candidate per company ──────────────────────────────────────────── */
 
-export interface Provenance { provider: string; query: string; url: string; title: string; snippet?: string; at: string; /** A Google place ID (the only listing data that may be kept): the website came from that listing. */ placeId?: string }
+export interface Provenance { provider: string; query: string; url: string; title: string; snippet?: string; at: string; /** A Google place ID (the only listing data that may be kept): the website came from that listing. */ placeId?: string; /** The local search whose websites were compared (shared/peer-gaps.ts): its counts are what this business's gaps are compared against. */ peerRunId?: string }
 /** A candidate the person chose from a local listing (its website), rather than one found by web search. */
 export const isSeeded = (sources: unknown): boolean => Array.isArray(sources) && sources.some((s) => (s as Provenance)?.provider === "google_places");
 /** The community demand sources (shared/opportunity-sources.ts): a candidate from one is there because a POST linked its site. */

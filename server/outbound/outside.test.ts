@@ -17,7 +17,8 @@ let svc: typeof import("./service");
 beforeAll(async () => {
   process.env.DATABASE_URL ??= "postgresql://unused:unused@localhost:5432/unused";
   svc = await import("./service");
-});
+  // 60s, not the default 10s: importing the whole service graph can take longer than that under a full parallel run.
+}, 60_000);
 
 const NOW = new Date("2026-11-10T12:00:00Z");
 const ana = { id: "ana", organizationId: "org-a", memberStatus: "active", orgRole: "SALES" } as any;

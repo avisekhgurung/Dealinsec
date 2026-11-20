@@ -23,6 +23,7 @@ import { COUNTRY_NAME, OUTBOUND_RUNS_URL } from "@/lib/outbound";
 import { queryClient } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { NO_WEBSITE_NOTE, WEBSITE_FILTERS, type LocalResult, type WebsiteFilter } from "@shared/local-discovery";
+import { FEATURE_LABEL, PEER_FEATURES, PEER_MIN_SITES, isMajority, isOwnWebsite, listedWebsites, type PeerComparison } from "@shared/peer-gaps";
 import { OUTBOUND_USAGE_URL } from "./usage-note";
 import { normalPhone } from "@shared/channels";
 import { dialCodeForCountry } from "@shared/region";
@@ -31,11 +32,46 @@ import { SiWhatsapp } from "react-icons/si";
 export const LOCAL_SEARCH_URL = "/api/outbound/local/search";
 export const LOCAL_RESEARCH_URL = "/api/outbound/local/research";
 export const LOCAL_LEAD_URL = "/api/outbound/local/lead";
+export const LOCAL_COMPARE_URL = "/api/outbound/local/compare";
+
+type Comparison = PeerComparison & { search: string };
 
 export interface LocalFields { category: string; city: string; country: string; website: WebsiteFilter; max: number }
 
 const WEBSITE_LABEL: Record<WebsiteFilter, string> = { any: "Any", with: "Website listed", without: "No website listed" };
 const STATUS_LABEL: Record<string, string> = { CLOSED_TEMPORARILY: "Temporarily closed (per the listing)", CLOSED_PERMANENTLY: "Permanently closed (per the listing)" };
+
+/**
+ * How the businesses of this search compare on what their own home pages show (shared/peer-gaps.ts): one line per
+ * feature most of them have, and a filter for the ones that don't. Counts only, from the sites DealInSec just read.
+ */
+function PeerBar({ results, comparison, comparing, failed, onlyGaps, onOnlyGaps }: {
+  results: LocalResult[]; comparison: Comparison | null; comparing: boolean; failed: boolean; onlyGaps: boolean; onOnlyGaps: (v: boolean) => void;
+}) {
+  const listed = listedWebsites(results);
+  const common = comparison ? PEER_FEATURES.filter((f) => isMajority(comparison.features[f])) : [];
+  const withGaps = comparison ? Object.keys(comparison.gaps).length : 0;
+  const noSite = isMajority(listed) && listed.have < listed.of ? listed.of - listed.have : 0;
+  if (comparing) return <p className="flex items-center gap-1.5 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground" data-testid="local-peer-bar"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />Comparing these businesses' websites with each other… (free; about 15 seconds. You can already research or save any of them.)</p>;
+  if (!comparison && !noSite) return failed ? <p className="text-xs text-muted-foreground" data-testid="local-peer-bar">The websites couldn't be compared this time. Everything else here works as usual.</p> : null;
+  return (
+    <div className="space-y-1.5 rounded-lg border bg-amber-50/60 px-3 py-2 dark:bg-amber-950/20" data-testid="local-peer-bar">
+      <p className="text-xs font-medium">How these businesses compare</p>
+      <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+        {noSite > 0 && <li>{listed.have} of {listed.of} listings give a website</li>}
+        {common.map((f) => <li key={f}>{comparison!.features[f]!.have} of {comparison!.features[f]!.of} sites show {FEATURE_LABEL[f]}</li>)}
+        {comparison && !common.length && <li>No feature is shared by most of the {comparison.readable} sites read, so nothing stands out.</li>}
+      </ul>
+      {(withGaps > 0 || noSite > 0) && (
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-medium">
+          <Checkbox checked={onlyGaps} onCheckedChange={(v) => onOnlyGaps(v === true)} data-testid="local-only-gaps" />
+          Show only the {withGaps + noSite} that lack what most here have
+        </label>
+      )}
+      <p className="text-[11px] text-muted-foreground">Read from each business's own home page just now (no credit used). A hint to check, not proof: something may be on another page.</p>
+    </div>
+  );
+}
 
 /** The required attribution: the words "Google Maps", unchanged and untranslated. */
 function GoogleMapsAttribution({ className }: { className?: string }) {
@@ -57,7 +93,23 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
   // A listing's number as WhatsApp wants it (country code first), using the country being searched for a local number.
   const waOf = (phone: string | null) => (phone ? normalPhone(phone, dialCodeForCountry(fields.country).replace(/^\+/, "") || undefined) : null);
   const [saved, setSaved] = useState<Record<string, number>>({});
+  // The search's run (its credit) and, once read, how the listed websites compare: memory only, like the listings.
+  const [runId, setRunId] = useState<string | null>(null);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [onlyGaps, setOnlyGaps] = useState(false);
   const set = (patch: Partial<LocalFields>) => onChange({ ...fields, ...patch });
+  const ownSite = (r: LocalResult) => { try { return !!r.website && isOwnWebsite(new URL(r.website).hostname); } catch { return false; } };
+
+  // Free (page reads only): started by itself once there are enough of the businesses' own websites to compare.
+  const compare = useMutation({
+    mutationFn: (v: { runId: string; places: { placeId: string; website: string }[] }) => leadCall<{ comparison: Comparison }>("POST", LOCAL_COMPARE_URL, v),
+    onSuccess: (r) => {
+      setComparison(r.comparison);
+      trackEvent("outbound_local_compare", { readable: r.comparison.readable, withGaps: Object.keys(r.comparison.gaps).length });
+    },
+    // Optional: the listings stay usable without it, so a failure is a quiet note, never a blocking error.
+    onError: () => setComparison(null),
+  });
   const refusal = (title: string) => (e: unknown) => {
     if (isUpgradeError(parseApiError(e))) openUpgradeModal({ feature: "outbound" });
     else toast({ title, description: leadError(e), variant: "destructive" });
@@ -70,7 +122,10 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
       // Counts only: never the business type, the city or a listing.
       trackEvent("outbound_local_search", { results: r.results.length, website: fields.website });
       setResults(r.results); setPicked(new Set()); setNaming(null);
+      setRunId(r.runId); setComparison(null); setOnlyGaps(false); compare.reset();
       void queryClient.invalidateQueries({ queryKey: [OUTBOUND_USAGE_URL] });
+      const places = r.results.filter((x) => x.website && ownSite(x)).map((x) => ({ placeId: x.placeId, website: x.website! }));
+      if (places.length >= PEER_MIN_SITES) compare.mutate({ runId: r.runId, places });
     },
     onError: refusal("Couldn't search local businesses"),
   });
@@ -81,6 +136,8 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
       return leadCall<{ runId: string; queued: number; skipped: number; alreadyKnown?: number }>("POST", LOCAL_RESEARCH_URL, {
         category: fields.category, city: fields.city, country: fields.country,
         places: (results ?? []).filter((r) => chosen.has(r.placeId) && r.website).map((r) => ({ placeId: r.placeId, website: r.website! })),
+        // The comparison follows each business into its research, so its website check can say what most here show.
+        ...(comparison && runId ? { compareRunId: runId } : {}),
       });
     },
     onSuccess: (r) => {
@@ -112,6 +169,9 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
   const pickLimit = Math.max(1, maxCompanies);
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < pickLimit) n.add(id); return n; });
   const ready = fields.category.trim().length >= 2 && fields.city.trim().length >= 2;
+  // Most listings here give a website: worth saying beside one that doesn't (a count of what is on screen, never kept).
+  const listed = listedWebsites(results ?? []);
+  const websitesNormal = isMajority(listed) && listed.have < listed.of;
   const field = "h-10 w-full rounded-md border bg-background px-3 text-sm";
 
   return (
@@ -154,8 +214,9 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
             <GoogleMapsAttribution />
           </div>
           {!results.length && <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing matched that search. Try a broader type of business, a nearby city, or Website: "Any".</p>}
+          {results.length > 0 && <PeerBar results={results} comparison={comparison} comparing={compare.isPending} failed={compare.isError} onlyGaps={onlyGaps} onOnlyGaps={setOnlyGaps} />}
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="local-cards">
-            {results.map((r) => {
+            {results.filter((r) => !onlyGaps || (comparison?.gaps[r.placeId]?.length ?? 0) > 0 || (!r.website && websitesNormal)).map((r) => {
               const leadId = saved[r.placeId] ?? r.existing?.leadId;
               const canPick = !!r.website && !isKnown(r);
               return (
@@ -177,6 +238,14 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
                   </div>
                   {r.status && STATUS_LABEL[r.status] && <p className="text-xs font-medium text-amber-700 dark:text-amber-400">{STATUS_LABEL[r.status]}</p>}
                   {!r.website && <p className="text-[11px] leading-snug text-muted-foreground">{NO_WEBSITE_NOTE}</p>}
+                  {!r.website && websitesNormal && <p className="text-[11px] font-medium leading-snug text-amber-800 dark:text-amber-300" data-testid="local-peer-website">{listed.have} of the {listed.of} listings here give a website. This one doesn't.</p>}
+                  {(comparison?.gaps[r.placeId] ?? []).length > 0 && (
+                    <ul className="space-y-0.5" data-testid="local-peer-gaps" aria-label="What most of the others here show">
+                      {comparison!.gaps[r.placeId].map((g) => (
+                        <li key={g.feature} className="text-[11px] font-medium leading-snug text-amber-800 dark:text-amber-300">{g.have} of {g.of} sites here show {FEATURE_LABEL[g.feature]}. Not this one's home page.</li>
+                      ))}
+                    </ul>
+                  )}
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
                     <a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-muted" data-testid="local-maps-link"><ExternalLink className="h-3.5 w-3.5" aria-hidden />Open in Google Maps</a>
                     {r.existing?.prospectId && (onOpenProspect

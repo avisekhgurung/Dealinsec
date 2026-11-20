@@ -303,7 +303,7 @@ function leadFor(strategy: StrategyChoice["strategy"], evidence: DraftEvidence, 
   }
   return free.find(distinct) ?? null;
 }
-const leadInput = (x: EvidenceItem | null): DraftInput["lead"] => (x ? { grade: x.grade, label: x.label, value: x.value, date: x.date, dating: x.dating, ...(x.gap ? { gap: true } : {}) } : null);
+const leadInput = (x: EvidenceItem | null): DraftInput["lead"] => (x ? { grade: x.grade, label: x.label, value: x.value, date: x.date, dating: x.dating, ...(x.gap ? { gap: true } : {}), ...(x.peer ? { peer: true } : {}) } : null);
 
 /**
  * Everything writing a first message needs, checked and assembled once: the gates, the recipient, the facts

@@ -23,3 +23,15 @@ describe("a gap as the lead", () => {
     expect(leadBlock(lead)).toMatch(/a fact, undated/);
   });
 });
+
+describe("a gap compared with the others nearby", () => {
+  it("adds the peer rule: the count may be said, nobody named, no race", async () => {
+    const { PEER_RULE } = await import("./outreach-prompt");
+    const r = leadRule({ ...lead, gap: true, peer: true });
+    expect(r).toContain(GAP_RULE);
+    expect(r).toContain(PEER_RULE);
+    expect(PEER_RULE).toMatch(/Never name, describe or point to any other business/);
+    expect(PEER_RULE).toMatch(/never call them competitors/);
+    expect(leadRule({ ...lead, gap: true })).not.toContain(PEER_RULE);
+  });
+});

@@ -38,6 +38,7 @@ import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { OUTBOUND_WINDOW_DAYS, type RunMode } from "@shared/outbound-plans";
 import { utcDayStart } from "@shared/llm-cost";
 import { siteSignals } from "@shared/site-signals";
+import { GAP_FEATURE, isMajority, peerLine, readPeerSummary, type PeerSummary } from "@shared/peer-gaps";
 import { failureCode, retryCode } from "./diagnostics";
 import { researchDiagnosticsDir, searchDiagnosticsDir, writeSearchDiagnostic } from "./search-diagnostics";
 import { researchDateDiagnostics } from "@shared/research-diagnostics";
@@ -516,10 +517,21 @@ async function verifyOne(run: ProspectRunRow, item: ItemWithProspect, deps: Pipe
   const read = page as Extract<PageRead, { ok: true }>; // verified above: the page was read
   const signals = siteSignals(read.site, now);
   if (read.site) {
-    await deps.store.saveStep({ orgId: run.organizationId, prospectId: p.id, batch: "site_check", now, findings: signals.map((x) => ({
-      kind: "fact", type: "site_signal", value: x.value, status: "confirmed", sourceUrl: read.url, sourceType: "website", quote: x.quote ?? null,
-      contentHash: read.hash, confidence: "high", meta: { signal: x.signal, ...(x.year ? { year: x.year } : {}) },
-    })) });
+    // Picked from a local search whose websites were compared (shared/peer-gaps.ts): a gap most of the others don't have
+    // carries that count. Read from this workspace's own run only; anything unreadable just leaves the gap as it was.
+    const peerRunId = (Array.isArray(p.sources) ? p.sources : []).map((s) => (s as { peerRunId?: unknown })?.peerRunId).find((x): x is string => typeof x === "string");
+    let peers: PeerSummary | null = null;
+    if (peerRunId) { try { peers = readPeerSummary(((await deps.store.getRun(run.organizationId, peerRunId))?.counters as Record<string, unknown> | null)?.peers); } catch { peers = null; } }
+    await deps.store.saveStep({ orgId: run.organizationId, prospectId: p.id, batch: "site_check", now, findings: signals.map((x) => {
+      const f = GAP_FEATURE[x.signal], c = f && peers ? peers.features[f] : undefined;
+      // have < of: the count includes this business, which lacks it now. "5 of the 5 show it" beside its own gap would
+      // contradict itself (its page changed since the comparison), so then the gap is kept plain.
+      const peer = f && peers && isMajority(c) && c.have < c.of ? { have: c.have, of: c.of, search: peers.search.slice(0, 80) } : null;
+      return {
+        kind: "fact", type: "site_signal", value: peer ? `${x.value}. ${peerLine(f!, peer, peer.search)}` : x.value, status: "confirmed", sourceUrl: read.url, sourceType: "website", quote: x.quote ?? null,
+        contentHash: read.hash, confidence: "high", meta: { signal: x.signal, ...(x.year ? { year: x.year } : {}), ...(peer ? { peers: peer } : {}) },
+      };
+    }) });
   }
   // A prospect known only by its domain (chosen from a listing) takes its name from its own home page's title.
   const ownName = p.name === p.domain ? nameFromTitle(read.title) : null;

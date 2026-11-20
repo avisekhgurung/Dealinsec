@@ -140,7 +140,9 @@ const FORM_FIELD = /<textarea\b|type\s*=\s*["']?(email|tel)\b/i;
 const hasEnquiryForm = (html: string) => (html.match(/<form\b[\s\S]*?<\/form>/gi) ?? []).some((f) => FORM_FIELD.test(f));
 const CONTACT_HREF = /href\s*=\s*["'][^"']*[\/#](contact|contact-us|contactus|enquir|inquir|get-in-touch|getintouch|reach-us|get-a-quote|request-a-quote|quote|estimate)[^"']*["']/i;
 const CONTACT_WORDS = /<a\b[^>]*>[^<]{0,40}\b(contact( us)?|enquire|enquiry|get in touch|get a quote|request a quote|free quote)\b[^<]{0,40}<\/a>/i;
-const TESTIMONIAL_WORDS = /\b(testimonials?|reviews?|what (our )?(clients|customers|patients|students|guests|parents|people) (say|are saying|think)|happy (clients|customers|patients|students)|client stories|success stories|case stud(y|ies)|google rating|rated \d(\.\d)? ?(\/ ?5|out of 5|stars?))\b/i;
+/** Reviews in words, or a rating however it is written ("Rated 4.8 ★ on Google", "4.9/5", "4.7 stars"): a live check
+ *  on 21 Nov 2026 found "Rated 4.8 &#9733; on Google" missed by the stricter "rated 4.8 out of 5" form. */
+const TESTIMONIAL_WORDS = /\b(testimonials?|reviews?|what (our )?(clients|customers|patients|students|guests|parents|people) (say|are saying|think)|happy (clients|customers|patients|students)|client stories|success stories|case stud(y|ies)|google rating|rated \d(\.\d)?)\b|\b[1-5]\.\d\s*(?:★|&#9733;|&#x2605;|\/ ?5\b|out of 5\b|stars?\b)|\b(?:rated|rating)\b[^.]{0,20}\bon google\b/i;
 const REVIEW_WIDGETS = /\b(elfsight|trustindex|trustpilot|widget\.reviews|reviews\.io|sociablekit|embedsocial|grw-|wprevpro|judge\.me|yotpo|aggregaterating|"@type"\s*:\s*"review")/i;
 /** A profile URL, not a share button (sharer, intent, share?url): in a link, or quoted anywhere else on the page —
  *  a profile listed only in the structured data's "sameAs" still means the business has one (live check, 20 Nov:

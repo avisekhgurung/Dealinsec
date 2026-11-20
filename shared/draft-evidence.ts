@@ -61,6 +61,8 @@ export interface EvidenceItem {
   /** Set when the item is a website gap seen on the company's home page (shared/site-signals.ts): an observation that
    *  may be stated, never the need it might point to. */
   gap?: SiteSignalKind;
+  /** The gap was compared with the other websites in the same local search, and most of them show it (shared/peer-gaps.ts). */
+  peer?: boolean;
 }
 export interface DraftEvidence { profile: EvidenceItem[]; leads: EvidenceItem[]; thin: boolean }
 
@@ -173,14 +175,16 @@ export function buildDraftEvidence(i: { claims: EvidenceClaim[]; findings: Evide
     if (!(SITE_SIGNAL_KINDS as readonly unknown[]).includes(kind)) continue;
     const trade = GAP_TRADE[kind as SiteSignalKind];
     if (!trade || !trade.test(offerText) || gaps.some((g) => g.gap === kind)) continue;
-    gaps.push({ key: `f:${f.id}`, grade: "fact", kind: "need", label: "Seen on their home page", value: clip(f.value.trim(), 240), date: null, dating: "undated", sourceUrl: f.sourceUrl ?? null, confidence: "high", offerMatch: Math.max(1, match(f.value)), claimId: null, gap: kind as SiteSignalKind });
+    const peer = !!(f.meta as { peers?: unknown } | null)?.peers;
+    gaps.push({ key: `f:${f.id}`, grade: "fact", kind: "need", label: peer ? "Seen on their home page, compared with others nearby" : "Seen on their home page", value: clip(f.value.trim(), 320), date: null, dating: "undated", sourceUrl: f.sourceUrl ?? null, confidence: "high", offerMatch: Math.max(1, match(f.value)), claimId: null, gap: kind as SiteSignalKind, ...(peer ? { peer: true } : {}) });
   }
 
   /* rank what a message can be built around */
   const rank = (x: EvidenceItem & { days?: number | null; event?: boolean }): number => {
     // A gap about what the sender sells is checked and concrete: behind fresh, dated news, level with an opportunity
     // that matches the offer, ahead of guesses and undated site copy.
-    if (x.gap) return 2;
+    // Compared with the businesses around it, a gap is a reason specific to them now: level with dated news.
+    if (x.gap) return x.peer ? 1 : 2;
     if (x.kind === "signal") {
       if (x.dating === "strong") return 0;
       if (x.dating === "context" && x.event) return 1;
