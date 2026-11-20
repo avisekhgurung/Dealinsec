@@ -28,7 +28,8 @@ describe("homepage copy", () => {
     expect(sections).toContain("Watch the demo");
     expect(sections).toContain("No credit card required");
     expect(sections).toContain("you read it and send it yourself. Nothing is sent automatically.");
-    expect(sections).toMatch(/Free: \$\{OUTBOUND_ALLOWANCE_DEFAULTS\.free\.monthlySearches\} AI research searches every \$\{OUTBOUND_WINDOW_DAYS\} days/);
+    // Sold in researched leads (20 Nov 2026): Free is a sample of researched leads, not "searches".
+    expect(sections).toMatch(/Free: \$\{OUTBOUND_ALLOWANCE_DEFAULTS\.free\.monthlyProspects\} researched leads to try/);
   });
 
   it("walks the real three-stage finding workflow, each stage naming its plan", () => {

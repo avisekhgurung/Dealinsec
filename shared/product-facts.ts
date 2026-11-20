@@ -88,7 +88,7 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     key: "outreach_drafts", name: "Outreach drafts with approval", status: "live", plan: "all",
-    text: "AI drafts a first message from verified facts about the company, or you write it yourself, which doesn't use one of the plan's AI drafts. You edit and approve the exact text, send it yourself from your own email, and mark it sent; a follow-up task is added and the do-not-contact list is checked first.",
+    text: "AI drafts a first message from verified facts about the company, or you write it yourself, which doesn't use one of the plan's AI drafts. You read and edit it, then send it from your own connected email with one press, or copy it or open it in Gmail, WhatsApp or LinkedIn and send it there. After an email sent with Send, a short follow-up is written for you if they don't reply (two at most), and it waits for you too. The do-not-contact list is checked first.",
   },
   {
     key: "leads", name: "Leads pipeline", status: "live", plan: "all",

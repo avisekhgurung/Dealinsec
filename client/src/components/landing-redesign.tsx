@@ -183,7 +183,7 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />AI researches and writes the first message; you read it and send it yourself. Nothing is sent automatically.
           </p>
           <ul style={{ animationDelay: "0.37s" }} className="dis-hero-in mt-3 grid gap-x-5 gap-y-1.5 text-sm text-neutral-500 dark:text-neutral-400 sm:grid-cols-2">
-            {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI research searches every ${OUTBOUND_WINDOW_DAYS} days`, "Deal to invoice: free on every plan", `Pro ₹${PRICING.proMonthlyInr}/month in India`, "Works on phone, tablet and laptop", "Simple to use, in plain English"].map((t) => (
+            {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads to try`, "Deal to invoice: free on every plan", `Pro ₹${PRICING.proMonthlyInr}/month in India`, "Works on phone, tablet and laptop", "Simple to use, in plain English"].map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" />{t}</li>
             ))}
           </ul>
@@ -406,8 +406,8 @@ function WalkPanel({ step }: { step: WalkKey }) {
           </div>
           <div className={box}>
             <Row k="You approve" v="The exact text, edited by you" />
-            <Row k="You send" v="From your own email" />
-            <Row k="Follow-up" v={<>Task added · in 3 days</>} />
+            <Row k="You send" v="From your own email, with one press" />
+            <Row k="No reply?" v="A follow-up is written for you in 3 working days" />
           </div>
           <p className="text-xs text-neutral-500">Nothing is sent automatically, and your do-not-contact list is checked before a draft even exists.</p>
         </div>
@@ -502,12 +502,12 @@ const OUTCOMES: { Icon: typeof Radar; title: string; plan: string; text: string;
   {
     Icon: Radar, title: "Find opportunities", plan: "Free and Pro, with limits",
     text: "Describe the clients you want and where. Client Radar searches the web, or lists local businesses in a city from Google Maps, and checks each company's own website against your profile.",
-    points: ["Companies in any country, or local businesses in your city", "A score and the reasons for it", "Dated signals with their sources; guesses labelled", "First messages drafted from verified facts, approved by you"],
+    points: ["Companies in any country, or local businesses in your city", "Website gaps spotted, like no online booking or no WhatsApp", "An A, B or C grade and a score, with the reasons", "Dated signals with their sources; guesses labelled", "First messages drafted from verified facts, approved by you"],
   },
   {
     Icon: Sparkles, title: "Outreach you approve", plan: "Free and Pro",
-    text: "Mika drafts a personalised first message from the verified facts about each company. You edit and approve the exact text, send it from your own email, and follow-ups keep moving.",
-    points: ["Drafts from evidence, never from guesses", "Nothing is sent automatically", "Follow-up tasks so nobody slips", "Your do-not-contact list is always respected"],
+    text: "Mika drafts a personalised first message from the verified facts about each company. You read and edit it, then send it from your own email with one press, or copy it into Gmail or WhatsApp. If they don't reply, a short follow-up is written for you to send.",
+    points: ["Drafts from evidence, never from guesses", "Nothing is sent automatically", "Follow-ups written for you, two at most", "Your do-not-contact list is always respected"],
   },
   {
     Icon: Users, title: "A pipeline that remembers", plan: "Free and Pro",
@@ -566,8 +566,8 @@ export function FeaturesSection() {
 // assistants and crawlers.
 const EASE = [
   { Icon: Smartphone, title: "Works on your phone", text: "Use it on your phone, tablet or laptop. Every screen fits the device in your hand. Add it to your home screen and open it like an app." },
-  { Icon: ListChecks, title: "Simple to use", text: "No training and nothing to set up. Type who you want as a client in plain words, then follow one clear step at a time." },
-  { Icon: LayoutDashboard, title: "Clean, modern design", text: "Calm dark screens, clear text and big buttons. You always see what to do next, and nothing is crowded." },
+  { Icon: ListChecks, title: "Simple to use", text: "No training and nothing to set up. Right after sign-up, say what you sell, who you want and where, pick one of three ready searches, and see your first leads." },
+  { Icon: LayoutDashboard, title: "Clean, modern design", text: "Light or dark, your choice. Clear text and big buttons: you always see what to do next, and nothing is crowded." },
   { Icon: MessageSquareText, title: "Plain English", text: "No sales jargon. Every screen says in simple words what it does, what it costs and what happens next." },
 ] as const;
 
@@ -643,7 +643,7 @@ const TEAM = [
   {
     key: "mika", name: "Mika", role: "Message Writer", emoji: "💌", verb: "writes", does: "writes a personalised first message", bar: "bg-rose-600", tint: "bg-rose-50 dark:bg-rose-950/40", fg: "text-rose-700 dark:text-rose-300",
     line: "Writes a personalised first message for each lead: short and specific, from what was verified about them.",
-    points: ["One clear draft you can edit", "Copy it, or open it in Gmail or WhatsApp", "Nothing is sent for you, and anyone on your do-not-contact list is skipped"],
+    points: ["One clear draft you can edit", "Send it from your own email, or copy it into Gmail or WhatsApp", "Nothing goes out until you press Send, and anyone on your do-not-contact list is skipped"],
   },
 ] as const;
 
@@ -654,7 +654,7 @@ export function AiTeamSection() {
         <Reveal className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">Lead Finder and Message Writer</span>
           <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Find better clients, <span className={GREEN}>faster</span></h2>
-          <p className="mt-3 text-neutral-600 dark:text-neutral-400">Tell DealInSec who you want to work with. It researches real companies, shows why they fit, and writes a personalised first message. You review it, copy it, and send it from your own WhatsApp or Gmail. AI results may be incomplete or inaccurate, so check important details before contacting a client.</p>
+          <p className="mt-3 text-neutral-600 dark:text-neutral-400">Tell DealInSec who you want to work with. It researches real companies, shows why they fit, and writes a personalised first message. You read it and send it from your own email with one press, or copy it into WhatsApp or Gmail. AI results may be incomplete or inaccurate, so check important details before contacting a client.</p>
         </Reveal>
         <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }} variants={stagger} className="mx-auto mt-8 grid max-w-4xl gap-4 md:grid-cols-2">
           {TEAM.map((m) => (
@@ -829,7 +829,7 @@ export function CtaBanner({ isAuthenticated, onPrimary }: { isAuthenticated: boo
           <span aria-hidden="true" className="dis-orb absolute -bottom-20 -right-10 h-72 w-72 rounded-full bg-teal-300/25 blur-3xl" style={{ animationDelay: "2s" }} />
           <div className="relative">
             <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.025em] sm:text-5xl">Your next client is out there.<br />Send Nibo to find them.</h2>
-            <p className="mx-auto mt-4 max-w-xl text-emerald-50/90">Start free: research potential clients, save leads, send outreach you approve, and run every won deal from quotation to invoice at no cost. Upgrade for more searches and drafts, or add a top-up pack when a month runs short.</p>
+            <p className="mx-auto mt-4 max-w-xl text-emerald-50/90">Start free: research potential clients, save leads, send outreach you approve, and run every won deal from quotation to invoice at no cost. Upgrade for more researched leads and drafts, or add a top-up pack when a month runs short.</p>
             <button type="button" onClick={onPrimary} data-testid="button-final-cta"
               className="group mt-7 inline-flex h-12 items-center rounded-lg bg-white px-6 text-sm font-semibold text-emerald-800 shadow-xl transition hover:bg-emerald-50">
               {isAuthenticated ? "Go to Home" : "Get started free"}<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
