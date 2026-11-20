@@ -25,6 +25,8 @@ import { consentBanner } from "@shared/consent-script";
 import { PRICING, TAGLINE } from "@shared/product-facts";
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_WINDOW_DAYS } from "@shared/ai-league";
+import { gta6Posts } from "./blog-posts-gta6";
+import { marketingPosts } from "./blog-posts-marketing";
 
 // ?ref=, not utm_*: an internal UTM would overwrite the organic session source in GA4.
 const SIGNUP = "/auth?mode=signup&ref=blog";
@@ -42,7 +44,7 @@ interface HeroImage {
   h: number;
 }
 
-export type Cluster = "finding-clients" | "getting-paid" | "client-workflow" | "protection" | "business";
+export type Cluster = "finding-clients" | "getting-paid" | "client-workflow" | "protection" | "business" | "marketing";
 
 export interface BlogPost {
   slug: string;
@@ -3281,6 +3283,10 @@ __CTA__
       ),
     ),
   },
+  // 20 Nov 2026: the GTA VI launch posts and the marketing / SEO / GEO cluster live in their own files.
+  // (Later in the array = shown first on /blog for the same date, so the launch posts lead.)
+  ...marketingPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
+  ...gta6Posts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }).reverse(),
 ];
 
 /* ── Rendering ─────────────────────────────────────────────────────────── */
@@ -3317,6 +3323,7 @@ const CLUSTER_LABEL: Record<Cluster, string> = {
   "client-workflow": "Client workflow",
   protection: "Protecting your work",
   business: "Running the business",
+  marketing: "Marketing, SEO and GEO",
 };
 
 /** Grouped link list for the homepage's crawler fallback (server/landing-seo.ts),
