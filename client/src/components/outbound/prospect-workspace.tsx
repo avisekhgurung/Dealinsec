@@ -302,7 +302,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
     <section className="min-w-0 space-y-3" aria-labelledby="workspace-title" data-testid="prospect-workspace">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="workspace-title" className="text-base font-semibold">Prospects</h2>
+          <h2 id="workspace-title" className="text-lg font-bold tracking-tight">Prospects</h2>
           <p className="text-xs text-muted-foreground">Every company your searches found, with the evidence behind each one. Nothing here contacts anyone.</p>
         </div>
         {canExport && (
@@ -317,13 +317,13 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="workspace-summary">
           {[
             { n: s.filtered, label: active ? `match your filters (of ${s.all})` : "prospects" },
-            { n: s.gradeA ?? 0, label: `grade A: contact now` },
+            { n: s.gradeA ?? 0, label: `grade A: contact now`, tone: "border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.10] to-transparent" },
             { n: s.needsReview, label: `need evidence or review` },
             { n: s.withDecisionMaker, label: "with a named decision maker" },
             { n: s.verifiedEmail, label: "with a named person's email" },
           ].map((x) => (
             // Label (dt) before value (dd) for assistive tech; shown number first.
-            <div key={x.label} className="flex flex-col-reverse rounded-xl border px-3 py-2"><dt className="text-[11px] leading-tight text-muted-foreground">{x.label}</dt><dd className="text-lg font-bold tabular-nums leading-tight">{x.n}</dd></div>
+            <div key={x.label} className={cn("flex flex-col-reverse rounded-2xl border bg-card px-4 py-3 shadow-sm", x.tone)}><dt className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{x.label}</dt><dd className="text-2xl font-extrabold tabular-nums leading-tight tracking-tight">{x.n}</dd></div>
           ))}
         </dl>
       )}
@@ -331,8 +331,8 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
 
       <div className="flex flex-wrap items-center gap-2" role="search">
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search company or domain" className="h-8 pl-8 text-sm" maxLength={100} aria-label="Search company or domain" data-testid="workspace-search" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search company or domain" className="h-9 rounded-xl pl-9 text-sm shadow-sm" maxLength={100} aria-label="Search company or domain" data-testid="workspace-search" />
         </div>
         {/* Phones: the filters live in a drawer, so the list stays readable; from tablets up they sit in the bar. */}
         <div className="hidden md:contents">{filterControls}</div>
@@ -354,7 +354,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
 
       {/* The selection: its scope and count, always spelled out. */}
       {count > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50/70 px-3 py-2 text-sm dark:border-emerald-800 dark:bg-emerald-950/30" role="status" data-testid="selection-bar">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50/70 px-4 py-2.5 text-sm shadow-sm dark:border-emerald-800 dark:bg-emerald-950/30" role="status" data-testid="selection-bar">
           <span className="font-medium" data-testid="selection-scope">
             {sel.mode === "filter" ? `All ${count} prospects matching ${hasActiveFilters(sel.filters) ? "these filters" : "the workspace"} are selected (as of ${new Date(sel.asOf).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}; prospects found later aren't included).` : `${count} prospect${count === 1 ? "" : "s"} selected${count > pageIds.filter((id) => isSelected(sel, id)).length ? " (some on other pages)" : ""}.`}
           </span>
@@ -385,7 +385,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
           <div className="mt-3 flex justify-center gap-2"><Button size="sm" variant="outline" onClick={() => void q.refetch()} data-testid="workspace-retry"><RotateCcw className="mr-1.5 h-4 w-4" />Try again</Button>{active && <Button size="sm" variant="ghost" onClick={reset}>Reset filters</Button>}</div>
         </div>
       ) : !data ? (
-        <div className="divide-y rounded-xl border" aria-busy="true" aria-label="Loading prospects">
+        <div className="divide-y rounded-2xl border bg-card shadow-sm" aria-busy="true" aria-label="Loading prospects">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 px-3 py-2.5" aria-hidden>
               <Skeleton className="h-4 w-4 shrink-0 rounded" />
@@ -397,9 +397,9 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
           ))}
         </div>
       ) : data.summary.all === 0 ? (
-        <p className="rounded-2xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground" data-testid="workspace-empty">No prospects yet. Companies appear here once a search has checked them.</p>
+        <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-12 text-center text-sm text-muted-foreground" data-testid="workspace-empty">No prospects yet. Companies appear here once a search has checked them.</p>
       ) : rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed px-4 py-10 text-center" data-testid="workspace-no-match">
+        <div className="rounded-3xl border border-dashed bg-muted/20 px-4 py-12 text-center" data-testid="workspace-no-match">
           <SearchX className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden />
           <p className="text-sm font-medium">No prospects match these filters.</p>
           <p className="mt-1 text-xs text-muted-foreground">{s ? `${s.all} prospect${s.all === 1 ? "" : "s"} in your workspace; none fit every filter you chose.` : "None fit every filter you chose."} Remove a filter, or reset them all.</p>
@@ -409,7 +409,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
         <>
         {/* Phones and tablets: one card per prospect (two columns on a tablet), nothing to scroll sideways; the table on laptops up. */}
         {/* The cards have no header row, so the "select this page" box the table keeps there sits above them. */}
-        <label className="flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium lg:hidden" data-testid="select-page-mobile">
+        <label className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-2.5 text-sm font-medium shadow-sm lg:hidden" data-testid="select-page-mobile">
           <Checkbox checked={pageAll ? true : pageSome ? "indeterminate" : false} disabled={sel.mode === "filter"} onCheckedChange={() => setSel((cur) => togglePage(cur, pageIds))} aria-label="Select every prospect on this page" />
           Select all on this page
         </label>
@@ -417,7 +417,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
           {rows.map((r) => {
             const on = isSelected(sel, r.id);
             return (
-              <li key={r.id} className={cn("rounded-xl border p-3", on && "border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20")} data-testid={`workspace-card-${r.id}`}>
+              <li key={r.id} className={cn("rounded-2xl border bg-card p-4 shadow-sm", on && "border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20")} data-testid={`workspace-card-${r.id}`}>
                 <div className="flex items-start gap-3">
                   <Checkbox className="mt-1" checked={on} disabled={sel.mode === "filter"} onCheckedChange={() => setSel((cur) => toggleId(cur, r.id))} aria-label={`Select ${r.name}`} />
                   <div className="min-w-0 flex-1">
@@ -443,7 +443,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
             );
           })}
         </ul>
-        <div className={cn("relative hidden overflow-x-auto rounded-xl border lg:block", q.isFetching && "opacity-70")} aria-busy={q.isFetching}>
+        <div className={cn("relative hidden overflow-x-auto rounded-2xl border bg-card shadow-sm lg:block", q.isFetching && "opacity-70")} aria-busy={q.isFetching}>
           <table className="w-full min-w-[1400px] border-collapse text-sm" data-testid="workspace-table">
             <thead className="bg-muted">
               <tr className="border-b">

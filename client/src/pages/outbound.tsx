@@ -187,7 +187,7 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   // The cards that animate in: the first ones this panel shows for this search. Later polls add cards without motion.
   const firstIds = useRef<Set<number> | null>(null);
   if (firstIds.current === null && good.length > 0) firstIds.current = new Set(good.map((p) => p.id));
-  if (!data && q.isError) return <Card className="glass-card"><CardContent className="p-0"><LoadError compact what="this search" onRetry={() => void q.refetch()} retrying={q.isFetching} /></CardContent></Card>;
+  if (!data && q.isError) return <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="p-0"><LoadError compact what="this search" onRetry={() => void q.refetch()} retrying={q.isFetching} /></CardContent></Card>;
   if (!data) return <RunSkeleton />;
   const run = data.run;
   const running = run.status === "running";
@@ -205,14 +205,15 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   const shown = hasRequirements && onlyMatches ? matching : good;
   return (
     <div className="min-w-0 space-y-4" data-testid="run-panel">
-      <Card className="glass-card"><CardContent className="space-y-4 p-4">
+      <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
+          <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 sm:flex" aria-hidden><Radar className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Search
               {run.by === "agent" && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/30 bg-emerald-600/10 px-1.5 py-0.5 normal-case tracking-normal text-emerald-800 dark:text-emerald-300" data-testid="run-by-agent"><Sparkles className="h-2.5 w-2.5" aria-hidden />Started from Agent</span>}
             </p>
-            <p className="break-words text-sm font-semibold">{run.description}</p>
+            <p className="break-words text-base font-bold tracking-tight">{run.description}</p>
             <p className={cn("mt-1 flex items-center gap-1.5 text-sm", running ? "" : stopped ? "font-medium text-amber-800 dark:text-amber-300" : "text-muted-foreground")} data-testid="run-status" aria-live="polite">
               {running ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{RUN_STAGE_LABEL[run.stage] ?? "Working"}…</>
                 : run.status === "done" ? <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden />Completed · included in your plan</>
@@ -221,12 +222,12 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
             </p>
             {/* A finished search's own numbers, counted from the prospects shown below. */}
             {!running && good.length > 0 && (
-              <p className="mt-1 text-sm" data-testid="run-summary">
-                <span className="text-muted-foreground">{stopped ? "Found before it stopped" : "Found"}</span> <strong className="tabular-nums">{good.length}</strong>
-                <span className="text-muted-foreground"> · Ready </span><strong className="tabular-nums">{readyN}</strong>
-                <span className="text-muted-foreground"> · Qualified </span><strong className="tabular-nums">{qualifiedN}</strong>
-                {aside.length > 0 && <span className="text-muted-foreground"> · {aside.length} set aside</span>}
-              </p>
+              <dl className="mt-3 flex flex-wrap gap-2 text-sm" data-testid="run-summary">
+                <div className="flex flex-col-reverse rounded-2xl bg-muted/50 px-3.5 py-2"><dt className="text-[11px] text-muted-foreground">{stopped ? "Found before it stopped" : "Found"}</dt><dd className="text-xl font-extrabold tabular-nums leading-tight">{good.length}</dd></div>
+                <div className="flex flex-col-reverse rounded-2xl bg-emerald-500/10 px-3.5 py-2 ring-1 ring-emerald-500/20"><dt className="text-[11px] text-emerald-800 dark:text-emerald-300">Ready</dt><dd className="text-xl font-extrabold tabular-nums leading-tight text-emerald-700 dark:text-emerald-300">{readyN}</dd></div>
+                <div className="flex flex-col-reverse rounded-2xl bg-muted/50 px-3.5 py-2"><dt className="text-[11px] text-muted-foreground">Qualified</dt><dd className="text-xl font-extrabold tabular-nums leading-tight">{qualifiedN}</dd></div>
+                {aside.length > 0 && <div className="flex flex-col-reverse rounded-2xl border border-dashed px-3.5 py-2"><dt className="text-[11px] text-muted-foreground">set aside</dt><dd className="text-xl font-extrabold tabular-nums leading-tight text-muted-foreground">{aside.length}</dd></div>}
+              </dl>
             )}
           </div>
           {running && canEdit && <Button size="sm" variant="outline" onClick={() => cancel.mutate()} disabled={cancel.isPending} data-testid="run-cancel">{cancel.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Square className="mr-1.5 h-3.5 w-3.5" />}Stop</Button>}
@@ -277,7 +278,7 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
       {(run.counters.directAsks?.length ?? 0) > 0 && (
         // People publicly asking for this work, with no company site to research: the post's own words, date and
         // link, nothing more. Replying is the person's own act, on the platform, outside DealInSec.
-        <Card className="glass-card"><CardContent className="space-y-2 p-4" data-testid="direct-asks">
+        <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="space-y-2 p-5" data-testid="direct-asks">
           <p className="text-sm font-semibold">People asking for this work right now <span className="font-normal text-muted-foreground">· from community posts — open the post and reply yourself</span></p>
           <ul className="divide-y rounded-xl border text-sm">
             {run.counters.directAsks!.map((a) => (
@@ -291,9 +292,9 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
       )}
 
       {good.length === 0 && running && <p className="text-sm text-muted-foreground" aria-live="polite">Companies appear here as they are checked. This usually takes a minute or two.</p>}
-      {good.length === 0 && run.status === "done" && <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">No company passed the checks. Try a broader description, or a different place.</p>}
+      {good.length === 0 && run.status === "done" && <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground">No company passed the checks. Try a broader description, or a different place.</p>}
       {wants && good.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-muted/30 px-3 py-2 text-sm" data-testid="run-profile-match">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border bg-card px-4 py-2.5 text-sm shadow-sm" data-testid="run-profile-match">
           <span className="min-w-0">
             {run.icp.profile ? <>From your profile <strong>{run.icp.profile.name}</strong>. </> : null}
             {hasRequirements
@@ -307,7 +308,7 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
           )}
         </div>
       )}
-      {good.length > 0 && shown.length === 0 && <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground" data-testid="run-no-matches">No company has everything your profile asks for yet. Untick "Show only those" to see what was found, and research a company to look for what is missing.</p>}
+      {good.length > 0 && shown.length === 0 && <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground" data-testid="run-no-matches">No company has everything your profile asks for yet. Untick "Show only those" to see what was found, and research a company to look for what is missing.</p>}
       {shown.length > 0 && (
         <motion.div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" variants={stagger} initial={calm ? false : "hidden"} animate="visible" data-testid="prospect-grid">
           {shown.map((p, i) => (
@@ -324,7 +325,7 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showAside && "rotate-180")} aria-hidden />{showAside ? "Hide" : "Show"} {aside.length} set aside
           </button>
           {showAside && (
-            <ul className="mt-2 divide-y rounded-2xl border text-sm">
+            <ul className="mt-2 divide-y rounded-2xl border bg-card text-sm shadow-sm">
               {aside.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2"><span className="min-w-0 truncate">{p.name} <span className="text-muted-foreground">· {p.domain}</span></span><span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{p.rejectLabel}{canEdit && p.feedback?.value === "reject" && <UndoReject id={p.id} />}</span></li>)}
             </ul>
           )}
@@ -349,7 +350,7 @@ function UndoReject({ id }: { id: number }) {
 function RunSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading the search">
-      <div className="space-y-3 rounded-2xl border p-4" aria-hidden>
+      <div className="space-y-3 rounded-3xl border bg-card p-5 shadow-sm" aria-hidden>
         <Skeleton className="h-3 w-16" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-40" />
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
       </div>
@@ -594,10 +595,13 @@ export default function OutboundPage() {
                 it, and drafts may describe the sender ONLY from it. So it is offered here, where it is used,
                 not hidden in Settings. The card disappears by itself the moment the profile is saved. */}
             {view !== "social" && canEdit && ideal.data && !ideal.data.isSet && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/40" data-testid="outbound-ic-nudge">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200"><Sparkles className="mr-1.5 inline h-4 w-4" aria-hidden />Start by saying who you want as clients</p>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.10] via-emerald-500/[0.04] to-transparent px-5 py-4 shadow-sm" data-testid="outbound-ic-nudge">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25" aria-hidden><Sparkles className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                  <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">Start by saying who you want as clients</p>
                   <p className="mt-0.5 text-xs text-emerald-800/90 dark:text-emerald-300/90">Two minutes, once: searches get sharper, every company is checked against it, and messages can describe what you offer. Without it, drafts have nothing true to say about you.</p>
+                  </div>
                 </div>
                 <Button size="sm" onClick={() => { trackEvent("ideal_client_nudge_opened", { from: "radar" }); setIcOpen(true); }} className="gradient-btn shrink-0 text-white" data-testid="button-ic-nudge">Add your ideal client</Button>
               </div>
@@ -744,7 +748,7 @@ export default function OutboundPage() {
             {runs.data && runs.data.runs.length > 1 && (
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Recent searches">
                 {runs.data.runs.slice(0, 8).map((r) => (
-                  <button key={r.id} role="tab" aria-selected={runId === r.id} onClick={() => setRunId(r.id)} className={cn("inline-flex max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors", runId === r.id ? "border-emerald-600 bg-emerald-600 text-white" : "border-border bg-background hover:bg-muted")}>
+                  <button key={r.id} role="tab" aria-selected={runId === r.id} onClick={() => setRunId(r.id)} className={cn("inline-flex max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all", runId === r.id ? "border-transparent bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20" : "border-border bg-card shadow-sm hover:bg-muted")}>
                     {r.status === "running" && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-label="Running" />}
                     {r.by === "agent" && <Sparkles className="h-3 w-3 shrink-0" aria-label="Started from Agent" />}
                     <span className="truncate">{r.description}</span>
@@ -756,7 +760,7 @@ export default function OutboundPage() {
             <div id="outbound-run" className="scroll-mt-20" />
             {runId ? <RunPanel key={runId} id={runId} canEdit={canEdit} onOpen={(p, focus) => setOpen({ id: p.id, runId, focus })} />
               : runs.isLoading ? <RunSkeleton />
-              : runs.isError && !runs.data ? <Card className="glass-card"><CardContent className="p-0"><LoadError what="your searches" onRetry={() => void runs.refetch()} retrying={runs.isFetching} /></CardContent></Card>
+              : runs.isError && !runs.data ? <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="p-0"><LoadError what="your searches" onRetry={() => void runs.refetch()} retrying={runs.isFetching} /></CardContent></Card>
               : <FirstSearch canEdit={canEdit} onPick={pickExample} onPreset={applyPreset} />}
             </>}
           </>

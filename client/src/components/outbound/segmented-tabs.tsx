@@ -33,7 +33,7 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, label, 
     else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth + 8;
   }, [scroll, current]);
   return (
-    <div className={cn("flex max-w-full gap-1 rounded-xl border bg-muted/40 p-1 sm:w-fit", scroll && "relative overflow-x-auto scrollbar-hide", className)} role="tablist" aria-label={label}>
+    <div className={cn("flex max-w-full gap-1 rounded-2xl border bg-muted/50 p-1 shadow-inner sm:w-fit", scroll && "relative overflow-x-auto scrollbar-hide", className)} role="tablist" aria-label={label}>
       {tabs.map((t, i) => {
         const active = t.value === value;
         return (
@@ -52,13 +52,13 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, label, 
               if (e.key === "End") { e.preventDefault(); move(tabs.length - 1); }
             }}
             className={cn(
-              "relative z-0 rounded-lg py-1.5 text-sm sm:px-4 sm:text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/60 sm:flex-none",
+              "relative z-0 rounded-xl py-1.5 text-sm sm:px-4 sm:text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/60 sm:flex-none",
               scroll ? "flex-none whitespace-nowrap px-3" : "min-w-0 flex-1 px-2",
-              active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              active ? "text-emerald-800 dark:text-emerald-200" : "text-muted-foreground hover:text-foreground",
             )}
             data-testid={t.testId}
           >
-            {active && <motion.span layoutId={`outbound-tab-${id}`} transition={tSpring} aria-hidden="true" className="absolute inset-0 -z-10 rounded-lg bg-background shadow-sm ring-1 ring-border/60" />}
+            {active && <motion.span layoutId={`outbound-tab-${id}`} transition={tSpring} aria-hidden="true" className="absolute inset-0 -z-10 rounded-xl bg-card shadow-sm ring-1 ring-emerald-500/25" />}
             {t.label}
           </button>
         );
