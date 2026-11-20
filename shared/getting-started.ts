@@ -192,12 +192,13 @@ export function checklistState(steps: ChecklistStep[]): ChecklistState {
 
 /** Where onboarding lands someone who chose this goal. No goal lands on Client Radar: the product's first promise.
  *  With the deal suite hidden, the deal-first goals can't be chosen and everything lands on finding clients. */
-export function destinationFor(goal: FirstGoal | null): "/outbound" | "/deals/new" | "/leads" {
-  if (DEAL_SUITE_HIDDEN) return goal === "manage_deals" ? "/leads" : "/outbound";
+export function destinationFor(goal: FirstGoal | null): "/start" | "/deals/new" | "/leads" {
+  // Finding clients starts at the first run (/start): what you sell, a first search, your first leads.
+  if (DEAL_SUITE_HIDDEN) return goal === "manage_deals" ? "/leads" : "/start";
   switch (goal) {
     case "get_paid": return "/deals/new";
     // A Deal Suite goal starts inside the Deal Suite, like its checklist (whose first step is Create a deal).
     case "manage_deals": return "/deals/new";
-    default: return "/outbound";
+    default: return "/start";
   }
 }

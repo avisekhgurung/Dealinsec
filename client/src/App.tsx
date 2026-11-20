@@ -36,6 +36,7 @@ const AiLeaguePage            = lazy(() => import("@/pages/ai-league"));
 const DealsPage               = lazy(() => import("@/pages/deals"));
 const LeadsPage               = lazy(() => import("@/pages/leads"));
 const OutboundPage            = lazy(() => import("@/pages/outbound"));
+const StartPage               = lazy(() => import("@/pages/start"));
 const LeadDetailsPage         = lazy(() => import("@/pages/lead-details"));
 const OutreachStudioPage      = lazy(() => import("@/pages/outreach-studio"));
 const CreateDealPage          = lazy(() => import("@/pages/create-deal"));
@@ -76,6 +77,8 @@ const FULL_BLEED_ROUTES = new Set([
   "/cookies",
   "/refund",
   "/onboarding",
+  // The first run after onboarding: its own header, no app navigation until the first leads are found.
+  "/start",
 ]);
 
 /** Sets the audience every analytics event from a signed-in page carries. */
@@ -231,6 +234,7 @@ function Router() {
             <Route path="/agent/:id?">{agentOn === false ? <Redirect to="/dashboard" /> : <AgentPage />}</Route>
             <Route path="/ai-league" component={AiLeaguePage} />
             <Route path="/ai-league/:bot" component={AiLeaguePage} />
+            <Route path="/start" component={StartPage} />
             <Route path="/outbound" component={OutboundPage} />
             <Route path="/leads" component={LeadsPage} />
             <Route path="/leads/:id/outreach" component={OutreachStudioPage} />
