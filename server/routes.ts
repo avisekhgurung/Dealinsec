@@ -3,7 +3,7 @@ import { dealTypeForService, isEngagementModel, validateEngagement } from "@shar
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, brandInvoices as brandInvoicesTable, organizations as organizationsTable, newsletterSubscribers, invoiceDocumentCategories, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveDealBoost, hasProAccess, hasActiveTrial, getTrialDaysLeft, getDealCredits, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type PayuOrder, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
+import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, brandInvoices as brandInvoicesTable, organizations as organizationsTable, newsletterSubscribers, invoiceDocumentCategories, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveAgency, hasActiveDealBoost, hasProAccess, hasActiveTrial, getTrialDaysLeft, getDealCredits, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type PayuOrder, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
 import { documentLocaleSettings, formatMoney, splitMinor } from "@shared/money";
 import { isCountryCode, normalizeTimeZone } from "@shared/region";
 import { brandTermsForDeal, isAudience, normalizeAudience } from "@shared/audience";
@@ -2795,7 +2795,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const decided = resolveSku(req.body, hasProAccess(user));
+      const decided = resolveSku(req.body, hasProAccess(user), hasActiveAgency(user));
       if (!decided.ok) return res.status(decided.status).json({ code: decided.code, error: decided.error });
       const sku = decided.sku;
 

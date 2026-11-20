@@ -781,7 +781,7 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>A lead you save from a listing</b></td><td>Keeps the name you give it and a link back to the listing.</td></tr>
     <tr><td><b>“No website listed”</b></td><td>Means only that the listing shows none. The business may still have one, and it doesn't mean they need one: check before you pitch.</td></tr>
   </table></div>
-  <div class="callout honest"><b>What it doesn't do</b><p>DealInSec doesn't guarantee clients, replies or meetings, and it isn't a contact database: phone numbers and emails are only what a listing or a website publishes, and they aren't verified. It doesn't send messages for you. Searching is limited: the free plan includes ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days and Pro (₹${PRICING.proMonthlyInr} a month in India) includes ${OB.pro.monthlySearches}, with researched websites counted separately.</p></div>
+  <div class="callout honest"><b>What it doesn't do</b><p>DealInSec doesn't guarantee clients, replies or meetings, and it isn't a contact database: phone numbers and emails are only what a listing or a website publishes, and they aren't verified. It doesn't send messages for you. Searching is limited: the free plan includes ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days and Pro (₹${PRICING.proMonthlyInr} a month in India) includes ${OB.pro.monthlySearches}, with researched websites counted separately.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>After the first yes</h2>
@@ -888,7 +888,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan, with no credit card, includes the lead pipeline, ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Pro is ₹${PRICING.proMonthlyInr} a month in India and raises the AI allowances to ${OB.pro.monthlySearches} searches and ${OB.pro.monthlyDrafts} drafts, with team members included.`,
+        a: `The free plan, with no credit card, includes the lead pipeline, ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Pro is ₹${PRICING.proMonthlyInr} a month in India and raises the AI allowances to ${OB.pro.monthlySearches} searches and ${OB.pro.monthlyDrafts} drafts, with team members included.`,
       },
       {
         q: "Can I bring my existing deals?",
@@ -1260,7 +1260,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost for a freelance developer?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
       },
       {
         q: "Is this a freelance marketplace or a contact database?",
@@ -1522,7 +1522,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts, pipeline and coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, unlimited deals and ${PRO_INCLUDED_SEATS} seats — paid monthly, no auto-renewal.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts, pipeline and coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, unlimited deals and ${PRO_INCLUDED_SEATS} seats — paid monthly, no auto-renewal.`,
       },
     ],
   },
@@ -1622,7 +1622,7 @@ export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): st
         ]
       : // Never advertise a price that cannot be bought from where the reader is. The description leads with client
         // research, because this is the entity description answer engines read off /about and the global pages.
-        [{ "@type": "Offer", name: "Free plan", price: "0", priceCurrency: "USD", description: `${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI outreach drafts you approve and send yourself, the leads pipeline, and the whole deal-to-invoice flow with no monthly cap. Available in every country.` }];
+        [{ "@type": "Offer", name: "Free plan", price: "0", priceCurrency: "USD", description: `${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI outreach drafts you approve and send yourself, the leads pipeline, and the whole deal-to-invoice flow with no monthly cap. Available in every country.` }];
   const jsonLd: object[] = [
     {
       "@context": "https://schema.org",

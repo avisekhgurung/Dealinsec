@@ -22,10 +22,17 @@ export type SkuDecision =
   | { ok: true; sku: Sku }
   | { ok: false; status: number; code: string; error: string };
 
-/** What a checkout request may buy. `hasPro` is the buyer's Pro (paid or trial) access, for the seat add-on. */
-export function resolveSku(body: { plan?: unknown; credits?: unknown } | null | undefined, hasPro: boolean): SkuDecision {
+/** What a checkout request may buy. `hasPro` is the buyer's Pro (paid or trial) access, for the seat add-on;
+ *  `hasAgency` their active Agency plan, which a Pro purchase must not silently downgrade. */
+export function resolveSku(body: { plan?: unknown; credits?: unknown } | null | undefined, hasPro: boolean, hasAgency = false): SkuDecision {
   const plan = body?.plan;
-  if (plan === "pro_monthly") return { ok: true, sku: "pro_monthly" };
+  if (plan === "pro_monthly") {
+    // activateProPlan sets the plan column outright, so buying Pro mid-Agency would relabel the Agency days already
+    // paid for as Pro — and a refund of that Pro order would not put Agency back. Refused instead; renewing Agency
+    // (agency_monthly) extends it, and Pro can be bought the day Agency ends.
+    if (hasAgency) return { ok: false, status: 409, code: "PLAN_CONFLICT", error: "Your workspace is on the Agency plan. Buying Pro now would replace Agency time you've already paid for — renew Agency instead, or buy Pro once Agency ends." };
+    return { ok: true, sku: "pro_monthly" };
+  }
   if (plan === "agency_monthly") return { ok: true, sku: "agency_monthly" };
   // A Client Radar search or AI draft top-up pack (server/billing/credit-orders.ts picks the pack): for any workspace, free or Pro.
   if (plan === "credit_pack") return { ok: true, sku: "credit_pack" };

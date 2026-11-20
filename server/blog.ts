@@ -2756,7 +2756,7 @@ __CTA__
       "__CTA__",
       ctaInline(
         "Start the loop today",
-        `Free plan, no card: ${OB.free.monthlySearches} Client Radar searches and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, the lead pipeline, and the deal-to-invoice flow with no cap.`,
+        `Free plan, no card: ${OB.free.monthlySearches} Client Radar search and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, the lead pipeline, and the deal-to-invoice flow with no cap.`,
         SIGNUP,
         "Create a free account →",
       ),
@@ -3167,7 +3167,7 @@ __CTA__
 <h2>Pricing that matches a freelancer's month</h2>
 ${"__SHOT_PRICING__"}
 <ul>
-<li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar searches and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} helper tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
+<li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar search and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} helper tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
 <li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} helper tasks, up to three team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
 <li><b>top-up packs:</b> one-time credits of extra searches or drafts for the month you need more. They never renew, they add capacity to the same features, and they unlock nothing else. Most tools answer "I need five more searches" with a bigger tier; a top-up answers it with a pack.</li>
 </ul>

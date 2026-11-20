@@ -17,7 +17,9 @@ beforeAll(async () => {
   process.env.DATABASE_URL ??= "postgresql://unused:unused@localhost:5432/unused";
   svc = await import("./service");
   sched = await import("./schedule");
-});
+  // 60s, not the default 10s: these imports pull in the whole service graph, which under a full parallel
+  // suite run can take longer than 10s to transform — the only reason this file ever failed.
+}, 60_000);
 
 const NOW = new Date("2026-11-10T12:00:00Z");
 const DAY = 86_400_000;

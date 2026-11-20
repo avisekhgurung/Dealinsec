@@ -362,6 +362,30 @@ describe("rules before spending", () => {
     expect(searches.length).toBe(before);
     expect(world().outbound.runs).toHaveLength(1);
   });
+  it("a purchased search credit is entitled to its full ask: an exhausted researched-lead allowance refuses without credits, and no longer clamps a credit-funded search to 1", async () => {
+    world().billing.set(ORG1, { id: "u1", plan: "free", planExpiresAt: null, trialEndsAt: null });
+    script.icp = () => ({ industry: "SEO agency", countries: ["CA"], quantity: 10 });
+    const p = await parseIcp(user(), "Find 10 SEO agencies in Canada", deps());
+    const base = deps();
+    // The free allowance (3 researched leads) is already fully held by earlier searches.
+    const exhausted = { ...base, store: { ...(base.store as any), prospectsHeldSince: async () => 3 } };
+    expect(await startRun(user(), { request: "x", icp: (p as any).icp }, {}, exhausted as any))
+      .toMatchObject({ ok: false, status: 402, code: "NO_CREDITS" });
+    const withCredits = {
+      ...base,
+      store: {
+        ...(base.store as any),
+        prospectsHeldSince: async () => 3,
+        creditBalance: async () => 5,
+        // The real createRun spends the credit under its lock and skips the plan clamp for a credit-funded run
+        // (server/outbound/store.ts); the mock has no credit ledger, so emulate exactly that outcome.
+        createRun: (r: any) => (base.store as any).createRun({ ...r, limits: [], prospects: undefined }),
+      },
+    };
+    const r = await startRun(user(), { request: "x", icp: (p as any).icp }, {}, withCredits as any);
+    expect(r).toMatchObject({ ok: true });
+    expect((r as any).run.quantity).toBe(10); // the full ask (up to maxCompanies), not the plan's leftover 1
+  });
   it("Pro and the trial get their own 30-day allowance; a used-up Pro allowance is a plain limit, not an upgrade", async () => {
     process.env.OUTBOUND_MONTHLY_SEARCHES_PRO = "1";
     await start();

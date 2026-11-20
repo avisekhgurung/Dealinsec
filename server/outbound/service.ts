@@ -121,15 +121,6 @@ export async function startRun(user: Who, raw: { request?: unknown; icp?: unknow
   const allowance = outboundAllowance(tier);
   const mode: RunMode = isRunMode(raw.mode) ? raw.mode : "deep";
   const list = mode === "list";
-  // maxCompanies exists to cap what a search RESEARCHES, which is where the model money goes. A list sweep researches
-  // nothing, so that cap would only make it needlessly narrow: it is bounded instead by the run budget's verify ceiling
-  // (shared/prospect.ts runBudget) and by what the search index actually returns.
-  // A deep run researches every company it keeps, so it may not request more than the researched-lead
-  // allowance it has left (the plans are sold in researched leads since 20 Nov 2026). Never below 1:
-  // a workspace with 0 left is refused below, with the message that says so.
-  const prospectsLeft = list ? Infinity : Math.max(1, allowance.monthlyProspects - (await deps.store.prospectsHeldSince(orgId, new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * DAY))));
-  const quantity = list ? parsed.data.quantity : Math.min(parsed.data.quantity, allowance.maxCompanies, prospectsLeft);
-  const icp = withSavedExclusions({ ...parsed.data, quantity }, await savedProfile(orgId));
   const providers = await deps.searchProviders();
   if (!providers.length) return fail(503, "DISCOVERY_NOT_SETUP", "Web search isn't set up on this server yet, so I can't search for companies.");
   const now = deps.now();
@@ -147,7 +138,7 @@ export async function startRun(user: Who, raw: { request?: unknown; icp?: unknow
   // The researched-prospects allowance: a new deep search may research only what is left of it (index limits.length).
   // A list sweep researches nothing, so it neither checks nor holds any of it.
   const prospects = list ? undefined : { since: limits[0].since, max: allowance.monthlyProspects };
-  const what = list ? "bulk list sweeps" : "Client Radar searches";
+  const what = list ? (monthly === 1 ? "bulk list sweep" : "bulk list sweeps") : monthly === 1 ? "Client Radar search" : "Client Radar searches";
   const topUp = credit ? " You can also buy extra searches." : "";
   const extra = credit ? { feature: "outbound", topUp: "search" } : { feature: "outbound" };
   const limitReached = (i: number) => i === 0 || i === limits.length
@@ -162,10 +153,21 @@ export async function startRun(user: Who, raw: { request?: unknown; icp?: unknow
   // A quick answer before the insert: full plan windows are fine while the purchased credits can pay. createRun decides
   // for real, under the per-workspace lock, so this never lets anything past what it would.
   const creditsLeft = async () => (credit && deps.store.creditBalance ? await deps.store.creditBalance(orgId, now) : 0) >= (credit?.cost ?? 1);
-  for (let i = 0; i < limits.length; i++) {
-    if ((await deps.store.countRunsSince(orgId, limits[i].since, limits[i].mode, !!limits[i].credit)) >= limits[i].max && !(i === 0 && credit && (await creditsLeft()))) return limitReached(i);
-  }
-  if (prospects && (await deps.store.prospectsHeldSince(orgId, prospects.since)) >= prospects.max && !(await creditsLeft())) return limitReached(limits.length);
+  const planWindowFull = (await deps.store.countRunsSince(orgId, limits[0].since, limits[0].mode, !!limits[0].credit)) >= limits[0].max;
+  if (planWindowFull && !(credit && (await creditsLeft()))) return limitReached(0);
+  if ((await deps.store.countRunsSince(orgId, limits[1].since, limits[1].mode, !!limits[1].credit)) >= limits[1].max) return limitReached(1);
+  const held = prospects ? await deps.store.prospectsHeldSince(orgId, prospects.since) : 0;
+  if (prospects && held >= prospects.max && !(await creditsLeft())) return limitReached(limits.length);
+  // How many companies this search may ask for. maxCompanies caps what a search RESEARCHES, which is where the model
+  // money goes (a list sweep researches nothing, so it is bounded by the run budget's verify ceiling instead). A
+  // PLAN-funded deep run may not request more than the researched-lead allowance it has left (the plans are sold in
+  // researched leads since 20 Nov 2026); never below 1, since a workspace with 0 left was refused just above. A run a
+  // purchased credit will pay for is entitled to its full ask (createRun's rule) — clamping it to the plan's leftovers
+  // would shortchange the pack buyer. createRun re-decides funding and the clamp under the per-workspace lock.
+  const creditWillFund = !list && !!credit && (planWindowFull || (prospects != null && held >= prospects.max)) && (await creditsLeft());
+  const prospectsLeft = list || creditWillFund ? Infinity : Math.max(1, (prospects?.max ?? 0) - held);
+  const quantity = list ? parsed.data.quantity : Math.min(parsed.data.quantity, allowance.maxCompanies, prospectsLeft);
+  const icp = withSavedExclusions({ ...parsed.data, quantity }, await savedProfile(orgId));
   // The searches the person saw (and may have edited) are the plan, each re-checked; none given = the default strategies.
   const given = Array.isArray(raw.searches) ? (raw.searches as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 12) : [];
   const max = runBudget(icp.quantity).queries;

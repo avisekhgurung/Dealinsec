@@ -6,6 +6,13 @@ describe("what can be bought: one Pro plan, seats only for Pro", () => {
   it("Pro monthly is the one plan on sale", () => {
     expect(resolveSku({ plan: "pro_monthly" }, false)).toEqual({ ok: true, sku: "pro_monthly" });
   });
+  it("an active Agency workspace can't buy Pro: it would relabel paid Agency days, and a refund wouldn't put them back", () => {
+    expect(resolveSku({ plan: "pro_monthly" }, true, true)).toMatchObject({ ok: false, status: 409, code: "PLAN_CONFLICT" });
+    // Renewing Agency, buying seats and buying credit packs all stay open to it.
+    expect(resolveSku({ plan: "agency_monthly" }, true, true)).toEqual({ ok: true, sku: "agency_monthly" });
+    expect(resolveSku({ plan: "extra_seat" }, true, true)).toEqual({ ok: true, sku: "extra_seat" });
+    expect(resolveSku({ plan: "credit_pack" }, true, true)).toEqual({ ok: true, sku: "credit_pack" });
+  });
   it("retired plans and the legacy bodies for them are refused, never swapped for another price", () => {
     for (const body of [{ plan: "pro_yearly" }, { plan: "pro" }, { plan: "deal_boost" }, { credits: 5 }]) {
       expect(resolveSku(body, true)).toMatchObject({ ok: false, status: 410, code: "PLAN_RETIRED" });
