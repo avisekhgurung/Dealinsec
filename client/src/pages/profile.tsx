@@ -985,7 +985,7 @@ export default function ProfilePage() {
                         : hasActiveTrial(user)
                           ? `${getTrialDaysLeft(user) === 1 ? "Last day" : `${getTrialDaysLeft(user)} days left`} · Pro allowances`
                           : DEAL_SUITE_HIDDEN
-                            ? "Upgrade for more AI searches, drafts and coworker tasks"
+                            ? "Upgrade for more AI searches, drafts and helper tasks"
                             : "Deals & quotations · upgrade for agreements and invoices"}
                     </p>
                   </div>

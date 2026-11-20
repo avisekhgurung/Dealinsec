@@ -22,7 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/hooks/useAuth";
 import { trackEvent } from "@/lib/analytics";
 import { dismissGettingStarted, getFirstGoal, isGettingStartedDismissed, setFirstGoal } from "@/lib/first-goal";
-import { DEAL_SUITE_HIDDEN, OUTREACH_SUITE_HIDDEN } from "@shared/flags";
+import { AI_TEAM_TRIMMED, DEAL_SUITE_HIDDEN, OUTREACH_SUITE_HIDDEN } from "@shared/flags";
+import { SHOWN_BOTS } from "@shared/ai-league";
 import { IDEAL_CLIENT_URL, OUTREACH_QUEUE_URL, listUrl, type LeadList } from "@/lib/leads";
 import { OUTBOUND_RUNS_URL } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,12 @@ function StepIcon({ done }: { done: boolean | null }) {
 }
 
 /** What the coworkers do for each focus: only work they really do (see shared/ai-league.ts). */
-const LEAGUE_HINT: Record<FirstGoal, string> = {
+const LEAGUE_HINT: Record<FirstGoal, string> = AI_TEAM_TRIMMED ? {
+  // Two helpers (shared/flags.ts AI_TEAM_TRIMMED): the same true line whatever the focus. Zee is not shown.
+  find_clients: "Nibo can run the search and save the companies that fit. Mika writes a first message for you to copy and send.",
+  manage_deals: "Nibo can find new clients for you. Mika writes a first message for you to copy and send.",
+  get_paid: "Nibo can find new clients for you. Mika writes a first message for you to copy and send.",
+} : {
   find_clients: "Nibo can run the search and save qualified companies; Mika drafts first messages for you to approve.",
   manage_deals: "Mika drafts first messages for your leads; Zee briefs you on follow-ups and what's due.",
   // While the deal pages are hidden Zee reads no invoices at all (server/ai-league/tasks/zee.ts), so the line doesn't promise them.
@@ -226,9 +232,9 @@ export function GettingStarted() {
               className="-mx-3 mt-1 flex items-center gap-3 rounded-xl border-t border-border/60 px-3 pb-1 pt-3 transition-colors hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               data-testid="getting-started-league"
             >
-              <span className="flex shrink-0 -space-x-2" aria-hidden>{(["nibo", "mika", "zee"] as const).map((b) => <Mascot key={b} bot={b} size={28} className="ring-2 ring-card" />)}</span>
+              <span className="flex shrink-0 -space-x-2" aria-hidden>{SHOWN_BOTS.map((b) => <Mascot key={b} bot={b} size={28} className="ring-2 ring-card" />)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold leading-tight">Meet your AI Team</span>
+                <span className="block text-sm font-semibold leading-tight">{AI_TEAM_TRIMMED ? "Meet Nibo and Mika" : "Meet your AI Team"}</span>
                 <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{LEAGUE_HINT[goal ?? "get_paid"]}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />

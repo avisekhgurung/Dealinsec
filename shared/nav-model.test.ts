@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { vi, describe, expect, it } from "vitest";
+// The "AI Team" label (shared/flags.ts AI_TEAM_TRIMMED = false) is what this file pins, whatever the flag says today;
+// server/ai-league/trimmed.test.ts pins the trimmed label.
+vi.mock("./flags", async (orig) => ({ ...(await orig() as object), AI_TEAM_TRIMMED: false }));
 import {
   NAV_ITEMS, desktopBarItems, desktopMoreActive, desktopMoreSections, desktopNavSections, isMoreActive, isNavItemActive, mobileBarItems, moreSheetSections, navItem,
   type NavKey,

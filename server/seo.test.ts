@@ -874,11 +874,15 @@ describe("/ai-coworkers: Nibo, Mika and Zee, for India", () => {
 
   it("the homepage's crawler copy and FAQ structured data introduce the AI team (what search and AI engines read)", () => {
     const body = landingSeoBody();
-    expect(body).toContain("<h2>AI Team: Nibo, Mika and Zee</h2>");
+    expect(body).toContain("<h2>Nibo and Mika: the Lead Finder and the Message Writer</h2>");
+    // Two helpers since 20 Nov 2026 (shared/flags.ts AI_TEAM_TRIMMED): their own section names no third one.
+    const section = body.slice(body.indexOf("<h2>Nibo and Mika"), body.indexOf("<h2>", body.indexOf("<h2>Nibo and Mika") + 4));
+    expect(section).not.toMatch(/\bZee\b|Business Buddy|three AI coworkers/);
+    expect(section).toContain('href="/ai-coworkers"');
     expect(body).toMatch(/never send, pay or sign anything/);
     const page = injectLandingSeo('<html><head></head><body><div id="root"></div></body></html>');
     const faq = jsonLdBlocks(page).find((b) => b["@type"] === "FAQPage");
-    expect(faq.mainEntity.map((q: any) => q.name)).toContain("What are Nibo, Mika and Zee?");
+    expect(faq.mainEntity.map((q: any) => q.name)).toContain("What do Nibo and Mika do?");
   });
 
   it("states the plan limits the product enforces, and that coworkers draft but never send", async () => {

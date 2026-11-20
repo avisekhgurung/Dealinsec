@@ -21,7 +21,8 @@ import { Thread } from "@/components/agent/thread";
 import { Composer } from "@/components/agent/composer";
 import { useAgent } from "@/hooks/use-agent";
 import { cn } from "@/lib/utils";
-import { BOTS, BOT_IDENTITY, BOT_STATUS_LABEL, isBot, isTerminal, type Bot } from "@shared/ai-league";
+import { BOTS, BOT_IDENTITY, BOT_STATUS_LABEL, SHOWN_BOTS, isBot, isShownBot, isTerminal, type Bot } from "@shared/ai-league";
+import { AI_TEAM_TRIMMED } from "@shared/flags";
 import { leagueCall, leagueEndpoints, refreshLeague, runUrl, useApprovals, useLeagueStatus, useRoster, useRuns, when, type BotCard, type RunView } from "@/lib/ai-league";
 import { playChirp, useNestSound } from "@/lib/chirp-player";
 import { VoiceCall } from "@/components/agent/voice-call";
@@ -45,7 +46,8 @@ const VIEWS: View[] = ["team", "activity", "waiting", "schedules", "memory"];
 
 export default function AiLeaguePage() {
   const [match, params] = useRoute("/ai-league/:bot");
-  const bot = match && isBot(params?.bot) ? params!.bot : null;
+  // A helper that isn't shown (shared/flags.ts AI_TEAM_TRIMMED hides Zee) has no chat to open: its address shows the page.
+  const bot = match && isBot(params?.bot) && isShownBot(params?.bot) ? params!.bot : null;
   return bot ? <CoworkerChat key={bot} bot={bot} /> : <LeagueHome />;
 }
 
@@ -81,7 +83,8 @@ function LeagueHome() {
   const search = useSearch();
   const [location, navigate] = useLocation();
   const viewParam = new URLSearchParams(search).get("view") as View | null;
-  const view: View = viewParam && VIEWS.includes(viewParam) ? viewParam : "team";
+  // Trimmed: only the helpers and what is waiting for approval. Activity, Schedules and Memory & usage don't open.
+  const view: View = viewParam && VIEWS.includes(viewParam) && (!AI_TEAM_TRIMMED || viewParam === "waiting") ? viewParam : "team";
   const setView = (v: View) => navigate(v === "team" ? "/ai-league" : `/ai-league?view=${v}`, { replace: true });
   const [runId, setRunId] = useRunParam();
   const status = useLeagueStatus();
@@ -96,8 +99,8 @@ function LeagueHome() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="flex items-center justify-between gap-4 px-4 py-4 lg:mx-auto lg:max-w-[1400px] lg:px-8">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight lg:text-2xl">AI Team</h1>
-            <p className="mt-0.5 text-sm font-medium text-foreground/80">My AI Team · Find clients. Win deals. Get paid.</p>
+            <h1 className="text-xl font-bold tracking-tight lg:text-2xl">{AI_TEAM_TRIMMED ? "AI Helpers" : "AI Team"}</h1>
+            <p className="mt-0.5 text-sm font-medium text-foreground/80">{AI_TEAM_TRIMMED ? "Nibo finds and researches clients. Mika writes the first message." : "My AI Team · Find clients. Win deals. Get paid."}</p>
 
           </div>
           <div className="flex items-center gap-1"><SoundSwitch /><NotificationBell className="lg:hidden" /></div>
@@ -106,10 +109,11 @@ function LeagueHome() {
 
       <main className="space-y-5 px-4 py-5 lg:mx-auto lg:max-w-[1400px] lg:px-8 lg:py-6">
         {status.data && !status.data.ready ? (
-          <div className="rounded-2xl border px-6 py-12 text-center" data-testid="league-not-setup"><p className="font-semibold">AI Team isn't switched on yet</p><p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">It hasn't been set up on this server yet. Everything else in DealInSec works as usual.</p></div>
+          <div className="rounded-2xl border px-6 py-12 text-center" data-testid="league-not-setup"><p className="font-semibold">{AI_TEAM_TRIMMED ? "The AI helpers aren't" : "AI Team isn't"} switched on yet</p><p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">It hasn't been set up on this server yet. Everything else in DealInSec works as usual.</p></div>
         ) : (
           <>
-            <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            {/* Two helpers (shared/flags.ts AI_TEAM_TRIMMED): no tab bar. Approvals still open from the box below. */}
+            {!AI_TEAM_TRIMMED && <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             <SegmentedTabs label="AI Team views" value={view} onChange={setView} className="w-max min-w-full max-w-none sm:min-w-0 [&>button]:flex-auto [&>button]:shrink-0"
               tabs={[
                 { value: "team", label: <span className="whitespace-nowrap">Team</span>, testId: "league-view-team" },
@@ -118,30 +122,31 @@ function LeagueHome() {
                 { value: "schedules", label: <span className="whitespace-nowrap">Schedules</span>, testId: "league-view-schedules" },
                 { value: "memory", label: <span className="whitespace-nowrap"><span className="sm:hidden">Memory</span><span className="hidden sm:inline">Memory &amp; usage</span></span>, testId: "league-view-memory" },
               ]} />
-            </div>
+            </div>}
+            {AI_TEAM_TRIMMED && view !== "team" && <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setView("team")} data-testid="league-back-to-helpers"><ArrowLeft className="mr-1 h-3.5 w-3.5" />Back to Nibo and Mika</Button>}
 
             {view === "team" && (
               <>
                 <NestWelcome />
-                <section className="grid gap-4 md:grid-cols-3" aria-label="Your coworkers" data-testid="league-roster">
+                <section className={cn("grid gap-4", AI_TEAM_TRIMMED ? "md:grid-cols-2" : "md:grid-cols-3")} aria-label={AI_TEAM_TRIMMED ? "Your AI helpers" : "Your coworkers"} data-testid="league-roster">
                   {roster.isLoading
-                    ? BOTS.map((b) => <div key={b} className="h-56 animate-pulse rounded-2xl border bg-muted/40" />)
-                    : (roster.data?.bots ?? BOTS.map((b) => ({ bot: b, status: "available", activeRun: null, lastRun: null, unread: 0, nextSchedule: null, waiting: 0 }) as BotCard)).map((c) => (
+                    ? SHOWN_BOTS.map((b) => <div key={b} className="h-56 animate-pulse rounded-2xl border bg-muted/40" />)
+                    : (roster.data?.bots ?? SHOWN_BOTS.map((b) => ({ bot: b, status: "available", activeRun: null, lastRun: null, unread: 0, nextSchedule: null, waiting: 0 }) as BotCard)).filter((c) => isShownBot(c.bot)).map((c) => (
                       <CoworkerCard key={c.bot} card={c} onTask={() => setDialog(c.bot)} onOpenRun={setRunId} />
                     ))}
                 </section>
-                <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center" aria-labelledby="huddle-h" data-testid="league-huddle">
+                {!AI_TEAM_TRIMMED && <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center" aria-labelledby="huddle-h" data-testid="league-huddle">
                   <span className="flex shrink-0 items-center -space-x-2" aria-hidden>{BOTS.map((b) => <Mascot key={b} bot={b} size={40} className="ring-2 ring-card" />)}</span>
                   <div className="min-w-0 flex-1">
                     <h2 id="huddle-h" className="text-sm font-semibold">Team huddle</h2>
                     <p className="text-sm text-muted-foreground">Give the team a question. Nibo, Mika and Zee talk it over using your workspace records and come back with suggested next steps. Nothing is changed or sent. They also ask each other for help in their chats.</p>
                   </div>
                   <Button variant="outline" className="h-10 shrink-0" onClick={() => setHuddle(true)} data-testid="start-huddle"><MessagesSquare className="mr-1.5 h-4 w-4" />Start a huddle</Button>
-                </section>
+                </section>}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                   <section className="rounded-2xl border bg-card p-4" aria-labelledby="recent-h">
-                    <div className="mb-2 flex items-center justify-between"><h2 id="recent-h" className="text-sm font-semibold">Recent activity</h2><Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setView("activity")}>See all<ChevronRight className="ml-0.5 h-3.5 w-3.5" /></Button></div>
-                    <RunList limit={6} onOpen={setRunId} empty="Nothing yet. Start a task with any coworker above, or open a chat and ask in your own words." />
+                    <div className="mb-2 flex items-center justify-between"><h2 id="recent-h" className="text-sm font-semibold">{AI_TEAM_TRIMMED ? "What they've done" : "Recent activity"}</h2>{!AI_TEAM_TRIMMED && <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setView("activity")}>See all<ChevronRight className="ml-0.5 h-3.5 w-3.5" /></Button>}</div>
+                    <RunList limit={6} onOpen={setRunId} empty={AI_TEAM_TRIMMED ? "Nothing yet. Ask Nibo to find clients, or ask Mika for a first message." : "Nothing yet. Start a task with any coworker above, or open a chat and ask in your own words."} />
                   </section>
                   <section className="rounded-2xl border bg-card p-4" aria-labelledby="waiting-h">
                     <div className="mb-2 flex items-center justify-between"><h2 id="waiting-h" className="text-sm font-semibold">Waiting for your approval</h2>{waiting > 0 && <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setView("waiting")}>Review<ChevronRight className="ml-0.5 h-3.5 w-3.5" /></Button>}</div>
@@ -201,11 +206,11 @@ function NestWelcome() {
       <div className="grid items-center gap-0">
         <div className="space-y-3 p-4 sm:p-5">
           <div className="pr-14">
-            <h2 id="nest-welcome-h" className="text-lg font-bold tracking-tight">Welcome to AI Team</h2>
-            <p className="text-sm text-muted-foreground">Your AI team works in the background and asks before anything that matters.{agentOn === true && <> Need a quick answer instead? <Link href="/agent" className="font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400" data-testid="league-ask-agent">Ask DealInSec</Link>.</>}</p>
+            <h2 id="nest-welcome-h" className="text-lg font-bold tracking-tight">{AI_TEAM_TRIMMED ? "Two helpers, one job: getting you clients" : "Welcome to AI Team"}</h2>
+            <p className="text-sm text-muted-foreground">{AI_TEAM_TRIMMED ? "Ask in your own words. They ask you before using one of your searches, and nothing is ever sent for you." : "Your AI team works in the background and asks before anything that matters."}{agentOn === true && <> Need a quick answer instead? <Link href="/agent" className="font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400" data-testid="league-ask-agent">Ask DealInSec</Link>.</>}</p>
           </div>
           <ul className="space-y-2 text-sm">
-            {BOTS.map((b) => (
+            {SHOWN_BOTS.map((b) => (
               <li key={b} className="flex items-start gap-2.5">
                 <Mascot bot={b} size={32} />
                 <span><b className={BOT_IDENTITY[b].accent.fg}>{BOT_IDENTITY[b].name} {BOT_IDENTITY[b].emoji} · {BOT_IDENTITY[b].role}</b><span className="block text-muted-foreground">{NEST_LINE[b]}</span></span>
@@ -221,7 +226,7 @@ function NestWelcome() {
 /** One line each, for the welcome card. */
 const NEST_LINE: Record<Bot, string> = {
   nibo: "Finds potential clients and researches businesses.",
-  mika: "Drafts personalised outreach and follow-ups for you to send.",
+  mika: AI_TEAM_TRIMMED ? "Writes one personalised first message for you to copy and send." : "Drafts personalised outreach and follow-ups for you to send.",
   zee: "Helps you organise tasks, payments and business updates.",
 };
 
@@ -254,7 +259,8 @@ function CoworkerCard({ card, onTask, onOpenRun }: { card: BotCard; onTask: () =
         </div>
       </div>
       <p className="text-sm text-muted-foreground">{id.pitch}</p>
-      {card.bot === "mika" && <p className="text-xs text-muted-foreground" data-testid="mika-send-yourself">{MIKA_SEND_NOTE}</p>}
+      {/* Trimmed, Mika's own line above already says it is copied and sent by the person. */}
+      {card.bot === "mika" && !AI_TEAM_TRIMMED && <p className="text-xs text-muted-foreground" data-testid="mika-send-yourself">{MIKA_SEND_NOTE}</p>}
       <div className="min-h-[2.5rem] text-xs">
         {card.activeRun ? (
           <button type="button" onClick={() => onOpenRun(card.activeRun!.id)} className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2.5 py-2 text-left hover:bg-muted" data-testid="coworker-active">
@@ -330,7 +336,8 @@ function CoworkerChat({ bot }: { bot: Bot }) {
   const [reading, setReading] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   const { locale } = useMoney();
-  const canCall = voiceCallSupported();
+  // Voice calls are not part of the two-helper product (shared/flags.ts AI_TEAM_TRIMMED).
+  const canCall = !AI_TEAM_TRIMMED && voiceCallSupported();
   const regenerate = () => { const last = [...agent.messages].reverse().find((m) => m.role === "user"); if (last) void agent.send(last.content); };
   useEffect(() => { playChirp(bot, "hello"); }, [bot]);
   const roster = useRoster();
@@ -365,9 +372,9 @@ function CoworkerChat({ bot }: { bot: Bot }) {
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_22rem]">
         {/* Roster: a compact column on desktop */}
         <nav className="hidden border-r p-3 lg:block" aria-label="Coworkers">
-          <Link href="/ai-league" className="mb-3 flex items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />AI Team</Link>
+          <Link href="/ai-league" className="mb-3 flex items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />{AI_TEAM_TRIMMED ? "AI Helpers" : "AI Team"}</Link>
           <ul className="space-y-1">
-            {BOTS.map((b) => {
+            {SHOWN_BOTS.map((b) => {
               const c = roster.data?.bots.find((x) => x.bot === b);
               const on = b === bot;
               return (
@@ -385,7 +392,7 @@ function CoworkerChat({ bot }: { bot: Bot }) {
         {/* The conversation */}
         <section className="flex min-h-0 min-w-0 flex-col" aria-label={`Chat with ${id.name}`}>
           <header className="flex items-center gap-3 border-b px-4 py-3">
-            <Link href="/ai-league" className="lg:hidden" aria-label="Back to AI Team"><ArrowLeft className="h-5 w-5" /></Link>
+            <Link href="/ai-league" className="lg:hidden" aria-label={AI_TEAM_TRIMMED ? "Back to AI Helpers" : "Back to AI Team"}><ArrowLeft className="h-5 w-5" /></Link>
             <Mascot bot={bot} size={44} state={agent.running ? "thinking" : mascotState(card?.status)} speaking={(agent.running && !!agent.live) || reading} eager />
             <div className="min-w-0 flex-1">
               <h1 className="text-base font-semibold leading-tight">{id.name} <span aria-hidden>{id.emoji}</span></h1>
@@ -398,7 +405,7 @@ function CoworkerChat({ bot }: { bot: Bot }) {
               </Button>
             )}
             <SoundSwitch compact />
-            <Button size="sm" variant="outline" className="hidden h-9 sm:inline-flex" onClick={() => setHuddle(true)} data-testid="chat-start-huddle"><MessagesSquare className="mr-1.5 h-4 w-4" />Huddle</Button>
+            {!AI_TEAM_TRIMMED && <Button size="sm" variant="outline" className="hidden h-9 sm:inline-flex" onClick={() => setHuddle(true)} data-testid="chat-start-huddle"><MessagesSquare className="mr-1.5 h-4 w-4" />Huddle</Button>}
             <Button size="sm" className={cn("hidden h-9 border-transparent text-white sm:inline-flex", id.accent.bg)} onClick={() => setDialog(true)} data-testid="chat-start-task"><Play className="mr-1.5 h-3.5 w-3.5" />{bot === "zee" ? "Brief me" : "Start a task"}</Button>
           </header>
           <div className="relative flex min-h-0 flex-1 flex-col">

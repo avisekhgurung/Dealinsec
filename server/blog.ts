@@ -222,7 +222,7 @@ function header(): string {
     <nav class="nav">
       <a href="/blog" class="active">Blog</a>
       <a href="/">Product</a>
-      <a href="/ai-coworkers">AI Team</a>
+      <a href="/ai-coworkers">AI Helpers</a>
       <a href="/tools">Free Tools</a>
       <a href="mailto:support@dealinsec.com">Contact</a>
     </nav>
@@ -244,7 +244,7 @@ function footer(): string {
       ${COOKIE_FOOTER_LINKS}
     </div>
     ${consentBanner()}
-    <div class="muted">© 2026 DealInSec — Client Radar, an AI Team, leads, quotations, agreements signed online and invoices for freelancers, consultants, small agencies and creators. Articles are general information, not legal or tax advice.</div>
+    <div class="muted">© 2026 DealInSec — Client Radar, two AI helpers, leads, quotations, agreements signed online and invoices for freelancers, consultants, small agencies and creators. Articles are general information, not legal or tax advice.</div>
   </div></footer>`;
 }
 
@@ -252,7 +252,7 @@ function footer(): string {
 function ctaBand(): string {
   return `<div class="cta-band"><div class="wrap">
     <h2>${TAGLINE}</h2>
-    <p>DealInSec helps freelancers and small agencies find clients with Client Radar, get help from an AI team (Nibo, Mika and Zee), and turn each won deal into a quotation, an agreement signed online and invoices that always agree with each other — and shows who hasn't paid.</p>
+    <p>DealInSec helps freelancers and small agencies find clients with Client Radar, get help from two AI helpers (Nibo and Mika), and turn each won deal into a quotation, an agreement signed online and invoices that always agree with each other — and shows who hasn't paid.</p>
     <a class="btn" href="${SIGNUP}" data-cta>Get started free →</a>
     <span class="sub-note">No card required · Free plan in every country</span>
   </div></div>`;
@@ -1897,7 +1897,7 @@ __CTA__
 <p>None of this guarantees a client — nothing honest does. What a system guarantees is that your pipeline stops depending on luck: every week, a few more right-fit companies know you exist, for reasons specific to them.</p>`.replace(
       "__CTA__",
       ctaInline(
-        "Let an AI team do the slow parts",
+        "Let AI do the slow parts",
         `Describe your ideal client once; Client Radar researches companies with sources shown, and you approve and send every message yourself. Free plan, no card; Pro ₹${PRICING.proMonthlyInr}/month.`,
         SIGNUP,
         "Start free →",
@@ -2221,13 +2221,13 @@ __CTA__`.replace(
 <p>The best marketing prospect isn't the business with the worst marketing — it's the one that is <i>moving</i>: hiring its first sales lead, opening a second city, launching on a marketplace, running ads that start and stop. Movement means budget and urgency. These signals are public and dated: careers pages, announcements, new store pages. Doing this scan manually across a city or an industry is a day's work per week — which is why it usually doesn't happen. <a href="/">Client Radar</a> runs it from a written ideal-client profile: it searches, reads each company's own site, scores fit against your profile and shows each signal with its source and date, and your team picks who deserves a message. For agencies serving local businesses, <a href="/find-local-clients">the local mode</a> starts from Google Maps listings in a chosen city.</p>
 
 <h2>Outreach the founder doesn't carry alone</h2>
-<p>Founder-signed messages convert best; founder-written-everything doesn't scale past month two. The division that works at 2–10 people: a teammate (or an AI coworker) assembles the research and the draft; the founder edits for voice, approves and sends. In DealInSec that's the shape of <a href="/ai-coworkers">AI Team</a> — Nibo researches companies against the profile and saves qualified ones with evidence, Mika drafts the first message from verified facts only, and a person always approves and sends from the agency's own email or WhatsApp. The message structure itself — observation, relevance, proof, small ask — is in <a href="/blog/personalized-cold-email">the personalised cold email guide</a>, and it matters doubly for an agency: your outreach <i>is</i> your portfolio.</p>
+<p>Founder-signed messages convert best; founder-written-everything doesn't scale past month two. The division that works at 2–10 people: a teammate (or an AI helper) assembles the research and the draft; the founder edits for voice, approves and sends. In DealInSec that's the shape of <a href="/ai-coworkers">AI Team</a> — Nibo researches companies against the profile and saves qualified ones with evidence, Mika drafts the first message from verified facts only, and a person always approves and sends from the agency's own email or WhatsApp. The message structure itself — observation, relevance, proof, small ask — is in <a href="/blog/personalized-cold-email">the personalised cold email guide</a>, and it matters doubly for an agency: your outreach <i>is</i> your portfolio.</p>
 
 <h2>Content supports outreach; it doesn't replace it</h2>
 <p>A small agency's content works best as armour for its outreach: the case study your message links to, the teardown that makes a prospect trust the audit call, the LinkedIn presence that makes the founder's name searchable. Posting into the void and waiting is a strategy for year three, not quarter one. Pair every content piece with the question "which prospect conversation does this help?"</p>
 
 <h2>One pipeline, owners and dates</h2>
-<p>Agency leads die in DMs and memory. The fix is the same discipline you'd sell a client: every lead on one board with a stage, an owner and a next follow-up date; replies and facts recorded on the lead, not in someone's head; a weekly fifteen-minute review of what's overdue. DealInSec's <a href="/crm-for-freelancers">pipeline</a> does this with follow-up reminders and Zee's daily briefing of what needs attention — and Pro includes seats for the team, so the pipeline is shared, not forwarded.</p>
+<p>Agency leads die in DMs and memory. The fix is the same discipline you'd sell a client: every lead on one board with a stage, an owner and a next follow-up date; replies and facts recorded on the lead, not in someone's head; a weekly fifteen-minute review of what's overdue. DealInSec's <a href="/crm-for-freelancers">pipeline</a> does this with stages and follow-up dates on every lead — and Pro includes seats for the team, so the pipeline is shared, not forwarded.</p>
 
 __CTA__
 
@@ -2661,8 +2661,8 @@ __CTA__
 <p>The freelancers winning with AI in 2026 aren't the ones with the most subscriptions — they're the ones who automated the slow parts of the same old fundamentals: find the right clients, do good work, get paid properly.</p>`.replace(
       "__CTA__",
       ctaInline(
-        "An AI team for the slowest part",
-        `Nibo, Mika and Zee find, research and draft against your ideal-client profile — with sources shown, and you approving every message. Free plan, no card; Pro ₹${PRICING.proMonthlyInr}/month.`,
+        "AI help for the slowest part",
+        `Nibo finds and researches, and Mika writes the first message, against your ideal-client profile — with sources shown, and you sending every message yourself. Free plan, no card; Pro ₹${PRICING.proMonthlyInr}/month.`,
         SIGNUP,
         "Start free →",
       ),
@@ -2734,7 +2734,7 @@ ${"__SHOT_LEADS__"}
 ${"__SHOT_NEXT_STEP__"}
 
 <h2>Step 6: Approve the message, send it yourself</h2>
-<p>Press <b>Write outreach</b> on a lead and Mika, the AI coworker who drafts, writes a first message only from facts that were verified about that company. Read it beside the evidence, edit it, approve it. Then send it from your own email app (one click opens it with the email filled in), or copy it to WhatsApp, LinkedIn, Instagram, X or Messenger, and press <b>I sent it</b>. A follow-up reminder is created; DealInSec never sends a follow-up by itself.</p>
+<p>Press <b>Write outreach</b> on a lead and Mika, the AI helper who writes, writes a first message only from facts that were verified about that company. Read it beside the evidence, edit it, approve it. Then send it from your own email app (one click opens it with the email filled in), or copy it to WhatsApp, LinkedIn, Instagram, X or Messenger, and press <b>I sent it</b>. A follow-up reminder is created; DealInSec never sends a follow-up by itself.</p>
 ${"__SHOT_SEND__"}
 <p>Why the extra click? Because a message from your own address, in your own name, gets replies that a message from a tool does not, and because your email reputation stays yours. The whole approach is in <a href="/blog/outreach-with-dealinsec-approve-and-send">outreach without spam</a>.</p>
 
@@ -2763,7 +2763,7 @@ __CTA__
     )
       .replace("__SHOT_SIGNUP__", shot("app-signup", "DealInSec sign-up page beside the three steps: find clients, win deals, get paid", 1600, 1000, "Sign-up: Google or email, no card."))
       .replace("__SHOT_ONBOARDING__", shot("app-onboarding", "Onboarding question: what would you like to do first, with find new clients selected", 1600, 1000, "The first question sets your starting screen."))
-      .replace("__SHOT_HOME__", shot("app-home-start", "Home's Start here panel: find clients, ask your AI team, create a client deal, and the plan allowance", 805, 840, "Home: three starting points and what is left of your allowance."))
+      .replace("__SHOT_HOME__", shot("app-home-start", "Home's Start here panel: find clients, ask Nibo or Mika, create a client deal, and the plan allowance", 805, 840, "Home: three starting points and what is left of your allowance."))
       .replace("__SHOT_PROSPECTS__", shot("app-radar-prospects", "Prospects counts: companies found, ready in your workspace, needing evidence, with a named decision maker", 1600, 200, "Prospects: every company a search found, with its status."))
       .replace("__SHOT_LEADS__", shot("app-leads-pipeline", "Leads page: pipeline stages from New to Lost with counts, and the ideal-client line", 1600, 375, "Leads: the pipeline, with your ideal client always in view."))
       .replace("__SHOT_NEXT_STEP__", shot("app-lead-next-step", "A lead's next best action, its stage bar from New to Won, and the Mark won and create deal button", 1600, 602, "Every lead has one next best action."))
@@ -2834,9 +2834,6 @@ ${"__SHOT_SEARCH__"}
 <p>The Results tab is the honest scoreboard of your searches: how many companies were found, how many had a real reachable website, how many fit, how many are ready to contact, and who you can actually reach.</p>
 ${"__SHOT_RESULTS__"}
 <p>Read those bars as a funnel, not a failure. If few companies fit, your profile may be too wide or the phrasing may be pulling in the wrong kind of business; change one word and search again. If many fit but few are ready, the evidence is thin and a deeper research pass on the best ones is the next step.</p>
-
-<h2>People already asking for your work</h2>
-<p>Beside company search, the Social Intent tab scans public discussions where someone is asking for exactly what you do, such as developer and founder forums, and shows the post with its source. Posts are opened and checked before they are trusted. Nobody is contacted from here; it is a list of doors that are already open.</p>
 
 <h2>What Client Radar will not do</h2>
 <ul>
@@ -3000,7 +2997,7 @@ ${"__SHOT_CHANNELS__"}
 <p>Each lead's outreach page has a tab per channel. A WhatsApp draft is short and plain; a LinkedIn note fits the connection-request limit; an email has a subject line. Whichever you use, it is recorded on the same lead, so the timeline stays in one place.</p>
 
 <h2>What goes into a draft</h2>
-<p>Mika, the coworker who drafts, is given three things: the facts verified about the company (from its own website, with dates and sources), the ideal-client profile you saved in Settings (which is the only place a draft is allowed to describe you from), and your do-not-contact list. The draft names one true, recent thing about them, connects it to a problem you fix, and asks a small question. It does not attach a portfolio, open with your life story or ask for a call in the first line.</p>
+<p>Mika, the helper who writes, is given three things: the facts verified about the company (from its own website, with dates and sources), the ideal-client profile you saved in Settings (which is the only place a draft is allowed to describe you from), and your do-not-contact list. The draft names one true, recent thing about them, connects it to a problem you fix, and asks a small question. It does not attach a portfolio, open with your life story or ask for a call in the first line.</p>
 <p>If the evidence is thin, the draft panel tells you before you spend a draft: no email found, nothing verified yet, or the allowance for AI drafts used up. You can always write your own message instead, which never counts against the allowance.</p>
 
 <h2>Approve means approve</h2>
@@ -3043,80 +3040,76 @@ __CTA__
     slug: "ai-team-nibo-mika-zee-beginners-guide",
     cluster: "finding-clients",
     region: "IN",
-    updated: "2026-11-16",
+    updated: "2026-11-20",
     related: ["how-to-use-dealinsec-beginner-guide", "ai-tools-for-freelancers", "client-research-with-client-radar", "outreach-with-dealinsec-approve-and-send"],
-    title: "Meet Your AI Team: What Nibo, Mika and Zee Actually Do for a Freelancer",
-    metaTitle: "AI Team in DealInSec: Nibo, Mika and Zee Explained",
+    title: "Nibo and Mika: What DealInSec's Two AI Helpers Actually Do for a Freelancer",
+    metaTitle: "Nibo and Mika in DealInSec: The Two AI Helpers Explained",
     description:
-      "A beginner's guide to DealInSec's three AI coworkers: Nibo finds and researches clients, Mika drafts outreach and follow-ups for your approval, Zee briefs you from your own records. What they can do, what they ask first, and what they never do.",
+      "A beginner's guide to DealInSec's two AI helpers: Nibo, the Lead Finder, finds and researches clients, and Mika, the Message Writer, writes a first message you send yourself. What they can do, what they ask first, and what they never do.",
     date: "2026-11-16",
-    readMins: 6,
+    readMins: 5,
     excerpt:
-      "Three coworkers with clear jobs: Nibo finds clients, Mika writes the message, Zee tells you what needs you today. They work in the background, ask before spending or changing anything, and never send, pay or sign. Here is how to use them.",
-    hero: { src: "/blog/app-ai-team.webp", alt: "DealInSec AI Team page: Nibo the deal finder, Mika the deal closer and Zee the business buddy, each with Open chat and Start a task", w: 1600, h: 1000 },
+      "Two helpers with clear jobs: Nibo finds clients, Mika writes the message. They ask before using one of your searches, and never send, pay or sign. Here is how to use them.",
+    hero: { src: "/blog/app-nibo-chat.webp", alt: "Chat with Nibo, DealInSec's Lead Finder, offering example tasks such as finding dental clinics in Siliguri", w: 1600, h: 1000 },
     faq: [
       {
-        q: "Do I have to use the AI Team, or can I just use Client Radar and Leads?",
-        a: "You can ignore it entirely. Client Radar, Leads and outreach work on their own. The AI Team is the conversational way to do the same things: ask Nibo for a search in a sentence, ask Mika to draft, ask Zee what is due.",
+        q: "Do I have to use Nibo and Mika, or can I just use Client Radar and Leads?",
+        a: "You can ignore them entirely. Client Radar and Leads work on their own. Nibo and Mika are the conversational way to do the same things: ask Nibo for a search in a sentence, ask Mika to write the first message.",
       },
       {
-        q: "What can the AI Team never do?",
-        a: "Send a message, pay anything, sign anything, delete your records, or spend your allowance without asking. Anything that spends or changes something comes to you as an approval first.",
+        q: "What can they never do?",
+        a: "Send a message, pay anything, sign anything, delete your records, or spend your allowance without asking. A search that uses your allowance comes to you for a yes first.",
       },
       {
-        q: "How many coworker tasks do I get?",
-        a: "The free plan includes 10 coworker tasks every 30 days and Pro 60. A chat that only answers a question is cheap; a task that runs a search also uses a Client Radar search from your plan.",
+        q: "How many helper tasks do I get?",
+        a: `The free plan includes ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days and Pro ${LG.pro.monthlyRuns}. A chat that only answers a question is cheap; a task that runs a search also uses a Client Radar search from your plan.`,
       },
       {
-        q: "Does the AI Team read my Gmail?",
-        a: "No. Gmail content is never sent to an AI model. Replies are sorted by fixed rules and matched to leads; the coworkers only see what is on your lead records.",
+        q: "Is there a third helper, Zee?",
+        a: "Not any more. In November 2026 DealInSec was made simpler: Zee's daily briefings, voice calls, team huddles and scheduled tasks were taken out, so the product is two helpers and one job, which is getting you clients.",
       },
     ],
-    body: `<p class="lead">If "AI coworkers" sounds like marketing, here is the plain version. DealInSec has three, each with one job, and the only reason they exist is so a freelancer can say what they want in a sentence instead of learning a tool.</p>
+    body: `<p class="lead">If "AI helpers" sounds like marketing, here is the plain version. DealInSec has two, each with one job, and the only reason they exist is so a freelancer can say what they want in a sentence instead of learning a tool.</p>
 
-<div class="answer"><p><b>Quick answer:</b> Nibo finds potential clients and researches them, saving the qualified ones to Leads with evidence. Mika drafts outreach and follow-ups from verified facts and lines them up for your approval. Zee reads your own records and tells you what needs you today. They work in the background, ask before anything that spends or changes something, and never send, pay or sign.</p></div>
+<div class="answer"><p><b>Quick answer:</b> Nibo, the Lead Finder, finds potential clients and researches them, saving the qualified ones to Leads with evidence. Mika, the Message Writer, writes one first message for each lead from verified facts. You read it, copy it or open it in Gmail or WhatsApp, and send it yourself. They ask before using one of your searches, and never send, pay or sign.</p></div>
 
-<h2>Nibo, the deal finder</h2>
+<h2>Nibo, the Lead Finder</h2>
 <p>Tell Nibo who you want in plain words: <i>find ten dental clinics in Siliguri that could use a better website</i>. Nibo runs a Client Radar search (it uses one search from your plan, and tells you so before it starts), reads the companies' websites, and saves the ones that fit to Leads with the evidence attached. It can also start from a saved client profile, so a repeat search is one message.</p>
 ${"__SHOT_NIBO__"}
 
-<h2>Mika, the deal closer</h2>
-<p>Mika writes. Ask for a first email to a lead, a WhatsApp version, or a follow-up that refers to what you sent last week. Every draft is built only from what was verified about that company and from the ideal-client profile you saved in Settings, which is the one place Mika is allowed to describe you from. Drafts wait under Approvals; nothing leaves until you approve it and send it yourself.</p>
-
-<h2>Zee, the business buddy</h2>
-<p>Zee does not search the web. Zee reads your own workspace: which follow-ups are due, which leads replied, which approved messages are still waiting to be sent, which invoices are overdue. "Brief me" gives you the morning list in a few lines. Zee can also set small reminders and schedules for the other two.</p>
+<h2>Mika, the Message Writer</h2>
+<p>Mika writes the first message. Every draft is built only from what was verified about that company and from the ideal-client profile you saved in Settings, which is the one place Mika is allowed to describe you from. Open the lead, press <b>Write message</b>, read the draft and change anything you like. Then press <b>Copy message</b>, or open it in Gmail or WhatsApp with the text filled in. Nothing leaves until you send it yourself.</p>
 
 <h2>What "asks first" means</h2>
-<p>Anything that spends your allowance (a search, a draft) or changes a record (a stage move, a new lead) shows up as an approval before it happens, with the cost in plain words. A coworker will tell you "this will use 1 of your searches" and wait. The Approvals tab is where those sit, and the Activity tab is the log of everything they did.</p>
+<p>Anything that spends your allowance shows up as a question before it happens, with the cost in plain words. Nibo will tell you "this will use 1 of your searches" and wait for your yes.</p>
 
 <h2>What they never do</h2>
 <ul>
 <li>Send an email, a WhatsApp message or anything else.</li>
 <li>Pay, refund, sign or accept anything.</li>
-<li>Delete records or edit your documents without an approval.</li>
-<li>Read your Gmail. Reply sorting is rules only; no inbox content reaches an AI model.</li>
-<li>Promise a client. A coworker that finds four fitting companies will say four, not ten.</li>
+<li>Delete records or edit your documents.</li>
+<li>Promise a client. A helper that finds four fitting companies will say four, not ten.</li>
 </ul>
 
 <h2>How to use them in your first week</h2>
 <ol>
 <li>Day 1: ask Nibo for one search in your own words. Read what it saved to Leads and why.</li>
-<li>Day 2: pick two qualified leads and ask Mika for a first email to each. Edit, approve, send from your own email, mark sent.</li>
-<li>Every morning after: open Zee's brief and clear the list. That is the whole habit.</li>
+<li>Day 2: pick two qualified leads and press Write message on each. Edit, copy, and send from your own email or WhatsApp.</li>
+<li>After that: repeat with a new search whenever you want more clients. That is the whole habit.</li>
 </ol>
-<p>The allowances are the same ones the rest of the app uses: ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days on the free plan, ${LG.pro.monthlyRuns} on Pro, with Nibo's searches drawn from your Client Radar allowance.</p>
+<p>The allowances are the same ones the rest of the app uses: ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days on the free plan, ${LG.pro.monthlyRuns} on Pro, with Nibo's searches drawn from your Client Radar allowance.</p>
 
 __CTA__
 
-<p>The three of them are not a replacement for you. They are the slow parts, done in the background, so your time goes on reading evidence and talking to clients.</p>`.replace(
+<p>The two of them are not a replacement for you. They are the slow parts, done in the background, so your time goes on reading evidence and talking to clients.</p>`.replace(
       "__CTA__",
       ctaInline(
         "Say it in a sentence",
-        `Nibo finds, Mika drafts, Zee briefs. Free plan: ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days, approvals before anything that spends.`,
+        `Nibo finds, Mika writes. Free plan: ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days, and nothing is ever sent for you.`,
         SIGNUP,
-        "Meet your AI team →",
+        "Meet Nibo and Mika →",
       ),
-    ).replace("__SHOT_NIBO__", shot("app-nibo-chat", "Chat with Nibo, the deal finder, offering example tasks such as finding dental clinics in Siliguri", 1600, 1000, "Nibo: say who you want; the search runs with your approval.")),
+    ).replace("__SHOT_NIBO__", shot("app-nibo-chat", "Chat with Nibo, the Lead Finder, offering example tasks such as finding dental clinics in Siliguri", 1600, 1000, "Nibo: say who you want; the search runs with your approval.")),
   },
 
   {
@@ -3174,8 +3167,8 @@ __CTA__
 <h2>Pricing that matches a freelancer's month</h2>
 ${"__SHOT_PRICING__"}
 <ul>
-<li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar searches and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} coworker tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
-<li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} coworker tasks, up to three team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
+<li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar searches and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} helper tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
+<li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} helper tasks, up to three team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
 <li><b>top-up packs:</b> one-time credits of extra searches or drafts for the month you need more. They never renew, they add capacity to the same features, and they unlock nothing else. Most tools answer "I need five more searches" with a bigger tier; a top-up answers it with a pack.</li>
 </ul>
 ${"__SHOT_CREDITS__"}

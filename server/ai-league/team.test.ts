@@ -3,6 +3,9 @@
  * say, the huddle's turns and summary, and the chat tools that let them talk (bounded) and hand work over (always asked).
  */
 import { describe, expect, it, vi } from "vitest";
+// The full three-coworker team (shared/flags.ts AI_TEAM_TRIMMED = false) is what this file pins, whatever the flag says
+// today; server/ai-league/trimmed.test.ts pins the two-helper shape.
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), AI_TEAM_TRIMMED: false }));
 vi.mock("../db", () => ({ db: {} }));
 import { z } from "zod";
 import { BOTS, LEAGUE_LIMITS, TASK_INPUT, botForTask, type Bot } from "@shared/ai-league";

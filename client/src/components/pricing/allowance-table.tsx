@@ -4,6 +4,7 @@
  * shared/ai-league.ts, shared/permissions.ts, shared/icp.ts), never typed here, so the table cannot drift from
  * billing. server/landing-copy.test.ts reads this file with the landing's own copy guards.
  */
+import { SOCIAL_INTENT_HIDDEN } from "@shared/flags";
 import { Check } from "lucide-react";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS } from "@shared/ai-league";
@@ -27,12 +28,13 @@ const ROWS: { what: string; note?: string; free: string; pro: string }[] = [
     free: `${OB.free.monthlyLists}`,
     pro: `${OB.pro.monthlyLists}`,
   },
-  {
+  // Out of the product while shared/flags.ts SOCIAL_INTENT_HIDDEN is on: a price table must not sell what the app no longer shows.
+  ...(SOCIAL_INTENT_HIDDEN ? [] : [{
     what: "Social Intent scans",
     note: "Public posts where someone asks for your kind of work",
     free: `${OB.free.monthlySocialScans}`,
     pro: `${OB.pro.monthlySocialScans}`,
-  },
+  }]),
   {
     what: "Companies researched in depth",
     note: "Across all your searches — a bulk list spends none until you research one",
@@ -52,8 +54,8 @@ const ROWS: { what: string; note?: string; free: string; pro: string }[] = [
     pro: `${OB.pro.monthlySends}`,
   },
   {
-    what: "AI coworker tasks",
-    note: "Nibo, Mika and Zee, running in the background",
+    what: "AI helper tasks",
+    note: "Nibo and Mika, running in the background",
     free: `${LG.free.monthlyRuns}`,
     pro: `${LG.pro.monthlyRuns}`,
   },
@@ -114,7 +116,7 @@ export function PlanAllowanceTable({ className = "" }: { className?: string }) {
       </div>
       <p className="mt-3 text-[11px] text-neutral-500">
         A top-up pack adds one-time deep searches (each bringing its own companies) or AI drafts on top of these;
-        bulk lists, Social Intent scans and coworker tasks are plan-only. Nothing here is unlimited, and what you
+        bulk lists{SOCIAL_INTENT_HIDDEN ? "" : ", Social Intent scans"} and helper tasks are plan-only. Nothing here is unlimited, and what you
         already found stays in your workspace.
       </p>
     </div>
@@ -134,10 +136,10 @@ const SPENDS: { action: string; cost: string }[] = [
     action: "Research one company in depth",
     cost: "1 researched company — however it arrived: a search, a bulk list, or added by you",
   },
-  {
+  ...(SOCIAL_INTENT_HIDDEN ? [] : [{
     action: "Scan for public posts",
     cost: "1 Social Intent scan — reading, saving or ignoring the posts costs nothing",
-  },
+  }]),
   {
     action: "Let AI write a message",
     cost: "1 AI draft, when it is written and saved — a failed draft costs nothing",
@@ -151,8 +153,8 @@ const SPENDS: { action: string; cost: string }[] = [
     cost: "1 in-app send when DealInSec sends it (WhatsApp Business); sending from your own email app or phone costs nothing",
   },
   {
-    action: "Give a coworker a task",
-    cost: "1 coworker task, plus what the task itself runs — Nibo's research also uses a deep search",
+    action: "Give Nibo or Mika a task",
+    cost: "1 helper task, plus what the task itself runs — Nibo's research also uses a deep search",
   },
   {
     action: `Leads, follow-ups, replies, exports, the do-not-contact list and the whole ${DEAL_SUITE_LABEL}`,

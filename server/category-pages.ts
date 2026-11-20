@@ -175,7 +175,7 @@ function header(): string {
     <a class="brand" href="/" aria-label="DealInSec home">${LOGO_SVG}<span class="brand-text">Deal<span class="brand-accent">InSec</span></span></a>
     <nav class="nav">
       <a href="/">Product</a>
-      <a href="/ai-coworkers">AI Team</a>
+      <a href="/ai-coworkers">AI Helpers</a>
       <a href="/crm-for-freelancers">CRM</a>
       <a href="/tools">Free Tools</a>
       <a href="/blog">Blog</a>
@@ -198,7 +198,7 @@ function footer(region: "IN" | "global"): string {
       <a href="/for-freelancers">For Freelancers</a>
       <a href="/for-creators">For Creators</a>
       <a href="/find-local-clients">Find Local Clients</a>
-      <a href="/ai-coworkers">AI Team</a>
+      <a href="/ai-coworkers">AI Helpers</a>
       <a href="/tools/deal-risk-checker">Deal Risk Checker</a>
       <a href="/freelancer-invoice-software">Freelancer Invoice Software</a>
       <a href="/quotation-software">Quotation Software</a>
@@ -256,17 +256,16 @@ function threadSection(highlight: ThreadStep | "none"): string {
   </div></section>`;
 }
 
-/** Nibo, Mika and Zee, briefly, on every page but their own: the AI team is part of the product, not an extra. */
+/** Nibo and Mika, briefly, on every page but their own: the two helpers are part of the product, not an extra. */
 function aiTeamSection(): string {
   const mates = [
-    { bot: "nibo", name: "Nibo 🔎", role: "Deal Finder", colour: "#92400e", line: "Finds potential clients and researches businesses, with sources." },
-    { bot: "mika", name: "Mika 💌", role: "Deal Closer", colour: "#be123c", line: "Drafts personalised outreach and follow-ups for you to approve and send." },
-    { bot: "zee", name: "Zee 🌱", role: "Business Buddy", colour: "#047857", line: "Tells you which follow-ups are due and which messages are waiting for you." },
+    { bot: "nibo", name: "Nibo 🔎", role: "Lead Finder", colour: "#92400e", line: "Finds potential clients and researches businesses, with sources." },
+    { bot: "mika", name: "Mika 💌", role: "Message Writer", colour: "#be123c", line: "Writes a personalised first message for you to copy and send yourself." },
   ];
   const cards = mates.map((m) => `<div class="mate"><img src="/ai-league/plush/${m.bot}-${m.bot === "nibo" ? "search" : m.bot === "mika" ? "letter" : "tea"}-sm.webp" width="64" height="64" loading="lazy" decoding="async" alt="${m.name.split(" ")[0]}, the ${m.role}"><div><b>${m.name}</b><div class="role" style="color:${m.colour}">${m.role}</div><p>${m.line}</p></div></div>`).join("");
   return `<section><div class="wrap">
-    <h2>Your AI Team</h2>
-    <p class="sec-sub">Three AI coworkers work in the background through the same features you use, and ask before anything that matters. Nothing is sent, paid or signed by them. <a href="/ai-coworkers">Meet the team</a>.</p>
+    <h2>Two AI helpers do the legwork</h2>
+    <p class="sec-sub">Nibo and Mika work through the same features you use, and ask before using one of your searches. Nothing is sent, paid or signed by them. <a href="/ai-coworkers">How they work</a>.</p>
     <div class="team">${cards}</div>
   </div></section>`;
 }
@@ -872,7 +871,7 @@ export const PAGES: CategoryPage[] = [
     <a class="rel-card" href="/quotation-software">Quotation software<span>Clear quotations your client accepts online.</span></a>
     <a class="rel-card" href="/invoice-management">Invoices and payment follow-ups<span>See what is paid, pending and overdue.</span></a>
     <a class="rel-card" href="/find-local-clients">Find local clients<span>Businesses in your city, from Google Maps.</span></a>
-    <a class="rel-card" href="/ai-coworkers">AI coworkers<span>Nibo, Mika and Zee help with research and drafts.</span></a>
+    <a class="rel-card" href="/ai-coworkers">AI helpers<span>Nibo finds the leads, Mika writes the first message.</span></a>
   </div>
 </div></section>`,
     faq: [
@@ -898,38 +897,36 @@ export const PAGES: CategoryPage[] = [
       },
     ],
   },
-  /* ── /ai-coworkers — Nibo, Mika and Zee (The Nest, the AI team; code name "league"), for India ───────────────────────────────────────── */
+  /* ── /ai-coworkers — Nibo and Mika, two AI helpers since 20 Nov 2026 (code name "league"), for India ───────────────────────────────────────── */
   // Every capability here is what server/ai-league does: Nibo's research always asks first and saves at most
-  // LEAGUE_LIMITS.leadsPerRun companies a task; Mika only drafts; Zee's summary is checked against the records; a hand-off
+  // LEAGUE_LIMITS.leadsPerRun companies a task; Mika only writes; a hand-off
   // always asks; the plan limits come from leagueAllowance(). Nothing here promises clients, replies or accuracy.
   {
     path: "/ai-coworkers",
     region: "IN",
-    updated: "2026-10-19",
-    metaTitle: "AI Coworkers for Freelancers and Agencies: Nibo, Mika and Zee",
+    updated: "2026-11-20",
+    metaTitle: "AI Lead Finder and Message Writer: Nibo and Mika",
     description:
-      "Three AI coworkers inside DealInSec: Nibo researches companies that fit, Mika drafts first messages you approve, Zee briefs you from your own records.",
-    h1: "AI coworkers for your business workflow",
-    sub: "Meet AI Team, your AI coworkers. Nibo 🔎, the Deal Finder, researches companies that fit what you sell; Mika 💌, the Deal Closer, drafts outreach and follow-ups for you to approve; and Zee 🌱, your Business Buddy, tells you what needs you today, from your own follow-ups and the messages waiting for your approval. They work in the background and ask before anything that spends your allowance or changes something.",
-    chips: ["Research with sources", "Drafts only, you send", "Briefings from your records", "Run in the background", "Free plan, no card"],
-    shortLabel: "AI Coworkers",
+      "Two AI helpers inside DealInSec: Nibo researches companies that fit what you sell, and Mika writes a first message you read and send yourself.",
+    h1: "An AI lead finder and message writer for your business",
+    sub: "Meet Nibo and Mika, two AI helpers inside DealInSec. Nibo 🔎, the Lead Finder, researches companies that fit what you sell and saves the ones that qualify. Mika 💌, the Message Writer, writes a personalised first message for each lead. You read it, copy it or open it in Gmail or WhatsApp, and send it yourself. They ask before anything that spends your allowance.",
+    chips: ["Research with sources", "One first message per lead", "You send it yourself", "Runs in the background", "Free plan, no card"],
+    shortLabel: "AI Helpers",
     sections: `
 <section><div class="wrap">
-  <h2>Three coworkers, three jobs</h2>
-  <p class="sec-sub">Each one does real work through the same features you use yourself, as you, with your permissions. Their names and personalities are for you; the rules they follow are the product's.</p>
+  <h2>Two helpers, two jobs</h2>
+  <p class="sec-sub">Each one does real work through the same features you use yourself, as you, with your permissions. Their names are for you; the rules they follow are the product's.</p>
   <div class="feat">
-    <div class="ft"><b>Nibo 🔎, Deal Finder: finds companies that fit</b><p>Describe who you want to work with. Nibo runs an Client Radar search, checks each company's own website, scores it against your ideal client and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies to your leads, each with the evidence and the page it came from. Research always asks before it starts, because it uses one of your searches.</p></div>
-    <div class="ft"><b>Mika 💌, Deal Closer: drafts first messages</b><p>For leads you pick, or your newest researched leads, Mika writes a short first email from what was verified about each company. Nothing is sent: you read it, edit it, approve the exact text and send it yourself from your own email. Leads marked do-not-contact are skipped.</p></div>
-    <div class="ft"><b>Zee 🌱, Business Buddy: briefs you on what needs you</b><p>Which leads are due a follow-up, which are overdue, and which drafted messages are waiting for your approval, read from your own records. Zee's short summary is checked against those records: one that mentions a figure they don't contain is left out.</p></div>
+    <div class="ft"><b>Nibo 🔎, Lead Finder: finds companies that fit</b><p>Describe who you want to work with. Nibo runs a Client Radar search, checks each company's own website, scores it against your ideal client and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies to your leads, each with the evidence and the page it came from. Research always asks before it starts, because it uses one of your searches.</p></div>
+    <div class="ft"><b>Mika 💌, Message Writer: writes the first message</b><p>For leads you pick, or your newest researched leads, Mika writes one short first email from what was verified about each company. Nothing is sent: you read it, edit it, then copy it or open it in Gmail or WhatsApp and send it yourself. Leads marked do-not-contact are skipped.</p></div>
   </div>
 </div></section>
 <section><div class="wrap">
   <h2>How they work</h2>
   <div class="feat">
-    <div class="ft"><b>Chat, or start a task</b><p>Ask a coworker in its own chat, or start a task from AI Team's page in the app. A task runs on the server, so it keeps going if you close the page, and reports back with what it did and links to the records.</p></div>
-    <div class="ft"><b>Approvals stay yours</b><p>Anything that spends your allowance or changes your records waits for your approval, and nothing is sent, paid or signed by a coworker. Handing work from one coworker to another asks you first too.</p></div>
-    <div class="ft"><b>They help each other</b><p>A coworker can ask a teammate for a view from the teammate's own records, or call a short team huddle where all three talk a question over and suggest next steps. Talking changes nothing.</p></div>
-    <div class="ft"><b>Schedules</b><p>Set a task to run every day, every weekday or every week at a time in your timezone, such as a weekday morning briefing from Zee.</p></div>
+    <div class="ft"><b>Ask, or start a task</b><p>Ask Nibo or Mika in their own chat, or start a task from their page in the app. A task runs on the server, so it keeps going if you close the page, and reports back with what it did and links to the records.</p></div>
+    <div class="ft"><b>You stay in charge</b><p>Anything that spends your allowance waits for your yes, and nothing is sent, paid or signed by a helper. Nibo can hand the companies he found to Mika for first messages, and that asks you first too.</p></div>
+    <div class="ft"><b>Kept simple on purpose</b><p>There are no voice calls, team huddles, scheduled tasks or follow-up reminders. You ask for leads, you get leads, you copy the message and send it.</p></div>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -937,11 +934,10 @@ export const PAGES: CategoryPage[] = [
   <div class="tbl-scroll"><table class="cmp">
     <tr><th></th><th>Free</th><th>Pro (₹${PRICING.proMonthlyInr} a month)</th></tr>
     <tr><td><b>AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyDrafts}</td><td>${OB.pro.monthlyDrafts}</td></tr>
-    <tr><td><b>Coworker tasks every ${LEAGUE_WINDOW_DAYS} days</b></td><td>${leagueAllowance("free").monthlyRuns}</td><td>${leagueAllowance("pro").monthlyRuns}</td></tr>
+    <tr><td><b>Helper tasks every ${LEAGUE_WINDOW_DAYS} days</b></td><td>${leagueAllowance("free").monthlyRuns}</td><td>${leagueAllowance("pro").monthlyRuns}</td></tr>
     <tr><td><b>Tasks working at once</b></td><td>${leagueAllowance("free").concurrent}</td><td>${leagueAllowance("pro").concurrent}</td></tr>
-    <tr><td><b>Recurring tasks</b></td><td>${leagueAllowance("free").schedules}</td><td>${leagueAllowance("pro").schedules}</td></tr>
   </table></div>
-  <div class="callout honest"><b>What they don't do</b><p>They don't guarantee clients, replies or payments, and they don't send messages for you. A task also uses the allowance of the feature it runs: Nibo's research uses Client Radar searches (the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}) and Mika's drafts use your plan's AI drafts. AI can be wrong, so every report links to the records and sources it used.</p></div>
+  <div class="callout honest"><b>What they don't do</b><p>They don't guarantee clients, replies or payments, and they don't send messages for you. A task also uses the allowance of the feature it runs: Nibo's research uses Client Radar searches (the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}) and Mika's messages use your plan's AI drafts. AI can be wrong, so every report links to the records and sources it used.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Where the work goes next</h2>
@@ -954,12 +950,12 @@ export const PAGES: CategoryPage[] = [
 </div></section>`,
     faq: [
       {
-        q: "What are Nibo, Mika and Zee?",
-        a: "Three AI coworkers inside DealInSec. Nibo researches companies that fit what you sell and saves the qualified ones to your leads with evidence, Mika drafts first messages for you to approve and send, and Zee briefs you on what needs you today from your own records.",
+        q: "What do Nibo and Mika do?",
+        a: "They are two AI helpers inside DealInSec. Nibo, the Lead Finder, researches companies that fit what you sell and saves the qualified ones to your leads with evidence. Mika, the Message Writer, writes a first message for each lead, which you read and send yourself.",
       },
       {
         q: "Do they send emails or messages for me?",
-        a: "No. Mika writes drafts; you read them, change anything, approve the exact text and send it yourself from your own email. Nothing is sent, paid or signed by a coworker.",
+        a: "No. Mika writes the message; you read it, change anything, then copy it or open it in Gmail or WhatsApp and send it yourself. Nothing is sent, paid or signed by a helper.",
       },
       {
         q: "How do I know Nibo's research is right?",
@@ -967,11 +963,11 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "Can they work while I'm away?",
-        a: "Yes. A task runs on DealInSec's server, so it keeps going if you close the page, and the report appears in the coworker's chat and in your notifications. You can also schedule a task every day, every weekday or every week.",
+        a: "Yes. A task runs on DealInSec's server, so it keeps going if you close the page, and the report appears in the helper's chat and in your notifications.",
       },
       {
         q: "What does it cost?",
-        a: `The free plan, with no card, includes ${leagueAllowance("free").monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days. Pro, ₹${PRICING.proMonthlyInr} a month in India, includes ${leagueAllowance("pro").monthlyRuns}. Each task also uses the allowance of the feature it runs, such as Client Radar searches for Nibo's research.`,
+        a: `The free plan, with no card, includes ${leagueAllowance("free").monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days. Pro, ₹${PRICING.proMonthlyInr} a month in India, includes ${leagueAllowance("pro").monthlyRuns}. Each task also uses the allowance of the feature it runs, such as Client Radar searches for Nibo's research.`,
       },
     ],
   },
@@ -1244,7 +1240,7 @@ export const PAGES: CategoryPage[] = [
 </div></section>
 <section><div class="wrap">
   <h2>From reply to project</h2>
-  <p class="sec-sub">Interested replies become leads with stages, next steps and follow-up dates, so “ask me next quarter” actually gets asked. Zee briefs you each day on which follow-ups are due, and when you win the work, the deal, quotation and agreement side is there for the paperwork. Start with the guide: <a href="/blog/how-to-find-web-development-clients">how to find web development clients</a>.</p>
+  <p class="sec-sub">Interested replies become leads with stages, next steps and follow-up dates, so “ask me next quarter” actually gets asked. When you win the work, the deal, quotation and agreement side is there for the paperwork. Start with the guide: <a href="/blog/how-to-find-web-development-clients">how to find web development clients</a>.</p>
 </div></section>`,
     faq: [
       {
@@ -1265,7 +1261,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost for a freelance developer?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
       },
       {
         q: "Is this a freelance marketplace or a contact database?",
@@ -1314,7 +1310,7 @@ export const PAGES: CategoryPage[] = [
 </div></section>
 <section><div class="wrap">
   <h2>A pipeline built for long SEO sales cycles</h2>
-  <p class="sec-sub">SEO deals close on the second or fifth touch, months after the first. Every conversation lives on a lead with a stage, recorded facts with sources, and a follow-up date; <a href="/ai-coworkers">Zee's briefing</a> tells you each day which follow-ups are due, so no warm prospect goes cold by accident. The wider method is in <a href="/blog/how-to-find-clients-as-a-freelancer-in-india">the client-finding system</a> and <a href="/blog/how-to-research-a-company-before-outreach">researching a company before outreach</a>.</p>
+  <p class="sec-sub">SEO deals close on the second or fifth touch, months after the first. Every conversation lives on a lead with a stage, recorded facts with sources, and a follow-up date, so no warm prospect goes cold by accident. The wider method is in <a href="/blog/how-to-find-clients-as-a-freelancer-in-india">the client-finding system</a> and <a href="/blog/how-to-research-a-company-before-outreach">researching a company before outreach</a>.</p>
 </div></section>`,
     faq: [
       {
@@ -1370,7 +1366,7 @@ export const PAGES: CategoryPage[] = [
 </div></section>
 <section><div class="wrap">
   <h2>The founder approves; the team and the AI do the legwork</h2>
-  <p class="sec-sub">In <a href="/ai-coworkers">AI Team</a>, Nibo researches companies against your profile and saves qualified ones to Leads with their evidence; Mika drafts first messages and follow-ups from verified facts only; Zee briefs the team each morning on which follow-ups are due and which drafts await approval. A person — usually the founder — edits and approves every message and sends it from the agency's own email, WhatsApp or LinkedIn. Outreach keeps the founder's voice without consuming the founder's week, and nothing is ever sent automatically.</p>
+  <p class="sec-sub">Two <a href="/ai-coworkers">AI helpers</a> do the legwork: Nibo researches companies against your profile and saves qualified ones to Leads with their evidence, and Mika writes a first message from verified facts only. A person — usually the founder — edits every message and sends it from the agency's own email, WhatsApp or LinkedIn. Outreach keeps the founder's voice without consuming the founder's week, and nothing is ever sent automatically.</p>
 </div></section>
 <section><div class="wrap">
   <h2>One pipeline the whole team works</h2>
@@ -1438,7 +1434,7 @@ export const PAGES: CategoryPage[] = [
 </div></section>
 <section><div class="wrap">
   <h2>A pipeline that survives delivery crunches</h2>
-  <p class="sec-sub">Leads carry stages, owners, recorded evidence and follow-up dates; <a href="/ai-coworkers">Zee's daily briefing</a> resurfaces what delivery weeks buried, and Nibo can keep researching on a schedule so the top of the funnel never empties. Pro includes ${PRO_INCLUDED_SEATS} seats, so prospecting is a team rhythm rather than a founder's midnight task. When a project is won, the deal and its paperwork follow on the same record. Longer read: <a href="/blog/how-to-find-web-development-clients">how to find web development clients</a>.</p>
+  <p class="sec-sub">Leads carry stages, owners, recorded evidence and follow-up dates, so what a delivery week buried is still there on Monday, and <a href="/ai-coworkers">Nibo</a> can run a new search whenever the top of the funnel runs thin. Pro includes ${PRO_INCLUDED_SEATS} seats, so prospecting is a team rhythm rather than a founder's midnight task. When a project is won, the deal and its paperwork follow on the same record. Longer read: <a href="/blog/how-to-find-web-development-clients">how to find web development clients</a>.</p>
 </div></section>`,
     faq: [
       {
@@ -1502,7 +1498,7 @@ export const PAGES: CategoryPage[] = [
 </div></section>
 <section><div class="wrap">
   <h2>Weeks-long deals, tracked like engineering work</h2>
-  <p class="sec-sub">Every prospect is a lead with a stage, an owner, the recorded evidence and a follow-up date — so the week-nine silence never happens by accident. <a href="/ai-coworkers">Zee briefs the team daily</a> on due follow-ups and waiting drafts; Nibo keeps scheduled research filling the funnel during delivery crunches; and Pro's ${PRO_INCLUDED_SEATS} seats make it the team's pipeline, not a founder's spreadsheet. For overseas motion specifics: <a href="/blog/find-international-clients-from-india">finding international clients from India</a>.</p>
+  <p class="sec-sub">Every prospect is a lead with a stage, an owner, the recorded evidence and a follow-up date — so the week-nine silence never happens by accident. <a href="/ai-coworkers">Nibo</a> can run a fresh search during delivery crunches so the funnel keeps filling; and Pro's ${PRO_INCLUDED_SEATS} seats make it the team's pipeline, not a founder's spreadsheet. For overseas motion specifics: <a href="/blog/find-international-clients-from-india">finding international clients from India</a>.</p>
 </div></section>`,
     faq: [
       {
@@ -1566,7 +1562,7 @@ export const PAGES: CategoryPage[] = [
 </div></section>
 <section><div class="wrap">
   <h2>From first reply to scoped pilot</h2>
-  <p class="sec-sub">Automation deals move through discovery calls and small pilots — weeks where follow-up discipline is the whole game. Leads hold the evidence, the stage and the next date; <a href="/ai-coworkers">Zee's briefing</a> surfaces what's due; Nibo keeps scheduled research running while you deliver. And you'll recognise the product's own ethic — an AI that does the legwork while a person approves everything that matters is precisely what you sell. Wider system: <a href="/blog/how-to-find-clients-as-a-freelancer-in-india">the client-finding system</a>.</p>
+  <p class="sec-sub">Automation deals move through discovery calls and small pilots — weeks where follow-up discipline is the whole game. Leads hold the evidence, the stage and the next date; <a href="/ai-coworkers">Nibo</a> can run a new search while you deliver. And you'll recognise the product's own ethic — an AI that does the legwork while a person decides everything that matters is precisely what you sell. Wider system: <a href="/blog/how-to-find-clients-as-a-freelancer-in-india">the client-finding system</a>.</p>
 </div></section>`,
     faq: [
       {

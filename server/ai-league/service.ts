@@ -16,6 +16,7 @@ import { z } from "zod";
 import {
   BOTS, BOT_IDENTITY, RUN_STATUS_LABEL, TASK_INPUT, botForTask, TASK_LABEL, isBot, isTask, nextRunAt, scheduleInput, validTimeZone,
   type Bot, type BotStatus, type LeagueReport, type LeagueRunStatus, type LeagueTask,
+  SHOWN_TASKS,
 } from "@shared/ai-league";
 import { approvalStatusFromServer } from "@shared/agent";
 import type { LeagueRunEventRow, LeagueRunRow, LeagueScheduleRow } from "@shared/schema";
@@ -90,6 +91,8 @@ export async function startLeagueRun(user: Who, task: unknown, rawInput: unknown
   if (gate) return gate;
   if (!(await deps.ready())) return NOT_SETUP();
   if (!isTask(task)) return fail(400, "invalid", "That isn't a task a coworker can do.");
+  // One gate for every way in (the page, a chat, a schedule): a task that is not part of the product today never starts.
+  if (!SHOWN_TASKS.includes(task)) return fail(409, "task_unavailable", "That task isn't available right now. Nibo can find clients and Mika can write first messages.");
   const parsed = (TASK_INPUT[task] as z.ZodTypeAny).safeParse(rawInput ?? {});
   if (!parsed.success) return fail(400, "invalid", parsed.error.issues[0]?.message ?? "That task's details aren't valid.");
   // A campaign's times are checked here, before anything is stored: the person is told now, not at midnight.

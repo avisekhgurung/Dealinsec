@@ -15,7 +15,7 @@ import { zeeTask, type ZeeDeps } from "./zee";
 import type { StepOutcome, TaskCtx } from "./types";
 
 // shared/flags.ts exports exactly one constant; a vi.mock replaces the whole module, so this must cover all of it.
-vi.mock("@shared/flags", () => ({ DEAL_SUITE_HIDDEN: true }));
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), DEAL_SUITE_HIDDEN: true }));
 
 const NOW = new Date("2026-10-18T10:00:00Z");
 const finish = (o: StepOutcome) => { if (o.kind !== "finish") throw new Error(`expected finish, got ${o.kind}`); return o; };

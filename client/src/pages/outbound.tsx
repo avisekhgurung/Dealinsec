@@ -47,7 +47,7 @@ import { SIGNAL_LABEL } from "@shared/prospect";
 import { DISCOVERY_PRESETS, suggestDiscoveryMode, type DiscoveryMode, type DiscoveryPreset } from "@shared/local-discovery";
 import { takeOutboundPrefill } from "@/lib/outbound-prefill";
 import { getTargetMarket } from "@/lib/first-goal";
-import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
+import { OUTREACH_SUITE_HIDDEN, SOCIAL_INTENT_HIDDEN } from "@shared/flags";
 import { cn } from "@/lib/utils";
 import { memberCan } from "@shared/permissions";
 
@@ -390,7 +390,7 @@ export default function OutboundPage() {
   const runParam = new URLSearchParams(search).get("run");
   useEffect(() => { if (runParam) setRunId(runParam); }, [runParam]);
   // The Inbox tab is gone; older links to ?view=inbox (reports, activity notices) land on Outreach instead.
-  const view = viewParam === "inbox" ? "outreach" : viewParam === "prospects" || viewParam === "outreach" || viewParam === "campaigns" || viewParam === "results" || viewParam === "social" ? viewParam : "searches";
+  const view = viewParam === "inbox" ? "outreach" : viewParam === "prospects" || viewParam === "outreach" || viewParam === "campaigns" || viewParam === "results" || (viewParam === "social" && !SOCIAL_INTENT_HIDDEN) ? viewParam : "searches";
   const setView = (v: "prospects" | "searches" | "social" | "outreach" | "campaigns" | "results") => navigate(v === "searches" ? location : `${location}?view=${v}`, { replace: true });
   // Client Radar opened (counts only; which view, never a search or a company).
   useEffect(() => { trackEvent("outbound_opened", { view }); }, []);
@@ -694,7 +694,7 @@ export default function OutboundPage() {
             {/* Finding is the product (shared/flags.ts OUTREACH_SUITE_HIDDEN): the outreach queue, campaigns and results
                 leave the tabs. Their addresses still open, so a link from an AI Team report or an old notice works. */}
             <SegmentedTabs label={VIEWS_LABEL} value={view} onChange={setView} scroll className="scroll-mt-28"
-              tabs={[{ value: "searches", label: "Searches", testId: "view-searches" }, { value: "social", label: "Social Intent", testId: "view-social" }, { value: "prospects", label: "All prospects", testId: "view-prospects" },
+              tabs={[{ value: "searches", label: "Searches", testId: "view-searches" }, ...(SOCIAL_INTENT_HIDDEN ? [] : [{ value: "social" as const, label: "Social Intent", testId: "view-social" }]), { value: "prospects", label: "All prospects", testId: "view-prospects" },
                 ...(OUTREACH_SUITE_HIDDEN ? [] : [{ value: "outreach" as const, label: "Outreach", testId: "view-outreach" }, { value: "campaigns" as const, label: "Campaigns", testId: "view-campaigns" }, { value: "results" as const, label: "Results", testId: "view-results" }])]} />
             {OUTREACH_SUITE_HIDDEN && (view === "outreach" || view === "campaigns" || view === "results") && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm" role="status" data-testid="hidden-view-note">

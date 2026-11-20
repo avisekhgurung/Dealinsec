@@ -8,7 +8,7 @@ on "Create a new role" while the workspace has none).
 
 | Module | Permission | Lets a member… |
 |---|---|---|
-| Client finding | `radar.search` | run Client Radar searches, local and Social Intent scans; keep saved client profiles |
+| Client finding | `radar.search` | run Client Radar searches and local scans; keep saved client profiles |
 | Client finding | `leads.manage` | add and edit leads, follow-ups, the ideal-client profile, knowledge notes |
 | Client finding | `outreach.send` | draft, approve and send outreach; campaigns and channels; connect a mailbox |
 | Client finding | `ai.tasks` | start AI Team tasks and chats |

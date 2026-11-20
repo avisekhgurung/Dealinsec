@@ -24,8 +24,8 @@ function Empty({ onPaste, onPrompt, pasteLabel, prompts, onCall }: { onPaste: ()
       </p>
       {/* Ask here for answers and quick work; hand longer, background work to the coworkers (AI League). */}
       <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground" data-testid="agent-league-hint">
-        Work that takes a while, like researching potential clients, drafting first messages or a daily briefing, can go to your AI coworkers{" "}
-        <Link href="/ai-league" className="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400">Nibo, Mika and Zee</Link>. They keep working in the background and report back.
+        Work that takes a while, like researching potential clients, or writing first messages, can go to your AI helpers{" "}
+        <Link href="/ai-league" className="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400">Nibo and Mika</Link>. They keep working in the background and report back.
       </p>
       {onCall && (
         <button type="button" onClick={onCall} data-testid="starter-call"

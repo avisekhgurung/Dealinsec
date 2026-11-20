@@ -131,7 +131,7 @@ export default function PricingPage() {
           description:
             plan === "extra_seat"
               ? `${seatQty} extra seat${seatQty > 1 ? "s" : ""} added for 1 month.`
-              : "DealInSec Pro is active — more searches, drafts and coworker tasks for 1 month.",
+              : "DealInSec Pro is active — more searches, drafts and helper tasks for 1 month.",
           variant: "success" as any,
         });
         const savedRedirect = localStorage.getItem(REDIRECT_KEY);
@@ -160,7 +160,7 @@ export default function PricingPage() {
     `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days — the reason to contact, sources and dates, a named decision maker where one is published`,
     `${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyDrafts} personalised outreach drafts, for email, WhatsApp, LinkedIn, Instagram, X and Messenger — you approve and send`,
     "Unlimited saved leads and CSV export",
-    "More coworker tasks for Nibo, Mika and Zee",
+    "More helper tasks for Nibo and Mika",
     "Up to 3 team members",
     "Deal to invoice stays free, on every plan",
   ];
@@ -274,7 +274,7 @@ export default function PricingPage() {
                   You're on the Free plan
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI client searches every {OUTBOUND_WINDOW_DAYS} days · Pro has more searches, drafts and coworker tasks
+                  {OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI client searches every {OUTBOUND_WINDOW_DAYS} days · Pro has more searches, drafts and helper tasks
                 </p>
               </div>
               {boostActive && boostExpiryLabel && (
@@ -553,7 +553,7 @@ export default function PricingPage() {
             ))}
           </div>
           <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/50">
-            Every new account starts on the free plan, no card. Deals, quotations, agreements, invoices and payment tracking are free on every plan. Upgrade to Pro when you need more searches, drafts and coworker tasks, or add a top-up pack for one month that runs short.
+            Every new account starts on the free plan, no card. Deals, quotations, agreements, invoices and payment tracking are free on every plan. Upgrade to Pro when you need more searches, drafts and helper tasks, or add a top-up pack for one month that runs short.
           </p>
         </div>
 

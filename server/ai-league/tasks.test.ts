@@ -26,7 +26,8 @@ function ctx(task: string, input: Record<string, unknown>, checkpoint: Record<st
 // Zee tests below are the tests OF that half, so they pin the flag off and keep covering it; what Zee does while
 // the suite is hidden has its own file, tasks/zee-suite-hidden.test.ts. shared/flags.ts exports exactly this one
 // constant, and a vi.mock replaces the WHOLE module, so a missing export would be a TypeError inside a step.
-vi.mock("@shared/flags", () => ({ DEAL_SUITE_HIDDEN: false }));
+// (Every other flag keeps its real value, except AI_TEAM_TRIMMED: this file pins the full three-coworker team.)
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), DEAL_SUITE_HIDDEN: false, AI_TEAM_TRIMMED: false }));
 
 const finish = (o: StepOutcome) => { if (o.kind !== "finish") throw new Error(`expected finish, got ${o.kind}`); return o; };
 

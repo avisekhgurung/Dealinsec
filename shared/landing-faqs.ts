@@ -44,8 +44,8 @@ export const LANDING_FAQS: LandingFaq[] = [
     a: "Yes. Choose Local businesses, type the kind of business and the city (dentists in Siliguri, coaching institutes in Kota, cafes in Pune), and DealInSec lists matching businesses from Google Maps with their address, phone, website if listed, and a link to the listing. The listings are shown for that search and not kept in DealInSec: you choose which websites it researches, or save a business to Leads under the name you give it. One local search uses one Client Radar search. A listing without a website only means none is listed; it doesn't prove the business has no website or needs one.",
   },
   {
-    q: "What are Nibo, Mika and Zee?",
-    a: `Your three AI coworkers, in AI Team. Nibo researches companies that fit what you sell and saves the qualified ones to your leads with evidence. Mika drafts first messages and follow-ups for you to approve and send yourself. Zee briefs you each day from your own records: follow-ups due, replies waiting, invoices overdue. They work in the background, ask before anything that spends your allowance or changes something, and never send, pay or sign anything. The free plan includes ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days and Pro ${LG.pro.monthlyRuns}.`,
+    q: "What do Nibo and Mika do?",
+    a: `They are two AI helpers inside DealInSec. Nibo, the Lead Finder, researches companies that fit what you sell and saves the qualified ones to your leads with evidence. Mika, the Message Writer, writes a first message for each lead; you read it, copy it or open it in Gmail or WhatsApp, and send it yourself. They ask before anything that spends your allowance, and never send, pay or sign anything. The free plan includes ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days and Pro ${LG.pro.monthlyRuns}.`,
   },
   {
     q: "Does DealInSec send emails for me?",
@@ -65,11 +65,11 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "What is included in the free plan?",
-    a: `Permanent and ₹0: the whole deal-to-invoice flow with no monthly cap; the lead pipeline; ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); ${OB.free.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days; local business search from Google Maps; and ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days. No card is needed, in every country.`,
+    a: `Permanent and ₹0: the whole deal-to-invoice flow with no monthly cap; the lead pipeline; ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); ${OB.free.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days; local business search from Google Maps; and ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days. No card is needed, in every country.`,
   },
   {
     q: "What does Pro unlock?",
-    a: `DealInSec Pro is ₹${PRICING.proMonthlyInr} a month in India and raises what the AI may do for you: ${OB.pro.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyDrafts} AI outreach drafts, more coworker tasks, and up to 3 team members. It is one plan, with no separate fee for AI research or the CRM and no annual plan. The deal-to-invoice flow is free for everyone, so Pro is about finding more clients, not unlocking the paperwork.`,
+    a: `DealInSec Pro is ₹${PRICING.proMonthlyInr} a month in India and raises what the AI may do for you: ${OB.pro.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyDrafts} AI outreach drafts, more helper tasks, and up to 3 team members. It is one plan, with no separate fee for AI research or the CRM and no annual plan. The deal-to-invoice flow is free for everyone, so Pro is about finding more clients, not unlocking the paperwork.`,
   },
   {
     q: "What happens when I reach my AI search limit?",

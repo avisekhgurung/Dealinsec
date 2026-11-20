@@ -36,3 +36,41 @@ export const DEAL_SUITE_HIDDEN = false;
  * copy is not touched by this flag (landing, SSR pages and shared/product-facts.ts are written by hand).
  */
 export const OUTREACH_SUITE_HIDDEN = true;
+
+/**
+ * SOCIAL_INTENT_HIDDEN (20 Nov 2026, founder's decision): Social Intent is out of the product.
+ *
+ * Why: what it returned was a public post, mostly from Hacker News, not a company. Saved to Leads and researched,
+ * a post has no website to read and so no decision maker and no contact, which is the one thing a lead is for. On
+ * production the scans had read hundreds of posts and kept a handful.
+ *
+ * While true: Client Radar has no Social Intent tab (an old ?view=social link opens Searches), the pricing table,
+ * the product facts (and so /llms.txt, the assistant and the SSR copy built from them) and the guides stop naming
+ * it or its scans, scheduled scans never wake, and the read-only MCP tools for it are not offered.
+ *
+ * Hidden, not deleted: the tables, the /api/social endpoints and the component stay; saved posts are kept. The
+ * demand scan INSIDE a deep search (OPPORTUNITY_SOURCES on the server) is a different thing and is not touched here.
+ */
+export const SOCIAL_INTENT_HIDDEN = true;
+
+/**
+ * AI_TEAM_TRIMMED (20 Nov 2026, founder's decision): two helpers, not a team to manage.
+ *
+ * Why: the job people come for is "I asked for leads, I got leads, I copied the message and sent it". Three AI
+ * coworkers with voice calls, huddles, consultations, schedules, approvals, memory and a business buddy read as a
+ * second product to run. On production, in six weeks: Nibo's search task had run 9 times, Mika's drafts twice, Zee's
+ * briefing once, huddles twice; no schedule and no memory entry had ever been saved.
+ *
+ * While true:
+ *   - Nibo is the Lead Finder and Mika the Message Writer. Zee is not shown anywhere in the app.
+ *   - Their page shows the two of them and what is waiting for approval. No Activity, Schedules or Memory & usage
+ *     tabs, no huddle, no voice call, no campaign task.
+ *   - On the server a task outside SHOWN_TASKS (shared/ai-league.ts) refuses to start, and a chat gets no huddle,
+ *     ask-a-teammate or campaign tool. Nibo can still hand a search's companies to Mika for first messages, with the
+ *     person's approval: that is the product's own flow, not a team to manage.
+ *   - Navigation says "AI Helpers".
+ *
+ * Hidden, not deleted: tables, endpoints, components, Zee's tasks and the voice stack stay; `false` restores all of
+ * it. Marketing copy is written by hand and was edited alongside this flag, not by it.
+ */
+export const AI_TEAM_TRIMMED = true;

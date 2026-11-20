@@ -27,7 +27,7 @@ describe("homepage copy", () => {
     expect(sections).toContain('"Get started free"');
     expect(sections).toContain("Watch the demo");
     expect(sections).toContain("No credit card required");
-    expect(sections).toContain("you approve every message and send it yourself. Nothing is sent automatically.");
+    expect(sections).toContain("you read it and send it yourself. Nothing is sent automatically.");
     expect(sections).toMatch(/Free: \$\{OUTBOUND_ALLOWANCE_DEFAULTS\.free\.monthlySearches\} AI research searches every \$\{OUTBOUND_WINDOW_DAYS\} days/);
   });
 

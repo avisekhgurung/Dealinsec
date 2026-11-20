@@ -13,6 +13,7 @@
  * not permission to message: the person decides who becomes a lead and what gets sent.
  */
 import { z } from "zod";
+import { SOCIAL_INTENT_HIDDEN } from "@shared/flags";
 import { canonicalUrl, domainOf } from "@shared/prospect";
 import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, type OutboundTier } from "@shared/outbound-plans";
 import type { OpportunityPost } from "@shared/opportunity-sources";
@@ -70,7 +71,8 @@ const defaults = (): SocialDeps => ({
 });
 
 /** Scheduled scans are opt-in per deployment (SOCIAL_SCHEDULE_ENABLED=on): they run with nobody watching. */
-export const socialScheduleEnabled = (env: NodeJS.ProcessEnv = process.env) => String(env.SOCIAL_SCHEDULE_ENABLED ?? "").trim().toLowerCase() === "on";
+/** Never while Social Intent is out of the product (shared/flags.ts SOCIAL_INTENT_HIDDEN): nothing scans for a tab nobody can open. */
+export const socialScheduleEnabled = (env: NodeJS.ProcessEnv = process.env) => !SOCIAL_INTENT_HIDDEN && String(env.SOCIAL_SCHEDULE_ENABLED ?? "").trim().toLowerCase() === "on";
 
 const NOT_SETUP = () => fail(503, "SOCIAL_NOT_SETUP", "Social Intent isn't set up on this server yet.");
 async function isReady(deps: SocialDeps): Promise<boolean> { try { return await deps.ready(); } catch { return false; } }

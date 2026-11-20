@@ -15,7 +15,7 @@
  * MODULE_PERMISSIONS in ./permissions.
  */
 import { canSeeModule } from "./permissions";
-import { DEAL_SUITE_HIDDEN } from "./flags";
+import { AI_TEAM_TRIMMED, DEAL_SUITE_HIDDEN } from "./flags";
 
 export type NavGroup = "home" | "league" | "outbound" | "pipeline" | "documents" | "money" | "account";
 export type NavModule = "finding" | "deals" | "quotations" | "agreements" | "invoices";
@@ -38,7 +38,7 @@ type NavUser = Parameters<typeof canSeeModule>[0];
 
 export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
   home: "Home",
-  league: "AI Team",
+  league: AI_TEAM_TRIMMED ? "AI Helpers" : "AI Team",
   outbound: "Finding clients",
   pipeline: "Pipeline",
   documents: "Documents",
@@ -74,7 +74,8 @@ const def = (item: Omit<NavItem, "isActive">): NavItem => ({
 /** Every signed-in destination, in workflow order. */
 export const NAV_ITEMS: readonly NavItem[] = [
   def({ key: "home", label: "Home", shortLabel: "Home", href: "/dashboard", group: "home" }),
-  def({ key: "league", label: "AI Team", shortLabel: "AI Team", href: "/ai-league", group: "league", module: "finding" }),
+  // Two helpers, not a team (./flags AI_TEAM_TRIMMED): the label says what they are.
+  def({ key: "league", label: AI_TEAM_TRIMMED ? "AI Helpers" : "AI Team", shortLabel: AI_TEAM_TRIMMED ? "Helpers" : "AI Team", href: "/ai-league", group: "league", module: "finding" }),
   def({ key: "outbound", label: "Client Radar 🔎", shortLabel: "Radar", href: "/outbound", group: "outbound", module: "finding" }),
   def({ key: "leads", label: "Leads", shortLabel: "Leads", href: "/leads", group: "outbound", module: "finding" }),
   def({ key: "deals", label: "Deals", shortLabel: "Deals", href: "/deals", group: "pipeline", module: "deals" }),

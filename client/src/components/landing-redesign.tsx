@@ -5,7 +5,7 @@
  * action and the FAQ. landing.tsx composes them with the header, demo, pricing and footer.
  *
  * The hero shows the product, not the mascots: a visitor should read what it does (find clients, win deals, get paid)
- * before meeting Nibo, Mika and Zee, who have their own section. Copy that search and answer engines should carry is
+ * before meeting Nibo and Mika, who have their own section. Copy that search and answer engines should carry is
  * repeated, in plain words, in server/landing-seo.ts.
  *
  * Honesty rules (see the landing notes): pictures of the product use example data and say so; nothing claims payment
@@ -78,7 +78,7 @@ const HERO_PROSPECT: ProspectCardData = {
   evidenceCount: 5, leadId: null, researched: true, contact: "public",
 };
 // The app's real desktop tabs: finding clients is the whole bar.
-const HERO_TABS = ["Home", "AI Team", "Radar", "Leads"] as const;
+const HERO_TABS = ["Home", "AI Helpers", "Radar", "Leads"] as const;
 const noop = () => {};
 
 /** The three things the product does, in the order they happen: the hero's strip and the "what it is" section agree. */
@@ -131,9 +131,9 @@ function HeroProduct() {
           </li>
         ))}
       </ol>
-      {/* The coworkers, small: they do the legwork, they are not the headline. */}
+      {/* The two helpers, small: they do the legwork, they are not the headline. */}
       <p style={{ animationDelay: ".65s" }} className="dis-hero-in mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-        <span className="font-semibold text-neutral-700 dark:text-neutral-200">Your AI team does the legwork:</span>
+        <span className="font-semibold text-neutral-700 dark:text-neutral-200">Two AI helpers do the legwork:</span>
         {TEAM.map((m) => (
           <span key={m.key} className="inline-flex items-center gap-1">
             <img {...plushSrc(m.key)} sizes="20px" width={20} height={20} alt="" loading="eager" decoding="async" draggable={false} className="h-5 w-5 select-none rounded-full object-cover" />
@@ -180,7 +180,7 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
             </button>
           </div>
           <p style={{ animationDelay: "0.33s" }} className="dis-hero-in mt-4 flex items-start gap-2 text-sm font-medium text-neutral-800 dark:text-neutral-200" data-testid="hero-approval">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />AI coworkers research and draft; you approve every message and send it yourself. Nothing is sent automatically.
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />AI researches and writes the first message; you read it and send it yourself. Nothing is sent automatically.
           </p>
           <ul style={{ animationDelay: "0.37s" }} className="dis-hero-in mt-3 grid gap-x-5 gap-y-1.5 text-sm text-neutral-500 dark:text-neutral-400 sm:grid-cols-2">
             {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI research searches every ${OUTBOUND_WINDOW_DAYS} days`, "Deal to invoice: free on every plan", `Pro ₹${PRICING.proMonthlyInr}/month in India`, "Works on phone, tablet and laptop", "Simple to use, in plain English"].map((t) => (
@@ -301,9 +301,9 @@ const PILLARS = [
     points: ["Every fact with its source and date", "Guesses labelled as guesses", "Nobody contacted until you choose"],
   },
   {
-    Icon: UsersRound, eyebrow: "AI Team", title: "Nibo, Mika and Zee do the legwork", plan: "Free and Pro", href: "#ai-team",
-    text: "Three AI coworkers work in the background through the same features: Nibo researches and saves qualified companies, Mika drafts first messages and follow-ups from verified facts, Zee briefs you on what needs you today.",
-    points: ["They ask before anything that matters", "You approve every message", "They never send, pay or sign"],
+    Icon: UsersRound, eyebrow: "Lead Finder and Message Writer", title: "Nibo finds, Mika writes", plan: "Free and Pro", href: "#ai-team",
+    text: "Two AI helpers work through the same features: Nibo researches companies and saves the ones that fit, and Mika writes a personalised first message from verified facts.",
+    points: ["They ask before using one of your searches", "You read and send every message yourself", "They never send, pay or sign"],
   },
   {
     Icon: ReceiptText, eyebrow: DEAL_SUITE_LABEL, title: "Win the deal and get paid", plan: "Free on every plan", href: "#deal-suite",
@@ -512,7 +512,7 @@ const OUTCOMES: { Icon: typeof Radar; title: string; plan: string; text: string;
   {
     Icon: Users, title: "A pipeline that remembers", plan: "Free and Pro",
     text: "Save a researched prospect as a lead and work it through stages, with every fact, message and next step on one record.",
-    points: ["Stages, next steps and follow-up dates", "A dashboard of what needs you today", "Zee briefs you on schedule from your own records"],
+    points: ["Stages, next steps and follow-up dates", "A dashboard of what needs you today", "Every fact and its source kept on the lead's record"],
   },
   {
     Icon: ReceiptText, title: "Deal to invoice, free", plan: "Free on every plan",
@@ -532,7 +532,7 @@ export function FeaturesSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-3xl text-center">
           <h2 className="text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Why freelancers and agencies use it</h2>
-          <p className="mt-3 text-neutral-600 dark:text-neutral-400">Research, outreach, follow-through and the paperwork in one place, with AI coworkers doing the legwork, and evidence, not guesswork, behind every company on your list.</p>
+          <p className="mt-3 text-neutral-600 dark:text-neutral-400">Research, outreach, follow-through and the paperwork in one place, with AI doing the legwork, and evidence, not guesswork, behind every company on your list.</p>
         </Reveal>
         <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }} variants={stagger} className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {OUTCOMES.map(({ Icon, title, plan, text, points }) => (
@@ -631,24 +631,19 @@ export function EaseSection() {
   );
 }
 
-/* ── The AI team: Nibo, Mika and Zee ──────────────────────────────────────────────────────── */
+/* ── The two AI helpers: Nibo (Lead Finder) and Mika (Message Writer) ──────────────────────────────────────────────────────── */
 // What each coworker really does (server/ai-league; the /ai-coworkers page says the same). Plain <img> with both sizes,
 // lazy: the homepage doesn't load the app's coworker code for these pictures (lib/plush.ts is dependency-free).
 const TEAM = [
   {
-    key: "nibo", name: "Nibo", role: "Deal Finder", emoji: "🔎", verb: "finds", does: "discovers and researches potential clients", bar: "bg-amber-700", tint: "bg-amber-50 dark:bg-amber-950/40", fg: "text-amber-800 dark:text-amber-300",
-    line: "Discovers and researches potential clients for your services. Describe who you want to work with; Nibo searches, reads each company's own website and saves the ones that fit.",
-    points: ["Evidence and the source page for every company", "Only qualified companies reach your leads", "Asks before it uses one of your searches"],
+    key: "nibo", name: "Nibo", role: "Lead Finder", emoji: "🔎", verb: "finds", does: "finds and researches client leads", bar: "bg-amber-700", tint: "bg-amber-50 dark:bg-amber-950/40", fg: "text-amber-800 dark:text-amber-300",
+    line: "Finds and researches client leads. Describe who you want to work with; Nibo searches, reads each company's own website and saves the ones that fit.",
+    points: ["Evidence and the source page for every company", "A named decision maker and their email, where the company publishes one", "Asks before it uses one of your searches"],
   },
   {
-    key: "mika", name: "Mika", role: "Deal Closer", emoji: "💌", verb: "drafts", does: "drafts personalised outreach and follow-ups", bar: "bg-rose-600", tint: "bg-rose-50 dark:bg-rose-950/40", fg: "text-rose-700 dark:text-rose-300",
-    line: "Drafts personalised outreach and follow-ups: a short, specific first email for each lead, from what was verified about them.",
-    points: ["Drafts only: nothing is sent for you", "You edit and approve the exact text", "Skips anyone on your do-not-contact list"],
-  },
-  {
-    key: "zee", name: "Zee", role: "Business Buddy", emoji: "🌱", verb: "briefs", does: "tells you which follow-ups are due and which messages are waiting", bar: "bg-emerald-600", tint: "bg-emerald-50 dark:bg-emerald-950/40", fg: "text-emerald-700 dark:text-emerald-300",
-    line: "Keeps you on top of the hunt: a briefing from your own records whenever you schedule one, follow-up tasks due and messages waiting for you.",
-    points: ["A briefing on your schedule, from your own records", "Follow-ups due and messages waiting", "Never invents a number: checked against your records"],
+    key: "mika", name: "Mika", role: "Message Writer", emoji: "💌", verb: "writes", does: "writes a personalised first message", bar: "bg-rose-600", tint: "bg-rose-50 dark:bg-rose-950/40", fg: "text-rose-700 dark:text-rose-300",
+    line: "Writes a personalised first message for each lead: short and specific, from what was verified about them.",
+    points: ["One clear draft you can edit", "Copy it, or open it in Gmail or WhatsApp", "Nothing is sent for you, and anyone on your do-not-contact list is skipped"],
   },
 ] as const;
 
@@ -657,18 +652,18 @@ export function AiTeamSection() {
     <section id="ai-team" className="scroll-mt-20 py-16 sm:py-20" data-testid="landing-ai-team">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">AI Team</span>
-          <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Meet Nibo, Mika and Zee, <span className={GREEN}>your AI team</span></h2>
-          <p className="mt-3 text-neutral-600 dark:text-neutral-400">They live in AI Team inside DealInSec, and help with the legwork in the background: Nibo finds potential clients, Mika drafts outreach and follow-ups, and Zee keeps you on top of what needs your attention. They keep working when you close the page, and they ask before anything that matters. AI results may be incomplete or inaccurate, so check important details before contacting a client.</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">Lead Finder and Message Writer</span>
+          <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Find better clients, <span className={GREEN}>faster</span></h2>
+          <p className="mt-3 text-neutral-600 dark:text-neutral-400">Tell DealInSec who you want to work with. It researches real companies, shows why they fit, and writes a personalised first message. You review it, copy it, and send it from your own WhatsApp or Gmail. AI results may be incomplete or inaccurate, so check important details before contacting a client.</p>
         </Reveal>
-        <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }} variants={stagger} className="mt-8 grid gap-4 md:grid-cols-3">
+        <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }} variants={stagger} className="mx-auto mt-8 grid max-w-4xl gap-4 md:grid-cols-2">
           {TEAM.map((m) => (
             <motion.li key={m.key} variants={reveal} className="relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/60" data-testid={`landing-ai-${m.key}`}>
               <span className={cn("absolute inset-x-0 top-0 h-1", m.bar)} aria-hidden />
               <div className="flex items-center gap-4">
                 <span className={cn("nest-float-soft block h-24 w-24 shrink-0 overflow-hidden rounded-full shadow-[0_8px_18px_-10px_rgba(60,40,20,0.6)] ring-2 ring-white dark:ring-neutral-800", m.tint)}>
                   <img {...plushSrc(m.key)} sizes="96px" width={96} height={96} loading="lazy" decoding="async" draggable={false}
-                    alt={`${m.name}, the DealInSec AI coworker who ${m.does}`} className="h-24 w-24 select-none object-cover" />
+                    alt={`${m.name}, the DealInSec AI helper who ${m.does}`} className="h-24 w-24 select-none object-cover" />
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-xl font-extrabold">{m.name} <span aria-hidden>{m.emoji}</span></h3>
@@ -682,22 +677,6 @@ export function AiTeamSection() {
             </motion.li>
           ))}
         </motion.ul>
-        <Reveal className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="flex gap-3 rounded-2xl border border-neutral-200/80 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900/60">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white"><Sparkles className="h-5 w-5" aria-hidden /></span>
-            <div>
-              <h3 className="font-bold">Just ask your team</h3>
-              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Each coworker has its own chat, and a voice call too. Ask in plain words; they work through your records and ask you before anything that matters.</p>
-            </div>
-          </div>
-          <div className="flex gap-3 rounded-2xl border border-neutral-200/80 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900/60">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"><Users className="h-5 w-5" aria-hidden /></span>
-            <div>
-              <h3 className="font-bold">A team that talks it over</h3>
-              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Coworkers ask each other for help and hold a short team huddle on your question. Handing work from one to another always asks you first.</p>
-            </div>
-          </div>
-        </Reveal>
       </div>
     </section>
   );
@@ -719,7 +698,7 @@ const TOGETHER = [
   "Outreach drafted from the evidence, approved by you",
   "What needs you today on one dashboard",
   "Won work becomes the quotation, agreement and invoice from the same record, free",
-  "Your AI team keeps working when you close the page",
+  "A search keeps running when you close the page",
 ];
 
 export function ManualWorkflowSection() {
@@ -849,7 +828,7 @@ export function CtaBanner({ isAuthenticated, onPrimary }: { isAuthenticated: boo
           <span aria-hidden="true" className="dis-orb absolute -left-16 -top-16 h-64 w-64 rounded-full bg-emerald-400/30 blur-3xl" />
           <span aria-hidden="true" className="dis-orb absolute -bottom-20 -right-10 h-72 w-72 rounded-full bg-teal-300/25 blur-3xl" style={{ animationDelay: "2s" }} />
           <div className="relative">
-            <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.025em] sm:text-5xl">Your next client is out there.<br />Send your AI team to find them.</h2>
+            <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.025em] sm:text-5xl">Your next client is out there.<br />Send Nibo to find them.</h2>
             <p className="mx-auto mt-4 max-w-xl text-emerald-50/90">Start free: research potential clients, save leads, send outreach you approve, and run every won deal from quotation to invoice at no cost. Upgrade for more searches and drafts, or add a top-up pack when a month runs short.</p>
             <button type="button" onClick={onPrimary} data-testid="button-final-cta"
               className="group mt-7 inline-flex h-12 items-center rounded-lg bg-white px-6 text-sm font-semibold text-emerald-800 shadow-xl transition hover:bg-emerald-50">

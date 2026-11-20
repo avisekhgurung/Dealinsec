@@ -12,10 +12,14 @@
  * brainstorm between the three, ending in a summary and next steps. Talking changes nothing; doing still asks.
  */
 import { z } from "zod";
+import { AI_TEAM_TRIMMED } from "./flags";
 
 export const BOTS = ["nibo", "mika", "zee"] as const;
 export type Bot = (typeof BOTS)[number];
+/** The helpers a person is shown and can start work with (./flags AI_TEAM_TRIMMED hides Zee). BOTS stays the full set: rows and reports of all three still read. */
+export const SHOWN_BOTS: readonly Bot[] = AI_TEAM_TRIMMED ? ["nibo", "mika"] : BOTS;
 export const isBot = (v: unknown): v is Bot => typeof v === "string" && (BOTS as readonly string[]).includes(v);
+export const isShownBot = (v: unknown): v is Bot => isBot(v) && SHOWN_BOTS.includes(v);
 
 export interface BotIdentity {
   bot: Bot;
@@ -34,18 +38,22 @@ export interface BotIdentity {
 
 export const BOT_IDENTITY: Record<Bot, BotIdentity> = {
   nibo: {
-    bot: "nibo", name: "Nibo", role: "Deal Finder", emoji: "🔎",
+    bot: "nibo", name: "Nibo", role: AI_TEAM_TRIMMED ? "Lead Finder" : "Deal Finder", emoji: "🔎",
     pitch: "Finds potential clients and researches businesses: companies that fit what you sell, checked on their own website, and the qualified ones saved to Leads with the evidence.",
     voice: "curious, quick and evidence-first: says what was found and where, and plainly what wasn't",
     accent: { fg: "text-amber-800 dark:text-amber-300", bg: "bg-amber-700", ring: "ring-amber-600/40", soft: "bg-amber-50 dark:bg-amber-950/40" },
-    suggestions: ["Find 10 dental clinics in Siliguri that could use a better website", "Research 10 UK marketing agencies with 5–50 people", "Ask Mika how she would open with my newest leads"],
+    suggestions: ["Find 10 dental clinics in Siliguri that could use a better website", "Research 10 UK marketing agencies with 5–50 people", AI_TEAM_TRIMMED ? "Find 10 cafes in Pune without a website" : "Ask Mika how she would open with my newest leads"],
   },
   mika: {
-    bot: "mika", name: "Mika", role: "Deal Closer", emoji: "💌",
-    pitch: "Drafts personalised outreach and follow-ups for your leads from what's been verified about them, and lines them up for your approval.",
+    bot: "mika", name: "Mika", role: AI_TEAM_TRIMMED ? "Message Writer" : "Deal Closer", emoji: "💌",
+    pitch: AI_TEAM_TRIMMED
+      ? "Writes one personalised first message for a lead from what's been verified about them. You read it, then copy it or open it in Gmail or WhatsApp and send it yourself."
+      : "Drafts personalised outreach and follow-ups for your leads from what's been verified about them, and lines them up for your approval.",
     voice: "warm, thoughtful and professional: short, specific messages, never pushy, never invented",
     accent: { fg: "text-rose-700 dark:text-rose-300", bg: "bg-rose-600", ring: "ring-rose-500/40", soft: "bg-rose-50 dark:bg-rose-950/40" },
-    suggestions: ["Draft first messages for my newest researched leads", "Which leads are waiting on a follow-up?", "Ask Zee which follow-ups are due today"],
+    suggestions: AI_TEAM_TRIMMED
+      ? ["Draft first messages for my newest researched leads", "Which of my leads have no message yet?", "What can you say about what I offer?"]
+      : ["Draft first messages for my newest researched leads", "Which leads are waiting on a follow-up?", "Ask Zee which follow-ups are due today"],
   },
   zee: {
     bot: "zee", name: "Zee", role: "Business Buddy", emoji: "🌱",
@@ -71,6 +79,8 @@ export const LEAGUE_WINDOW_DAYS = 30;
 
 export const TASKS = ["nibo.find_clients", "mika.first_messages", "zee.briefing", "team.huddle", "nibo.campaign", "mika.campaign"] as const;
 export type LeagueTask = (typeof TASKS)[number];
+/** The tasks that may be started (./flags AI_TEAM_TRIMMED): one search, one batch of first messages. The rest stay defined so their past runs still read. */
+export const SHOWN_TASKS: readonly LeagueTask[] = AI_TEAM_TRIMMED ? ["nibo.find_clients", "mika.first_messages"] : TASKS;
 /** The coworker a task belongs to. A huddle belongs to whoever leads it (see botForTask); "zee" is only its default. */
 export const TASK_BOT: Record<LeagueTask, Bot> = { "nibo.find_clients": "nibo", "mika.first_messages": "mika", "zee.briefing": "zee", "team.huddle": "zee", "nibo.campaign": "nibo", "mika.campaign": "mika" };
 export const botForTask = (task: LeagueTask, input: unknown): Bot => {

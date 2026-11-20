@@ -43,7 +43,9 @@ async function main() {
   const { AGENT_TOOLS } = await import("../server/agent/tools");
   const social = await import("../server/social/service");
   const { createCaller, mcpTools, socialTools, toSpecs } = await import("../server/mcp/tools");
-  const tools = mcpTools(AGENT_TOOLS, socialTools({ overview: social.overview, list: social.list }));
+  // Social Intent's read-only tools are offered only while it is part of the product (shared/flags.ts SOCIAL_INTENT_HIDDEN).
+  const { SOCIAL_INTENT_HIDDEN } = await import("../shared/flags");
+  const tools = mcpTools(AGENT_TOOLS, SOCIAL_INTENT_HIDDEN ? [] : socialTools({ overview: social.overview, list: social.list }));
   const call = createCaller({ tools, user: user as any, audit: (e) => log("mcp_tool_call", e) });
 
   const server = new Server({ name: "dealinsec", version: "1.0.0" }, { capabilities: { tools: {} } });

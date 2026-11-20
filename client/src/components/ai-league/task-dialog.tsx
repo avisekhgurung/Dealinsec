@@ -2,6 +2,7 @@
  * Start a coworker's task from the page: a short form with the task's own fields, the scope stated up front, and the
  * same server checks as the chat (input validation, the plan's limits, one run per click).
  */
+import { AI_TEAM_TRIMMED } from "@shared/flags";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -24,7 +25,9 @@ import { campaignTimes, campaignTimesProblem, fromLocal, showTime } from "@share
 const TASK_OF: Record<Bot, LeagueTask> = { nibo: "nibo.find_clients", mika: "mika.first_messages", zee: "zee.briefing" };
 const SCOPE: Record<LeagueTask, string> = {
   "nibo.find_clients": "Uses one Client Radar search from your plan, checks each company's own website, and saves up to the number above of the qualified ones to Leads, with evidence and sources. Nobody is contacted.",
-  "mika.first_messages": "Drafts first emails from what's verified about each lead. Nothing is sent: every draft waits for your approval in Outreach. Mika can prepare the draft. Copy it and send it through your email or messaging app.",
+  "mika.first_messages": AI_TEAM_TRIMMED
+    ? "Writes one first email for each lead from what's verified about it. Nothing is sent: open the lead and press Write message to read it, then copy it or open it in Gmail or WhatsApp."
+    : "Drafts first emails from what's verified about each lead. Nothing is sent: every draft waits for your approval in Outreach. Mika can prepare the draft. Copy it and send it through your email or messaging app.",
   "zee.briefing": "Reads your own invoices, agreements, deals, follow-ups and outreach in DealInSec and reports what needs attention. Nothing is changed.",
   "team.huddle": "Nibo, Mika and Zee each give their view from your workspace records, twice, then the lead sums up with suggested next steps. Nothing is changed or sent.",
   "nibo.campaign": "Runs on DealInSec's server, so you can close this page: one Client Radar search at a time (each from your plan, up to 10 companies), qualified companies saved to Leads with evidence, and a report at the time you choose. Nobody is contacted.",
@@ -74,7 +77,7 @@ export function TaskDialog({ bot, open, onOpenChange, onStarted, initialRequest,
           </div>
         </DialogHeader>
         <form id="task-form" className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready && !start.isPending) start.mutate(); }}>
-          {bot === "nibo" && !huddle && (
+          {bot === "nibo" && !huddle && !AI_TEAM_TRIMMED && (
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="How Nibo should work">
               {([["quick", "Quick search", "One search, starting now"], ["campaign", "Research campaign", "Several searches over hours, with a report at a time you choose"]] as const).map(([m, label, hint]) => (
                 <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`nibo-mode-${m}`}

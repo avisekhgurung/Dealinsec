@@ -4,7 +4,7 @@ import { TodayPanel } from "@/components/dashboard/today-panel";
 import { GettingStarted } from "@/components/getting-started";
 import { LoadError } from "@/components/load-error";
 import { useAuth } from "@/hooks/useAuth";
-import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { AI_TEAM_TRIMMED, DEAL_SUITE_HIDDEN } from "@shared/flags";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { SalesFunnel } from "@/components/outbound/sales-funnel";
 import { useAudience } from "@/hooks/use-audience";
@@ -51,7 +51,7 @@ import { invoiceStats, paidInvoicesSubline } from "@shared/invoice-stats";
 function QuickActionsTile({ canSeeOutbound, canCreateDeal, newDealCta }: { canSeeOutbound: boolean; canCreateDeal: boolean; newDealCta: string }) {
   const actions = [
     canSeeOutbound ? { href: "/outbound", Icon: Radar, title: "Find clients", text: "Describe who you want; Client Radar researches them", testId: "tile-find-clients" } : null,
-    { href: "/ai-league", Icon: UsersRound, title: "Ask your AI Team", text: "Nibo finds, Mika drafts, Zee briefs", testId: "tile-ai-team" },
+    { href: "/ai-league", Icon: UsersRound, title: AI_TEAM_TRIMMED ? "Ask Nibo or Mika" : "Ask your AI Team", text: AI_TEAM_TRIMMED ? "Nibo finds leads, Mika writes the message" : "Nibo finds, Mika drafts, Zee briefs", testId: "tile-ai-team" },
     canCreateDeal && !DEAL_SUITE_HIDDEN ? { href: "/deals/new", Icon: Plus, title: newDealCta, text: "Quotation, agreement, invoice: free", testId: "tile-new-deal" } : null,
   ].filter((a): a is NonNullable<typeof a> => !!a);
   return (
@@ -237,7 +237,7 @@ function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | 
           </p>
           <p className="text-xs text-muted-foreground">
             {DEAL_SUITE_HIDDEN
-              ? "Upgrade to Pro for more AI client searches, outreach drafts and coworker tasks, and up to 3 team members"
+              ? "Upgrade to Pro for more AI client searches, outreach drafts and helper tasks, and up to 3 team members"
               : "Upgrade to Pro for more Client Radar searches, more AI outreach drafts and team members"}
           </p>
         </div>
@@ -1245,7 +1245,7 @@ export default function DashboardPage() {
                   Deal Suite, which is the free part for work already won. Its button stays, second. */}
               <h3 className="font-semibold mb-1">No clients yet</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Describe who you want to work with, and your AI team finds companies that fit, with the evidence.
+                Describe who you want to work with, and DealInSec finds companies that fit, with the evidence.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {/* Finding the client comes first; the Deal Suite button is the quieter second. */}

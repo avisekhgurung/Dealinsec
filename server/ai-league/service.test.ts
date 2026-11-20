@@ -4,6 +4,9 @@
  * is told.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+// The full three-coworker team (shared/flags.ts AI_TEAM_TRIMMED = false) is what this file pins, whatever the flag says
+// today; server/ai-league/trimmed.test.ts pins the two-helper shape.
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), AI_TEAM_TRIMMED: false }));
 vi.mock("../db", () => ({ db: {} }));
 import { memoryLeagueStore } from "./memory-store";
 import * as svc from "./service";
