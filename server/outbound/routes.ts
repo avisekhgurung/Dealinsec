@@ -22,6 +22,8 @@
  *   POST /api/outbound/local/search              local businesses in a city (Google Places): shown, never stored
  *   POST /api/outbound/local/research            research the websites of chosen listings ({ category, city, country, places })
  *   POST /api/outbound/local/lead                save a listing as a lead the person names ({ placeId, companyName, location? })
+ *   POST /api/outbound/samples                   a public sample-pack link for up to 5 prospects (sample-pack.ts); GET lists them; POST …/:id/revoke stops one
+ *   GET  /sample/:token                          the public sample page (no session; see sample-pack.ts)
  */
 import type { Express, Response } from "express";
 import { isAuthenticated } from "../auth";
@@ -31,6 +33,7 @@ import { exportProspects, listWorkspace } from "./workspace";
 import { prepareOutreach } from "./outreach-prepare";
 import { outboundUsage } from "./usage";
 import { localSearch, researchLocalSites, saveLocalLead } from "./local-search";
+import { createSamplePack, listSamplePacks, registerSamplePage, revokeSamplePack } from "./sample-pack";
 
 export function registerOutboundRoutes(app: Express) {
   const send = (res: Response, r: any, ok: (r: any) => Record<string, unknown>, status = 200) => {
@@ -52,6 +55,11 @@ export function registerOutboundRoutes(app: Express) {
   };
   const num = (v: unknown): number | null => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; };
   const nf = (res: Response) => res.status(404).json({ code: "not_found", error: "That isn't in your workspace." });
+
+  app.post("/api/outbound/samples", isAuthenticated, guarded("outbound_sample_create", async (req, res) => send(res, await createSamplePack(req.user, req.body), (r) => ({ sample: r.sample }), 201)));
+  app.get("/api/outbound/samples", isAuthenticated, guarded("outbound_sample_list", async (req, res) => { res.setHeader("Cache-Control", "no-store"); send(res, await listSamplePacks(req.user), (r) => ({ samples: r.samples })); }));
+  app.post("/api/outbound/samples/:id/revoke", isAuthenticated, guarded("outbound_sample_revoke", async (req, res) => { const id = num(req.params.id); if (!id) return nf(res); send(res, await revokeSamplePack(req.user, id), (r) => ({ sample: r.sample })); }));
+  registerSamplePage(app);
 
   app.post("/api/outbound/icp", isAuthenticated, guarded("outbound_icp", async (req, res) => send(res, await svc.parseIcp(req.user, req.body?.request), (r) => ({ icp: r.icp, searches: r.searches, description: r.description, source: r.source }))));
   app.post("/api/outbound/runs", isAuthenticated, guarded("outbound_start", async (req, res) => send(res, await svc.startRun(req.user, { request: req.body?.request, icp: req.body?.icp, searches: req.body?.searches, mode: req.body?.mode }), (r) => ({ run: r.run, existing: r.existing }), 201)));

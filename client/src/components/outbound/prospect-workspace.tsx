@@ -5,7 +5,8 @@
  * Selection is explicit about its scope: ticked rows (kept across pages), or "all N matching these filters", frozen
  * when chosen so prospects found later never join it. Changing the search or a filter clears any selection.
  * Bulk actions are the safe ones only: export (CSV or XLSX, after a confirmation that names the scope and the count),
- * clear the selection, open a prospect's details. Nothing here contacts anyone or changes a prospect.
+ * clear the selection, open a prospect's details, share up to five as a public sample page (no names or contacts on it).
+ * Nothing here contacts anyone or changes a prospect.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +26,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { EXPORT_URL, PREPARE_OUTREACH_URL, WORKSPACE_URL, countryName } from "@/lib/outbound";
 import { leadCall, leadError, refreshLeads } from "@/lib/leads";
 import { PREPARE_MAX, type PrepareOutcome } from "@shared/outreach-safety";
+import { SAMPLE_MAX } from "@shared/sample-pack";
+import { SampleShareDialog } from "./sample-share";
 import { cn } from "@/lib/utils";
 import {
   CONTACT_LABEL, CONTACT_LEVEL, EMAIL_LABEL, EMAIL_STATUS, ICP_FIT, ICP_FIT_LABEL, MAX_EXPORT_ROWS, NO_SELECTION, PAGE_SIZES, PHONE_LABEL, PHONE_STATUS,
@@ -159,6 +162,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
   const names = useRef(new Map<number, string>());
   for (const r of data?.rows ?? []) names.current.set(r.id, r.name);
   const [prepareOpen, setPrepareOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [prepared, setPrepared] = useState<PrepareOutcome[] | null>(null);
   const runPrepare = async () => {
@@ -339,7 +343,8 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
             <Button variant="ghost" size="sm" className="h-auto p-0 underline underline-offset-2" onClick={() => setSel(selectAllMatching(query.filters, data.asOf, filtered))} data-testid="select-all-matching">Select all {filtered} matching {active ? "these filters" : "prospects"}</Button>
           )}
           <span className="ml-auto flex gap-2">
- {canExport && sel.mode === "ids" && <Button size="sm" variant="outline" onClick={() => setPrepareOpen(true)} disabled={count > PREPARE_MAX} title={count > PREPARE_MAX ? `Prepare drafts for up to ${PREPARE_MAX} prospects at a time` : undefined} data-testid="prepare-drafts">Prepare drafts</Button>}
+ {canExport && sel.mode === "ids" && <Button size="sm" variant="outline" onClick={() => setShareOpen(true)} disabled={count > SAMPLE_MAX} title={count > SAMPLE_MAX ? `A sample holds up to ${SAMPLE_MAX} prospects` : "A public page with these prospects and the proof, to send with a message"} data-testid="share-sample">Share sample</Button>}
+            {canExport && sel.mode === "ids" && <Button size="sm" variant="outline" onClick={() => setPrepareOpen(true)} disabled={count > PREPARE_MAX} title={count > PREPARE_MAX ? `Prepare drafts for up to ${PREPARE_MAX} prospects at a time` : undefined} data-testid="prepare-drafts">Prepare drafts</Button>}
             {canExport && <Button size="sm" onClick={() => askExport(sel, sel.mode === "filter" ? `All ${count} prospects matching ${hasActiveFilters(sel.filters) ? "your filters" : "the workspace"}` : `${count} selected prospect${count === 1 ? "" : "s"}`)} disabled={count > MAX_EXPORT_ROWS} data-testid="export-selected"><Download className="mr-1.5 h-4 w-4" />Export selected</Button>}
             <Button size="sm" variant="outline" onClick={() => setSel(NO_SELECTION)} data-testid="selection-clear">Clear selection</Button>
           </span>
@@ -531,6 +536,8 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <SampleShareDialog open={shareOpen} onOpenChange={setShareOpen} prospectIds={sel.mode === "ids" ? sel.ids : []} />
 
       <AlertDialog open={!!dialog} onOpenChange={(o) => !o && !busy && setDialog(null)}>
         <AlertDialogContent data-testid="export-dialog">
