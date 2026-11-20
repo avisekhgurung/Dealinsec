@@ -76,21 +76,24 @@ export function SocialContactPaths({ leadId, company, location, contact, inStudi
         <p><span className="text-muted-foreground">Best way to reach them: </span><span className="font-semibold">{best.label}</span></p>
         <p className="text-xs text-muted-foreground">{best.why}</p>
         {!inStudio && writeTo && (
-          <Link href={`/leads/${leadId}/outreach?channel=${writeTo}`} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-2 hover:underline" data-testid="social-best-write">
+          <Link href={`/leads/${leadId}/outreach?channel=${writeTo}`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary sm:min-h-0 sm:text-xs underline-offset-2 hover:underline" data-testid="social-best-write">
             Write a {CHANNEL_LABEL[writeTo] === "Messenger" ? "Facebook" : CHANNEL_LABEL[writeTo]} message<ArrowRight className="h-3 w-3" aria-hidden />
           </Link>
         )}
       </div>
 
-      <ul className="space-y-1.5 text-sm">
+      {/* Each whole row is the link, at least 44px tall on a phone so a thumb can hit it; compact from sm up. */}
+      <ul className="-mx-1.5 text-sm sm:space-y-0.5">
         {paths.map((p) => (
-          <li key={p.kind} className="flex items-center gap-2" data-testid={`social-path-${p.kind}`} data-found={p.found ? "yes" : "no"}>
-            <PathIcon p={p} />
-            <a href={p.href} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 truncate text-primary underline-offset-2 hover:underline">{p.label}</a>
-            <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
-            <span className={cn("ml-auto shrink-0 rounded-full border px-1.5 py-0.5 text-[10px]", p.found ? "border-emerald-300/70 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300" : "text-muted-foreground")}>
-              {p.found ? (p.kind === "google_listing" ? "From your Maps search" : "On their website") : "Search"}
-            </span>
+          <li key={p.kind} data-testid={`social-path-${p.kind}`} data-found={p.found ? "yes" : "no"}>
+            <a href={p.href} target="_blank" rel="noopener noreferrer nofollow" className="group flex min-h-11 items-center gap-2 rounded-md px-1.5 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8">
+              <PathIcon p={p} />
+              <span className="min-w-0 truncate text-primary underline-offset-2 group-hover:underline">{p.label}</span>
+              <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
+              <span className={cn("ml-auto shrink-0 rounded-full border px-1.5 py-0.5 text-[10px]", p.found ? "border-emerald-300/70 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300" : "text-muted-foreground")}>
+                {p.found ? (p.kind === "google_listing" ? "From your Maps search" : "On their website") : "Search"}
+              </span>
+            </a>
           </li>
         ))}
       </ul>
