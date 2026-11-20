@@ -210,9 +210,10 @@ export const PLAY_DEMO_EVENT = "dealinsec:play-demo";
 
 export function DemoVideoSection() {
   const [cut, setCut] = useState<"landscape" | "portrait" | null>(null);
+  const [lang, setLang] = useState<"en" | "hi">("en");
   const play = () => {
     const variant = isPortraitPhone() ? "portrait" : "landscape";
-    trackEvent("demo_video_play", { variant });
+    trackEvent("demo_video_play", { variant, lang });
     setCut(variant);
   };
   useEffect(() => {
@@ -229,8 +230,26 @@ export function DemoVideoSection() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-3xl text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">Watch it work</p>
-          <h2 className="mt-2 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">The whole journey in 100 seconds</h2>
+          <h2 className="mt-2 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">The whole journey in 90 seconds</h2>
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">A narrated walk through real DealInSec screens with example data: find clients, approve the message, win the deal, get paid.</p>
+          <div className="mt-4 inline-flex items-center rounded-full border border-neutral-200 bg-white p-1 text-sm font-semibold shadow-sm dark:border-neutral-700 dark:bg-neutral-900" role="group" aria-label="Demo language">
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              data-testid="button-demo-lang-en"
+              className={lang === "en" ? "rounded-full bg-emerald-600 px-4 py-1.5 text-white" : "rounded-full px-4 py-1.5 text-neutral-600 dark:text-neutral-300"}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("hi")}
+              data-testid="button-demo-lang-hi"
+              className={lang === "hi" ? "rounded-full bg-emerald-600 px-4 py-1.5 text-white" : "rounded-full px-4 py-1.5 text-neutral-600 dark:text-neutral-300"}
+            >
+              हिंदी
+            </button>
+          </div>
         </Reveal>
         <Reveal delay={0.08} className="mt-8">
           <div className="relative mx-auto w-full">
@@ -238,25 +257,25 @@ export function DemoVideoSection() {
             <div aria-hidden className="absolute -inset-4 rounded-[32px] bg-gradient-to-r from-emerald-500/35 via-teal-400/25 to-emerald-500/35 blur-2xl motion-safe:animate-pulse" />
             {cut ? (
               <video
-                key={cut}
+                key={`${cut}-${lang}`}
                 className={
                   cut === "portrait"
                     ? "relative mx-auto aspect-[9/16] w-full max-w-[400px] rounded-2xl border border-emerald-500/30 bg-black shadow-2xl shadow-emerald-900/30"
                     : "relative mx-auto aspect-video w-full rounded-2xl border border-emerald-500/30 bg-black shadow-2xl shadow-emerald-900/30"
                 }
-                src={cut === "portrait" ? "/videos/demo-vertical.mp4" : "/videos/demo.mp4"}
+                src={cut === "portrait" ? `/videos/demo-vertical${lang === "hi" ? "-hi" : ""}.mp4` : `/videos/demo${lang === "hi" ? "-hi" : ""}.mp4`}
                 poster={cut === "portrait" ? "/videos/demo-poster-vertical.jpg" : "/videos/demo-poster.jpg"}
                 controls
                 autoPlay
                 playsInline
-                onEnded={() => trackEvent("demo_video_ended", { variant: cut })}
+                onEnded={() => trackEvent("demo_video_ended", { variant: cut, lang })}
               />
             ) : (
               <button
                 type="button"
                 onClick={play}
                 data-testid="button-demo-video-play"
-                aria-label="Play the DealInSec demo video (1 minute 40 seconds, with sound)"
+                aria-label="Play the DealInSec demo video (1 minute 27 seconds, with sound)"
                 className="group relative mx-auto block w-full overflow-hidden rounded-2xl border border-emerald-500/30 shadow-2xl shadow-emerald-900/30 transition duration-300 hover:scale-[1.012] hover:shadow-emerald-700/40 max-[767px]:portrait:max-w-[400px]"
               >
                 {/* <picture> downloads only the poster that matches the screen. */}
@@ -280,7 +299,7 @@ export function DemoVideoSection() {
                   </span>
                   <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-sm font-semibold text-neutral-900 shadow-lg">
                     <PlayCircle className="h-5 w-5 text-emerald-600" />
-                    Watch the demo · 1:40 · with sound
+                    Watch the demo · 1:27 · with sound
                   </span>
                 </span>
               </button>
