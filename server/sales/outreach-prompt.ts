@@ -82,7 +82,7 @@ export interface DraftInput {
    * The one piece of research THIS message is built around (shared/draft-evidence.ts), chosen so each version uses a
    * different one. A fact (with its date when the page gave one) or a guess, which is asked about, never stated.
    */
-  lead?: { grade: "fact" | "guess"; label: string; value: string; date: string | null; dating: "strong" | "context" | "undated" } | null;
+  lead?: { grade: "fact" | "guess"; label: string; value: string; date: string | null; dating: "strong" | "context" | "undated"; /** A website gap seen on their home page (shared/draft-evidence.ts GAP_TRADE). */ gap?: boolean } | null;
   /**
    * Set when the company matches only PART of what the sender is looking for (shared/draft-fit-gate.ts fitCaution).
    * It narrows what the message may claim — never a fact about the company, and never a reason to invent a reservation
@@ -91,13 +91,20 @@ export interface DraftInput {
   caution?: string | null;
 }
 
+/**
+ * What a website gap may and may not become in a message. The observation is checked; everything it might MEAN is not:
+ * a booking link may be on another page, a business may be full without online booking, and no one has measured what
+ * any of it costs them. So the message states what was seen, where, and asks.
+ */
+export const GAP_RULE = " It is something the sender noticed on the company's HOME PAGE, not proof of a problem: mention it plainly as an observation about the home page (never \"your website has no…\" for the whole site), never say or imply it is costing them customers, patients, bookings or money, never call their website bad, poor, outdated or broken, and never put a number on any effect. Say it in the everyday words a business owner uses, not technical ones (no \"HTML\", \"code\", \"meta description\", \"viewport\" or \"widget\": for example \"a way to book online\", \"a way to see how many people visit and where they come from\", \"the short description Google shows under your name\"). Then ask one short, open question about it (for example whether it is something they have thought about), and connect it to what the sender offers in one sentence.";
+
 /** The rule for the lead item, or "" when there is none (the email is then built from the facts as before). */
 export const leadRule = (lead: DraftInput["lead"]): string => (lead
-  ? `\n- "Lead with this" is the main point of THIS message, chosen from the research. Build the message around it and mention it, in your own plain words, in the first two sentences. Then link it, in one sentence, to what the sender offers (only in the words of "What the sender offers"). Use the other facts only as background.${lead.grade === "guess" ? " It is a guess: ask about it gently (\"I wondered whether…\"), never state it as fact." : ""}${lead.dating === "undated" ? " It has no date: never call it new, recent or latest, and never say \"just\"; describe it as something the sender saw on their site." : lead.dating === "context" ? " It is dated but not very recent: don't call it new or just announced." : ""}`
+  ? `\n- "Lead with this" is the main point of THIS message, chosen from the research. Build the message around it and mention it, in your own plain words, in the first two sentences. Then link it, in one sentence, to what the sender offers (only in the words of "What the sender offers"). Use the other facts only as background.${lead.grade === "guess" ? " It is a guess: ask about it gently (\"I wondered whether…\"), never state it as fact." : ""}${lead.gap ? GAP_RULE : lead.dating === "undated" ? " It has no date: never call it new, recent or latest, and never say \"just\"; describe it as something the sender saw on their site." : lead.dating === "context" ? " It is dated but not very recent: don't call it new or just announced." : ""}`
   : "");
 /** The lead item for the user message, fenced as data, or "". */
 export const leadBlock = (lead: DraftInput["lead"]): string => (lead
-  ? `\nLead with this (${lead.grade === "fact" ? `a fact${lead.date ? `, dated ${clean(lead.date, 24)}` : ", undated"}` : "a guess, ask about it"}):\n${fenceUntrusted("lead", `${clean(lead.label, 40)}: ${clean(lead.value, 300)}`, 400)}\n`
+  ? `\nLead with this (${lead.gap ? "seen on their home page; state what was seen and ask about it" : lead.grade === "fact" ? `a fact${lead.date ? `, dated ${clean(lead.date, 24)}` : ", undated"}` : "a guess, ask about it"}):\n${fenceUntrusted("lead", `${clean(lead.label, 40)}: ${clean(lead.value, 300)}`, 400)}\n`
   : "");
 
 const clean = (s: string, n: number) => s.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);

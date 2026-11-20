@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIMITS, checkDraft, checkStructure, contentIssues, describesSender, issuesForRetry, offerDescribed, personSupplied, scopeIssues, senderClaims, type Draft, type IssueCode, type SenderOffer } from "./outreach-check";
+import { LIMITS, checkDraft, gapIssues, checkStructure, contentIssues, describesSender, issuesForRetry, offerDescribed, personSupplied, scopeIssues, senderClaims, type Draft, type IssueCode, type SenderOffer } from "./outreach-check";
 
 const CTX = { to: "hello@casaalma.pt", siteHost: "casaalma.pt" };
 const GOOD: Draft = {
@@ -261,5 +261,25 @@ describe("what the message already says stays allowed when Mika rewrites it", ()
     expect(contentIssues(body, CTX, kept)).toEqual([]);
     // New content still needs the instruction: a DIFFERENT link stays refused.
     expect(contentIssues(body.replace("ashastudio.com", "evil.example"), CTX, kept).map((i) => i.code)).toContain("link");
+  });
+});
+
+describe("a draft built on a website gap", () => {
+  const d = (body: string) => ({ subject: "Booking at Smile Dental", body });
+  it("may state what was seen on the home page and ask about it", () => {
+    expect(gapIssues(d("Hi, I noticed your home page doesn't show a way to book an appointment online. Is that something you've thought about? I build websites for clinics."))).toEqual([]);
+    expect(gapIssues(d("I didn't see a WhatsApp link on your home page, only a phone number. Would that be useful for your patients?"))).toEqual([]);
+  });
+  it("may not claim a loss nobody measured", () => {
+    for (const body of ["You may be losing patients who want to book at night.", "This could be costing you bookings every week.", "Without it you're missing out on new clients.", "Visitors drop off and enquiries go elsewhere."]) {
+      expect(gapIssues(d(body)).map((i) => i.code)).toContain("gap_overclaim");
+    }
+  });
+  it("may not judge their website", () => {
+    for (const body of ["Your website looks outdated.", "An old website can put people off.", "Your site is weak on mobile."]) expect(gapIssues(d(body)).map((i) => i.code)).toContain("gap_overclaim");
+  });
+  it("may not widen the home page into the whole site", () => {
+    expect(gapIssues(d("Your website has no online booking.")).map((i) => i.code)).toContain("gap_overclaim");
+    expect(gapIssues(d("Your site doesn't have a contact form.")).map((i) => i.code)).toContain("gap_overclaim");
   });
 });

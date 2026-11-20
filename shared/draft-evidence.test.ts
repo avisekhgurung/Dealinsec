@@ -90,3 +90,49 @@ describe("what a draft is built on", () => {
     expect(basisOf(null, [], true)).toEqual({ lead: null, also: [], thin: true });
   });
 });
+
+/* ── website gaps as draft evidence (20 Nov 2026) ─────────────────────────────────────────────────────────────── */
+
+const gap = (signal: string, value: string) => finding("fact", "site_signal", value, { status: "confirmed", confidence: "high", sourceUrl: "https://clinic.test/", meta: { signal } });
+const GAPS = [
+  gap("old_copyright", "The home page's copyright notice reads 2019"),
+  gap("no_booking", "No online booking link or booking widget on the home page"),
+  gap("no_analytics", "No analytics or ad-tracking code was found in the home page's HTML"),
+  gap("no_social_links", "The home page links to no Instagram, Facebook, LinkedIn, YouTube or X profile"),
+  gap("weak_search_listing", "The home page has no meta description (the text Google shows under the link)"),
+];
+const WEB_DESIGNER = { about: "I build websites for dental clinics.", services: ["Websites"] };
+const ADS = { about: "I run Google Ads and Meta ads for local businesses.", services: ["Performance marketing"] };
+const gapsOf = (offer: { about: string | null; services: string[] }) => build([claim("description", "A dental clinic in Pune")], GAPS, offer).leads.filter((x) => x.gap).map((x) => x.gap);
+
+describe("website gaps reach a draft only when they are about what the sender sells", () => {
+  it("a web designer gets the booking gap; an ads freelancer gets tracking; neither gets the other's", () => {
+    expect(gapsOf(WEB_DESIGNER)).toContain("no_booking");
+    expect(gapsOf(WEB_DESIGNER)).not.toContain("no_analytics");
+    expect(gapsOf(ADS)).toContain("no_analytics");
+    expect(gapsOf(ADS)).not.toContain("no_booking");
+  });
+  it("an old copyright year never leads a message, whatever the sender sells (the 20 Oct review)", () => {
+    for (const offer of [WEB_DESIGNER, ADS, { about: "Websites, SEO, social media, ads, branding, content", services: [] }]) expect(gapsOf(offer)).not.toContain("old_copyright");
+  });
+  it("no ideal client, no gaps: without the sender's own words nothing can say which gap matters to them", () => {
+    expect(gapsOf({ about: null, services: [] })).toEqual([]);
+  });
+  it("at most two gaps per company, so its other research still leads some versions", () => {
+    expect(gapsOf({ about: "Websites, SEO, social media marketing and Google Ads", services: [] }).length).toBe(2);
+  });
+  it("a gap is a fact about the home page with its source, labelled as seen there", () => {
+    const g = build([claim("description", "A dental clinic")], GAPS, WEB_DESIGNER).leads.find((x) => x.gap === "no_booking")!;
+    expect(g).toMatchObject({ grade: "fact", kind: "need", label: "Seen on their home page", dating: "undated", sourceUrl: "https://clinic.test/", date: null });
+    expect(g.offerMatch).toBeGreaterThan(0);
+  });
+  it("fresh dated news still leads ahead of a gap", () => {
+    const e = build([claim("description", "A dental clinic")], [...GAPS, finding("signal", "EXPANSION", "Opened a second clinic in Baner", { observedAt: ago(12), meta: { datePrecision: "day" } })], WEB_DESIGNER);
+    expect(e.leads[0]).toMatchObject({ kind: "signal", dating: "strong" });
+    expect(e.leads[1].gap).toBe("no_booking");
+  });
+  it("an unconfirmed or unknown observation is never used", () => {
+    const e = build([claim("description", "A dental clinic")], [{ ...gap("no_booking", "x"), status: "inferred" }, gap("not_a_kind", "y")], WEB_DESIGNER);
+    expect(e.leads.some((x) => x.gap)).toBe(false);
+  });
+});

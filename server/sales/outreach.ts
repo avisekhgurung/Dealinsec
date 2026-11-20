@@ -26,7 +26,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { checkDraft, checkStructure, issuesForRetry, offerDescribed, personSupplied, scopeIssues, type Issue } from "@shared/outreach-check";
+import { checkDraft, checkStructure, gapIssues, issuesForRetry, offerDescribed, personSupplied, scopeIssues, type Issue } from "@shared/outreach-check";
 import { basisOf, buildDraftEvidence, distinctLeads, type DraftEvidence, type EvidenceFinding, type EvidenceItem } from "@shared/draft-evidence";
 import { MAX_VARIANTS, selectStrategies, type OutreachStrategy, type StrategyChoice } from "@shared/outreach-strategy";
 import { scoreDraft, type Scorecard } from "@shared/draft-scorecard";
@@ -303,7 +303,7 @@ function leadFor(strategy: StrategyChoice["strategy"], evidence: DraftEvidence, 
   }
   return free.find(distinct) ?? null;
 }
-const leadInput = (x: EvidenceItem | null): DraftInput["lead"] => (x ? { grade: x.grade, label: x.label, value: x.value, date: x.date, dating: x.dating } : null);
+const leadInput = (x: EvidenceItem | null): DraftInput["lead"] => (x ? { grade: x.grade, label: x.label, value: x.value, date: x.date, dating: x.dating, ...(x.gap ? { gap: true } : {}) } : null);
 
 /**
  * Everything writing a first message needs, checked and assembled once: the gates, the recipient, the facts
@@ -447,7 +447,7 @@ async function writeOne(user: Who, leadId: number, p: PreparedDraft, strategy: S
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await deps.chat(trace, messages, { maxTokens: 2500, model: p.model });
     draft = asDraft(reply.content);
-    issues = draft ? [...checkDraft(draft, p.ctx), ...scopeIssues(draft, p.scope)] : [{ code: "body_length", message: "Reply with only the JSON object: {\"subject\":...,\"body\":...}." }];
+    issues = draft ? [...checkDraft(draft, p.ctx), ...scopeIssues(draft, p.scope), ...(lead?.gap ? gapIssues(draft) : [])] : [{ code: "body_length", message: "Reply with only the JSON object: {\"subject\":...,\"body\":...}." }];
     if (!issues.length) break;
     retried = true;
     messages.push({ role: "assistant", content: reply.content ?? "" }, { role: "user", content: `That draft cannot be used. Fix these problems and return the JSON object again:\n${issuesForRetry(issues)}` });

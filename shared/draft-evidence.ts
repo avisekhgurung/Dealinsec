@@ -11,6 +11,29 @@
  * tactic (naming people, "reach out to…") is never handed to the writer.
  */
 import { CONTEXT_DAYS, SIGNAL_LABEL, STRONG_TIMING_DAYS, dateLabel, isEventSignal, signalDating, type SignalType } from "./prospect";
+import { SITE_SIGNAL_KINDS, type SiteSignalKind } from "./site-signals";
+
+/**
+ * Website gaps a first message may be built on (20 Nov 2026, founder's call). Until then none were, after a live review
+ * on 20 Oct found an angle built on a copyright line. Two rules keep that from coming back:
+ *   1. a gap reaches the writer only when it is about something the SENDER sells (their own ideal-client words match
+ *      the gap's trade below), so a web designer hears about online booking and an ads freelancer about tracking;
+ *   2. an old copyright year is never one (it says nothing anyone sells a fix for).
+ * The writer is told to state the observation and ask about it, never the need it might mean (outreach-prompt.ts).
+ */
+const WEB = String.raw`websites?|web ?sites?|web|wordpress|webflow|wix|shopify|landing pages?|web ?design\w*|web ?develop\w*|developers?|front ?end|ui|ux`;
+const GAP_TRADE: Partial<Record<SiteSignalKind, RegExp>> = {
+  no_viewport: new RegExp(String.raw`\b(${WEB}|mobile|responsive|redesign\w*)\b`, "i"),
+  no_booking: new RegExp(String.raw`\b(${WEB}|booking|appointments?|scheduling|apps?|software|automation|chatbots?|crm)\b`, "i"),
+  no_whatsapp: new RegExp(String.raw`\b(${WEB}|whatsapp|chatbots?|automation|crm|lead gen\w*)\b`, "i"),
+  no_enquiry_form: new RegExp(String.raw`\b(${WEB}|lead gen\w*|lead generation|conversion|cro)\b`, "i"),
+  no_testimonials: new RegExp(String.raw`\b(${WEB}|reviews?|reputation|testimonials?|brand\w*|content|copywrit\w*)\b`, "i"),
+  no_social_links: /\b(social|social media|smm|instagram|facebook|linkedin|youtube|reels?|content|brand\w*|influencer\w*|digital marketing|marketing)\b/i,
+  weak_search_listing: new RegExp(String.raw`\b(${WEB}|seo|search engine\w*|google|digital marketing|marketing)\b`, "i"),
+  no_analytics: /\b(analytics|tracking|ads|ppc|google ads|meta ads|performance marketing|paid (media|ads|social)|cro|conversion\w*|digital marketing|marketing)\b/i,
+};
+/** The most website gaps one company's evidence offers, so its other research still leads some versions. */
+export const MAX_GAP_LEADS = 2;
 
 export interface EvidenceClaim { id: number; field: string; value: string; status: string; evidenceUrl?: string | null; source?: string | null; createdAt?: Date | string | null }
 export interface EvidenceFinding {
@@ -35,6 +58,9 @@ export interface EvidenceItem {
   /** How many words it shares with what the sender offers: a reason the item matters to them. */
   offerMatch: number;
   claimId: number | null;
+  /** Set when the item is a website gap seen on the company's home page (shared/site-signals.ts): an observation that
+   *  may be stated, never the need it might point to. */
+  gap?: SiteSignalKind;
 }
 export interface DraftEvidence { profile: EvidenceItem[]; leads: EvidenceItem[]; thin: boolean }
 
@@ -137,8 +163,24 @@ export function buildDraftEvidence(i: { claims: EvidenceClaim[]; findings: Evide
     addGuess({ key: `c:${c.id}`, grade: "guess", kind: g.kind, label: g.label, value: clip(stripLabel(c.value), 240), date: null, dating: "undated", sourceUrl: c.evidenceUrl ?? null, confidence: null, offerMatch: match(c.value), claimId: c.id });
   }
 
+  /* website gaps seen on the home page, only those about what the sender sells (see GAP_TRADE) */
+  const gaps: EvidenceItem[] = [];
+  const offerText = [i.offer.about ?? "", ...i.offer.services].join(" ");
+  for (const f of i.findings ?? []) {
+    if (gaps.length >= MAX_GAP_LEADS) break;
+    if (f.kind !== "fact" || f.type !== "site_signal" || f.status !== "confirmed") continue;
+    const kind = (f.meta as { signal?: unknown } | null)?.signal;
+    if (!(SITE_SIGNAL_KINDS as readonly unknown[]).includes(kind)) continue;
+    const trade = GAP_TRADE[kind as SiteSignalKind];
+    if (!trade || !trade.test(offerText) || gaps.some((g) => g.gap === kind)) continue;
+    gaps.push({ key: `f:${f.id}`, grade: "fact", kind: "need", label: "Seen on their home page", value: clip(f.value.trim(), 240), date: null, dating: "undated", sourceUrl: f.sourceUrl ?? null, confidence: "high", offerMatch: Math.max(1, match(f.value)), claimId: null, gap: kind as SiteSignalKind });
+  }
+
   /* rank what a message can be built around */
   const rank = (x: EvidenceItem & { days?: number | null; event?: boolean }): number => {
+    // A gap about what the sender sells is checked and concrete: behind fresh, dated news, level with an opportunity
+    // that matches the offer, ahead of guesses and undated site copy.
+    if (x.gap) return 2;
     if (x.kind === "signal") {
       if (x.dating === "strong") return 0;
       if (x.dating === "context" && x.event) return 1;
@@ -148,7 +190,7 @@ export function buildDraftEvidence(i: { claims: EvidenceClaim[]; findings: Evide
     if (x.kind === "opportunity") return x.offerMatch > 0 ? (x.confidence === "low" ? 3 : 2) : 7;
     return x.confidence === "low" ? 6 : 5; // needs
   };
-  const all = [...signals, ...guesses].sort((a, b) =>
+  const all = [...signals, ...gaps, ...guesses].sort((a, b) =>
     rank(a) - rank(b) || b.offerMatch - a.offerMatch || ((a as { days?: number | null }).days ?? 1e9) - ((b as { days?: number | null }).days ?? 1e9));
   const leads = all.map(({ days: _d, event: _e, ...x }: any) => x as EvidenceItem);
   // Thin: nothing dated, nothing that matches the sender, nothing beyond who the company is.

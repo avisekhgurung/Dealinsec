@@ -17,7 +17,8 @@ import { injectionLike } from "./research";
 
 export type IssueCode =
   | "subject_length" | "body_length" | "placeholder" | "html" | "price" | "discount_or_guarantee"
-  | "link" | "email_address" | "false_history" | "instruction_like" | "unrequested_offer" | "describes_sender" | "unsupported_sender_claim";
+  | "link" | "email_address" | "false_history" | "instruction_like" | "unrequested_offer" | "describes_sender" | "unsupported_sender_claim"
+  | "gap_overclaim";
 export interface Issue { code: IssueCode; message: string }
 export interface Draft { subject: string; body: string }
 export interface DraftContext {
@@ -200,6 +201,24 @@ export function scopeIssues(d: Draft, scope: SenderScope): Issue[] {
       break;
     }
   }
+  return out;
+}
+
+/**
+ * A message built on a website gap (shared/draft-evidence.ts) may say what was seen on the home page and ask about it.
+ * It may not turn the observation into a loss nobody measured, judge their website, or widen "the home page has no
+ * booking link" into "your website has no booking" (it may be on another page). The prompt says the same
+ * (server/sales/outreach-prompt.ts GAP_RULE); this is the check that holds when a model drifts.
+ */
+const GAP_LOSS = /\b(?:los(?:e|es|ing|t)|cost(?:s|ing)?(?: you)?|miss(?:es|ing)? out(?: on)?|turn(?:s|ing)? away|leak(?:s|ing)?|drop(?:s|ping)? off|walk(?:s|ing)? away|leav(?:e|es|ing) (?:money|revenue))\b[^.!?\n]{0,60}\b(?:customers?|clients?|patients?|guests?|bookings?|appointments?|business|leads?|sales|revenue|money|visitors?|enquir(?:y|ies)|students?|members?|orders?)\b/i;
+const GAP_JUDGE = /\b(?:bad|poor|weak|outdated|out-of-date|old|old-fashioned|broken|terrible|ugly|clunky|dated|lacking|neglected)\s+(?:web ?site|site|home ?page|online presence|seo|google listing)\b|\b(?:web ?site|site|home ?page)\s+(?:is|looks|feels|seems)\s+(?:bad|poor|weak|outdated|out of date|old|broken|terrible|dated|neglected)\b/i;
+const GAP_WHOLE_SITE = /\byour (?:web ?site|site)\s+(?:has no|doesn'?t have|does not have|lacks|is missing|has nothing)\b/i;
+export function gapIssues(d: Draft): Issue[] {
+  const text = `${d.subject}\n${d.body}`.slice(0, SCAN.subject + SCAN.body + 1);
+  const out: Issue[] = [];
+  if (GAP_LOSS.test(text)) out.push({ code: "gap_overclaim", message: "It says the gap is losing or costing them customers, bookings or money. Nobody has measured that: state only what was seen on their home page and ask about it." });
+  if (GAP_JUDGE.test(text)) out.push({ code: "gap_overclaim", message: "It judges their website (bad, outdated, weak…). State only what was seen on their home page, without judging it." });
+  if (GAP_WHOLE_SITE.test(text)) out.push({ code: "gap_overclaim", message: "It says their whole website lacks something. Only the home page was checked: say \"your home page\" or \"on your home page\"." });
   return out;
 }
 
