@@ -24,6 +24,9 @@ import { queryClient } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { NO_WEBSITE_NOTE, WEBSITE_FILTERS, type LocalResult, type WebsiteFilter } from "@shared/local-discovery";
 import { OUTBOUND_USAGE_URL } from "./usage-note";
+import { normalPhone } from "@shared/channels";
+import { dialCodeForCountry } from "@shared/region";
+import { SiWhatsapp } from "react-icons/si";
 
 export const LOCAL_SEARCH_URL = "/api/outbound/local/search";
 export const LOCAL_RESEARCH_URL = "/api/outbound/local/research";
@@ -50,7 +53,9 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
   // The current listings: memory only, replaced by the next search, gone when the page closes.
   const [results, setResults] = useState<LocalResult[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [naming, setNaming] = useState<{ placeId: string; name: string } | null>(null);
+  const [naming, setNaming] = useState<{ placeId: string; name: string; phone: string } | null>(null);
+  // A listing's number as WhatsApp wants it (country code first), using the country being searched for a local number.
+  const waOf = (phone: string | null) => (phone ? normalPhone(phone, dialCodeForCountry(fields.country).replace(/^\+/, "") || undefined) : null);
   const [saved, setSaved] = useState<Record<string, number>>({});
   const set = (patch: Partial<LocalFields>) => onChange({ ...fields, ...patch });
   const refusal = (title: string) => (e: unknown) => {
@@ -92,11 +97,11 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
     onError: refusal("Couldn't start the research"),
   });
   const saveLead = useMutation({
-    mutationFn: (v: { placeId: string; companyName: string }) => leadCall<{ leadId: number; existing: boolean }>("POST", LOCAL_LEAD_URL, { ...v, location: fields.city }),
+    mutationFn: (v: { placeId: string; companyName: string; phone?: string }) => leadCall<{ leadId: number; existing: boolean }>("POST", LOCAL_LEAD_URL, { placeId: v.placeId, companyName: v.companyName, location: fields.city, ...(v.phone?.trim() ? { phone: v.phone.trim(), country: fields.country } : {}) }),
     onSuccess: (r, v) => {
       trackEvent("outbound_local_lead", { existing: r.existing });
       setSaved((s) => ({ ...s, [v.placeId]: r.leadId })); setNaming(null); refreshLeads();
-      toast({ title: r.existing ? "Already in your leads" : "Saved to Leads", description: r.existing ? undefined : "With a link to the Google Maps listing. Nothing is sent." });
+      toast({ title: r.existing ? "Already in your leads" : "Saved to Leads", description: r.existing ? undefined : v.phone?.trim() ? "With the number you typed, so WhatsApp opens with it. Nothing is sent." : "With a link to the Google Maps listing. Nothing is sent." });
     },
     onError: (e) => toast({ title: "Couldn't save the lead", description: leadError(e), variant: "destructive" }),
   });
@@ -167,6 +172,8 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
                     {r.website ? <a href={r.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-w-0 items-center gap-1 text-emerald-700 hover:underline dark:text-emerald-400"><Globe className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{r.domain ?? "Website"}</span></a>
                       : <span className="text-muted-foreground" title={NO_WEBSITE_NOTE} data-testid="local-no-website">No website listed</span>}
                     {r.phone && <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Phone className="h-3.5 w-3.5" aria-hidden />{r.phone}</a>}
+                    {/* Straight to a WhatsApp chat with the number on screen: used, not stored. */}
+                    {waOf(r.phone) && <a href={`https://wa.me/${waOf(r.phone)!.replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-400" onClick={() => trackEvent("outbound_local_whatsapp")} data-testid="local-whatsapp"><SiWhatsapp className="h-3.5 w-3.5" aria-hidden />WhatsApp</a>}
                   </div>
                   {r.status && STATUS_LABEL[r.status] && <p className="text-xs font-medium text-amber-700 dark:text-amber-400">{STATUS_LABEL[r.status]}</p>}
                   {!r.website && <p className="text-[11px] leading-snug text-muted-foreground">{NO_WEBSITE_NOTE}</p>}
@@ -176,16 +183,18 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
                       ? <button type="button" onClick={() => onOpenProspect(r.existing!.prospectId!)} className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800 hover:underline dark:bg-sky-950/50 dark:text-sky-300" data-testid="local-existing-prospect">Already researched · view brief</button>
                       : <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800 dark:bg-sky-950/50 dark:text-sky-300" data-testid="local-existing-prospect">Already researched</span>)}
                     {leadId ? <Link href={`/leads/${leadId}`} className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:underline dark:bg-emerald-950/50 dark:text-emerald-300" data-testid="local-existing-lead">In Leads</Link>
-                      : naming?.placeId !== r.placeId && <Button type="button" variant="ghost" size="sm" className="h-9 px-2.5 text-xs" onClick={() => setNaming({ placeId: r.placeId, name: "" })} data-testid="local-save-lead"><UserPlus className="mr-1 h-3.5 w-3.5" />Save to Leads</Button>}
+                      : naming?.placeId !== r.placeId && <Button type="button" variant="ghost" size="sm" className="h-9 px-2.5 text-xs" onClick={() => setNaming({ placeId: r.placeId, name: "", phone: "" })} data-testid="local-save-lead"><UserPlus className="mr-1 h-3.5 w-3.5" />Save to Leads</Button>}
                   </div>
                   {naming?.placeId === r.placeId && !leadId && (
-                    <form className="space-y-1.5 rounded-lg border bg-muted/30 p-2" onSubmit={(e) => { e.preventDefault(); if (naming.name.trim().length >= 2) saveLead.mutate({ placeId: r.placeId, companyName: naming.name }); }}>
+                    <form className="space-y-1.5 rounded-lg border bg-muted/30 p-2" onSubmit={(e) => { e.preventDefault(); if (naming.name.trim().length >= 2) saveLead.mutate({ placeId: r.placeId, companyName: naming.name, phone: naming.phone }); }}>
                       <label className="block text-xs font-medium" htmlFor={`name-${r.placeId}`}>Name for this lead</label>
                       <div className="flex gap-2">
-                        <Input id={`name-${r.placeId}`} autoFocus value={naming.name} onChange={(e) => setNaming({ placeId: r.placeId, name: e.target.value })} maxLength={120} placeholder="Type the business name" className="h-9 min-w-0 flex-1 text-sm" data-testid="local-lead-name" />
+                        <Input id={`name-${r.placeId}`} autoFocus value={naming.name} onChange={(e) => setNaming({ ...naming, name: e.target.value })} maxLength={120} placeholder="Type the business name" className="h-9 min-w-0 flex-1 text-sm" data-testid="local-lead-name" />
                         <Button type="submit" size="sm" className="h-9" disabled={naming.name.trim().length < 2 || saveLead.isPending} data-testid="local-lead-save">{saveLead.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}</Button>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">You type the name: listings aren't copied into DealInSec. The lead keeps a link to this listing.</p>
+                      <label className="block text-xs font-medium" htmlFor={`phone-${r.placeId}`}>Their phone or WhatsApp number <span className="font-normal text-muted-foreground">(optional)</span></label>
+                      <Input id={`phone-${r.placeId}`} type="tel" inputMode="tel" autoComplete="off" value={naming.phone} onChange={(e) => setNaming({ ...naming, phone: e.target.value })} maxLength={32} placeholder={r.phone ? "Type the number shown above" : "Type their number if you know it"} className="h-9 text-sm" data-testid="local-lead-phone" />
+                      <p className="text-[11px] text-muted-foreground">You type the name and the number: Google's rules don't let DealInSec copy a listing. With the number saved, Write message opens WhatsApp with it. The lead keeps a link to this listing.</p>
                     </form>
                   )}
                 </li>

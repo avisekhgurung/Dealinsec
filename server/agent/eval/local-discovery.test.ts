@@ -250,6 +250,30 @@ describe("saving a listing as a lead", () => {
     expect(other.leadId).not.toBe(r.leadId);
   });
 
+  it("a phone number the person types is kept as the lead's phone, in dialling form; the listing's own number is still never copied", async () => {
+    // A local number with the search's country, as an Indian listing prints it: stored with the country code.
+    const r: any = await saveLocalLead(OWNER(), { placeId: PID(2), companyName: "Hill Cart Dental", location: "Siliguri", phone: "098765 43210", country: "IN" }, deps());
+    expect(r).toMatchObject({ ok: true, existing: false });
+    const claims = (await leadsStore.detail(ORG1, r.leadId))!.claims;
+    expect(claims).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: "listing", evidenceUrl: mapsUrlFor(PID(2)) }),
+      expect.objectContaining({ field: "business_phone", value: "+919876543210", status: "confirmed", evidenceUrl: mapsUrlFor(PID(2)), evidenceSnippet: "Phone number typed by you from the Google Maps listing", source: "user" }),
+    ]));
+    for (const s of LISTING_ONLY) expect(stored()).not.toContain(s); // what Google listed is not what was typed
+    // With a country code it needs no country; without a phone nothing is added.
+    const b: any = await saveLocalLead(OWNER(), { placeId: PID(4), companyName: "No Site Smiles", phone: "+44 20 7946 0958" }, deps());
+    expect((await leadsStore.detail(ORG1, b.leadId))!.claims.find((c: any) => c.field === "business_phone")!.value).toBe("+442079460958");
+    const c: any = await saveLocalLead(OTHER(), { placeId: PID(2), companyName: "Hill Cart", phone: "  " }, deps());
+    expect((await leadsStore.detail(ORG2, c.leadId))!.claims.map((x: any) => x.field)).toEqual(["listing"]);
+  });
+
+  it("a number that can't be dialled is refused before any lead is made", async () => {
+    for (const phone of ["12345", "call the clinic", "98765 43210"]) { // too short; not a number; local with no country to place it
+      expect(await saveLocalLead(OWNER(), { placeId: PID(2), companyName: "Hill Cart Dental", phone }, deps()), phone).toMatchObject({ ok: false, status: 400, code: "invalid_phone" });
+    }
+    expect(world().leads.leads).toHaveLength(0);
+  });
+
   it("needs a typed name and a real place ID, and leads access", async () => {
     expect(await saveLocalLead(OWNER(), { placeId: PID(2), companyName: "" }, deps())).toMatchObject({ ok: false, status: 400 });
     expect(await saveLocalLead(OWNER(), { placeId: "../../x", companyName: "Abc" }, deps())).toMatchObject({ ok: false, status: 400 });

@@ -21,7 +21,7 @@
  *   POST /api/outbound/prospects/:id/lead        add to Leads ({ contactFindingId? })
  *   POST /api/outbound/local/search              local businesses in a city (Google Places): shown, never stored
  *   POST /api/outbound/local/research            research the websites of chosen listings ({ category, city, country, places })
- *   POST /api/outbound/local/lead                save a listing as a lead the person names ({ placeId, companyName, location? })
+ *   POST /api/outbound/local/lead                save a listing as a lead the person names ({ placeId, companyName, location?, phone?, country? })
  *   POST /api/outbound/samples                   a public sample-pack link for up to 5 prospects (sample-pack.ts); GET lists them; POST …/:id/revoke stops one
  *   GET  /sample/:token                          the public sample page (no session; see sample-pack.ts)
  */

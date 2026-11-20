@@ -38,7 +38,8 @@ export interface LeadIntelligence {
   counts: { facts: number; guesses: number; datedSignals: number };
   contact: {
     name: string | null; role: string | null; email: string | null; emailSource: "you" | "website" | null; phone: string | null; contactForm: string | null;
-    /** Older servers omit these. */
+    /** Older servers omit these. `phoneSource` "you" = the person typed the number; `listingUrl` = the lead's Google Maps listing. */
+    phoneSource?: "you" | "website" | null; listingUrl?: string | null;
     socials?: SocialLinks; socialSources?: Record<keyof SocialLinks, string | null>; socialsCheckedAt?: string | null; country?: string | null;
   };
   sources: { url: string; host: string; items: number }[];
@@ -227,7 +228,7 @@ export function suggestedDestinations(c: LeadIntelligence["contact"] | undefined
   const india = /india|bharat|mumbai|delhi|bengaluru|bangalore|pune|chennai|kolkata|hyderabad|\bgoa\b|siliguri|jaipur|ahmedabad/i.test(c.country ?? "") || /(^|,\s*)IN$/.test((c.country ?? "").trim());
   const phone = c.phone ? normalPhone(c.phone) ?? (india || /^[6-9]\d{9}$/.test(c.phone.replace(/\D/g, "")) ? normalPhone(c.phone, "91") : null) : null;
   if (s?.whatsapp) out.whatsapp = { to: s.whatsapp, from: "the WhatsApp link on their website" };
-  else if (phone) out.whatsapp = { to: phone, from: "the phone number on their website. Check it's on WhatsApp" };
+  else if (phone) out.whatsapp = { to: phone, from: c.phoneSource === "you" ? "the number you typed. Check it's on WhatsApp" : "the phone number on their website. Check it's on WhatsApp" };
   if (s?.linkedin) out.linkedin = { to: s.linkedin, from: "the LinkedIn link on their website" };
   if (s?.instagram) out.instagram = { to: s.instagram, from: "the Instagram link on their website" };
   if (s?.x) out.x = { to: s.x, from: "the X link on their website" };

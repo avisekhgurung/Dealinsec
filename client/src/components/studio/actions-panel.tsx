@@ -48,6 +48,8 @@ export interface ActionsPanelProps {
   suggested?: { to: string; from: string } | null;
   /** The website is being read for their social profiles right now. */
   looking?: boolean;
+  /** The lead's Google Maps listing, when it was saved from one: where its current phone number is. */
+  listingUrl?: string | null;
 }
 
 const Spin = () => <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />;
@@ -243,6 +245,11 @@ export function ActionsPanel(p: ActionsPanelProps) {
             <p className="text-xs text-muted-foreground" data-testid="studio-to-hint">
               {p.suggested && to.trim() === p.suggested.to ? `Filled in from ${p.suggested.from}${/check/i.test(p.suggested.from) ? "." : ". Check it's theirs."}` : `${DESTINATION[p.channel].label}${!to.trim() ? `. ${p.looking ? "Looking on their website…" : DESTINATION[p.channel].missing}` : ""}`}
             </p>
+            {p.channel === "whatsapp" && p.listingUrl && !to.trim() && toEditable && (
+              <p className="text-xs" data-testid="studio-to-listing">
+                Their number is on the Google Maps listing: <a href={p.listingUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">open the listing</a>, then type it here.
+              </p>
+            )}
             {p.suggested && m && !m.to && toEditable && to.trim() !== p.suggested.to && (
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setTo(p.suggested!.to)} data-testid="studio-to-use-suggested">Use {p.suggested.to} (from their website)</Button>
             )}

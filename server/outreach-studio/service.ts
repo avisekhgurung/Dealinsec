@@ -146,6 +146,7 @@ export interface LeadIntelligence {
   counts: { facts: number; guesses: number; datedSignals: number };
   contact: {
     name: string | null; role: string | null; email: string | null; emailSource: "you" | "website" | null; phone: string | null; contactForm: string | null;
+    phoneSource: "you" | "website" | null; listingUrl: string | null;
     /** The company's own profiles found on its website (shared/social-links.ts), and the page each was on. */
     socials: SocialLinks; socialSources: Record<keyof SocialLinks, string | null>;
     /** When the website was last read for them; null = never (the Studio asks once). */
@@ -197,6 +198,10 @@ export async function leadIntelligence(user: Who, leadId: number, now = new Date
         name: lead.contactName ?? null, role: lead.contactRole ?? null,
         email: lead.contactEmail ?? siteEmail?.value ?? null, emailSource: lead.contactEmail ? "you" : siteEmail ? "website" : null,
         phone: phone?.value ?? null, contactForm: form?.value ?? null,
+        // "you": the person typed it (a saved Google Maps listing keeps no number of its own); "website": research read it there.
+        phoneSource: phone ? ((phone as { source?: string | null }).source === "user" ? "you" : "website") : null,
+        // A lead saved from Google Maps: the listing is where its current number is, when none is known here.
+        listingUrl: claims.find((c) => c.field.trim().toLowerCase() === "listing" && !!c.evidenceUrl)?.evidenceUrl ?? null,
         socials: Object.fromEntries(SOCIAL_KINDS.map((k) => [k, confirmed(SOCIAL_FIELDS[k])?.value ?? null])) as unknown as SocialLinks,
         socialSources: Object.fromEntries(SOCIAL_KINDS.map((k) => [k, confirmed(SOCIAL_FIELDS[k])?.evidenceUrl ?? null])) as Record<keyof SocialLinks, string | null>,
         socialsCheckedAt: (() => { const e = got.detail.events.find((x) => x.kind === "contacts_checked"); return e ? new Date(e.createdAt as unknown as string).toISOString() : null; })(),

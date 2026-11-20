@@ -173,7 +173,7 @@ export default function OutreachStudioPage() {
               leadId={id} company={lead.companyName} channel={channel} current={current} leadEmail={lead.contactEmail ?? null}
               doNotContact={!!lead.doNotContact} events={events} tickets={detail.data?.tickets ?? []} canEdit={writable} dirty={dirty}
               pendingTo={toFor(channel)} setPendingTo={(v) => setPendingTo((p) => ({ ...p, [channel]: v }))} refresh={refresh}
-              suggested={suggested[channel] ?? null} looking={looking}
+              suggested={suggested[channel] ?? null} looking={looking} listingUrl={contact?.listingUrl ?? null}
             />
           </div>
         </div>

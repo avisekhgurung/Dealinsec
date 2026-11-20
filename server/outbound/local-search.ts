@@ -8,7 +8,10 @@
  *                        normal pipeline, seeded): names, facts and evidence come from the sites, and only the place ID
  *                        is kept, as provenance. Uses the researched-prospects allowance and the spend ceiling.
  *   saveLocalLead        a listing without a website becomes a lead the person names: the lead keeps a Google Maps link
- *                        built from the place ID, never the listing's name, address or phone.
+ *                        built from the place ID, never the listing's name, address or phone. A phone number the PERSON
+ *                        types (reading it off the listing in front of them) is their own entry, like the name, and is
+ *                        kept as the lead's phone so the message page can open WhatsApp with it. DealInSec itself never
+ *                        copies the listing's number: that is Google's content and its terms forbid storing it.
  *
  * Places content is never sent to an AI model.
  */
@@ -18,6 +21,8 @@ import { filterByWebsite, isPlaceId, localQuery, localSearchSchema, mapsUrlFor, 
 import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, type OutboundTier } from "@shared/outbound-plans";
 import { icpSchema, type Icp } from "@shared/icp";
 import { siteHost } from "@shared/research";
+import { normalPhone } from "@shared/channels";
+import { dialCodeForCountry } from "@shared/region";
 import { DiscoveryError } from "../discovery/types";
 import { localBusinessProvider, type LocalBusinessProvider } from "../discovery/google-places";
 import { addClaim, createLead, fail, writeGate, type Result, type Who } from "../services/leads";
@@ -228,7 +233,13 @@ const leadSchema = z.object({
   /** Typed by the person: the listing's own name is not copied. */
   companyName: z.string().trim().min(2, "Type the business name as you'll call them.").max(120),
   location: z.string().trim().max(80).optional(),
+  /** Typed by the person, optional. `country` (the search's, ISO-2) only supplies the dial code for a local number. */
+  phone: z.string().trim().max(32).optional(),
+  country: z.string().trim().length(2).optional(),
 });
+
+/** The words kept beside a phone the person typed: where they read it, and that it was they who entered it. */
+export const TYPED_PHONE_NOTE = "Phone number typed by you from the Google Maps listing";
 
 export async function saveLocalLead(user: Who, raw: unknown, d: Partial<LocalDeps> = {}): Promise<Result<{ leadId: number; existing: boolean }>> {
   const deps = { ...defaults(), ...d };
@@ -238,10 +249,16 @@ export async function saveLocalLead(user: Who, raw: unknown, d: Partial<LocalDep
   if (!parsed.success) return fail(400, "invalid", parsed.error.issues[0]?.message ?? "That isn't valid.");
   const orgId = user.organizationId!;
   const link = mapsUrlFor(parsed.data.placeId);
+  // Checked before anything is created: a number that can't be dialled is said now, not found out on the message page.
+  const typed = parsed.data.phone ? parsed.data.phone : null;
+  const phone = typed ? normalPhone(typed, dialCodeForCountry(parsed.data.country).replace(/^\+/, "") || undefined) : null;
+  if (typed && !phone) return fail(400, "invalid_phone", "That phone number doesn't look complete. Type it with the country code, like +91 98765 43210, or leave it empty.");
   const known = await deps.leads.leadIdsByEvidenceUrls(orgId, [link]);
   if (known.length) return { ok: true, leadId: known[0].leadId, existing: true };
   const created = await createLead(user, { companyName: parsed.data.companyName, ...(parsed.data.location ? { location: parsed.data.location } : {}) }, { source: "outbound" });
   if (!created.ok) return created.code === "duplicate" && typeof created.existingId === "number" ? { ok: true, leadId: created.existingId, existing: true } : created;
   await addClaim(user, created.lead.id, { field: "listing", value: "Google Maps listing: open it for the business's current details", status: "unknown", evidenceUrl: link });
+  // The person's own entry, with where they read it. The lead is saved even if this one line can't be.
+  if (phone) await addClaim(user, created.lead.id, { field: "business_phone", value: phone, status: "confirmed", evidenceUrl: link, evidenceSnippet: TYPED_PHONE_NOTE }).catch(() => undefined);
   return { ok: true, leadId: created.lead.id, existing: false };
 }
