@@ -31,6 +31,7 @@ import { parseApiError } from "@/lib/api-error";
 import {
   memberCan, ROLE_META, INVITABLE_ROLES, PERMISSION_MATRIX,
   type OrgRole, type Permission,
+  PRO_INCLUDED_SEATS,
 } from "@shared/permissions";
 import {
   ArrowLeft, Building2, Users, ScrollText, CreditCard, UserPlus, Crown,
@@ -1007,8 +1008,8 @@ export default function SettingsPage() {
                 {isSolo ? (
                   <p className="text-sm text-muted-foreground max-w-md">
                     {DEAL_SUITE_HIDDEN
-                      ? "Pro unlocks more AI client searches, outreach drafts and helper tasks — and room for up to 5 people if you ever need help."
-                      : "Deals, quotations, signed agreements, invoices and payment tracking are free, with no monthly cap. Pro adds a larger Client Radar research allowance, more AI outreach drafts — and room for up to 5 people if you ever need help."}
+                      ? `Pro unlocks more researched client leads, outreach drafts and helper tasks — and room for up to ${PRO_INCLUDED_SEATS} people if you ever need help.`
+                      : `Deals, quotations, signed agreements, invoices and payment tracking are free, with no monthly cap. Pro adds more researched client leads and AI outreach drafts — and room for up to ${PRO_INCLUDED_SEATS} people if you ever need help.`}
                   </p>
                 ) : (
                   <p className="text-sm text-muted-foreground max-w-md">
