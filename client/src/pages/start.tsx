@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, Check, Circle, Crown, ExternalLink, Globe2, Loader2, Mail, MapPin, Pencil, Search, ShieldCheck, Sparkles, Target, UserRound, Users, Wrench } from "lucide-react";
+import { ArrowRight, Check, Circle, Crown, ExternalLink, Globe2, Loader2, Mail, MapPin, Pencil, Search, ShieldCheck, Sparkles, Target, Trophy, UserRound, Users, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,6 +35,7 @@ import { FIRST_RUN_EXAMPLES, FIRST_RUN_PROGRESS, answersComplete, bestFirst, car
 import { Elapsed, LivePill, LiveStatsGrid, ReadingNow, RadarDisplay, useElapsed } from "@/components/outbound/live-run";
 import { GRADE_LABEL, type Grade } from "@shared/prospect-grade";
 import { OUTBOUND_ALLOWANCE_DEFAULTS } from "@shared/outbound-plans";
+import { Mascot } from "@/components/ai-league/mascot";
 
 type Step = "offer" | "results";
 const RUN_KEY = "dis_first_run";
@@ -125,8 +126,11 @@ function LiveSearch({ r, cards, elapsed }: { r: RunView | undefined; cards: Pros
           <Elapsed value={elapsed} />
         </div>
         <div className="min-w-0">
-          <LivePill />
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">Nibo is finding your first clients</h1>
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-full bg-card p-0.5 shadow-sm ring-1 ring-black/5"><Mascot bot="nibo" state="working" size={40} eager /></span>
+            <LivePill />
+          </div>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight">Nibo is finding your first clients</h1>
           {r && <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>}
           <LiveStatsGrid counters={r?.counters} className="mt-4" />
           <ReadingNow cards={cards} className="mt-3" />
@@ -264,10 +268,20 @@ export default function StartPage() {
         <StepDots step={step} />
 
         {step === "offer" && (
-          <section className="dis-rise rounded-3xl border bg-card p-6 shadow-sm sm:p-8" data-testid="start-offer">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"><Sparkles className="h-3.5 w-3.5" />About 2 minutes to your first leads</p>
-            <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight">Let's find your first clients</h1>
-            <p className="mt-1.5 text-muted-foreground">Three answers. DealInSec reads real companies' own websites and shows you who fits, why now, and how to reach them.</p>
+          <section className="dis-rise relative overflow-hidden rounded-3xl border bg-card p-6 shadow-sm sm:p-8" data-testid="start-offer">
+            <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
+            <div className="flex items-start gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"><Sparkles className="h-3.5 w-3.5" />About 2 minutes to your first leads</p>
+                <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight">Let's find your first clients</h1>
+                <p className="mt-1.5 text-muted-foreground">Three answers. DealInSec reads real companies' own websites and shows you who fits, why now, and how to reach them.</p>
+              </div>
+              {/* Nibo runs the search they are about to start: he greets them here, and works on the next screen. */}
+              <span className="hidden shrink-0 flex-col items-center gap-1 sm:flex" aria-hidden>
+                <span className="rounded-full bg-amber-50 p-1 shadow-md ring-1 ring-amber-200/70 dark:bg-amber-950/40 dark:ring-amber-800/60"><Mascot bot="nibo" size={72} eager /></span>
+                <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Nibo</span>
+              </span>
+            </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               {field("start-service", "You sell", Wrench, a.service, (v) => setA({ ...a, service: v }), "Websites, SEO…")}
               {field("start-clients", "To", Users, a.clients, (v) => setA({ ...a, clients: v }), "Dental clinics…")}
@@ -309,7 +323,7 @@ export default function StartPage() {
               </div>
             )}
 
-            <Button className="gradient-btn mt-7 h-12 w-full text-base font-bold text-white shadow-lg shadow-emerald-600/20" disabled={!ready || request.trim().length < 8 || start.isPending} onClick={() => start.mutate()} data-testid="start-run">
+            <Button className="gradient-btn dis-cta-shine relative mt-7 h-12 w-full overflow-hidden text-base font-bold text-white shadow-lg shadow-emerald-600/20" disabled={!ready || request.trim().length < 8 || start.isPending} onClick={() => start.mutate()} data-testid="start-run">
               {start.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}{start.isPending ? "Starting your search…" : "Find my first leads"}
             </Button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />Nothing is sent to anyone. You read every message and send it yourself.</p>
@@ -321,9 +335,13 @@ export default function StartPage() {
             {running ? (
               <LiveSearch r={r} cards={cards} elapsed={elapsed} />
             ) : (
-              <div className="dis-rise rounded-3xl border bg-card p-6 shadow-sm sm:p-7" data-testid="start-done">
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" />Search finished in {elapsed}</p>
-                <h1 className="mt-2 text-balance text-2xl font-bold tracking-tight sm:text-3xl">
+              <div className="dis-rise relative overflow-hidden rounded-3xl border bg-card p-6 shadow-sm sm:p-7" data-testid="start-done">
+                <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
+                <div className="relative flex items-center gap-3">
+                  {best.length > 0 && <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/30" aria-hidden><Trophy className="h-5 w-5" /></span>}
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" />Search finished in {elapsed}</p>
+                </div>
+                <h1 className="relative mt-3 text-balance text-2xl font-bold tracking-tight sm:text-3xl">
                   {best.length ? `Your first ${best.length === 1 ? "lead is" : `${best.length} leads are`} ready${aCount ? `, ${aCount} graded A` : ""}` : "No leads this time"}
                 </h1>
                 {r && <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>}
@@ -341,8 +359,8 @@ export default function StartPage() {
             )}
 
             {!running && top.length > 0 && (
-              <div className="flex items-start gap-3 rounded-2xl border bg-card p-4 text-sm" data-testid="start-next">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><Sparkles className="h-4 w-4" /></span>
+              <div className="flex items-center gap-3.5 rounded-3xl border border-rose-200/70 bg-gradient-to-br from-rose-50 via-rose-50/40 to-transparent p-4 text-sm shadow-sm dark:border-rose-900/50 dark:from-rose-950/30 dark:via-rose-950/10" data-testid="start-next">
+                <span className="shrink-0 rounded-full bg-card p-0.5 shadow-sm ring-1 ring-black/5" aria-hidden><Mascot bot="mika" size={48} eager /></span>
                 <p><b>Your next step:</b> press <b>Write message</b> on your best lead. Mika writes it from what was found; you read it, then {emailConnected ? "send it from your email" : "copy it or open it in Gmail or WhatsApp"}.</p>
               </div>
             )}
@@ -350,11 +368,11 @@ export default function StartPage() {
             {!running && top.length > 0 && free && <UpgradeMoment found={Number(r?.counters?.discovered ?? 0)} shown={top.length} />}
 
             {!running && top.length > 0 && !emailConnected && !skippedEmail && (
-              <div className="rounded-2xl border p-5" data-testid="start-email-offer">
-                <p className="flex items-center gap-2 font-semibold"><Mail className="h-4 w-4 text-emerald-600" />Want to send from DealInSec?</p>
+              <div className="rounded-3xl border bg-card p-5 shadow-sm" data-testid="start-email-offer">
+                <p className="flex items-center gap-2.5 font-semibold"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Mail className="h-4 w-4" /></span>Want to send from DealInSec?</p>
                 <p className="mt-1 text-sm text-muted-foreground">Connect your own Gmail, Zoho or business email with an app password (about 2 minutes). DealInSec sends only the message you approve, one at a time, and never reads your inbox. Or skip it: you can always copy the message or open it in Gmail or WhatsApp.</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <Button onClick={() => setEmailOpen(true)} data-testid="start-email-connect"><Mail className="mr-1.5 h-4 w-4" />Connect my email</Button>
+                  <Button onClick={() => setEmailOpen(true)} className="gradient-btn text-white" data-testid="start-email-connect"><Mail className="mr-1.5 h-4 w-4" />Connect my email</Button>
                   <Button variant="outline" onClick={() => setSkippedEmail(true)} data-testid="start-email-skip">Skip for now</Button>
                 </div>
               </div>
