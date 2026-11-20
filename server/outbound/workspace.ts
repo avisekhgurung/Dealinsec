@@ -8,6 +8,8 @@
  */
 import { parseHeadcount } from "@shared/icp";
 import { MISSING_REASON, REJECT_LABEL, signalDating, type RejectReason } from "@shared/prospect";
+import { gradeOf, isReachable } from "@shared/prospect-grade";
+import { SITE_SIGNAL_KINDS, type SiteSignalKind } from "@shared/site-signals";
 import {
   FREE_EXPORT_ROWS, LARGE_EXPORT_ROWS, MAX_EXPORT_BYTES, MAX_EXPORT_ROWS, MAX_WORKSPACE_PROSPECTS, compareRows, exportRequestSchema, parseWorkspaceQuery, queryRows,
   type ContactLevel, type EmailStatus, type IcpFit, type LatestEvidence, type ReadinessState, type SizeBucket, type WorkspaceContact, type WorkspaceFacets,
@@ -83,6 +85,13 @@ export function workspaceRow(p: ProspectRow & { latestRunId: string | null }, fs
     };
   }
 
+  // The grade: fit, a recent reason and a way to reach them, together (shared/prospect-grade.ts).
+  const reachable = isReachable({ emailStatus, phoneStatus: phone ? "company_phone" : "none", contactForm: card.contact !== "none" });
+  const { grade, reason: gradeReason } = gradeOf({ icpFit, readiness, reachable });
+  // Website gaps: the home page's own observations, newest check only (site_check replaces the last one).
+  const siteGaps = Array.from(new Set(fs.filter((f) => f.kind === "fact" && f.type === "site_signal")
+    .map((f) => (f.meta as Record<string, unknown> | null)?.signal).filter((s): s is SiteSignalKind => (SITE_SIGNAL_KINDS as readonly string[]).includes(String(s)))));
+
   const country = card.profile.country && /^[A-Z]{2}$/.test(card.profile.country) ? card.profile.country : null;
   const sources = Array.from(new Set(((p.sources as { provider?: unknown }[]) ?? []).map((s) => String(s?.provider ?? "").toLowerCase()).filter((s) => /^[a-z0-9_-]{1,24}$/.test(s)))).sort();
   return {
@@ -91,7 +100,7 @@ export function workspaceRow(p: ProspectRow & { latestRunId: string | null }, fs
     contact, contactLevel,
     emailStatus, emailSource: contact?.email ? contact.source : email ? email.sourceType : null, emailCheckedAt: contact?.email ? contact.retrievedAt : email ? iso(email.retrievedAt) : null,
     companyEmail: email?.value ?? null, companyPhone: phone?.value ?? null, phoneStatus: phone ? "company_phone" : "none",
-    icpFit, icpMatch, icpUnmatched, readiness, readinessBlockers: blockers,
+    icpFit, icpMatch, icpUnmatched, readiness, readinessBlockers: blockers, grade, gradeReason, siteGaps,
     latestEvidence, evidenceCount: card.evidenceCount, scoreTotal: card.score?.total ?? null, scoreConfidence: card.score?.confidence ?? null,
     status: p.status, leadId: p.leadId, latestRunId: p.latestRunId, sources,
     createdAt: iso(p.createdAt)!, updatedAt: iso(p.updatedAt)!,

@@ -14,6 +14,7 @@ import { QUOTED_BLOCK, STAFF_BLOCK } from "@shared/staff";
 import { composePageText, datedItemsBlock, pageDatesLine, type PageDates, type PageParts } from "@shared/page-dates";
 import { pageDatesFromHtml } from "./page-dates";
 import { emailsInHtml, emailsInText } from "@shared/site-emails";
+import { contactMarkup, type SiteMarkupView } from "@shared/site-signals";
 import { fetchPublicPage, realPageIO, validatePublicUrl } from "../knowledge/net-guard";
 import { callJson, str } from "../discovery/http";
 import { DiscoveryError } from "../discovery/types";
@@ -34,7 +35,7 @@ export type PageRead =
     parts?: PageParts; dates?: PageDates; truncated?: boolean;
     /** Set when a paid reader was used for this read (the caller records its cost). */
     via?: "firecrawl";
-    /** What the raw HTML shows (built-in reader only): a mobile viewport tag, and the latest year in a copyright notice. */
+    /** What the raw HTML shows (built-in reader only): a mobile viewport tag, the latest copyright year, booking, WhatsApp and phone links. */
     site?: SiteMarkup;
   }
   | { ok: false; code: "blocked" | "unreachable" | "bad_response" | "too_big" | "unsupported" | "not_html" | "unreadable" | "provider" | "robots"; via?: "firecrawl" };
@@ -62,7 +63,7 @@ export const builtinReader: PageReader = {
 };
 
 /** Deterministic facts from a page's own markup, never a judgement: shared/site-signals.ts decides what is worth saying. */
-export interface SiteMarkup { viewport: boolean; copyrightYear: number | null; copyrightText?: string | null }
+export type SiteMarkup = SiteMarkupView;
 export function siteMarkup(html: string, now: Date): SiteMarkup {
   const viewport = /<meta\b[^>]*\bname\s*=\s*["']?viewport\b/i.test(html);
   let copyrightYear: number | null = null, copyrightText: string | null = null;
@@ -72,7 +73,7 @@ export function siteMarkup(html: string, now: Date): SiteMarkup {
     const y = Number(m[1]);
     if (y >= 1995 && y <= thisYear + 1 && (copyrightYear === null || y > copyrightYear)) { copyrightYear = y; copyrightText = m[0].replace(/&copy;|&#169;/gi, "©").replace(/&ndash;/gi, "–").replace(/\s+/g, " ").trim().slice(0, 60); }
   }
-  return { viewport, copyrightYear, copyrightText };
+  return { viewport, copyrightYear, copyrightText, ...contactMarkup(html) };
 }
 
 /** One fetched HTML page as the built-in reader returns it (no network here: fixtures run through exactly this). */

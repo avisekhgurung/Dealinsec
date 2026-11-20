@@ -8,7 +8,7 @@ const row = (id: number, over: Partial<WorkspaceRow> = {}): WorkspaceRow => ({
   id, name: `Company ${id}`, domain: `c${id}.com`, website: `https://c${id}.com`,
   country: "US", location: "Austin, Texas", industry: "Digital marketing", serves: "SaaS companies", companySize: "12 people", sizeBucket: "11-50",
   contact: null, contactLevel: "none", emailStatus: "none", emailSource: null, emailCheckedAt: null, companyEmail: null, companyPhone: null, phoneStatus: "none",
-  icpFit: "match", icpMatch: [], icpUnmatched: [], readiness: "needs_evidence", readinessBlockers: [],
+  icpFit: "match", icpMatch: [], icpUnmatched: [], readiness: "needs_evidence", readinessBlockers: [], grade: "C", gradeReason: "", siteGaps: [],
   latestEvidence: null, evidenceCount: 0, scoreTotal: null, scoreConfidence: null,
   status: "enriched", leadId: null, latestRunId: "r1", sources: ["brave"],
   createdAt: "2026-10-01T10:00:00.000Z", updatedAt: "2026-10-01T10:00:00.000Z", ...over,
@@ -121,7 +121,7 @@ describe("paging, counts and the as-of cut", () => {
   });
   it("counts follow the filters; `all` is the whole workspace", () => {
     const r = queryRows(rows, q({ filters: { readiness: ["ready"] } }));
-    expect(r.summary).toEqual({ all: 60, filtered: 20, ready: 20, needsReview: 0, withDecisionMaker: 10, verifiedEmail: 0 });
+    expect(r.summary).toEqual({ all: 60, filtered: 20, gradeA: 0, ready: 20, needsReview: 0, withDecisionMaker: 10, verifiedEmail: 0 });
   });
   it("asOf leaves out prospects created later", () => {
     expect(queryRows(rows, q(), "2026-10-03T00:00:00.000Z").matched.every((r) => r.createdAt <= "2026-10-03T00:00:00.000Z")).toBe(true);
@@ -184,5 +184,31 @@ describe("the export request", () => {
     [{ ...ok, scope: { mode: "ids", ids: [1], rows: [{ id: 1, name: "forged" }] } }],
   ])("refuses %#", (body) => {
     expect(exportRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("grade and website gaps", () => {
+  const rs = [
+    row(1, { grade: "A", siteGaps: ["no_booking"] }), row(2, { grade: "B", siteGaps: ["no_whatsapp", "no_viewport"] }),
+    row(3, { grade: "C" }), row(4, { grade: "X", siteGaps: ["no_booking"] }),
+  ];
+  const q = (filters: Record<string, unknown>) => ({ filters, sort: "grade" as const, dir: "desc" as const, page: 1, pageSize: 25 });
+  it("filters by grade, and 'Only A & B' keeps exactly those", () => {
+    expect(queryRows(rs, q({ grade: ["A", "B"] })).matched.map((r) => r.id)).toEqual([1, 2]);
+  });
+  it("filters by any of the chosen website gaps", () => {
+    expect(queryRows(rs, q({ gaps: ["no_booking"] })).matched.map((r) => r.id)).toEqual([1, 4]);
+    expect(queryRows(rs, q({ gaps: ["no_whatsapp", "no_booking"] })).matched.map((r) => r.id).sort()).toEqual([1, 2, 4]);
+  });
+  it("sorts A first and counts grade A", () => {
+    const r = queryRows(rs, q({}));
+    expect(r.matched.map((x) => x.grade)).toEqual(["A", "B", "C", "X"]);
+    expect(r.summary.gradeA).toBe(1);
+  });
+  it("reads and writes both filters in the URL", () => {
+    const p = parseWorkspaceQuery({ grade: "A,B", gaps: "no_booking" });
+    expect(p.ok && p.query.filters).toEqual({ grade: ["A", "B"], gaps: ["no_booking"] });
+    expect(parseWorkspaceQuery({ grade: "Z" }).ok).toBe(false);
+    expect(workspaceParams({ filters: { grade: ["A", "B"], gaps: ["no_booking"] } })).toEqual({ grade: "A,B", gaps: "no_booking" });
   });
 });

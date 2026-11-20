@@ -13,6 +13,7 @@
  */
 import { deflateRawSync } from "node:zlib";
 import { CONTACT_LABEL, ICP_FIT_LABEL, READINESS_LABEL, type ExportPreset, type WorkspaceRow } from "@shared/prospect-workspace";
+import { SITE_GAP_LABEL } from "@shared/site-signals";
 
 type Cell = string | number | null;
 export interface ExportColumn { key: string; presets: readonly ExportPreset[]; number?: boolean; value: (r: WorkspaceRow, exportedAt: string) => Cell }
@@ -52,6 +53,9 @@ export const EXPORT_COLUMNS: readonly ExportColumn[] = [
   { key: "icp_unmatched_reasons", presets: BOTH, value: (r) => list(r.icpUnmatched) },
   { key: "research_readiness", presets: BOTH, value: (r) => READINESS_LABEL[r.readiness] },
   { key: "readiness_blockers", presets: BOTH, value: (r) => list(r.readinessBlockers) },
+  { key: "grade", presets: BOTH, value: (r) => r.grade },
+  { key: "grade_reason", presets: BOTH, value: (r) => r.gradeReason || null },
+  { key: "website_gaps", presets: BOTH, value: (r) => list((r.siteGaps ?? []).map((g) => SITE_GAP_LABEL[g])) },
   { key: "latest_evidence_date", presets: BOTH, value: (r) => r.latestEvidence?.date ?? null },
   { key: "evidence_count", presets: BOTH, number: true, value: (r) => r.evidenceCount },
   { key: "latest_evidence_title", presets: BOTH, value: (r) => (r.latestEvidence ? `${r.latestEvidence.title}: ${r.latestEvidence.claim}` : null) },

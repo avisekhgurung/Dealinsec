@@ -36,6 +36,8 @@ import {
   selectAllMatching, selectionCount, toggleId, togglePage, workspaceParams,
   type ExportPreset, type Selection, type SortField, type WorkspaceFacets, type WorkspaceFilters, type WorkspaceQuery, type WorkspaceRow, type WorkspaceSummary,
 } from "@shared/prospect-workspace";
+import { GRADES, GRADE_LABEL, type Grade } from "@shared/prospect-grade";
+import { SITE_GAP_LABEL, SITE_SIGNAL_KINDS } from "@shared/site-signals";
 
 interface WorkspaceResponse { rows: WorkspaceRow[]; page: number; pageCount: number; pageSize: number; summary: WorkspaceSummary; facets: WorkspaceFacets; asOf: string; truncated: boolean }
 
@@ -46,6 +48,15 @@ const READY_TONE: Record<string, string> = {
   stale: "border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
   not_a_fit: "border-border bg-muted text-muted-foreground", rejected: "border-border bg-muted text-muted-foreground",
 };
+const GRADE_TONE: Record<Grade, string> = {
+  A: "border-emerald-500 bg-emerald-600 text-white",
+  B: "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
+  C: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+  X: "border-border bg-muted text-muted-foreground",
+};
+function GradeBadge({ grade, reason }: { grade: Grade; reason: string }) {
+  return <span className={cn("inline-flex min-w-[1.75rem] justify-center rounded-md border px-1.5 py-0.5 text-[11px] font-bold", GRADE_TONE[grade])} title={`${GRADE_LABEL[grade]}${reason ? ` — ${reason}` : ""}`} data-testid="grade-badge">{grade === "X" ? "—" : grade}</span>;
+}
 const FIT_TONE: Record<string, string> = { match: "text-emerald-700 dark:text-emerald-400", partial: "text-sky-700 dark:text-sky-400", not_qualified: "text-muted-foreground", unknown: "text-muted-foreground" };
 const SIZE_LABEL: Record<string, string> = { "1-10": "1–10 people", "11-50": "11–50 people", "51-200": "51–200 people", "201+": "201+ people", unknown: "Size not stated" };
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -103,7 +114,7 @@ function DateRange({ label, from, to, onChange, testId }: { label: string; from?
   );
 }
 
-const SORTABLE: Partial<Record<string, SortField>> = { company: "name", domain: "domain", country: "country", fit: "icpFit", readiness: "readiness", evidence: "evidence", count: "evidenceCount", created: "created" };
+const SORTABLE: Partial<Record<string, SortField>> = { company: "name", domain: "domain", country: "country", fit: "icpFit", readiness: "readiness", grade: "grade", evidence: "evidence", count: "evidenceCount", created: "created" };
 
 export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport: boolean; /** focus "evidence": open the brief at its evidence. */ onOpen: (row: WorkspaceRow, focus?: "evidence") => void; onPrepared?: () => void }) {
   const { toast } = useToast();
@@ -223,6 +234,8 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
   const chips: { label: string; clear: () => void }[] = [];
   if (f.q) chips.push({ label: `“${f.q}”`, clear: () => { setText(""); patch({ q: undefined }); } });
   const listChip = <T extends string>(key: keyof WorkspaceFilters, label: string, name: (v: T) => string) => { const v = f[key] as T[] | undefined; if (v?.length) chips.push({ label: `${label}: ${v.map(name).join(", ")}`, clear: () => patch({ [key]: undefined } as Partial<WorkspaceFilters>) }); };
+  listChip("grade", "Grade", (v) => GRADE_LABEL[v as Grade]);
+  listChip("gaps", "Website gaps", (v) => SITE_GAP_LABEL[v as keyof typeof SITE_GAP_LABEL]);
   listChip("readiness", "Readiness", (v) => READINESS_LABEL[v as keyof typeof READINESS_LABEL]);
   listChip("icpFit", "ICP fit", (v) => ICP_FIT_LABEL[v as keyof typeof ICP_FIT_LABEL]);
   listChip("country", "Country", (v) => countryName(v));
@@ -238,10 +251,15 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
   if (f.inLeads) chips.push({ label: f.inLeads === "yes" ? "In Leads" : "Not in Leads", clear: () => patch({ inLeads: undefined }) });
   const moreCount = [f.location, f.industry, f.size?.length, f.phone?.length, f.source?.length, f.evidenceFrom || f.evidenceTo, f.createdFrom || f.createdTo, f.inLeads].filter(Boolean).length;
   const reset = () => { setText(""); setQuery({ filters: {} }); };
-  const activeFilterCount = [f.readiness?.length, f.icpFit?.length, f.country?.length, f.contact?.length, f.email?.length].filter(Boolean).length + moreCount;
+  const activeFilterCount = [f.grade?.length, f.gaps?.length, f.readiness?.length, f.icpFit?.length, f.country?.length, f.contact?.length, f.email?.length].filter(Boolean).length + moreCount;
+  const abOnly = (f.grade ?? []).length === 2 && f.grade!.includes("A") && f.grade!.includes("B");
   /** The filter controls, once: in the bar from tablets up, in a drawer on phones. */
   const filterControls = (
     <>
+        <Button variant="outline" size="sm" className={cn("h-8", abOnly && "border-emerald-600 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300")} aria-pressed={abOnly}
+          onClick={() => patch({ grade: abOnly ? undefined : ["A", "B"] })} title="Only leads that fit and have a recent reason or a way to contact them" data-testid="filter-ab-only">Only A & B</Button>
+        <MultiFilter label="Grade" testId="grade" values={f.grade} options={GRADES} labels={(v) => GRADE_LABEL[v]} onChange={(v) => patch({ grade: v })} />
+        <MultiFilter label="Website gaps" testId="gaps" values={f.gaps} options={SITE_SIGNAL_KINDS} labels={(v) => SITE_GAP_LABEL[v]} onChange={(v) => patch({ gaps: v })} />
         <MultiFilter label="Readiness" testId="readiness" values={f.readiness} options={READINESS} labels={(v) => READINESS_LABEL[v]} onChange={(v) => patch({ readiness: v })} />
         <MultiFilter label="ICP fit" testId="icp" values={f.icpFit} options={ICP_FIT} labels={(v) => ICP_FIT_LABEL[v]} onChange={(v) => patch({ icpFit: v })} />
         <MultiFilter label="Country" testId="country" values={f.country} options={(data?.facets.countries ?? []).map((c) => c.value)} labels={(v) => `${countryName(v)} (${data?.facets.countries.find((c) => c.value === v)?.count ?? 0})`} onChange={(v) => patch({ country: v })} />
@@ -299,7 +317,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="workspace-summary">
           {[
             { n: s.filtered, label: active ? `match your filters (of ${s.all})` : "prospects" },
-            { n: s.ready, label: `ready ${scopeWord}` },
+            { n: s.gradeA ?? 0, label: `grade A: contact now` },
             { n: s.needsReview, label: `need evidence or review` },
             { n: s.withDecisionMaker, label: "with a named decision maker" },
             { n: s.verifiedEmail, label: "with a named person's email" },
@@ -409,7 +427,9 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <GradeBadge grade={r.grade} reason={r.gradeReason} />
                   <span className={cn("rounded-full border px-2 py-0.5 font-medium", READY_TONE[r.readiness])}>{READINESS_LABEL[r.readiness]}</span>
+                  {(r.siteGaps ?? []).map((g) => <span key={g} className="rounded-full border border-dashed px-2 py-0.5 text-muted-foreground">{SITE_GAP_LABEL[g]}</span>)}
                   <span className={cn("rounded-full border px-2 py-0.5 font-medium", FIT_TONE[r.icpFit])}>ICP: {ICP_FIT_LABEL[r.icpFit]}</span>
                   <span className={cn("rounded-full border px-2 py-0.5", r.emailStatus === "verified" ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>{EMAIL_LABEL[r.emailStatus]}</span>
                   {r.phoneStatus !== "none" && <span className="rounded-full border px-2 py-0.5 text-muted-foreground">{PHONE_LABEL[r.phoneStatus]}</span>}
@@ -431,6 +451,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
                   <Checkbox checked={pageAll ? true : pageSome ? "indeterminate" : false} disabled={sel.mode === "filter"} onCheckedChange={() => setSel((cur) => togglePage(cur, pageIds))} aria-label="Select every prospect on this page" data-testid="select-page" />
                 </th>
                 {head("company", "Company", "sticky left-10 z-10 bg-muted min-w-[12rem]")}
+                {head("grade", "Grade")}
                 {head("domain", "Website")}
                 {head("country", "Country")}
                 {head("industry", "Industry / market")}
@@ -458,6 +479,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
                     <td className="sticky left-10 z-[1] max-w-[16rem] bg-background px-3 py-2">
                       <button onClick={() => onOpen(r)} className="block max-w-full truncate text-left font-medium hover:underline" title={r.name}>{r.name}</button>
                     </td>
+                    <td className="whitespace-nowrap px-3 py-2"><GradeBadge grade={r.grade} reason={r.gradeReason} />{(r.siteGaps ?? []).length > 0 && <span className="ml-1.5 text-[10px] text-muted-foreground" title={(r.siteGaps ?? []).map((g) => SITE_GAP_LABEL[g]).join("\n")}>{(r.siteGaps ?? []).length} gap{(r.siteGaps ?? []).length === 1 ? "" : "s"}</span>}</td>
                     <td className="max-w-[12rem] px-3 py-2"><a href={r.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground hover:underline" title={r.website}><span className="truncate">{r.domain}</span><ExternalLink className="h-3 w-3 shrink-0" /></a></td>
                     <td className="whitespace-nowrap px-3 py-2 text-xs">{r.country ? countryName(r.country) : <Missing />}</td>
                     <td className="max-w-[12rem] truncate px-3 py-2 text-xs" title={[r.industry, r.serves && `serves ${r.serves}`].filter(Boolean).join(" · ")}>{r.industry ?? <Missing />}</td>

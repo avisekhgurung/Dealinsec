@@ -13,6 +13,8 @@
  *   (outreach eligibility isn't modelled for prospects: approval happens on a lead, after "Add to Leads")
  */
 import { z } from "zod";
+import { GRADES, type Grade } from "./prospect-grade";
+import { SITE_SIGNAL_KINDS, type SiteSignalKind } from "./site-signals";
 
 export const PAGE_SIZES = [25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
@@ -58,7 +60,7 @@ export const PHONE_LABEL: Record<PhoneStatus, string> = { company_phone: "Compan
 export const SIZE_BUCKETS = ["1-10", "11-50", "51-200", "201+", "unknown"] as const;
 export type SizeBucket = (typeof SIZE_BUCKETS)[number];
 
-export const SORT_FIELDS = ["evidence", "name", "domain", "country", "icpFit", "readiness", "evidenceCount", "score", "created", "updated"] as const;
+export const SORT_FIELDS = ["evidence", "name", "domain", "country", "icpFit", "readiness", "grade", "evidenceCount", "score", "created", "updated"] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 export type SortDir = "asc" | "desc";
 
@@ -82,6 +84,10 @@ export interface WorkspaceRow {
   companyEmail: string | null; companyPhone: string | null; phoneStatus: PhoneStatus;
   icpFit: IcpFit; icpMatch: string[]; icpUnmatched: string[];
   readiness: ReadinessState; readinessBlockers: string[];
+  /** A / B / C / X (shared/prospect-grade.ts): fit, a recent reason and a way to reach them, together. */
+  grade: Grade; gradeReason: string;
+  /** What their home page shows is missing (shared/site-signals.ts): observations, not proof of need. */
+  siteGaps: SiteSignalKind[];
   latestEvidence: LatestEvidence | null; evidenceCount: number; scoreTotal: number | null; scoreConfidence: string | null;
   status: string; leadId: number | null; latestRunId: string | null; sources: string[];
   createdAt: string; updatedAt: string;
@@ -101,6 +107,8 @@ export const filtersSchema = z.object({
   size: many(SIZE_BUCKETS),
   icpFit: many(ICP_FIT),
   readiness: many(READINESS),
+  grade: many(GRADES),
+  gaps: many(SITE_SIGNAL_KINDS),
   contact: many(CONTACT_LEVEL),
   email: many(EMAIL_STATUS),
   phone: many(PHONE_STATUS),
@@ -114,7 +122,7 @@ export type WorkspaceFilters = z.infer<typeof filtersSchema>;
 export interface WorkspaceQuery { filters: WorkspaceFilters; sort: SortField; dir: SortDir; page: number; pageSize: number }
 export const DEFAULT_SORT: { sort: SortField; dir: SortDir } = { sort: "evidence", dir: "desc" };
 
-const LIST_KEYS = ["country", "size", "icpFit", "readiness", "contact", "email", "phone", "source"] as const;
+const LIST_KEYS = ["country", "size", "icpFit", "readiness", "grade", "gaps", "contact", "email", "phone", "source"] as const;
 const TEXT_KEYS = ["q", "location", "industry", "evidenceFrom", "evidenceTo", "createdFrom", "createdTo", "inLeads"] as const;
 
 /**
@@ -184,6 +192,8 @@ export function rowMatches(r: WorkspaceRow, f: WorkspaceFilters): boolean {
   if (f.size?.length && !f.size.includes(r.sizeBucket)) return false;
   if (f.icpFit?.length && !f.icpFit.includes(r.icpFit)) return false;
   if (f.readiness?.length && !f.readiness.includes(r.readiness)) return false;
+  if (f.grade?.length && !f.grade.includes(r.grade)) return false;
+  if (f.gaps?.length && !(r.siteGaps ?? []).some((g) => f.gaps!.includes(g))) return false;
   if (f.contact?.length && !f.contact.includes(r.contactLevel)) return false;
   if (f.email?.length && !f.email.includes(r.emailStatus)) return false;
   if (f.phone?.length && !f.phone.includes(r.phoneStatus)) return false;
@@ -202,6 +212,7 @@ export function rowMatches(r: WorkspaceRow, f: WorkspaceFilters): boolean {
 
 const FIT_RANK: Record<IcpFit, number> = { match: 3, partial: 2, unknown: 1, not_qualified: 0 };
 const READY_RANK: Record<ReadinessState, number> = { ready: 5, qualified: 4, needs_evidence: 3, stale: 2, not_a_fit: 1, rejected: 0 };
+const GRADE_RANK: Record<Grade, number> = { A: 3, B: 2, C: 1, X: 0 };
 /** The value a row sorts by; null = missing, which always sorts last (in either direction). */
 function sortValue(r: WorkspaceRow, s: SortField): string | number | null {
   switch (s) {
@@ -211,6 +222,7 @@ function sortValue(r: WorkspaceRow, s: SortField): string | number | null {
     case "country": return r.country;
     case "icpFit": return FIT_RANK[r.icpFit];
     case "readiness": return READY_RANK[r.readiness];
+    case "grade": return GRADE_RANK[r.grade];
     case "evidenceCount": return r.evidenceCount;
     case "score": return r.scoreTotal;
     case "created": return Date.parse(r.createdAt);
@@ -236,6 +248,8 @@ export interface WorkspaceSummary {
   all: number;
   /** In the current filters. */
   filtered: number; ready: number; needsReview: number; withDecisionMaker: number; verifiedEmail: number;
+  /** Grade A in the current filters: fit, a recent reason and a way to reach them. */
+  gradeA: number;
 }
 export interface WorkspaceFacets { countries: { value: string; count: number }[]; sources: { value: string; count: number }[] }
 
@@ -250,6 +264,7 @@ export function queryRows(rows: WorkspaceRow[], q: WorkspaceQuery, asOf?: string
     rows: matched.slice((page - 1) * q.pageSize, page * q.pageSize), matched, page, pageCount,
     summary: {
       all: rows.length, filtered: matched.length,
+      gradeA: matched.filter((r) => r.grade === "A").length,
       ready: matched.filter((r) => r.readiness === "ready").length,
       needsReview: matched.filter((r) => r.readiness === "qualified" || r.readiness === "needs_evidence" || r.readiness === "stale").length,
       withDecisionMaker: matched.filter((r) => r.contactLevel === "decision_maker").length,
