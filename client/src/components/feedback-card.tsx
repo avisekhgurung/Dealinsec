@@ -58,7 +58,7 @@ export function FeedbackCard() {
 
   if (sent) {
     return (
-      <Card className="glass-card">
+      <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm">
         <CardContent className="p-5 lg:p-6 text-center py-10">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-3">
             <Check className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
@@ -80,12 +80,12 @@ export function FeedbackCard() {
   }
 
   return (
-    <Card className="glass-card">
+    <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm">
       <CardContent className="p-5 lg:p-6 space-y-5">
-        <div className="flex items-start gap-2.5">
-          <MessageSquareHeart className="w-5 h-5 text-primary mt-0.5 shrink-0" />
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><MessageSquareHeart className="h-5 w-5" /></span>
           <div>
-            <h2 className="font-bold text-lg">Rate &amp; suggest</h2>
+            <h2 className="text-lg font-bold tracking-tight">Rate &amp; suggest</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               What should DealInSec do better? The founder reads every message.
             </p>

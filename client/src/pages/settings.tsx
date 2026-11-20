@@ -36,7 +36,7 @@ import {
 import {
   ArrowLeft, Building2, Users, ScrollText, CreditCard, UserPlus, Crown,
   Mail, RotateCw, Trash2, Loader2, Sparkles, Rocket, Download, Zap,
-  SlidersHorizontal, Check, Shield, Pencil, Plus, AtSign,
+  SlidersHorizontal, Check, Shield, Pencil, Plus, AtSign, Briefcase, Cookie, Settings2, ArrowRight,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateRangeFilter, ALL_TIME, inRange, type DateRange } from "@/components/date-range-filter";
@@ -49,6 +49,8 @@ import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/s
 import { AppearanceCard } from "@/components/settings/appearance-card";
 import { SettingsTabsNav, settingsPanelId, settingsTabId, type SettingsTabItem } from "@/components/settings/settings-tabs-nav";
 import { LoadError } from "@/components/load-error";
+import { cn } from "@/lib/utils";
+import { settingsPlan } from "@/lib/settings-plan";
 import {
   SETTINGS_TAB_META, pickSettingsTab, requestedSettingsTab, settingsTabSearch, visibleSettingsTabs,
   type SettingsTab,
@@ -56,6 +58,7 @@ import {
 import { normalizeAudience, type Audience } from "@shared/audience";
 import type { LocaleFields } from "@shared/schema";
 import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { trackEvent } from "@/lib/analytics";
 import { consentChoice, openConsentSettings, OPEN_CONSENT_EVENT } from "@/lib/consent";
 
@@ -184,7 +187,7 @@ export default function SettingsPage() {
   }, [tab]);
 
   const { data: org, isLoading: orgLoading, error: orgError, refetch: refetchOrg, isFetching: orgFetching } = useQuery<OrgSummary>({ queryKey: ["/api/org"] });
-  const { extraSeatPrice } = usePlanPrices();
+  const { extraSeatPrice, proMonthlyPrice } = usePlanPrices();
   // Seats, like plans, can only be bought from India for now; elsewhere no
   // rupee seat price is quoted (see usePlanCheckoutAvailable). Always true for
   // Indian accounts.
@@ -369,6 +372,7 @@ export default function SettingsPage() {
   // language are noise until a second person exists, so they stay out of the
   // way until the first invite (or bought seats) — nothing is removed.
   const isSolo = org ? org.seatsUsed <= 1 && org.pendingInvites === 0 && org.extraSeats === 0 : false;
+  const plan = org ? settingsPlan(org) : null;
   // With no roles yet, the invite starts on "Create a new role" so the owner names one and ticks its permissions
   // right there; nothing is pre-made.
   const openInvite = () =>
@@ -400,27 +404,47 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background pb-20 lg:pb-12">
-      <header className="glass-header sticky top-0 z-40 px-4 py-3 flex items-center gap-3 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-5">
-        <Link href="/dashboard">
-          <Button variant="ghost" size="icon" data-testid="button-back"><ArrowLeft className="h-5 w-5" /></Button>
-        </Link>
-        <div className="flex-1">
-          <h1 className="text-xl lg:text-2xl font-semibold leading-tight">Settings</h1>
-          {org && <p className="text-xs text-muted-foreground">{org.name}</p>}
-        </div>
-        {org && !isSolo && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-sm font-bold text-primary">
-            <Users className="w-3.5 h-3.5" />
-            {org.seatsUsed} / {org.seatLimit}
+      <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
+        <div className="flex items-center gap-3 px-4 py-3 lg:mx-auto lg:max-w-[1600px] lg:px-8 lg:py-5">
+          <Link href="/dashboard">
+            <Button variant="ghost" size="icon" className="lg:hidden" data-testid="button-back"><ArrowLeft className="h-5 w-5" /></Button>
+          </Link>
+          <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><Settings2 className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold leading-tight tracking-tight lg:text-2xl">Settings</h1>
+            {org && <p className="truncate text-xs text-muted-foreground lg:text-sm">{org.name}</p>}
           </div>
-        )}
+          {org && !isSolo && (
+            <div className="hidden items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary sm:flex" data-testid="header-seats">
+              <Users className="h-3.5 w-3.5" aria-hidden />
+              {org.seatsUsed} / {org.seatLimit}
+            </div>
+          )}
+          {plan && (
+            <button
+              type="button"
+              onClick={() => setRequestedTab("subscription")}
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition hover:opacity-90",
+                plan.kind === "free"
+                  ? "border border-border bg-muted/60 text-muted-foreground"
+                  : "bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/30",
+              )}
+              aria-label={`Your plan: ${plan.label}. Open Plan & billing`}
+              data-testid="header-plan"
+            >
+              {plan.kind === "free" ? <Sparkles className="h-3.5 w-3.5" aria-hidden /> : <Crown className="h-3.5 w-3.5" aria-hidden />}
+              {plan.label}
+            </button>
+          )}
+        </div>
       </header>
 
       <main className="p-4 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-6">
         <div className="flex flex-col lg:flex-row gap-5 lg:gap-8">
           {/* Tab column (desktop, sticky under the page header) / scrolling strip (phones) */}
           <nav aria-label="Settings" className="lg:w-56 lg:shrink-0">
-            <div className="lg:sticky lg:top-[calc(var(--dis-topnav-h)+6.5rem)]">
+            <div className="lg:sticky lg:top-[calc(var(--dis-topnav-h)+6.5rem)] lg:rounded-3xl lg:border lg:bg-card lg:p-2 lg:shadow-sm">
               <SettingsTabsNav idBase={tabIdBase} tabs={TABS} value={tab} onChange={setRequestedTab} />
             </div>
           </nav>
@@ -436,19 +460,23 @@ export default function SettingsPage() {
             className="dis-route-in flex-1 min-w-0 space-y-4 outline-none"
             data-testid={`settings-panel-${tab}`}
           >
-            <p className="text-sm text-muted-foreground" data-testid="settings-panel-intro">{SETTINGS_TAB_META[tab].description}</p>
+            <div className="px-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{SETTINGS_TAB_META[tab].label}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground" data-testid="settings-panel-intro">{SETTINGS_TAB_META[tab].description}</p>
+            </div>
 
             {/* ── Business profile ── */}
             {tab === "organization" && (
               <>
                 {orgError && !org ? (
-                  <Card className="glass-card">
+                  <Card className="rounded-3xl border bg-card shadow-sm">
                     <LoadError what="your business details" onRetry={() => void refetchOrg()} retrying={orgFetching} />
                   </Card>
                 ) : (
                   <>
                     <SettingsSection
                       title="Business details"
+                      icon={Building2}
                       description={DEAL_SUITE_HIDDEN ? <>
                         How your business is named inside DealInSec{isSolo ? "" : " and to your team"}. Freelancing under your
                         own name? Use it here.
@@ -504,6 +532,7 @@ export default function SettingsPage() {
                     {!orgLoading && normalizeAudience(org?.audience) === "brand_collaboration" && (
                       <SettingsSection
                         title="Work type"
+                        icon={Briefcase}
                         description="This workspace still uses the wording for brand collaborations, which DealInSec no longer offers. Switch to client work to match the rest of the product; your existing deals, quotations, agreements and invoices are not changed."
                       >
                         {canEditOrg ? (
@@ -530,7 +559,7 @@ export default function SettingsPage() {
             {tab === "team" && orgLoading && <SectionSkeleton testId="team-loading" />}
 
             {tab === "team" && !org && !orgLoading && (
-              <Card className="glass-card">
+              <Card className="rounded-3xl border bg-card shadow-sm">
                 <LoadError what="your team" onRetry={() => void refetchOrg()} retrying={orgFetching} />
               </Card>
             )}
@@ -556,6 +585,7 @@ export default function SettingsPage() {
               <>
                 <SettingsSection
                   title="Team members"
+                  icon={Users}
                   description={`${org.seatsUsed} of ${org.seatLimit} seats used${org.pendingInvites ? ` · ${org.pendingInvites} pending` : ""}`}
                   action={canInvite ? (
                     <Button
@@ -650,7 +680,7 @@ export default function SettingsPage() {
                 </SettingsSection>
 
                 {canInvite && invites.length > 0 && (
-                  <SettingsSection title="Pending invitations" description="Waiting for these people to accept.">
+                  <SettingsSection title="Pending invitations" icon={Mail} description="Waiting for these people to accept.">
                     <div className="divide-y divide-border/60">
                       {invites.map((inv) => (
                         <div key={inv.id} className="py-3 flex items-center gap-3">
@@ -685,6 +715,7 @@ export default function SettingsPage() {
                 {canManageTeam && (
                   <SettingsSection
                     title={<>Roles &amp; permissions</>}
+                    icon={Shield}
                     description="Nothing is built in: create each role with exactly the permissions it needs, for finding clients as much as for the paperwork."
                     action={isOwner ? (
                       <Button
@@ -746,6 +777,7 @@ export default function SettingsPage() {
             {tab === "activity" && (
               <SettingsSection
                 title="Activity"
+                icon={ScrollText}
                 description="Everything your team did, newest first."
                 action={<DateRangeFilter value={activityRange} onChange={setActivityRange} />}
               >
@@ -875,6 +907,7 @@ export default function SettingsPage() {
                     address the user has to trust. */}
                 <SettingsSection
                   title="Your data"
+                  icon={Download}
                   testId="your-data"
                   description={accountCountry === "IN"
                     ? "Your rights under the Digital Personal Data Protection Act, 2023."
@@ -939,7 +972,7 @@ export default function SettingsPage() {
             {tab === "subscription" && orgLoading && <SectionSkeleton lines={2} testId="plan-loading" />}
 
             {tab === "subscription" && !org && !orgLoading && (
-              <Card className="glass-card">
+              <Card className="rounded-3xl border bg-card shadow-sm">
                 <LoadError what="your plan" onRetry={() => void refetchOrg()} retrying={orgFetching} />
               </Card>
             )}
@@ -947,6 +980,7 @@ export default function SettingsPage() {
             {tab === "subscription" && org && (
               <SettingsSection
                 title={isSolo ? "Plan & billing" : "Subscription & seats"}
+                icon={CreditCard}
                 action={canBilling ? (
                   <>
                     <Link href="/pricing">
@@ -969,34 +1003,58 @@ export default function SettingsPage() {
                   </>
                 ) : undefined}
               >
-                <div className={`grid gap-3 max-w-md ${isSolo ? "grid-cols-1" : "grid-cols-2"}`}>
-                  <div className="rounded-xl border border-border/60 p-3.5">
-                    <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Plan</p>
-                    <p className="text-xl font-bold mt-0.5 flex items-center gap-1.5">
-                      {org.ownerPlan === "pro"
-                        ? <><Crown className="w-4 h-4 text-amber-500" /> Pro</>
-                        : org.ownerOnTrial
-                          ? <><Sparkles className="w-4 h-4 text-emerald-500" /> Pro trial</>
-                          : "Free"}
+                <div className={cn("grid max-w-2xl gap-3", !isSolo && "sm:grid-cols-[1.4fr_1fr]")}>
+                  <div
+                    className={cn(
+                      "relative overflow-hidden rounded-2xl p-5",
+                      plan?.kind === "free"
+                        ? "border border-border/70 bg-muted/40"
+                        : "bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-700/20",
+                    )}
+                    data-testid="plan-tile"
+                  >
+                    {plan?.kind !== "free" && <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10" aria-hidden />}
+                    <p className={cn("text-[11px] font-bold uppercase tracking-wider", plan?.kind === "free" ? "text-muted-foreground" : "text-emerald-100")}>Your plan</p>
+                    <p className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight" data-testid="plan-name">
+                      {plan?.kind === "free"
+                        ? plan.label
+                        : <><Crown className="h-5 w-5 text-amber-300" aria-hidden />{plan?.label}</>}
                     </p>
-                    {org.ownerPlan === "pro" && org.ownerPlanExpiresAt ? (
-                      <p className="text-[11px] text-muted-foreground">until {fmtDate(org.ownerPlanExpiresAt, locale)}</p>
-                    ) : org.ownerOnTrial && org.ownerTrialEndsAt ? (
-                      <p className="text-[11px] text-muted-foreground">until {fmtDate(org.ownerTrialEndsAt, locale)}</p>
-                    ) : null}
+                    {plan?.until ? (
+                      <p className={cn("mt-1 text-xs", plan.kind === "free" ? "text-muted-foreground" : "text-emerald-100")}>Active until {fmtDate(plan.until, locale)}</p>
+                    ) : plan?.endedOn ? (
+                      <p className="mt-1 text-xs text-muted-foreground" data-testid="plan-ended">Your paid plan ended on {fmtDate(plan.endedOn, locale)}</p>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground">A sample of researched leads and drafts to try DealInSec</p>
+                    )}
                   </div>
                   {!isSolo && (
-                    <div className="rounded-xl border border-border/60 p-3.5">
-                      <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Seats</p>
-                      <p className="text-xl font-bold mt-0.5">{org.seatsUsed} / {org.seatLimit}</p>
+                    <div className="rounded-2xl border border-border/70 bg-card p-5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Seats</p>
+                      <p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{org.seatsUsed} / {org.seatLimit}</p>
                       {org.extraSeats > 0 && (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           incl. {org.extraSeats} extra · until {fmtDate(org.extraSeatsExpiresAt, locale)}
                         </p>
                       )}
                     </div>
                   )}
                 </div>
+                {plan?.kind === "free" && canBilling && checkoutAvailable && (
+                  <div className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] via-emerald-500/[0.03] to-transparent p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="plan-upgrade">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-sm font-bold"><Crown className="h-4 w-4 text-amber-500" aria-hidden />Pro · {formatRupees(proMonthlyPrice)}/month</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        Up to {OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads every {OUTBOUND_WINDOW_DAYS} days, each with the reason to contact and a message drafted for you.
+                      </p>
+                    </div>
+                    <Link href="/pricing">
+                      <Button className="gradient-btn dis-cta-shine relative shrink-0 overflow-hidden text-white" data-testid="button-plan-upgrade">
+                        See Pro<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                      </Button>
+                    </Link>
+                  </div>
+                )}
                 {isSolo ? (
                   <p className="text-sm text-muted-foreground max-w-md">
                     {DEAL_SUITE_HIDDEN
@@ -1177,6 +1235,7 @@ function AnalyticsConsentCard() {
   return (
     <SettingsSection
       title="Cookies and analytics"
+      icon={Cookie}
       description="Google Analytics helps us see how DealInSec is used. It only runs if you allow it. Saved on this device."
     >
       <p className="text-sm" data-testid="settings-consent-state">

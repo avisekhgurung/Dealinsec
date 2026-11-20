@@ -1,7 +1,7 @@
 /** How quotations, agreements and invoices look when printed: a short list of accents, two typefaces, a footer note. */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,11 +34,14 @@ export function DocumentStyleCard({ canEdit }: { canEdit: boolean }) {
 
   const vars = styleVars(draft) as React.CSSProperties;
   return (
-    <Card className="glass-card" data-testid="document-style-card">
-      <CardContent className="space-y-4 p-5 lg:p-6">
-        <div>
-          <h2 className="text-lg font-bold">Document style</h2>
-          <p className="text-sm text-muted-foreground">How your quotations, agreements and invoices look when printed or saved as a PDF. Colour and typeface only; what a document says is never changed here.</p>
+    <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm" data-testid="document-style-card">
+      <CardContent className="space-y-4 p-5 lg:p-7">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><FileText className="h-5 w-5" /></span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight">Document style</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">How your quotations, agreements and invoices look when printed or saved as a PDF. Colour and typeface only; what a document says is never changed here.</p>
+          </div>
         </div>
 
         <div className="space-y-2">

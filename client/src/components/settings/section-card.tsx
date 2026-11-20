@@ -23,15 +23,19 @@ export function SettingsSection({
   testId?: string;
 }) {
   return (
-    <Card className={cn("glass-card", className)} id={id} data-testid={testId}>
-      <CardContent className={cn("space-y-4 p-5 lg:p-6", contentClassName)}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              {Icon && <Icon className="h-5 w-5 shrink-0" aria-hidden />}
-              {title}
-            </h2>
-            {description && <div className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{description}</div>}
+    <Card className={cn("overflow-hidden rounded-3xl border bg-card shadow-sm", className)} id={id} data-testid={testId}>
+      <CardContent className={cn("space-y-5 p-5 lg:p-7", contentClassName)}>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3">
+            {Icon && (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden>
+                <Icon className="h-5 w-5" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+              {description && <div className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{description}</div>}
+            </div>
           </div>
           {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
         </div>
@@ -49,8 +53,8 @@ export function PermissionNote({ children, testId }: { children: ReactNode; test
 /** A card-shaped placeholder while a section's data loads. */
 export function SectionSkeleton({ lines = 3, testId }: { lines?: number; testId?: string }) {
   return (
-    <Card className="glass-card" aria-busy="true" data-testid={testId}>
-      <CardContent className="space-y-3 p-5 lg:p-6">
+    <Card className="rounded-3xl border bg-card shadow-sm" aria-busy="true" data-testid={testId}>
+      <CardContent className="space-y-3 p-5 lg:p-7">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-4 w-full max-w-md" />
         {Array.from({ length: lines }, (_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}

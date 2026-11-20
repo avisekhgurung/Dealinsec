@@ -3,7 +3,7 @@
  * (client/src/lib/theme.ts). The choice applies at once; documents stay white whatever is chosen.
  */
 import { useState } from "react";
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Monitor, Moon, Palette, Sun } from "lucide-react";
 import { SettingsSection } from "@/components/settings/section-card";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { trackEvent } from "@/lib/analytics";
@@ -19,7 +19,7 @@ export function AppearanceCard() {
   const [pref, setPref] = useState<ThemePref>(() => getThemePref());
   const choose = (t: ThemePref) => { setThemePref(t); setPref(t); trackEvent("theme_chosen", { theme: t }); };
   return (
-    <SettingsSection title="Appearance" description="How DealInSec looks on this device.">
+    <SettingsSection title="Appearance" icon={Palette} description="How DealInSec looks on this device.">
       <div className="grid max-w-md grid-cols-3 gap-3" role="radiogroup" aria-label="Theme">
         {CHOICES.map(({ key, label, desc, Icon }) => {
           const active = pref === key;

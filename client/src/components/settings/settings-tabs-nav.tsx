@@ -62,18 +62,26 @@ export function SettingsTabsNav({ idBase, tabs, value, onChange }: { idBase: str
             onKeyDown={(e) => { if (move(e.key)) e.preventDefault(); }}
             data-testid={`settings-tab-${t.key}`}
             className={cn(
-              "relative z-0 flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
+              "relative z-0 flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/50",
               active ? "text-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
             )}
           >
             {active && (
-              <motion.span layoutId={`settings-tab-indicator-${idBase}`} transition={tSpring} aria-hidden="true" className="absolute inset-0 -z-10 rounded-lg bg-primary/[0.08] ring-1 ring-primary/15">
+              <motion.span layoutId={`settings-tab-indicator-${idBase}`} transition={tSpring} aria-hidden="true" className="absolute inset-0 -z-10 rounded-xl bg-primary/[0.08] ring-1 ring-primary/15">
                 {/* Desktop: a bar on the left edge. Phones: an underline. */}
                 <span className="absolute inset-y-2 left-0 hidden w-0.5 rounded-full bg-primary lg:block" />
                 <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary lg:hidden" />
               </motion.span>
             )}
-            <t.icon className="h-4 w-4 shrink-0" aria-hidden />
+            <span
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+                active ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/25" : "bg-muted/70 text-muted-foreground",
+              )}
+              aria-hidden
+            >
+              <t.icon className="h-3.5 w-3.5" />
+            </span>
             {t.label}
           </button>
         );

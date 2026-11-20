@@ -31,11 +31,14 @@ export function IdealClientCard({ canEdit }: { canEdit: boolean }) {
     { label: "Smallest deal worth taking", value: p.minDealMinor ? money(p.minDealMinor) : "" },
   ].filter((r) => r.value) : [];
   return (
-    <Card className="glass-card" data-testid="ideal-client-card">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base"><Target className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />Ideal client &amp; what you offer</CardTitle>
+    <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm" data-testid="ideal-client-card">
+      <CardHeader className="p-5 pb-3 lg:px-7 lg:pt-7">
+        <CardTitle className="flex items-center gap-3 text-lg font-bold tracking-tight">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Target className="h-5 w-5" /></span>
+          Ideal client &amp; what you offer
+        </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 px-5 pb-5 lg:px-7 lg:pb-7">
         <p className="text-sm text-muted-foreground">
           One saved profile drives the rest: the fit check on every lead, every Client Radar search (it fills in whatever you don't type),
           and what an AI-written message may say you offer — a draft never claims a service you haven't written here.
