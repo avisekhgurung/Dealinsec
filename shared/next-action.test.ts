@@ -96,3 +96,10 @@ describe("every answer is complete", () => {
     }
   });
 });
+
+describe("wait wording", () => {
+  it("contacted today says today, never \"0 days ago\"", () => {
+    expect(act({ status: "contacted", daysSinceContact: 0 }).reason).toBe("You contacted them today. Give it a few days.");
+    expect(act({ status: "contacted", daysSinceContact: 1 }).reason).toBe("You contacted them 1 day ago. Give it a few days.");
+  });
+});

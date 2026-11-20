@@ -79,7 +79,7 @@ export function nextAction(i: NextActionInput): NextAction {
     if (i.daysSinceContact !== null && i.daysSinceContact >= FOLLOW_UP_AFTER_DAYS) {
       return { action: "follow_up", label: "Follow up", reason: `You contacted them ${days(i.daysSinceContact)} ago and no reply is recorded.` };
     }
-    return { action: "wait", label: "Wait", reason: i.daysSinceContact === null ? "You contacted them recently. Give it a few days." : `You contacted them ${days(i.daysSinceContact)} ago. Give it a few days.` };
+    return { action: "wait", label: "Wait", reason: i.daysSinceContact === null ? "You contacted them recently. Give it a few days." : i.daysSinceContact <= 0 ? "You contacted them today. Give it a few days." : `You contacted them ${days(i.daysSinceContact)} ago. Give it a few days.` };
   }
 
   // new, researching or qualified, and researched: not yet contacted.

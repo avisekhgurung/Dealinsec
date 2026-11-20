@@ -17,6 +17,7 @@ import { LeadFormDialog } from "@/components/leads/lead-form-dialog";
 import { SourceChip } from "@/components/leads/source-chip";
 import { StageBadge } from "@/components/leads/stage-badge";
 import { StageProgress } from "@/components/leads/stage-progress";
+import { BAR as STAGE_TINT } from "@/components/leads/pipeline-summary";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -207,6 +208,8 @@ export default function LeadDetailsPage() {
   }
 
   const openTickets = data.tickets.filter((t) => t.status === "open");
+  // The open step due soonest (one with no date comes after every dated one): what the key-facts strip shows.
+  const nextStep = [...openTickets].sort((a, b) => (a.dueAt ? new Date(a.dueAt as any).getTime() : Infinity) - (b.dueAt ? new Date(b.dueAt as any).getTime() : Infinity))[0] ?? null;
   const closedTickets = data.tickets.filter((t) => t.status !== "open");
   const value = lead.estValueMinor && lead.currency ? formatMoney(lead.estValueMinor, lead.currency, locale) : null;
   const mine = !!user && lead.ownerUserId === (user as any).id;
@@ -229,8 +232,12 @@ export default function LeadDetailsPage() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="px-4 py-3 lg:mx-auto lg:max-w-4xl lg:px-8 lg:py-4">
           <Link href="/leads" className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Leads</Link>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          {/* On a phone the actions go under the name, so a long company name keeps the full width. */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              {/* The company's initial in its stage's colour, as on the Leads list. */}
+              <span aria-hidden className={cn("mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-md", lead.status === "lost" ? "bg-neutral-400 dark:bg-neutral-600" : STAGE_TINT[lead.status as LeadStatus] ?? "bg-slate-400")}>{(lead.companyName.trim()[0] ?? "?").toUpperCase()}</span>
+              <div className="min-w-0">
               <h1 className="break-words text-xl font-bold tracking-tight lg:text-2xl" data-testid="lead-title">{lead.companyName}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <StageBadge status={lead.status} />
@@ -240,10 +247,11 @@ export default function LeadDetailsPage() {
               </div>
               {/* The lead's own source and the day it was added: nothing here is inferred. */}
               <p className="mt-1 text-xs text-muted-foreground" data-testid="lead-origin">{source.origin} on {dateLabel(lead.createdAt, locale)}</p>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
               {!lead.archivedAt && !lead.doNotContact && (
-                <Button size="sm" asChild data-testid="button-write-outreach"><Link href={`/leads/${lead.id}/outreach`}><Sparkles className="mr-1.5 h-3.5 w-3.5" />{OUTREACH_SUITE_HIDDEN ? "Write message" : "Write outreach"}</Link></Button>
+                <Button size="sm" asChild className="gradient-btn dis-cta-shine relative overflow-hidden text-white shadow-md shadow-emerald-600/20" data-testid="button-write-outreach"><Link href={`/leads/${lead.id}/outreach`}><Sparkles className="mr-1.5 h-3.5 w-3.5" />{OUTREACH_SUITE_HIDDEN ? "Write message" : "Write outreach"}</Link></Button>
               )}
               {canEdit && !lead.archivedAt && (
                 <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} data-testid="button-edit-lead"><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
@@ -257,6 +265,23 @@ export default function LeadDetailsPage() {
       </header>
 
       <main className="animate-fade-in space-y-4 px-4 py-5 lg:mx-auto lg:max-w-4xl lg:px-8 lg:py-6">
+        {/* The four things to know at a glance, all from the lead's own record. */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="lead-kpis">
+          {([
+            ["Estimated value", value ?? "Not set", value ? "text-primary" : "text-muted-foreground"],
+            ["Stage", stageLabel(lead.status), "text-foreground"],
+            ["Next step", nextStep ? nextStep.title : "None yet", nextStep && isOverdue(nextStep.dueAt as any) ? "text-rose-600 dark:text-rose-400" : nextStep ? "text-foreground" : "text-muted-foreground",
+              nextStep?.dueAt ? `${isOverdue(nextStep.dueAt as any) ? "Overdue · " : "Due "}${dateLabel(nextStep.dueAt as any, locale)}` : null],
+            ["Contact", lead.contactName || "Not found yet", lead.contactName ? "text-foreground" : "text-muted-foreground", lead.contactRole || null],
+          ] as [string, string, string, string | null | undefined][]).map(([label, text, tone, sub]) => (
+            <div key={label} className="min-w-0 rounded-2xl border bg-card px-3.5 py-2.5 shadow-sm">
+              <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+              <p className={cn("truncate text-sm font-bold", tone)} title={text}>{text}</p>
+              {sub && <p className="truncate text-[11px] text-muted-foreground">{sub}</p>}
+            </div>
+          ))}
+        </div>
+
         {lead.convertedDealId && (
           <Card className="border-emerald-300/60 bg-emerald-50/60 dark:border-emerald-800/60 dark:bg-emerald-950/20">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -267,12 +292,12 @@ export default function LeadDetailsPage() {
         )}
 
         {/* Where it is and what to do next. The stage only changes through the moves below, which the server allows. */}
-        <Card className="glass-card" data-testid="lead-summary">
+        <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm" data-testid="lead-summary">
           <CardContent className="space-y-4 p-4">
             {nextAction && (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start" data-testid="next-action">
+              <div className="flex flex-col gap-3 rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] via-emerald-500/[0.03] to-transparent p-3.5 sm:flex-row sm:items-start" data-testid="next-action">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" aria-hidden><Lightbulb className="h-4 w-4" /></span>
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/30" aria-hidden><Lightbulb className="h-4 w-4" /></span>
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Next best action</p>
                     <p className="text-sm font-semibold" data-testid="next-action-label">{nextAction.label}</p>
@@ -280,7 +305,7 @@ export default function LeadDetailsPage() {
                   </div>
                 </div>
                 {target && (
-                  <Button size="sm" variant="outline" className="self-start sm:shrink-0" onClick={() => goTo(target.to)} data-testid="next-action-go">
+                  <Button size="sm" className="gradient-btn self-start text-white shadow-sm sm:shrink-0" onClick={() => goTo(target.to)} data-testid="next-action-go">
                     {target.label}<ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden />
                   </Button>
                 )}
@@ -314,7 +339,7 @@ export default function LeadDetailsPage() {
         </Card>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid h-11 w-full grid-cols-4 rounded-2xl bg-muted/70 p-1">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="tickets" data-testid="tab-tickets">Steps{openTickets.length ? ` (${openTickets.length})` : ""}</TabsTrigger>
             <TabsTrigger value="evidence" data-testid="tab-evidence">Facts{data.claims.length ? ` (${data.claims.length})` : ""}</TabsTrigger>
