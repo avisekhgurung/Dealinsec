@@ -1376,7 +1376,7 @@ export default function DashboardPage() {
 
                 {/* The bridge. A lead is where finding a client ends and won work begins, so it belongs to both.
                     Beside the funnel it is a tile; above the suite's numbers it stays a strip. */}
-                <div className={cn("empty:hidden [&>a]:h-full", workMode === "find" ? "lg:col-span-2" : "lg:col-span-6")}><LeadsStrip /></div>
+                <div className={cn("empty:hidden [&>a]:h-full", workMode === "find" ? "lg:col-span-2" : "lg:col-span-6")}><LeadsStrip variant={workMode === "find" ? "tile" : "strip"} /></div>
 
                 {workMode === "find" ? (
                   <div className="lg:col-span-4 [&>*]:h-full"><SalesFunnel /></div>
