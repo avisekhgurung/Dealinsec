@@ -116,7 +116,23 @@ export function cleanPassword(raw: string, g: EmailGuide): string {
 /** What the connected card promises, in one place so it stays true to the server's rules. */
 export const SENDING_PROMISES = (cap: number | null | undefined) => [
   "DealInSec sends only when you press Send on a message, one email at a time. Nothing goes out on its own.",
+  "Follow-ups are written for you, never sent by themselves: at most two, and they stop the moment you press \"They replied\".",
   cap ? `At most ${cap} emails a day from this address, so your email isn't marked as spam.` : "A daily limit keeps your email from being marked as spam.",
   "Your password is stored encrypted and is only used to send. DealInSec never reads your inbox.",
   "Some mail services don't keep a copy in your Sent folder when an app sends for you.",
 ];
+
+/**
+ * How follow-ups work after an email goes out from the connected address, in the person's words. The one source for
+ * Settings → Email, the message page and the help copy, so the app says the same thing everywhere. The rule itself is
+ * the server's (shared/followup-policy.ts: 3 then 5 business days; server/sales/followups.ts writes a draft, never sends).
+ */
+export const FOLLOW_UP_STEPS = [
+  { title: "You send the first email", text: "Press Send on the message. It goes out from your own email address." },
+  { title: "No reply in 3 working days?", text: "DealInSec writes a short follow-up for you. You read it, then press Send, or Skip." },
+  { title: "Still no reply 5 working days later?", text: "One last follow-up, the same way. After that, no more emails go to them." },
+  { title: "They replied?", text: "Press \"They replied\" on the message page. DealInSec can't read your inbox, so this is how follow-ups stop." },
+] as const;
+
+/** The same process in one line, for notes under a Send button. */
+export const FOLLOW_UP_SUMMARY = "If they don't reply, a short follow-up is written for you after 3 working days, and one last one 5 working days later. Each waits for you to press Send or Skip; press \"They replied\" when they answer.";

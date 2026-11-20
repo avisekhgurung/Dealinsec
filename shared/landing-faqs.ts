@@ -49,11 +49,11 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Does DealInSec send emails for me?",
-    a: "No. The AI drafts a first message from what is known about the prospect; you review and approve the exact text, send it from your own email, WhatsApp, LinkedIn or other channel, and mark it sent, which adds a follow-up task. Your do-not-contact list is checked before anything is drafted. Nothing is sent automatically, including follow-ups and payment reminders.",
+    a: "Only when you press Send. The AI drafts a first message from what is known about the prospect; you read it and send it from your own connected email with one press, or copy it or open it in Gmail, WhatsApp or LinkedIn and send it there. After an email you sent with Send, a follow-up is written for you if they don't reply (two at most), and it waits for you too. Your do-not-contact list is checked before anything is drafted. Nothing is sent automatically, including follow-ups and payment reminders.",
   },
   {
     q: "Does DealInSec work with Gmail?",
-    a: "Yes, for sending. In Settings → Email you connect your Gmail with a Google app password (or a Zoho or business email with its password), and every message you've read gets a Send button: it goes out from your own address, one email per press, within a daily limit. DealInSec never sends anything on its own and never reads your inbox, so it can't see replies. You can also open any message in Gmail and send it there yourself.",
+    a: "Yes, for sending. In Settings → Email you connect your Gmail with a Google app password (or a Zoho or business email with its password), and every message you've read gets a Send button: it goes out from your own address, one email per press, within a daily limit. DealInSec never sends anything on its own and never reads your inbox, so it can't see replies. If they don't reply, a short follow-up is written for you after 3 working days and one last one 5 working days later: you read it and press Send or Skip, and \"They replied\" stops them. You can also open any message in Gmail and send it there yourself.",
   },
   {
     q: "Is the deal-to-invoice flow really free?",

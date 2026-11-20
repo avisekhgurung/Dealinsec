@@ -1,6 +1,7 @@
 /** The connect guides: every kind has steps, links are Google's / Zoho's own pages, and the password is cleaned right. */
 import { describe, expect, it } from "vitest";
-import { EMAIL_GUIDES, SENDING_PROMISES, cleanPassword, emailGuide, guideForAddress } from "./email-connect-guide";
+import { EMAIL_GUIDES, FOLLOW_UP_STEPS, FOLLOW_UP_SUMMARY, SENDING_PROMISES, cleanPassword, emailGuide, guideForAddress } from "./email-connect-guide";
+import { DEFAULT_FOLLOWUP_GAPS } from "./followup-policy";
 
 describe("email connect guides", () => {
   it("offers Gmail, Zoho, business email and other, each with steps and a way out when it fails", () => {
@@ -34,5 +35,19 @@ describe("email connect guides", () => {
     expect(p).toMatch(/At most 30 emails a day/);
     expect(p).toMatch(/never reads your inbox/);
     expect(SENDING_PROMISES(null).join(" ")).not.toMatch(/At most/);
+  });
+
+  it("says how follow-ups work, with the server's own timing, and that nothing sends itself", () => {
+    expect(SENDING_PROMISES(30).join(" ")).toMatch(/Follow-ups are written for you, never sent by themselves: at most two/);
+    const steps = FOLLOW_UP_STEPS.map((s) => `${s.title} ${s.text}`).join(" ");
+    const [first, second] = DEFAULT_FOLLOWUP_GAPS;
+    expect(DEFAULT_FOLLOWUP_GAPS).toHaveLength(2);
+    for (const t of [steps, FOLLOW_UP_SUMMARY]) {
+      expect(t).toContain(`${first} working days`);
+      expect(t).toContain(`${second} working days`);
+      expect(t).toMatch(/They replied/);
+      expect(t).not.toMatch(/automatically|by itself sends|auto-send/i);
+    }
+    expect(steps).toMatch(/can't read your inbox/);
   });
 });

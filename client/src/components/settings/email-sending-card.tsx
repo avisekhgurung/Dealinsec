@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { parseApiError } from "@/lib/api-error";
 import { suggestSmtp, useConnectSmtp, useDisconnectGmail, useGmailStatus, useVerifyGmail, type SmtpSuggestion } from "@/lib/gmail";
 import { cn } from "@/lib/utils";
-import { EMAIL_GUIDES, SENDING_PROMISES, cleanPassword, emailGuide, guideForAddress, type EmailGuideKey } from "@shared/email-connect-guide";
+import { EMAIL_GUIDES, FOLLOW_UP_STEPS, SENDING_PROMISES, cleanPassword, emailGuide, guideForAddress, type EmailGuideKey } from "@shared/email-connect-guide";
 
 const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
@@ -111,9 +111,29 @@ function OtherKind({ email }: { email: string }) {
 
 function Promises({ cap }: { cap: number | null | undefined }) {
   return (
-    <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground" data-testid="email-promises">
-      {SENDING_PROMISES(cap).map((t) => <li key={t} className="flex gap-2"><span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500" aria-hidden />{t}</li>)}
-    </ul>
+    <div className="space-y-4">
+      <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground" data-testid="email-promises">
+        {SENDING_PROMISES(cap).map((t) => <li key={t} className="flex gap-2"><span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500" aria-hidden />{t}</li>)}
+      </ul>
+      <FollowUpSteps />
+    </div>
+  );
+}
+
+/** How follow-ups work after a send, in four steps (shared/email-connect-guide.ts FOLLOW_UP_STEPS). */
+export function FollowUpSteps() {
+  return (
+    <div className="rounded-xl border border-border/70 bg-muted/20 p-3" data-testid="email-follow-up-steps">
+      <p className="text-sm font-semibold">How follow-ups work</p>
+      <ol className="mt-2 space-y-2">
+        {FOLLOW_UP_STEPS.map((s, i) => (
+          <li key={s.title} className="flex gap-2.5 text-xs leading-relaxed">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300" aria-hidden>{i + 1}</span>
+            <span><span className="font-medium text-foreground">{s.title}</span> <span className="text-muted-foreground">{s.text}</span></span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

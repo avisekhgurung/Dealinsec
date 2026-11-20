@@ -118,6 +118,9 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(by("gmail").text).toMatch(/app password/);
     expect(by("gmail").text).toMatch(/one email per press/);
     expect(by("gmail").text).toMatch(/never reads your inbox/);
+    // Follow-ups after a Send are drafts that wait for the person, and "They replied" stops them (20 Nov 2026).
+    expect(by("gmail").text).toMatch(/a short follow-up is written for you after 3 working days and one last one 5 working days later/);
+    expect(by("gmail").text).toMatch(/They replied/);
     expect(by("gmail").text).toMatch(/Outlook, Hotmail and Microsoft 365 addresses can't be connected/);
     expect(by("auto_send").status).toBe("not_available");
     expect(by("payment_collection").status).toBe("not_available");

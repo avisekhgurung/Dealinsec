@@ -30,6 +30,7 @@ import { Link } from "wouter";
 import { useSendFromGmail } from "@/lib/gmail";
 import type { FollowUpView } from "@shared/campaign";
 import { followUpCopy, followUpState } from "@/lib/follow-up-state";
+import { FOLLOW_UP_SUMMARY } from "@shared/email-connect-guide";
 
 export interface ActionsPanelProps {
   leadId: number;
@@ -360,7 +361,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
                 : `${CHANNEL_LABEL[p.channel]} can't be filled in from outside, so opening it also copies the message. Paste it there and send.`}
             </p>
             {isEmail && gmail.ready
-              ? <p className="text-xs text-muted-foreground" data-testid="studio-mailbox-note">{m.to ? `Send goes out from your own email, one at a time, within your daily limit.` : "Add their email address to send it from here."} DealInSec can't see their reply: check your inbox.</p>
+              ? <p className="text-xs text-muted-foreground" data-testid="studio-mailbox-note">{m.to ? `Send goes out from your own email, one at a time, within your daily limit.` : "Add their email address to send it from here."} DealInSec can't see their reply: check your inbox.{m.to && !fState ? ` ${FOLLOW_UP_SUMMARY}` : ""}</p>
               : <p className="text-xs text-muted-foreground">DealInSec never sends anything. It can't see whether you sent it or what they replied.</p>}
             {isEmail && !gmail.ready && (
               <p className="text-xs text-muted-foreground" data-testid="studio-connect-hint">Want to send emails from here? <Link href="/settings?tab=email" className="font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-300">Connect your email</Link> in Settings (takes 2 minutes).</p>
