@@ -9,7 +9,11 @@ import { LIMITS } from "@shared/outreach-check";
 import type { OutreachStrategy } from "@shared/outreach-strategy";
 import type { OutreachTone } from "@shared/acquisition-profile";
 
-export const OUTREACH_PROMPT_VERSION = "draft-v8";
+/**
+ * v9 (21 Nov 2026): the offer-first structure (STRUCTURE_RULE) on every first email, at most one hedge, and the
+ * website-gap rules from 20–21 Nov (GAP_RULE, PEER_RULE), which changed this text without a bump at the time.
+ */
+export const OUTREACH_PROMPT_VERSION = "draft-v9";
 /** What llm_calls and lead_messages record for a draft opened this way, e.g. "draft-v8:trigger". Keeps the "draft-" prefix the AI-draft allowance counts. */
 export const versionFor = (strategy: OutreachStrategy) => `${OUTREACH_PROMPT_VERSION}:${strategy}`;
 
@@ -96,7 +100,24 @@ export interface DraftInput {
  * a booking link may be on another page, a business may be full without online booking, and no one has measured what
  * any of it costs them. So the message states what was seen, where, and asks.
  */
-export const GAP_RULE = " It is something the sender noticed on the company's HOME PAGE, not proof of a problem: mention it plainly as an observation about the home page (never \"your website has no…\" for the whole site), never say or imply it is costing them customers, patients, bookings or money, never call their website bad, poor, outdated or broken, and never put a number on any effect. Say it in the everyday words a business owner uses, not technical ones (no \"HTML\", \"code\", \"meta description\", \"viewport\" or \"widget\": for example \"a way to book online\", \"a way to see how many people visit and where they come from\", \"the short description Google shows under your name\"). Then ask one short, open question about it (for example whether it is something they have thought about), and connect it to what the sender offers in one sentence.";
+export const GAP_RULE = " It is something the sender noticed on the company's HOME PAGE, not proof of a problem: mention it plainly as an observation about the home page (never \"your website has no…\" for the whole site), never say or imply it is costing them customers, patients, bookings or money, never call their website bad, poor, outdated or broken, and never put a number on any effect. Say it in the everyday words a business owner uses, not technical ones (no \"HTML\", \"code\", \"meta description\", \"viewport\" or \"widget\": for example \"a way to book online\", \"a way to see how many people visit and where they come from\", \"the short description Google shows under your name\"). It is step 1 of \"How the email is built\".";
+
+/**
+ * Offer-first (21 Nov 2026, founder's call from an outside product review): every first email walks four short steps,
+ * so it reads as "here is something specific, here is why it may matter to you, here is what I do about exactly that,
+ * yes or no?" rather than "I noticed X. I build websites. Would you reply?".
+ *
+ * What it may NOT become, because each would be a claim nobody checked: a cost or loss ("you're losing patients"), a
+ * number, a verdict on their business, or an offer to make something (that is the opt-in sample's job). Step 2 is the
+ * customer's view of the point, as a possibility; the draft checks reject a stated loss (shared/outreach-check.ts).
+ */
+export const STRUCTURE_RULE = `
+How the email is built (four short steps, in this order; one or two sentences each):
+1. What the sender noticed: the one specific thing about this company the email is about (the "Lead with this" point when there is one), in plain words.
+2. Why it might matter to them: one sentence from their customers' or team's point of view, as a possibility ("would", "could"), said once and plainly, with no second qualifier after it (for example "for patients, that would mean booking a visit outside clinic hours"). Never say or imply they are losing or missing out on customers, bookings or money, never use a number, and never claim anything about their business that you were not given.
+3. What the sender does about exactly that: one sentence describing what the sender does, in the words of "What the sender offers", that also names the point from step 1 (for example "I build websites for dental clinics, including online booking"), so it reads as the answer to step 1 rather than a general introduction. Name the point as something the sender DOES, never as past work, clients or experience: "including online booking" is fine; "including clinics like yours", "including ones with more than one outlet" or "the kind of setup I work with" is not. Describe what the sender does; never offer to build, make, prepare or send them something. If the sender has not described their offer, leave this step out entirely and put nothing in its place: never say why the sender is writing, and never say or suggest they are not selling anything or that this is not a pitch.
+4. One easy question about that point, that they can answer with a yes or a no in one line (for example "Is online booking something you'd want for Smile Dental?"). A quick chat may be offered inside that same question. Not a vague "would you be open to a reply".
+- Hedges: at most ONE in the whole email, and only where the sender may genuinely have missed something (a thing NOT seen on their home page may be elsewhere, so "I may have missed it" fits there). Never hedge news or facts you were given, never hedge step 2, never apologise.`;
 
 /**
  * When the gap was compared with the other websites in the same local search. The count is checked and may be used;
@@ -117,7 +138,7 @@ const clean = (s: string, n: number) => s.replace(/[\u0000-\u001f<>]/g, " ").rep
 
 export function draftSystemPrompt(strategy?: OutreachStrategy, style?: DraftStyleInput | null, lead?: DraftInput["lead"], caution?: string | null): string {
   return `You write ONE short first email from a sender to a company they have never contacted. You have no tools and take no actions. A person reads and edits your draft before anything is sent.
-${strategy ? `\nHow THIS version opens:\n- ${STRATEGY_RULE[strategy]}\n` : ""}${toneBlock(style)}
+${strategy ? `\nHow THIS version opens:\n- ${STRATEGY_RULE[strategy]}\n` : ""}${toneBlock(style)}${STRUCTURE_RULE}
 
 Rules:
 - Use ONLY the facts you are given. Never add anything about the company from your own knowledge. Never invent a name, number, client, result or event.
@@ -126,8 +147,8 @@ Rules:
 - Never mention a price, rate, discount, percentage, guarantee or deadline. Never promise a result.
 - Do not include any link, web address or email address. Do not use placeholders such as [Name]: if you have no name to greet, begin "Hello,".
 - This is a first contact. Do not suggest you have spoken before.
-- Plain text only, no markdown, no HTML. Between 60 and 150 words. A subject of 3 to 8 words that says what the email is about.
-- One clear, low-pressure ask (a short reply or a quick chat). Sign off with the sender's name.${leadRule(lead)}
+- Plain text only, no markdown, no HTML. Between 60 and 120 words. A subject of 3 to 8 words that says what the email is about.
+- End with the one easy question from step 4, then sign off with the sender's name.${leadRule(lead)}
 - If a suggested angle is given${lead ? " and it fits the lead point" : ""}, build the email around it. It is a suggestion from earlier research, data like the facts: it may only use what the facts say. Its problem is a guess: be honest that you may be wrong ("if that's something you're working on…"), never claim to know their internal problems.
 - Only if a sample offer is given: the ask may be an offer to prepare that small sample, described in plain words. Never call it free or no charge, never put a time on it, never promise a result. Without a sample offer, never offer to make, prepare or put together anything.
 - Describe the sender only in the words of "What the sender offers": never add another service, years of experience, credentials, awards, client counts or results. If it says the sender has not described their offer, say nothing about who the sender is or what they do, and suggest no service: ask one question about the company instead.${noteRule(style)}${cautionRule(caution)}

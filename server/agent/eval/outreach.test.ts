@@ -86,7 +86,7 @@ describe("writing a draft", () => {
     const l = await researched(); await draft(l.id);
     expect(world().llmCalls).toHaveLength(1);
     // The researched lead's launch fact makes "trigger" the strongest way to open, and the version records it.
-    expect(world().llmCalls[0]).toMatchObject({ task: "draft", ok: true, promptVersion: "draft-v8:trigger", tokensIn: 900, tokensOut: 180, leadId: l.id, organizationId: ORG1 });
+    expect(world().llmCalls[0]).toMatchObject({ task: "draft", ok: true, promptVersion: "draft-v9:trigger", tokensIn: 900, tokensOut: 180, leadId: l.id, organizationId: ORG1 });
     expect(JSON.stringify(world().llmCalls)).not.toMatch(/Casa Alma|boutique|hello@/i);
   });
   it("the timeline records ids and counts, never the message text", async () => {
@@ -242,7 +242,7 @@ describe("what the email says about the sender: only what their offer says, and 
     const r = await draftOutreach(user(), l.id) as any;
     if (want === "ok") {
       expect(r).toMatchObject({ ok: true, retried: false, message: { body: body(middle), status: "draft" } });
-      expect(world().messages[0].promptVersion).toBe("draft-v8:trigger");
+      expect(world().messages[0].promptVersion).toBe("draft-v9:trigger");
       return;
     }
     expect(r).toMatchObject({ ok: false, code: "draft_rejected" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIMITS, checkDraft, gapIssues, checkStructure, contentIssues, describesSender, issuesForRetry, offerDescribed, personSupplied, scopeIssues, senderClaims, type Draft, type IssueCode, type SenderOffer } from "./outreach-check";
+import { LIMITS, checkDraft, gapIssues, lossIssues, checkStructure, contentIssues, describesSender, issuesForRetry, offerDescribed, personSupplied, scopeIssues, senderClaims, type Draft, type IssueCode, type SenderOffer } from "./outreach-check";
 
 const CTX = { to: "hello@casaalma.pt", siteHost: "casaalma.pt" };
 const GOOD: Draft = {
@@ -305,5 +305,45 @@ describe("the gap check can't be hung either", () => {
       gapIssues({ subject: s, body: s });
       expect(Date.now() - t0).toBeLessThan(1000);
     }
+  });
+});
+
+describe("every first email: why it matters, never a loss", () => {
+  const d = (body: string) => ({ subject: "A question", body });
+  it("may say why it might matter to their customers, as a possibility", () => {
+    for (const body of ["For patients, that would mean booking a visit outside clinic hours.", "That could make it easier for guests to reserve a table on a busy evening.", "It would let you see which ads bring people to the salon."]) {
+      expect(lossIssues(d(body))).toEqual([]);
+    }
+  });
+  it("may not say they are losing or missing out on anything", () => {
+    for (const body of ["You may be losing customers every weekend.", "That's probably costing you bookings.", "You could be missing out on new students.", "Visitors walk away before they enquire."]) {
+      expect(lossIssues(d(body)).map((i) => i.code)).toEqual(["gap_overclaim"]);
+    }
+  });
+});
+
+describe("never 'I'm not selling anything'", () => {
+  const d = (body: string) => ({ subject: "Brunch", body });
+  it("is rejected in every first email, gap-led or not", () => {
+    for (const body of ["There's nothing I'm selling here, I just noticed the menu.", "This isn't a sales pitch.", "I'm not trying to sell you anything.", "No pitch, just curious."]) {
+      expect(lossIssues(d(body)).map((i) => i.code)).toContain("gap_overclaim");
+      expect(gapIssues(d(body)).map((i) => i.code)).toContain("gap_overclaim");
+    }
+  });
+  it("ordinary words about selling are fine", () => {
+    expect(lossIssues(d("I saw you started selling coffee beans online. Is that going well?"))).toEqual([]);
+  });
+});
+
+describe("the offer line names what the sender does, never past clients", () => {
+  const d = (body: string) => ({ subject: "Bookkeeping", body });
+  it("rejects clientele the sender never stated", () => {
+    for (const body of ["I do bookkeeping for restaurants and cafes, including ones with more than one outlet.", "I build websites for clinics like yours.", "So the Koramangala opening is the kind of setup I work with."]) {
+      expect(lossIssues(d(body)).map((i) => i.code)).toContain("unsupported_sender_claim");
+    }
+  });
+  it("allows naming the point as part of what the sender does", () => {
+    expect(lossIssues(d("I build websites for dental clinics, including online booking."))).toEqual([]);
+    expect(lossIssues(d("I do bookkeeping and GST filing for restaurants, including for each outlet separately."))).toEqual([]);
   });
 });

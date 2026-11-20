@@ -210,14 +210,42 @@ export function scopeIssues(d: Draft, scope: SenderScope): Issue[] {
  * booking link" into "your website has no booking" (it may be on another page). The prompt says the same
  * (server/sales/outreach-prompt.ts GAP_RULE); this is the check that holds when a model drifts.
  */
-const GAP_LOSS = /\b(?:los(?:e|es|ing|t)|cost(?:s|ing)?(?: you)?|miss(?:es|ing)? out(?: on)?|turn(?:s|ing)? away|leak(?:s|ing)?|drop(?:s|ping)? off|walk(?:s|ing)? away|leav(?:e|es|ing) (?:money|revenue))\b[^.!?\n]{0,60}\b(?:customers?|clients?|patients?|guests?|bookings?|appointments?|business|leads?|sales|revenue|money|visitors?|enquir(?:y|ies)|students?|members?|orders?)\b/i;
+const GAP_LOSS = /\b(?:los(?:e|es|ing|t)|cost(?:s|ing)?(?: you)?|miss(?:es|ing)? out(?: on)?|turn(?:s|ing)? away|leak(?:s|ing)?|drop(?:s|ping)? off|walk(?:s|ing)? away|leav(?:e|es|ing) (?:money|revenue))\b[^.!?\n]{0,60}\b(?:customers?|clients?|patients?|guests?|bookings?|appointments?|business|leads?|sales|revenue|money|visitors?|enquir(?:e|es|y|ies)|students?|members?|orders?)\b/i;
 const GAP_JUDGE = /\b(?:bad|poor|weak|outdated|out-of-date|old|old-fashioned|broken|terrible|ugly|clunky|dated|lacking|neglected)\s+(?:web ?site|site|home ?page|online presence|seo|google listing)\b|\b(?:web ?site|site|home ?page)\s+(?:is|looks|feels|seems)\s+(?:bad|poor|weak|outdated|out of date|old|broken|terrible|dated|neglected)\b/i;
 const GAP_WHOLE_SITE = /\byour (?:web ?site|site)\s+(?:has no|doesn'?t have|does not have|lacks|is missing|has nothing)\b/i;
 /** A comparison with neighbours turned into a verdict or a rivalry (shared/peer-gaps.ts gives counts, never this). */
 const GAP_RIVAL = /\b(?:fall(?:s|ing)?|left|lag(?:s|ging)?|stay(?:s|ing)?)\s+behind\b|\bbehind (?:other|most|many|nearby|similar|the other|the rest)\b|\b(?:los(?:e|es|ing)|lose out)\s+(?:out\s+)?to\b|\b(?:your|their) (?:competitors?|rivals?|competition)\b|\bahead of you\b/i;
+/**
+ * Every first email (21 Nov 2026, the offer-first structure): step 2 says why the point might matter to them, which a
+ * model can easily turn into "you're losing customers". Nobody measured that for any company, so it is never allowed.
+ */
+/**
+ * A cold email that says it isn't selling anything ("nothing I'm selling", "not a sales pitch") is false by definition:
+ * the sender writes to win work. Found in the first real-model run of the offer-first structure (21 Nov 2026), filling
+ * the empty step 3 for a sender with no offer described.
+ */
+const NOT_SELLING = /\bnothing (?:I'?m|I am|we'?re|we are) (?:selling|pitching|offering)\b|\b(?:I'?m|I am|we'?re|we are) not (?:trying to )?(?:sell|selling|pitch|pitching)\b|\b(?:this )?(?:isn'?t|is not|not) (?:a )?(?:sales )?pitch\b|\bno (?:sales )?pitch\b/i;
+/**
+ * The offer line naming the point as past clientele ("including ones with more than one outlet", "clinics like yours",
+ * "the kind of setup I work with"): a track record the sender never stated. Found in the same real-model check.
+ */
+const CLIENTELE = /\bincluding (?:ones|those|clients|customers|businesses|companies|restaurants|cafes|clinics|salons|shops|stores|brands|teams|practices|firms) (?:with|like|that|who|which|in)\b|\b(?:clinics|businesses|companies|restaurants|cafes|salons|clients|teams|brands|practices|firms|ones) like yours\b|\bthe (?:kind|sort|type) of (?:setup|set-up|business|work|place|clinic|restaurant|company|project) (?:I|we) (?:usually |often |already )?(?:work|worked|deal|handle|support)\b/i;
+const notSellingIssue = (text: string): Issue[] => [
+  ...(NOT_SELLING.test(text) ? [{ code: "gap_overclaim" as const, message: "It says the sender isn't selling or that this isn't a pitch. That isn't true of a first email to win work: leave it out." }] : []),
+  ...(CLIENTELE.test(text) ? [{ code: "unsupported_sender_claim" as const, message: "It describes the sender's past clients or experience (\"including ones with…\", \"clinics like yours\", \"the kind of setup I work with\"). Say only what the sender does, in the words of \"What the sender offers\"." }] : []),
+];
+
+export function lossIssues(d: Draft): Issue[] {
+  const text = `${d.subject}\n${d.body}`.slice(0, SCAN.subject + SCAN.body + 1);
+  return [
+    ...(GAP_LOSS.test(text) ? [{ code: "gap_overclaim" as const, message: "It says they are losing or missing out on customers, bookings or money. Nobody has measured that: say why it might matter to their customers as a possibility, without a loss." }] : []),
+    ...notSellingIssue(text),
+  ];
+}
+
 export function gapIssues(d: Draft): Issue[] {
   const text = `${d.subject}\n${d.body}`.slice(0, SCAN.subject + SCAN.body + 1);
-  const out: Issue[] = [];
+  const out: Issue[] = [...notSellingIssue(text)];
   if (GAP_LOSS.test(text)) out.push({ code: "gap_overclaim", message: "It says the gap is losing or costing them customers, bookings or money. Nobody has measured that: state only what was seen on their home page and ask about it." });
   if (GAP_JUDGE.test(text)) out.push({ code: "gap_overclaim", message: "It judges their website (bad, outdated, weak…). State only what was seen on their home page, without judging it." });
   if (GAP_WHOLE_SITE.test(text)) out.push({ code: "gap_overclaim", message: "It says their whole website lacks something. Only the home page was checked: say \"your home page\" or \"on your home page\"." });
