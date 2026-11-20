@@ -203,6 +203,35 @@ describe("exports", () => {
     expect(rows.slice(1).map((x) => x[1])).toEqual(["Alpha", "Bravo"]);
   });
 
+  it("the full export carries each saved company's drafted message; a company without a lead, and a companies-only export, carry none", async () => {
+    const a = prospect({ name: "Alpha", leadId: 71 }), b = prospect({ name: "Bravo" }), c = prospect({ name: "Charlie", leadId: 72 });
+    const asked: number[][] = [];
+    const messages = async (orgId: string, leadIds: number[]) => {
+      expect(orgId).toBe(ORG1);
+      asked.push(leadIds);
+      // A message whose first character a spreadsheet would run as a formula: it must arrive defused like any other cell.
+      return new Map([[71, { channel: "email", subject: "Your new Baner clinic", body: "=HYPERLINK(1) Hi Priya" }], [72, { channel: "whatsapp", subject: null, body: "Hi Rahul, saw the new menu." }]]);
+    };
+    const full = await exportProspects(OWNER(), { format: "csv", scope: { mode: "ids", ids: [a.id, b.id, c.id] }, sort: "name", dir: "asc" }, { ...d, messages }) as any;
+    expect(full.ok).toBe(true);
+    expect(asked).toEqual([[71, 72]]); // only the chosen rows that are leads
+    const rows = csvRows(full.body), head = rows[0];
+    const col = (k: string) => head.indexOf(k);
+    expect(col("message_channel")).toBeGreaterThan(-1);
+    expect(rows.slice(1).map((x) => [x[1], x[col("message_channel")], x[col("message_subject")], x[col("message")]])).toEqual([
+      ["Alpha", "email", "Your new Baner clinic", "'=HYPERLINK(1) Hi Priya"],
+      ["Bravo", "", "", ""],
+      ["Charlie", "whatsapp", "", "Hi Rahul, saw the new menu."],
+    ]);
+    const companies = await exportProspects(OWNER(), { format: "csv", preset: "companies", scope: { mode: "ids", ids: [a.id] } }, { ...d, messages }) as any;
+    expect(csvRows(companies.body)[0]).not.toContain("message");
+    expect(asked).toHaveLength(1); // a companies-only file never reads a message
+    // A reader that fails exports the companies without messages.
+    const broken = await exportProspects(OWNER(), { format: "csv", scope: { mode: "ids", ids: [a.id] } }, { ...d, messages: async () => { throw new Error("db down"); } }) as any;
+    expect(broken.ok).toBe(true);
+    expect(csvRows(broken.body)[1][col("message")]).toBe("");
+  });
+
   it("refuses ids that aren't this organization's, without saying which", async () => {
     const mine = prospect(); const theirs = prospect({}, ORG2);
     const r = await exp({ format: "csv", scope: { mode: "ids", ids: [mine.id, theirs.id] } });

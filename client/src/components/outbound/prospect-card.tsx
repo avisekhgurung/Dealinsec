@@ -4,6 +4,8 @@
  * opportunity (marked as an inference), the person to reach, and its evidence one click away. Everything shown comes
  * from stored, checked findings.
  */
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
+import { WriteMessageButton } from "@/components/outbound/write-message-button";
 import { motion } from "framer-motion";
 import { BadgeCheck, Check, CheckCircle2, CircleDashed, CircleHelp, Compass, ExternalLink, Flame, Lightbulb, Link2, UserCheck, UserRound, X, XCircle } from "lucide-react";
 import { Link } from "wouter";
@@ -165,8 +167,10 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
         {p.leadId ? (
           <Button size="sm" variant="outline" asChild><Link href={`/leads/${p.leadId}`}>Open lead</Link></Button>
         ) : canEdit && !p.rejectReason ? (
-          <Button size="sm" onClick={onAdd} disabled={adding} data-testid="prospect-add">Add to Leads</Button>
+          <Button size="sm" variant={OUTREACH_SUITE_HIDDEN ? "outline" : "default"} onClick={onAdd} disabled={adding} data-testid="prospect-add">{OUTREACH_SUITE_HIDDEN ? "Save" : "Add to Leads"}</Button>
         ) : null}
+        {/* One press from a company to its message (shared/flags.ts): saved to Leads on the way if it isn't yet. */}
+        {OUTREACH_SUITE_HIDDEN && canEdit && !p.rejectReason && <WriteMessageButton prospectId={p.id} leadId={p.leadId} />}
       </div>
     </div>
   );

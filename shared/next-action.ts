@@ -20,6 +20,7 @@
  */
 import type { FitVerdict } from "./fit";
 import type { Confidence } from "./lead-score";
+import { OUTREACH_SUITE_HIDDEN } from "./flags";
 
 export type ActionKey = "none" | "reconsider" | "research" | "send_message" | "review_draft" | "respond" | "move_forward" | "wait" | "follow_up" | "find_contact" | "draft_outreach";
 
@@ -57,6 +58,9 @@ export function nextAction(i: NextActionInput): NextAction {
 
   if (i.fit === "excluded") return { action: "reconsider", label: "Reconsider this lead", reason: "It matches something you said you do not want." };
 
+  // As a hand-over (./flags OUTREACH_SUITE_HIDDEN) there is no approval step to wait on and nothing to mark: the message
+  // is simply ready to be copied or opened, whichever state it is stored in.
+  if (OUTREACH_SUITE_HIDDEN && i.pendingMessage) return { action: i.pendingMessage === "approved" ? "send_message" : "review_draft", label: "Your message is ready", reason: "Open it, read it, then copy it or open it in Gmail, WhatsApp or LinkedIn. You send it yourself." };
   if (i.pendingMessage === "approved") return { action: "send_message", label: "Send your approved message", reason: "It is approved and waiting: open it in your email app, then mark it sent." };
   if (i.pendingMessage === "draft") return { action: "review_draft", label: "Review your draft", reason: "A message is drafted and waiting for your approval." };
   if (!i.researched && (i.status === "new" || i.status === "researching")) {
@@ -83,5 +87,5 @@ export function nextAction(i: NextActionInput): NextAction {
   if (i.score && i.score.confidence === "high" && i.score.total < LOW_SCORE) {
     return { action: "reconsider", label: "Reconsider this lead", reason: `It scores ${i.score.total} of ${i.score.knownMax} on what is known, which is low.` };
   }
-  return { action: "draft_outreach", label: "Draft outreach", reason: "It is researched, reachable and not yet contacted." };
+  return { action: "draft_outreach", label: OUTREACH_SUITE_HIDDEN ? "Write a message" : "Draft outreach", reason: "It is researched, reachable and not yet contacted." };
 }

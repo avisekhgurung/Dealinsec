@@ -61,6 +61,10 @@ export const EXPORT_COLUMNS: readonly ExportColumn[] = [
   { key: "research_confidence", presets: BOTH, value: (r) => r.scoreConfidence },
   { key: "prospect_status", presets: BOTH, value: (r) => r.status },
   { key: "in_leads", presets: BOTH, value: (r) => (r.leadId !== null ? "yes" : "no") },
+  // The person's own drafted message for the company (email first, else WhatsApp or LinkedIn): the words to send, in the row.
+  { key: "message_channel", presets: FULL, value: (r) => r.message?.channel ?? null },
+  { key: "message_subject", presets: FULL, value: (r) => r.message?.subject ?? null },
+  { key: "message", presets: FULL, value: (r) => r.message?.body ?? null },
   { key: "created_at", presets: BOTH, value: (r) => ts(r.createdAt) },
   { key: "updated_at", presets: BOTH, value: (r) => ts(r.updatedAt) },
   { key: "exported_at", presets: BOTH, value: (_r, at) => ts(at) },

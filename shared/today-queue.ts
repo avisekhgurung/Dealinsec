@@ -15,6 +15,7 @@
  */
 import { isAgreementSigned } from "./agreement-lifecycle";
 import { paymentState } from "./paymentState";
+import { OUTREACH_SUITE_HIDDEN } from "./flags";
 
 export type TodayUrgency = "now" | "soon" | "next";
 
@@ -186,7 +187,9 @@ const KIND_RULES: Record<TodayKind, { sources: TodaySource[]; allowed: (can: Tod
   // Raising the invoice is invoicing work; knowing "nothing invoiced yet" needs both lists.
   ready_to_invoice: { sources: ["agreements", "invoices"], allowed: (c) => c.invoices },
   due_soon_invoices: { sources: ["invoices"], allowed: (c) => c.invoices },
-  approved_outreach: { sources: ["outreach"], allowed: (c) => c.outbound },
+  // With outreach as a hand-over (./flags OUTREACH_SUITE_HIDDEN) nobody marks a message sent, so an approved message
+  // would sit here for ever asking to be. Home says nothing about it.
+  approved_outreach: { sources: ["outreach"], allowed: (c) => c.outbound && !OUTREACH_SUITE_HIDDEN },
   quotes_awaiting: { sources: ["quotations"], allowed: (c) => c.quotations },
   deal_terms: { sources: ["protection"], allowed: (c) => !!c.deals },
 };

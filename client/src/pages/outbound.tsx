@@ -47,6 +47,7 @@ import { SIGNAL_LABEL } from "@shared/prospect";
 import { DISCOVERY_PRESETS, suggestDiscoveryMode, type DiscoveryMode, type DiscoveryPreset } from "@shared/local-discovery";
 import { takeOutboundPrefill } from "@/lib/outbound-prefill";
 import { getTargetMarket } from "@/lib/first-goal";
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { cn } from "@/lib/utils";
 import { memberCan } from "@shared/permissions";
 
@@ -690,14 +691,23 @@ export default function OutboundPage() {
               <p className="text-sm text-muted-foreground">You can see searches your team ran. Ask the workspace owner for permission to start one.</p>
             )}
 
+            {/* Finding is the product (shared/flags.ts OUTREACH_SUITE_HIDDEN): the outreach queue, campaigns and results
+                leave the tabs. Their addresses still open, so a link from an AI Team report or an old notice works. */}
             <SegmentedTabs label={VIEWS_LABEL} value={view} onChange={setView} scroll className="scroll-mt-28"
-              tabs={[{ value: "searches", label: "Searches", testId: "view-searches" }, { value: "social", label: "Social Intent", testId: "view-social" }, { value: "prospects", label: "All prospects", testId: "view-prospects" }, { value: "outreach", label: "Outreach", testId: "view-outreach" }, { value: "campaigns", label: "Campaigns", testId: "view-campaigns" }, { value: "results", label: "Results", testId: "view-results" }]} />
+              tabs={[{ value: "searches", label: "Searches", testId: "view-searches" }, { value: "social", label: "Social Intent", testId: "view-social" }, { value: "prospects", label: "All prospects", testId: "view-prospects" },
+                ...(OUTREACH_SUITE_HIDDEN ? [] : [{ value: "outreach" as const, label: "Outreach", testId: "view-outreach" }, { value: "campaigns" as const, label: "Campaigns", testId: "view-campaigns" }, { value: "results" as const, label: "Results", testId: "view-results" }])]} />
+            {OUTREACH_SUITE_HIDDEN && (view === "outreach" || view === "campaigns" || view === "results") && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm" role="status" data-testid="hidden-view-note">
+                <span>{view === "outreach" ? "Messages are now written from each company's card: press Write message there." : view === "campaigns" ? "Campaigns are no longer part of the menu. Yours are kept and shown below." : "Results are no longer part of the menu. Yours are kept and shown below."}</span>
+                <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => setView("prospects")}>Go to All prospects</button>
+              </p>
+            )}
 
             {view === "social" ? <SocialIntent canEdit={canEdit} />
               : view === "results" ? <div className="space-y-4"><PlanUsage /><ResultsOverview /><SalesFunnel /><StrategyStats /></div>
               : view === "campaigns" ? <Campaigns canEdit={canEdit} />
               : view === "outreach" ? <div className="space-y-6"><OutreachOverview /><OutreachQueue canEdit={canEdit} onShowReady={() => navigate(`${location}?view=prospects&readiness=ready`, { replace: true })} /></div>
-              : view === "prospects" ? <ProspectWorkspace canExport={canEdit} onOpen={(r, focus) => setOpen({ id: r.id, runId: r.latestRunId, focus })} onPrepared={() => setView("outreach")} /> : <>
+              : view === "prospects" ? <ProspectWorkspace canExport={canEdit} onOpen={(r, focus) => setOpen({ id: r.id, runId: r.latestRunId, focus })} onPrepared={OUTREACH_SUITE_HIDDEN ? undefined : () => setView("outreach")} /> : <>
             {runs.data && runs.data.runs.length > 1 && (
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Recent searches">
                 {runs.data.runs.slice(0, 8).map((r) => (

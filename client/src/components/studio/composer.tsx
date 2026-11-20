@@ -3,6 +3,7 @@
  * shown in "Why Mika wrote this"), three versions for email, or your own words; edit it, improve it with Mika, and see
  * how it will look on the platform. Saving is explicit and shown; nothing here sends anything.
  */
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useMutation } from "@tanstack/react-query";
@@ -323,7 +324,7 @@ export function Composer(p: ComposerProps) {
             )}
             <span className="w-32 text-right text-muted-foreground" data-testid="studio-save-state">{save.isPending ? "Saving…" : dirty ? "Not saved yet" : m ? "Saved" : "Not saved yet"}</span>
           </div>
-          {m?.status === "approved" && <p className="text-xs text-muted-foreground">Approved. Editing moves it back to a draft, and you'll approve it again.</p>}
+          {m?.status === "approved" && <p className="text-xs text-muted-foreground">{OUTREACH_SUITE_HIDDEN ? "You can still change the text. Copy and the open buttons always use what you see here, once saved." : "Approved. Editing moves it back to a draft, and you'll approve it again."}</p>}
         </div>
       )}
 

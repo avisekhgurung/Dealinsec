@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// The full outreach suite (shared/flags.ts OUTREACH_SUITE_HIDDEN = false) is what this file pins, whatever the flag says
+// today; shared/outreach-hand-over.test.ts pins the hand-over shape.
+vi.mock("./flags", async (orig) => ({ ...(await orig() as object), OUTREACH_SUITE_HIDDEN: false }));
 import { FOLLOW_UP_AFTER_DAYS, LOW_SCORE, nextAction, type NextActionInput } from "./next-action";
 
 const base: NextActionInput = { status: "qualified", archived: false, doNotContact: false, hasContactEmail: true, researched: true, fit: "strong", score: { total: 60, knownMax: 80, confidence: "high" }, pendingMessage: null, daysSinceContact: null, overdueTicket: false, canConvert: true };

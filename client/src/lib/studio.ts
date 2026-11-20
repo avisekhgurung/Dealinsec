@@ -11,9 +11,17 @@ import type { DraftBasis, DraftEvidence } from "@shared/draft-evidence";
 import type { LeadEventView } from "@/lib/leads";
 import type { ChannelMessage } from "@/lib/channels";
 import { waMeUrl } from "@/lib/channels";
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 
 /** The order on screen: email first, then the channels most Indian freelancers use. */
 export const STUDIO_CHANNELS: readonly Channel[] = ["email", "whatsapp", "linkedin", "instagram", "x", "messenger"];
+/**
+ * The channels the message page offers. As a hand-over (shared/flags.ts OUTREACH_SUITE_HIDDEN) it is email, WhatsApp
+ * and LinkedIn: the two that open with the message filled in, and the one way left to reach an owner whose company
+ * shows no address or number. Instagram, X and Messenger messages already written stay stored and come back with the flag.
+ */
+export const SHOWN_CHANNELS: readonly Channel[] = OUTREACH_SUITE_HIDDEN ? ["email", "whatsapp", "linkedin"] : STUDIO_CHANNELS;
+export const isShownChannel = (c: unknown): c is Channel => typeof c === "string" && (SHOWN_CHANNELS as readonly string[]).includes(c);
 export const isStudioChannel = (c: unknown): c is Channel => typeof c === "string" && (CHANNELS as readonly string[]).includes(c);
 
 export const intelligenceUrl = (leadId: number) => `/api/outreach/leads/${leadId}/intelligence`;

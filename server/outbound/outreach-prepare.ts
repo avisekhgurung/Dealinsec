@@ -9,6 +9,7 @@
  * eligible is skipped with the reason; nothing is made up to fill a gap.
  */
 import { PREPARE_MAX, prepareRequestSchema, type PrepareOutcome } from "@shared/outreach-safety";
+import { usableEmailStatus } from "@shared/site-emails";
 import { draftOutreach, suppressionBlock } from "../sales/outreach";
 import { fail, writeGate, type Result, type Who } from "../services/leads";
 import { pipelineDeps, type PipelineDeps } from "./pipeline";
@@ -43,10 +44,10 @@ export async function prepareOutreach(user: Who, raw: unknown, d: Partial<Pipeli
       const card = prospectCard(p, fs, now);
       if (p.status === "rejected") { skip("set_aside", "This company was set aside."); continue; }
       if (card.classification !== "ready") { skip("not_ready", `Not outreach-ready yet${card.blockers.length ? `: missing ${card.blockers.join("; ")}` : ""}.`); continue; }
-      // The address: a person's email only when the provider verified it, otherwise the company's own published address.
+      // The address: a person's email only when the provider verified it or their own site printed it, otherwise the company's own published address.
       const person = card.decisionMaker ?? card.contactPerson;
       const meta = (person?.meta ?? {}) as Record<string, unknown>;
-      const verified = person && typeof meta.email === "string" && meta.emailStatus === "verified" ? String(meta.email) : null;
+      const verified = person && typeof meta.email === "string" && usableEmailStatus(meta.emailStatus) ? String(meta.email) : null;
       const company = fs.find((f) => f.kind === "fact" && f.type === "business_email" && f.status === "confirmed")?.value ?? null;
       const address = verified ?? company;
       if (!address) { skip("no_email", "There's no verified person's email and no business email on the company's site."); continue; }

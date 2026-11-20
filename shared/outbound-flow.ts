@@ -21,6 +21,15 @@ export const FLOW_STEPS = [
   "Approve, send from your own email, mark sent",
 ] as const;
 
+/** The same journey with outreach as a hand-over (OUTREACH_SUITE_HIDDEN): the last step is the person's own. */
+export const SIMPLE_FLOW_STEPS = [
+  "Describe who you want",
+  "Confirm the profile",
+  "Research",
+  "Review prospects",
+  "Write a message and contact them yourself",
+] as const;
+
 export interface FlowInput {
   view: "searches" | "prospects" | "outreach";
   /** A new search being described (its description is being read) or confirmed. */
@@ -35,8 +44,21 @@ export interface FlowInput {
   queue: { waiting: number; sent: number } | null;
 }
 
-/** `notes`/`warn` per step (index 0 = step 1): the research step's real stage, or why it stopped. */
-export interface FlowState { current: number; done: boolean[]; notes: (string | null)[]; warn: boolean[]; working: boolean }
+/** `notes`/`warn` per step (index 0 = step 1): the research step's real stage, or why it stopped. `steps` names them when they are not FLOW_STEPS. */
+export interface FlowState { current: number; done: boolean[]; notes: (string | null)[]; warn: boolean[]; working: boolean; steps?: readonly string[] }
+
+/**
+ * The five-step journey: steps 1 to 4 exactly as flowState works them out (never the outreach view), and step 5 done
+ * once a prospect from the search is in Leads, which is where its message is written. Nothing here reads a queue.
+ */
+export function simpleFlowState(i: FlowInput, stageLabels: Record<string, string> = {}): FlowState {
+  const base = flowState({ ...i, view: i.view === "outreach" ? "searches" : i.view, queue: null }, stageLabels);
+  const n = SIMPLE_FLOW_STEPS.length;
+  return {
+    current: Math.min(base.current, 4), done: [...base.done.slice(0, 4), i.anyInLeads], notes: base.notes.slice(0, n), warn: base.warn.slice(0, n),
+    working: base.working, steps: SIMPLE_FLOW_STEPS,
+  };
+}
 
 export function flowState(i: FlowInput, stageLabels: Record<string, string> = {}): FlowState {
   const notes: (string | null)[] = FLOW_STEPS.map(() => null);

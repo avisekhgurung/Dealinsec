@@ -14,17 +14,19 @@
  */
 import { AlertTriangle, Check, CircleDot, Loader2 } from "lucide-react";
 import { RUN_STAGE_LABEL } from "@/lib/outbound";
-import { FLOW_STEPS, flowState as flowStateWith, type FlowInput, type FlowState } from "@shared/outbound-flow";
+import { FLOW_STEPS, flowState as flowStateWith, simpleFlowState, type FlowInput, type FlowState } from "@shared/outbound-flow";
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 
 export { FLOW_STEPS };
 export type { FlowInput, FlowState };
 /** The rules live in shared/outbound-flow.ts (tested); this binds the run stages' labels. */
-export const flowState = (i: FlowInput): FlowState => flowStateWith(i, RUN_STAGE_LABEL);
+export const flowState = (i: FlowInput): FlowState => (OUTREACH_SUITE_HIDDEN ? simpleFlowState(i, RUN_STAGE_LABEL) : flowStateWith(i, RUN_STAGE_LABEL));
 import { cn } from "@/lib/utils";
 
 export function FlowSteps({ state }: { state: FlowState }) {
   const { current, done, notes, warn, working } = state;
-  const label = FLOW_STEPS[current - 1];
+  const STEPS: readonly string[] = state.steps ?? FLOW_STEPS;
+  const label = STEPS[current - 1];
   const note = notes[current - 1];
   return (
     <nav aria-label="Where you are in Client Radar" data-testid="outbound-flow">
@@ -32,16 +34,16 @@ export function FlowSteps({ state }: { state: FlowState }) {
       <div className="lg:hidden">
         <p className="flex items-center gap-1.5 text-sm" aria-current="step" data-testid="outbound-flow-compact">
           {working ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-700 dark:text-emerald-400" aria-hidden /> : warn[current - 1] ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden /> : <CircleDot className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />}
-          <span className="font-semibold">Step {current} of {FLOW_STEPS.length}</span>
+          <span className="font-semibold">Step {current} of {STEPS.length}</span>
           <span className="min-w-0 truncate">· {label}{note ? ` · ${note}` : ""}</span>
         </p>
         <div className="mt-1.5 flex gap-1" aria-hidden>
-          {FLOW_STEPS.map((s, n) => <span key={s} className={cn("h-1 flex-1 rounded-full", n + 1 === current ? "bg-emerald-600" : done[n] ? "bg-emerald-600/40" : "bg-muted")} />)}
+          {STEPS.map((s, n) => <span key={s} className={cn("h-1 flex-1 rounded-full", n + 1 === current ? "bg-emerald-600" : done[n] ? "bg-emerald-600/40" : "bg-muted")} />)}
         </div>
       </div>
       {/* Wider screens: every step, the current one marked by icon, weight and aria-current. */}
       <ol className="hidden flex-wrap items-center gap-x-1 gap-y-2 lg:flex">
-        {FLOW_STEPS.map((s, n) => {
+        {STEPS.map((s, n) => {
           const step = n + 1;
           const isCurrent = step === current;
           const isDone = !isCurrent && done[n];

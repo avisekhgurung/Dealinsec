@@ -27,8 +27,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { refreshChannels, useChannelMessages, useChannelStatuses } from "@/lib/channels";
 import { detailUrl, leadCall, messagesUrl, refreshLeads, type LeadDetailView } from "@/lib/leads";
 import { useCalmMotion } from "@/lib/motion";
-import { STUDIO_CHANNELS, basisFor, contactLinksUrl, currentFor, fromChannel, fromEmail, intelligenceUrl, isStudioChannel, suggestedDestinations, type EmailMessages, type LeadIntelligence, type StudioMessage } from "@/lib/studio";
+import { SHOWN_CHANNELS, basisFor, contactLinksUrl, currentFor, fromChannel, fromEmail, intelligenceUrl, isShownChannel, suggestedDestinations, type EmailMessages, type LeadIntelligence, type StudioMessage } from "@/lib/studio";
 import { queryClient } from "@/lib/queryClient";
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 
 const SHORT_STATE: Record<string, string> = { variant: "Versions", draft: "Draft", approved: "Approved", sending: "Sending", sent: "Sent", failed: "Not sent", uncertain: "Check" };
 
@@ -37,7 +38,7 @@ export default function OutreachStudioPage() {
   const id = Number(params?.id ?? 0);
   const search = useSearch();
   const asked = new URLSearchParams(search).get("channel");
-  const [channel, setChannel] = useState<Channel>(isStudioChannel(asked) ? asked : "email");
+  const [channel, setChannel] = useState<Channel>(isShownChannel(asked) ? asked : "email");
   const [pendingTo, setPendingTo] = useState<Partial<Record<Channel, string>>>({});
   const [dirty, setDirty] = useState(false);
   const [researchOpen, setResearchOpen] = useState(false);
@@ -83,11 +84,13 @@ export default function OutreachStudioPage() {
     const s = statuses.data?.channels.find((x) => x.channel === c);
     return s && s.state === "not_configured" ? s.note : null;
   };
-  const tabs: ChannelTabInfo[] = STUDIO_CHANNELS.map((c) => {
+  const tabs: ChannelTabInfo[] = SHOWN_CHANNELS.map((c) => {
     const cur = currentFor(c, all);
     const versions = c === "email" && !cur && all.some((m) => m.channel === "email" && m.status === "variant");
-    const chip = versions ? SHORT_STATE.variant : cur ? (cur.repliedAt ? "Replied" : SHORT_STATE[cur.status] ?? null) : null;
-    return { channel: c, chip, detail: versions ? "Versions to choose from" : cur ? cur.stateLabel : "No message yet", disabled: offFor(c) };
+    // As a hand-over there is no approval to show: a draft and an approved message are both simply "written".
+    const written = OUTREACH_SUITE_HIDDEN && !!cur && (cur.status === "draft" || cur.status === "approved");
+    const chip = versions ? SHORT_STATE.variant : cur ? (cur.repliedAt ? "Replied" : written ? "Written" : SHORT_STATE[cur.status] ?? null) : null;
+    return { channel: c, chip, detail: versions ? "Versions to choose from" : cur ? (written ? "Written, ready to copy or open" : cur.stateLabel) : "No message yet", disabled: offFor(c) };
   });
 
   const backBar = (
@@ -133,7 +136,7 @@ export default function OutreachStudioPage() {
             </div>
           </div>
           <ChannelSelector tabs={tabs} value={channel} onChange={(c) => { setChannel(c); setDirty(false); }} />
-          {current && <p className="text-xs text-muted-foreground lg:hidden" data-testid="studio-mobile-state">{CHANNEL_LABEL[channel]}: <span className="font-semibold text-foreground">{current.stateLabel}</span></p>}
+          {current && !(OUTREACH_SUITE_HIDDEN && (current.status === "draft" || current.status === "approved")) && <p className="text-xs text-muted-foreground lg:hidden" data-testid="studio-mobile-state">{CHANNEL_LABEL[channel]}: <span className="font-semibold text-foreground">{current.stateLabel}</span></p>}
         </div>
       </header>
 

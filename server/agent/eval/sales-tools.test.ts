@@ -5,6 +5,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// The full outreach suite (shared/flags.ts OUTREACH_SUITE_HIDDEN = false) is what this file pins, whatever the flag says
+// today; shared/outreach-hand-over.test.ts pins the hand-over shape.
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), OUTREACH_SUITE_HIDDEN: false }));
 vi.mock("../../storage", async () => (await import("./world-mocks")).storageMock());
 vi.mock("../../entitlements", async () => (await import("./world-mocks")).entitlementsMock());
 vi.mock("../../emails", async () => (await import("./world-mocks")).emailsMock());

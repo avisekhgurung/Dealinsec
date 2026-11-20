@@ -22,8 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/hooks/useAuth";
 import { trackEvent } from "@/lib/analytics";
 import { dismissGettingStarted, getFirstGoal, isGettingStartedDismissed, setFirstGoal } from "@/lib/first-goal";
-import { DEAL_SUITE_HIDDEN } from "@shared/flags";
-import { IDEAL_CLIENT_URL, listUrl, type LeadList } from "@/lib/leads";
+import { DEAL_SUITE_HIDDEN, OUTREACH_SUITE_HIDDEN } from "@shared/flags";
+import { IDEAL_CLIENT_URL, OUTREACH_QUEUE_URL, listUrl, type LeadList } from "@/lib/leads";
 import { OUTBOUND_RUNS_URL } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
 import { Mascot } from "@/components/ai-league/mascot";
@@ -82,9 +82,12 @@ export function GettingStarted() {
   const runs = useQuery<{ runs: unknown[] }>({ queryKey: [OUTBOUND_RUNS_URL], enabled: visible && seeDeals, retry: false });
   // Same key as the Settings ideal-client card, so they share a cache entry.
   const ideal = useQuery<{ isSet?: boolean }>({ queryKey: [IDEAL_CLIENT_URL], enabled: visible && seeDeals, retry: false });
+  // As a hand-over nobody marks a message sent, so "a message was written" is what the first-message step can see: the
+  // outreach list's waiting rows (drafts and handed-over messages), the same cache entry Home's Today panel reads.
+  const written = useQuery<{ items: unknown[] }>({ queryKey: [`${OUTREACH_QUEUE_URL}?status=waiting`], enabled: visible && seeDeals && OUTREACH_SUITE_HIDDEN, retry: false });
 
   if (!visible) return null;
-  if ([deals, quotes, contracts, invoices, leads, runs, ideal].some((q) => q.isLoading)) return null;
+  if ([deals, quotes, contracts, invoices, leads, runs, ideal, written].some((q) => q.isLoading)) return null;
 
   const can = {
     outbound: seeDeals && !unavailable(runs.error),
@@ -99,6 +102,7 @@ export function GettingStarted() {
     outboundRuns: runs.isError || !runs.data ? null : runs.data.runs.length,
     leads: leads.isError || !leads.data ? null : leads.data.total,
     contactedLeads: leads.isError || !c ? null : CONTACTED_STAGES.reduce((n, s) => n + (c[s] ?? 0), 0),
+    writtenMessages: !OUTREACH_SUITE_HIDDEN || written.isError || !written.data ? null : written.data.items.length,
     idealClientSet: ideal.isError || !ideal.data ? null : ideal.data.isSet === true,
     deals: count(deals),
     quotations: count(quotes),

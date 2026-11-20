@@ -1,4 +1,4 @@
-import { DEAL_SUITE_HIDDEN } from "./flags";
+import { DEAL_SUITE_HIDDEN, OUTREACH_SUITE_HIDDEN } from "./flags";
 /**
  * The "Get started" checklist: what a new account does first, in the order that
  * fits what the person said they want to do (their first goal, asked during
@@ -43,6 +43,9 @@ export interface Facts {
   leads: number | null;
   /** Leads at stage "contacted" or later. */
   contactedLeads: number | null;
+  /** Messages written and not discarded (draft or handed over). Read only when outreach is a hand-over; optional so
+   *  older callers and the full suite, which never look at it, need not supply it. */
+  writtenMessages?: number | null;
   /** The Settings ideal client has been saved (it is what every draft describes the sender from). */
   idealClientSet: boolean | null;
   deals: number | null;
@@ -120,9 +123,14 @@ export function checklistFor(goal: FirstGoal | null, facts: Facts, can: Checklis
         detail: "Save a company from a search, or add one you already know.",
       },
       {
-        id: "first_message", module: "leads", href: "/leads", done: has(facts.contactedLeads),
-        title: "Approve and send a first message",
-        detail: "Review the drafted message, then send it from your own email app.",
+        // As a hand-over (./flags OUTREACH_SUITE_HIDDEN) nobody tells DealInSec a message was sent, so the step is the
+        // part it can see: a message was written. A lead the person moved to "contacted" themselves still counts.
+        id: "first_message", module: "leads", href: OUTREACH_SUITE_HIDDEN ? "/outbound?view=prospects" : "/leads",
+        done: OUTREACH_SUITE_HIDDEN ? has(facts.writtenMessages ?? null) || has(facts.contactedLeads) : has(facts.contactedLeads),
+        title: OUTREACH_SUITE_HIDDEN ? "Write a first message" : "Approve and send a first message",
+        detail: OUTREACH_SUITE_HIDDEN
+          ? "Press Write message on a company, then copy it or open it in Gmail or WhatsApp. You send it from your own email app or phone."
+          : "Review the drafted message, then send it from your own email app.",
       },
       // Finding and winning the conversation IS this goal, start to end. The Deal Suite is a separate, free part of
       // the product with its own goals below (manage_deals, get_paid); it is deliberately not bolted onto the end of

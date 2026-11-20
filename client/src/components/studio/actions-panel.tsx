@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { SIGN_IN_NEEDED, profileUrl, type ShortChannel } from "@shared/channels";
 import { SiGmail } from "react-icons/si";
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 
 export interface ActionsPanelProps {
   leadId: number;
@@ -59,6 +60,23 @@ function Block({ title, children, testId }: { title: string; children: React.Rea
       {children}
     </section>
   );
+}
+
+/**
+ * Copies text that is only known after a server check, without losing the press: the copy is STARTED at once (a
+ * phone's browser refuses one that starts after a wait) and is handed its text when it arrives. Browsers without
+ * that kind of copy fall back to copying once the text is known. Rejects when the text never arrives or the browser
+ * refuses, and then nothing was copied.
+ */
+export function copyWhenReady(text: Promise<string>): Promise<void> {
+  const Item = (globalThis as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem;
+  if (Item && typeof navigator.clipboard?.write === "function") {
+    try {
+      return navigator.clipboard.write([new Item({ "text/plain": text.then((t) => new Blob([t], { type: "text/plain" })) })])
+        .catch(async () => navigator.clipboard.writeText(await text));
+    } catch { /* an older ClipboardItem that takes no promise: fall through */ }
+  }
+  return text.then((t) => navigator.clipboard.writeText(t));
 }
 
 export function ActionsPanel(p: ActionsPanelProps) {
@@ -130,7 +148,49 @@ export function ActionsPanel(p: ActionsPanelProps) {
   const followUps = p.tickets.filter((t) => t.kind === "follow_up" && t.status === "open").sort((a, b) => String(a.dueAt ?? "").localeCompare(String(b.dueAt ?? "")));
   const doneFu = useMutation({ mutationFn: (tid: number) => leadCall("POST", followUpDoneUrl(p.leadId, tid), {}), onSuccess: p.refresh, onError: fail("Couldn't close it") });
 
-  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending;
+  /*
+   * The hand-over with no queue (shared/flags.ts OUTREACH_SUITE_HIDDEN): Copy, Gmail, the email app, WhatsApp or
+   * LinkedIn in one press. That press IS the person's approval of exactly this text, so the server's approval runs
+   * first (do-not-contact and the suppression list included) and nothing is handed over when it refuses. A tab that
+   * must open is opened at once, while the press still counts as the person's, and pointed at its address after.
+   */
+  const simple = OUTREACH_SUITE_HIDDEN;
+  type How = "copy" | "gmail" | "mail" | "open";
+  const [handing, setHanding] = useState<How | null>(null);
+  const handOver = (how: How) => {
+    if (handing || !m) return;
+    setHanding(how);
+    const url = how === "open" ? openUrlFor({ channel: p.channel, to: m.to, subject: null, body: m.body }, p.company) : null;
+    // Both of these must start inside the press itself (a phone's browser refuses a tab or a copy that starts later).
+    const tab = how === "gmail" || how === "open" ? window.open("", "_blank") : null;
+    // An email with an address goes out through the server's own check of the approved words; one without (copy, or a
+    // compose window the person addresses) uses the text on screen, which is the text just approved.
+    const ready = (async () => {
+      if (m.status === "draft") await act("approve", { bodyHash: m.bodyHash });
+      return isEmail && m.to ? await leadCall<{ to: string; subject: string; body: string }>("POST", messageUrl(m.id, "open"), { bodyHash: m.bodyHash }) : { to: m.to ?? "", subject: m.subject ?? "", body: m.body };
+    })();
+    const copies = how === "copy" || (how === "open" && p.channel !== "whatsapp");
+    const copied = copies ? copyWhenReady(ready.then((mail) => (isEmail ? copyText({ channel: "email", subject: mail.subject, body: mail.body }) : m.body))) : Promise.resolve();
+    copied.catch(() => undefined); // read below; a refusal upstream must not surface twice
+    void (async () => {
+      try {
+        const mail = await ready;
+        const copyOk = await copied.then(() => true, () => false);
+        if (how === "copy" && !copyOk) { toast({ title: "Couldn't copy", description: "Select the text and copy it yourself.", variant: "destructive" }); return; }
+        if (how === "gmail" && tab) { tab.opener = null; tab.location.href = gmailComposeUrl(mail.to || null, mail.subject, mail.body); }
+        if (how === "open" && tab && url) { tab.opener = null; tab.location.href = url; }
+        if (how === "mail") window.location.href = mailtoUrl(mail.to || null, mail.subject, mail.body);
+        handoff(how === "copy" ? "copied" : "opened");
+        if (how === "copy") toast({ title: "Copied", description: isEmail ? "Paste it into your email and send it." : `Paste it on ${CHANNEL_LABEL[p.channel]} and send it.` });
+        else if (how === "open" && p.channel !== "whatsapp") toast(copyOk ? { title: "Message copied", description: `${CHANNEL_LABEL[p.channel]} can't be filled in from outside. Paste the message there and send it.` } : { title: "Couldn't copy it", description: "Come back and press Copy message, then paste it there.", variant: "destructive" });
+      } catch (e) {
+        tab?.close();
+        toast({ title: "Couldn't hand it over", description: leadError(e), variant: "destructive" });
+      } finally { setHanding(null); p.refresh(); }
+    })();
+  };
+
+  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing;
   const unsent = !!m && ["draft", "approved"].includes(m.status);
   const openHref = m && !isEmail ? openUrlFor({ channel: p.channel, to: m.to, subject: null, body: m.body }, p.company) : null;
   // Instagram's and Messenger's message links only open for someone already signed in to that app here; signed out
@@ -142,7 +202,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
 
   return (
     <section aria-labelledby="studio-actions-h" className="space-y-5" data-testid="studio-actions">
-      <h2 id="studio-actions-h" className="sr-only">Send and follow up</h2>
+      <h2 id="studio-actions-h" className="sr-only">{simple ? "Copy or open the message" : "Send and follow up"}</h2>
 
       <Block title="Where it goes" testId="studio-destination">
         {isEmail ? (
@@ -166,12 +226,42 @@ export function ActionsPanel(p: ActionsPanelProps) {
         {p.doNotContact && <p className="text-xs font-medium text-destructive">This lead is marked do-not-contact.</p>}
       </Block>
 
-      <Block title="Send it yourself" testId="studio-send">
+      <Block title={simple ? "Copy it or open it" : "Send it yourself"} testId="studio-send">
         <p className="text-sm text-muted-foreground">{HOW_YOU_SEND[p.channel]}</p>
-        {m && <p className="text-sm" data-testid="studio-state">Now: <span className="font-semibold">{m.stateLabel}</span>{m.sentAt && m.status === "sent" ? <span className="text-muted-foreground"> · {day(m.sentAt)}</span> : null}</p>}
+        {m && (!simple || !["draft", "approved"].includes(m.status)) && <p className="text-sm" data-testid="studio-state">Now: <span className="font-semibold">{m.stateLabel}</span>{m.sentAt && m.status === "sent" ? <span className="text-muted-foreground"> · {day(m.sentAt)}</span> : null}</p>}
         {!m && <p className="text-sm text-muted-foreground">Write the message first (in the middle).</p>}
 
-        {m && p.canEdit && (
+        {simple && m && p.canEdit && unsent && (
+          <div className="sticky-actions flex flex-col gap-2" data-testid="studio-handover">
+            <Button onClick={() => handOver("copy")} disabled={busy || p.dirty} title={p.dirty ? "Save your changes first" : undefined} data-testid="studio-copy">
+              {handing === "copy" ? <Spin /> : <Copy className="mr-1.5 h-4 w-4" />}Copy message
+            </Button>
+            {isEmail ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => handOver("gmail")} disabled={busy || p.dirty} data-testid="studio-open-gmail">
+                  {handing === "gmail" ? <Spin /> : <SiGmail className="mr-1.5 h-4 w-4" aria-hidden />}Open in Gmail
+                </Button>
+                <Button variant="outline" onClick={() => handOver("mail")} disabled={busy || p.dirty} data-testid="studio-open">
+                  {handing === "mail" ? <Spin /> : <ExternalLink className="mr-1.5 h-4 w-4" />}Email app
+                </Button>
+              </div>
+            ) : (
+              <Button variant="outline" onClick={() => handOver("open")} disabled={busy || p.dirty || !openHref} title={!openHref ? DESTINATION[p.channel].missing : undefined} data-testid="studio-open">
+                {handing === "open" ? <Spin /> : <ExternalLink className="mr-1.5 h-4 w-4" />}{p.channel === "whatsapp" ? "Open WhatsApp" : m.to ? `Open ${CHANNEL_LABEL[p.channel]}` : `Find them on ${CHANNEL_LABEL[p.channel]}`}
+              </Button>
+            )}
+            <p className="text-xs text-muted-foreground" data-testid="studio-handover-note">
+              {p.dirty ? "Save your changes first, then copy or open it."
+                : isEmail ? (m.to ? "Gmail or your email app opens with the email filled in. You read it and press send there." : "No email address is known for them yet, so the email opens without one. Add their address there, or copy the message.")
+                : p.channel === "whatsapp" ? (openHref ? "WhatsApp opens with the message filled in. You press send there." : "Add their WhatsApp number above to open WhatsApp, or copy the message.")
+                : `${CHANNEL_LABEL[p.channel]} can't be filled in from outside, so opening it also copies the message. Paste it there and send.`}
+            </p>
+            <p className="text-xs text-muted-foreground">DealInSec never sends anything. It can't see whether you sent it or what they replied.</p>
+            <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => void discardIt()} disabled={busy} data-testid="studio-discard"><XIcon className="mr-1.5 h-4 w-4" />Discard draft</Button>
+          </div>
+        )}
+
+        {!simple && m && p.canEdit && (
           <div className="sticky-actions flex flex-col gap-2">
             {m.status === "draft" && (
               <Button onClick={() => approve.mutate()} disabled={busy || p.dirty} title={p.dirty ? "Save your changes first" : undefined} data-testid="studio-approve">
@@ -235,7 +325,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
         )}
       </Block>
 
-      <Block title="Follow-ups" testId="studio-followups">
+      {!simple && <Block title="Follow-ups" testId="studio-followups">
         {followUps.length === 0 ? (
           <p className="text-sm text-muted-foreground">None planned.{m?.status === "sent" ? "" : " You can plan one after you send."}</p>
         ) : (
@@ -249,9 +339,9 @@ export function ActionsPanel(p: ActionsPanelProps) {
           </ul>
         )}
         <p className="text-xs text-muted-foreground">Reminders only. DealInSec never sends a follow-up by itself.</p>
-      </Block>
+      </Block>}
 
-      <Block title="Recent activity" testId="studio-activity">
+      {!simple && <Block title="Recent activity" testId="studio-activity">
         <p className="-mt-1 text-xs text-muted-foreground">On {CHANNEL_LABEL[p.channel]}, plus the lead's stage changes.</p>
         {activity.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing yet.</p>
@@ -270,7 +360,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
             })}
           </ol>
         )}
-      </Block>
+      </Block>}
 
       {m && <ReplyDialog open={replyOpen} onOpenChange={setReplyOpen} leadId={p.leadId} channel={p.channel} message={m} refresh={p.refresh} />}
       <FollowUpDialog open={fuOpen} onOpenChange={setFuOpen} leadId={p.leadId} channel={p.channel} refresh={p.refresh} />

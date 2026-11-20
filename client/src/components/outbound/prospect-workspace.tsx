@@ -26,6 +26,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { EXPORT_URL, PREPARE_OUTREACH_URL, WORKSPACE_URL, countryName } from "@/lib/outbound";
 import { leadCall, leadError, refreshLeads } from "@/lib/leads";
 import { PREPARE_MAX, type PrepareOutcome } from "@shared/outreach-safety";
+import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { SAMPLE_MAX } from "@shared/sample-pack";
 import { SampleShareDialog } from "./sample-share";
 import { cn } from "@/lib/utils";
@@ -344,7 +345,7 @@ export function ProspectWorkspace({ canExport, onOpen, onPrepared }: { canExport
           )}
           <span className="ml-auto flex gap-2">
  {canExport && sel.mode === "ids" && <Button size="sm" variant="outline" onClick={() => setShareOpen(true)} disabled={count > SAMPLE_MAX} title={count > SAMPLE_MAX ? `A sample holds up to ${SAMPLE_MAX} prospects` : "A public page with these prospects and the proof, to send with a message"} data-testid="share-sample">Share sample</Button>}
-            {canExport && sel.mode === "ids" && <Button size="sm" variant="outline" onClick={() => setPrepareOpen(true)} disabled={count > PREPARE_MAX} title={count > PREPARE_MAX ? `Prepare drafts for up to ${PREPARE_MAX} prospects at a time` : undefined} data-testid="prepare-drafts">Prepare drafts</Button>}
+            {canExport && !OUTREACH_SUITE_HIDDEN && sel.mode === "ids" && <Button size="sm" variant="outline" onClick={() => setPrepareOpen(true)} disabled={count > PREPARE_MAX} title={count > PREPARE_MAX ? `Prepare drafts for up to ${PREPARE_MAX} prospects at a time` : undefined} data-testid="prepare-drafts">Prepare drafts</Button>}
             {canExport && <Button size="sm" onClick={() => askExport(sel, sel.mode === "filter" ? `All ${count} prospects matching ${hasActiveFilters(sel.filters) ? "your filters" : "the workspace"}` : `${count} selected prospect${count === 1 ? "" : "s"}`)} disabled={count > MAX_EXPORT_ROWS} data-testid="export-selected"><Download className="mr-1.5 h-4 w-4" />Export selected</Button>}
             <Button size="sm" variant="outline" onClick={() => setSel(NO_SELECTION)} data-testid="selection-clear">Clear selection</Button>
           </span>

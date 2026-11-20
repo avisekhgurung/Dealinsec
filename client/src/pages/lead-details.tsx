@@ -40,7 +40,7 @@ import { CLAIM_STATUS_HINT, CLAIM_STATUS_LABEL, claimProvenance, leadSource, los
 import type { ActionKey, NextAction } from "@shared/next-action";
 import { memberCan } from "@shared/permissions";
 import { CLAIM_STATUSES, TICKET_KINDS } from "@shared/leads";
-import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { DEAL_SUITE_HIDDEN, OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { ACTIVITY_LABEL as EVENT_LABEL, activityActor, activityDetail, activityThreadId, conversationHref } from "@shared/activity-text";
 
 const CLAIM_STYLE: Record<string, string> = {
@@ -243,7 +243,7 @@ export default function LeadDetailsPage() {
             </div>
             <div className="flex shrink-0 flex-wrap justify-end gap-2">
               {!lead.archivedAt && !lead.doNotContact && (
-                <Button size="sm" asChild data-testid="button-write-outreach"><Link href={`/leads/${lead.id}/outreach`}><Sparkles className="mr-1.5 h-3.5 w-3.5" />Write outreach</Link></Button>
+                <Button size="sm" asChild data-testid="button-write-outreach"><Link href={`/leads/${lead.id}/outreach`}><Sparkles className="mr-1.5 h-3.5 w-3.5" />{OUTREACH_SUITE_HIDDEN ? "Write message" : "Write outreach"}</Link></Button>
               )}
               {canEdit && !lead.archivedAt && (
                 <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} data-testid="button-edit-lead"><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
