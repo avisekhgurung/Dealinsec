@@ -12,7 +12,7 @@ import { POSTS } from "./blog";
 import { COMPARISON_PAGES } from "./comparison-pages";
 import { PAGES } from "./category-pages";
 import { TOOLS } from "./tools";
-import { AUDIENCE_LINE, CAPABILITIES, EASE_OF_USE, MARKETS, ONE_LINER, OUT_OF_DATE_CLAIMS, PRICING_LINES, SECONDARY_AUDIENCE, SUMMARY, SUPPORT_EMAIL, TAGLINE, WORKFLOW } from "@shared/product-facts";
+import { AUDIENCE_LINE, CAPABILITIES, EASE_OF_USE, MARKETS, ONE_LINER, OUT_OF_DATE_CLAIMS, PRICING, PRICING_LINES, SECONDARY_AUDIENCE, SUMMARY, SUPPORT_EMAIL, TAGLINE, WORKFLOW } from "@shared/product-facts";
 
 /**
  * One factual line per free tool, keyed by slug: what it takes in and what it
@@ -111,7 +111,7 @@ ${capability("live")}
 ${capability("limited")}
 - Not available:
 ${capability("not_available")}
-- Pricing:
+- Pricing (current since ${new Date(`${PRICING.pricesFrom}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; any other price for DealInSec Pro is out of date):
 ${PRICING_LINES.map((l) => `  - ${l}`).join("\n")}
 - Free tools: browser-based document tools that need no account and do not store what is typed on DealInSec's servers.
 

@@ -9,6 +9,10 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(PRICING.proMonthlyInr).toBe(GLOBAL_PLANS.INR.monthly!.amount);
     expect(PRICING.proMonthlyInr).toBe(999); // from 20 Nov 2026 (₹299 from 12 Nov; priced in researched leads)
     expect(PRICING.agencyMonthlyInr).toBe(2999); // Agency, Nov 2026
+    // The day the current prices took effect: a real ISO date, never in the future (it is a sitemap lastmod and the
+    // "current since" line in /llms.txt, which answer engines use to tell a stale crawl from the current price).
+    expect(PRICING.pricesFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(new Date(`${PRICING.pricesFrom}T00:00:00Z`).getTime()).toBeLessThanOrEqual(Date.now());
     expect("proYearlyInr" in PRICING).toBe(false); // one plan, monthly: no annual plan is sold
     expect("trialDays" in PRICING).toBe(false); // there is no trial (server/trial.ts)
     // No free-plan deal cap since 13 Nov 2026: the deal-to-invoice flow is free and unmetered, so the facts

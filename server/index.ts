@@ -15,6 +15,7 @@ import { registerCategoryPages, categorySitemapPaths } from './category-pages';
 import { registerComparisonPages, comparisonSitemapPaths } from './comparison-pages';
 import { llmsTxt } from './llms';
 import { indexableSpaPaths } from './site-head';
+import { PRICING } from '@shared/product-facts';
 import { registerLegacyRedirects } from './legacy-redirects';
 // The ledger key only, from a module with no side effects. NEVER import
 // script/migrate-money-minor-units.ts here: that bundles its CLI into the server.
@@ -143,8 +144,10 @@ process.on("uncaughtException", (e) => {
     // Entries are either a bare path or { loc, lastmod } — blog posts carry a
     // real last-modified date; a date that is invented (e.g. "today") would
     // teach Google to distrust the field, so tools/category pages omit it.
+    // The homepage carries the prices, so its lastmod is the real day they last changed (PRICING.pricesFrom): the
+    // signal that tells a crawler holding an older copy to come back.
     const entries: (string | { loc: string; lastmod?: string })[] = [
-      ...indexableSpaPaths(),
+      ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: PRICING.pricesFrom } : p)),
       ...categorySitemapPaths(), ...comparisonSitemapPaths(), ...toolSitemapPaths(), ...blogSitemapPaths(),
     ];
     const urls = entries

@@ -161,6 +161,10 @@ export const PRICING = {
   /** DealInSec Agency (Nov 2026): 200 researched leads and 10 seats a month. server/razorpayClient.ts getAgencyMonthlyPrice default; product-facts.test.ts checks they agree. */
   agencyMonthlyInr: 2999,
   extraSeatInr: EXTRA_SEAT_PRICE_INR,
+  /** The day these prices took effect (ISO). A real date, not "today": it is the homepage's sitemap lastmod and is
+   *  printed beside the prices in /llms.txt, so answer engines holding an older crawl can tell which figure is current.
+   *  Change it only when a price actually changes. */
+  pricesFrom: "2026-11-20",
   /** Who can buy a paid plan today. */
   checkout: "India only: paid plans are bought in Indian rupees through Razorpay (UPI, cards, netbanking) by a workspace in India. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.",
 } as const;
