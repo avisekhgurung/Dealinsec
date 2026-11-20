@@ -32,13 +32,13 @@ import { authErrorMessage } from "@/lib/auth-copy";
 /** The three things the product does, the same three the homepage hero shows, in the order they happen. */
 const JOURNEY = [
   { icon: Radar, label: "Find clients", text: "AI research with evidence and a reason to reach out now" },
-  { icon: Handshake, label: "Win deals", text: "Outreach you approve; leads and follow-ups on one record" },
+  { icon: Handshake, label: "Win deals", text: "A first message written for you to send; follow-ups written too" },
   { icon: Wallet, label: "Get paid", text: "Quotation, signed agreement, invoice and payment tracking, free" },
 ];
 
 const PROOF_POINTS = [
   "Built for freelancers and service providers in India",
-  "AI finds clients with evidence; you approve every message, nothing is sent automatically",
+  "AI finds clients with evidence and writes the first message; you send it, nothing goes out on its own",
   "Deal to invoice free on every plan: quotation, agreement, invoice, payment tracking",
   "Free plan, no credit card required. Pro when you need more",
 ];
@@ -200,7 +200,7 @@ export default function AuthPage() {
               <p className="text-sm text-muted-foreground mt-1.5 mb-6">
                 {mode === "signup"
                   ? "Find clients with evidence, and run every won deal from quotation to invoice, free. No credit card required."
-                  : "Log in and pick up where your AI team left off."}
+                  : "Log in and pick up where you left off."}
               </p>
 
               <Button
@@ -382,8 +382,8 @@ export default function AuthPage() {
             <span className="text-emerald-300">Win deals. Get paid.</span>
           </h2>
           <p className="text-emerald-100/70 mt-4 text-sm leading-relaxed">
-            Your AI team finds potential clients with evidence and drafts the outreach you
-            approve. Deal to invoice is free on every plan.
+            DealInSec finds potential clients with evidence, grades each one, and writes the first
+            message for you to send. Deal to invoice is free on every plan.
           </p>
 
           <ol className="mt-8 space-y-2.5">

@@ -14,6 +14,7 @@ import { RUN_STATUS_TEXT, leagueCall, refreshLeague, runUrl, useRun, when, type 
 import { leadError } from "@/lib/leads";
 import { Mascot } from "./mascot";
 import { showTime } from "@shared/league-campaign";
+import { NAV_GROUP_LABELS } from "@shared/nav-model";
 
 const STATUS_TONE: Record<string, string> = {
   completed: "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-900",
@@ -173,7 +174,7 @@ export function RunDetail({ id, onClose }: { id: string; onClose?: () => void })
       <details className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
         <summary className="cursor-pointer select-none font-medium text-foreground/80">Details</summary>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt>Started from</dt><dd>{run.source === "schedule" ? "A schedule" : run.source === "chat" ? `Chat with ${id_.name}` : "AI Team"}</dd>
+          <dt>Started from</dt><dd>{run.source === "schedule" ? "A schedule" : run.source === "chat" ? `Chat with ${id_.name}` : NAV_GROUP_LABELS.league}</dd>
           <dt>Queued</dt><dd>{when(run.createdAt)}</dd>
           {run.startedAt && <><dt>Started</dt><dd>{when(run.startedAt)}</dd></>}
           {run.finishedAt && <><dt>Finished</dt><dd>{when(run.finishedAt)}</dd></>}

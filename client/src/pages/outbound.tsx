@@ -48,6 +48,7 @@ import { DISCOVERY_PRESETS, suggestDiscoveryMode, type DiscoveryMode, type Disco
 import { takeOutboundPrefill } from "@/lib/outbound-prefill";
 import { getTargetMarket } from "@/lib/first-goal";
 import { OUTREACH_SUITE_HIDDEN, SOCIAL_INTENT_HIDDEN } from "@shared/flags";
+import { NAV_GROUP_LABELS } from "@shared/nav-model";
 import { cn } from "@/lib/utils";
 import { memberCan } from "@shared/permissions";
 
@@ -546,7 +547,7 @@ export default function OutboundPage() {
         <div className="flex items-center justify-between gap-4 px-4 py-4 lg:mx-auto lg:max-w-[1600px] lg:px-8">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight lg:text-2xl">Client Radar <span aria-hidden>🔎</span></h1>
-            <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">Find potential clients for your services: companies that fit, a reason to get in touch now, and the evidence behind each one. You can also ask Nibo in AI Team to run a search; the results show here.</p>
+            <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">Find potential clients for your services: companies that fit, a reason to get in touch now, and the evidence behind each one. You can also ask Nibo in {NAV_GROUP_LABELS.league} to run a search; the results show here.</p>
           </div>
           <NotificationBell className="lg:hidden" />
         </div>
