@@ -853,7 +853,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>Find new clients</b><p>Client Radar researches companies that fit what you sell, or lists local businesses in a city from Google Maps, with sources for what it finds. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days.</p></div>
     <div class="ft"><b>Do-not-contact, respected</b><p>Add an email address or a whole domain once and DealInSec won't draft or approve messages to it.</p></div>
   </div>
-  <div class="callout honest"><b>What it doesn't do</b><p>There is no separate client directory: a client's details live on their lead and their deals. DealInSec doesn't send emails or WhatsApp messages for you, doesn't schedule meetings, isn't a contact database and doesn't replace your accounting software. Connecting Gmail is in limited early access, so it isn't available to every workspace yet.</p></div>
+  <div class="callout honest"><b>What it doesn't do</b><p>There is no separate client directory: a client's details live on their lead and their deals. DealInSec doesn't send emails or WhatsApp messages for you on its own: an email goes out only when you press Send, from your own address once you connect it with an app password, or you send it yourself. It doesn't schedule meetings, isn't a contact database, doesn't read your inbox and doesn't replace your accounting software.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Spreadsheet vs DealInSec</h2>

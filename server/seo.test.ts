@@ -740,8 +740,9 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
     expect(body).toMatch(/does not process them/);
     expect(body).toMatch(/isn't a certified digital signature/);
     expect(body).toMatch(/paid plans can't be bought from the US yet/);
-    expect(body).toMatch(/never read by AI: DealInSec never sends Gmail content to an AI model/);
-    expect(body).toMatch(/limited early access/);
+    expect(body).toMatch(/one email per press/);
+    expect(body).toMatch(/never sends anything on its own and never reads your inbox/);
+    expect(body).not.toMatch(/limited early access/);
     // no claims the product can't back
     expect(body).not.toMatch(/GST-ready|automatically sends|unified inbox|syncs your inbox|collects? (client )?payments/i);
   });
@@ -840,11 +841,13 @@ describe("/crm-for-freelancers: a simple CRM for Indian freelancers", () => {
     expect(faq.mainEntity.map((q: any) => q.name)).toEqual(page.faq.map((f) => f.q));
   });
 
-  it("says what it doesn't do: no client directory, no sending for you, Gmail limited", () => {
+  it("says what it doesn't do: no client directory, no sending on its own, no inbox reading", () => {
     const t = text();
     expect(t).toMatch(/no separate client directory/);
-    expect(t).toMatch(/doesn.t send emails or whatsapp messages for you/);
-    expect(t).toMatch(/limited early access/);
+    expect(t).toMatch(/doesn.t send emails or whatsapp messages for you on its own/);
+    expect(t).toMatch(/only when you press send/);
+    expect(t).toMatch(/doesn.t read your inbox/);
+    expect(t).not.toMatch(/limited early access/);
     expect(t).not.toMatch(/(?<!doesn.t |not )guarantee[ds]? (clients|replies|leads)|sends? (follow-ups|reminders) automatically|gst-ready/);
   });
 });

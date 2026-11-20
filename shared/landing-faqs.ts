@@ -53,7 +53,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Does DealInSec work with Gmail?",
-    a: "Connecting Gmail, or a Google Workspace business address such as you@yourcompany.com, is in limited early access for selected workspaces while Google's verification is completed, so it isn't available to everyone yet. Where it is switched on, a reply to your outreach is matched to the lead and shown on its record, the lead moves to Replied, its pending follow-ups stop, and your Today list shows how many leads have replied. Replies are sorted by fixed rules (interested, not interested, opt-out, bounce) and are never read by AI: DealInSec never sends Gmail content to an AI model.",
+    a: "Yes, for sending. In Settings → Email you connect your Gmail with a Google app password (or a Zoho or business email with its password), and every message you've read gets a Send button: it goes out from your own address, one email per press, within a daily limit. DealInSec never sends anything on its own and never reads your inbox, so it can't see replies. You can also open any message in Gmail and send it there yourself.",
   },
   {
     q: "Is the deal-to-invoice flow really free?",

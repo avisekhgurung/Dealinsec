@@ -26,10 +26,12 @@ describe("Ask DealInSec: the prompt", () => {
       expect(p).toMatch(/freelancers, solo consultants and small B2B service agencies of about 1 to 10 people/);
       expect(p).not.toMatch(/India's freelancers|designers, developers, writers, video editors/);
     });
-    it(`(${country}) holds the honesty rules: availability, email, Gmail and AI, checkout, payments`, () => {
-      expect(p).toMatch(/whether something is available now, limited \(such as Gmail\), or not available/);
+    it(`(${country}) holds the honesty rules: availability, email (app password, no inbox reading), checkout, payments`, () => {
+      expect(p).toMatch(/whether something is available now, limited, or not available/);
       expect(p).toMatch(/never sends emails, follow-ups or reminders on its own/);
-      expect(p).toMatch(/Gmail content is never sent to an AI model/);
+      expect(p).toMatch(/Gmail with a Google app password/);
+      expect(p).toMatch(/never reads anyone's inbox/);
+      expect(p).toMatch(/Never say AI reads or classifies anyone's email/);
       expect(p).toMatch(/Paid plans can be bought only in India for now/);
       expect(p).toMatch(/never collects or processes payments/);
       expect(p).toMatch(/NEVER invent features, prices, plan limits, integrations, dates/);

@@ -104,7 +104,7 @@ function Qualification({ b }: { b: Brief }) {
         <p>A verified email alone doesn't make a prospect ready, and readiness doesn't mean the contact is verified.</p>
       </StateRow>
       <StateRow title="Outreach eligibility" state={p.leadId ? "partial" : "unknown"} label={p.leadId ? "Decided on the lead" : "Not assessed here"}>
-        <p>{OUTREACH_SUITE_HIDDEN ? "DealInSec never sends anything. Press Write message to get a draft you copy or open in Gmail, WhatsApp or LinkedIn; do-not-contact is checked there." : p.leadId ? "Outreach is drafted and approved on the lead, where do-not-contact and approval rules apply." : "Nothing is sent from Client Radar. Add it to Leads to draft outreach for your approval; consent and do-not-contact are checked there."}</p>
+        <p>{OUTREACH_SUITE_HIDDEN ? "Nothing is sent from here. Press Write message to get a draft you send from your connected email, or copy or open in Gmail, WhatsApp or LinkedIn; do-not-contact is checked there." : p.leadId ? "Outreach is drafted and approved on the lead, where do-not-contact and approval rules apply." : "Nothing is sent from Client Radar. Add it to Leads to draft outreach for your approval; consent and do-not-contact are checked there."}</p>
       </StateRow>
     </Section>
   );
