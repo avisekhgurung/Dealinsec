@@ -26,7 +26,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Who is DealInSec for?",
-    a: "People who sell services to clients: freelance web developers, designers, digital marketers and SEO consultants, independent consultants and other solo service providers, and small agencies of about 1 to 10 people (web development, software services, digital marketing, SEO, growth, AI automation, content and lead generation), in India and abroad. Creators doing paid brand collaborations are supported too (see below). Pro includes up to 3 team members and Agency up to 10; it is not built for large sales teams.",
+    a: "People who sell services to clients: freelance web developers, designers, digital marketers and SEO consultants, independent consultants and other solo service providers, and small agencies of about 1 to 10 people (web development, software services, digital marketing, SEO, growth, AI automation, content and lead generation), in India and abroad. Pro includes up to 3 team members and Agency up to 10; it is not built for large sales teams.",
   },
   {
     q: "Does DealInSec work on my phone?",
@@ -97,7 +97,7 @@ export const LANDING_FAQS: LandingFaq[] = [
     a: "Yes. Paste the client's email or brief and DealInSec drafts the deal from what was said: the client, scope, amount, dates and terms. Anything the message doesn't state is left as Not specified, nothing is created until you confirm it, and it never invents an amount. It is AI-assisted, so check the draft.",
   },
   {
-    q: "Can freelancers or creators use DealInSec?",
-    a: "Yes. Freelancers and solo consultants are a main audience and use the same workflow as small agencies. Creators who do paid brand collaborations can choose “I work with brands” at sign-up for brand wording and a Brand Collaboration deal type with fields for usage rights, exclusivity and approval. It is the same workflow and pricing; it is not a marketplace and it does not find brand deals.",
+    q: "Can a solo freelancer use DealInSec?",
+    a: "Yes. Freelancers and solo consultants are a main audience and use the same workflow and pricing as small agencies: Client Radar to find companies that fit, Mika to draft the first message you approve, and the free deal-to-invoice flow when you win. It is not a marketplace: it finds and researches companies for you to contact, it does not hand you projects.",
   },
 ];

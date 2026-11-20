@@ -31,3 +31,20 @@ describe("onboarding", () => {
     expect(src).not.toMatch(/first 3 researched/);
   });
 });
+
+describe("client work only, beyond onboarding (21 Nov 2026)", () => {
+  const read = (p: string) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+  it("Settings has no work-type picker; a workspace still in brand mode gets one way out to client work", () => {
+    const settings = read("client/src/pages/settings.tsx");
+    expect(settings).not.toMatch(/AudiencePicker/);
+    expect(settings).toMatch(/=== "brand_collaboration" &&/);
+    expect(settings).toMatch(/saveAudience\.mutate\("client_work"\)/);
+  });
+  it("the homepage menu and footer no longer link the creator page, and its FAQ no longer offers brand mode", async () => {
+    const landing = read("client/src/pages/landing.tsx");
+    expect(landing).not.toMatch(/label: "For creators"/);
+    const { LANDING_FAQS } = await import("@shared/landing-faqs");
+    const faq = LANDING_FAQS.map((f) => `${f.q} ${f.a}`).join("\n");
+    expect(faq).not.toMatch(/I work with brands|brand collaborations|creators/i);
+  });
+});

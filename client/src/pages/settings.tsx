@@ -53,7 +53,6 @@ import {
   SETTINGS_TAB_META, pickSettingsTab, requestedSettingsTab, settingsTabSearch, visibleSettingsTabs,
   type SettingsTab,
 } from "@shared/settings-tabs";
-import { AudiencePicker } from "@/components/audience-picker";
 import { normalizeAudience, type Audience } from "@shared/audience";
 import type { LocaleFields } from "@shared/schema";
 import { DEAL_SUITE_HIDDEN } from "@shared/flags";
@@ -500,29 +499,22 @@ export default function SettingsPage() {
                       )}
                     </SettingsSection>
 
-                    <SettingsSection
-                      title="Work type"
-                      description={DEAL_SUITE_HIDDEN
-                        ? "What kind of work you do. It changes the wording DealInSec uses — nothing you've already created is affected."
-                        : "What kind of work you do. It changes the wording and which deal type is offered first. Your existing deals, quotations, agreements and invoices are not affected."}
-                    >
-                      {orgLoading ? (
-                        <Skeleton className="h-20 w-full rounded-xl" />
-                      ) : (
-                        <>
-                          <AudiencePicker
-                            layout="row"
-                            idPrefix="settings-audience"
-                            value={normalizeAudience(org?.audience)}
-                            onChange={(next) => saveAudience.mutate(next)}
-                            disabled={!canEditOrg || saveAudience.isPending}
-                          />
-                          {!canEditOrg && (
-                            <PermissionNote>Only the Owner or an Admin can change the work type.</PermissionNote>
-                          )}
-                        </>
-                      )}
-                    </SettingsSection>
+                    {/* DealInSec is for client work only (21 Nov 2026, founder's call): there is no work-type choice any more.
+                        A workspace set to brand collaborations before then sees one way out, and nothing else. */}
+                    {!orgLoading && normalizeAudience(org?.audience) === "brand_collaboration" && (
+                      <SettingsSection
+                        title="Work type"
+                        description="This workspace still uses the wording for brand collaborations, which DealInSec no longer offers. Switch to client work to match the rest of the product; your existing deals, quotations, agreements and invoices are not changed."
+                      >
+                        {canEditOrg ? (
+                          <Button onClick={() => saveAudience.mutate("client_work")} disabled={saveAudience.isPending} className="gradient-btn text-white" data-testid="button-switch-client-work">
+                            {saveAudience.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Switch to client work
+                          </Button>
+                        ) : (
+                          <PermissionNote>Only the Owner or an Admin can change the work type.</PermissionNote>
+                        )}
+                      </SettingsSection>
+                    )}
                   </>
                 )}
 

@@ -730,13 +730,15 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
     expect(body).not.toMatch(/a month or a year|Pro Annual|₹299|₹199/);
   });
 
-  it("still links the freelancer and creator pages and the checker", () => {
-    for (const href of ["/for-freelancers", "/for-creators", "/tools/deal-risk-checker"]) expect(body, href).toContain(`href="${href}"`);
+  it("links the freelancer page and the checker, and no longer the creator page (21 Nov 2026: client work only)", () => {
+    for (const href of ["/for-freelancers", "/tools/deal-risk-checker"]) expect(body, href).toContain(`href="${href}"`);
+    expect(body).not.toContain('href="/for-creators"');
+    expect(body).not.toMatch(/brand deals|brand collaborations|I work with brands/i);
   });
 
-  it("answers the freelancer and creator question as a secondary one, without claiming a marketplace", () => {
-    expect(body).toContain("Can freelancers or creators use DealInSec?");
-    expect(body).toMatch(/not a marketplace and it does not find brand deals/);
+  it("answers the solo-freelancer question without claiming a marketplace", () => {
+    expect(body).toContain("Can a solo freelancer use DealInSec?");
+    expect(body).toMatch(/It is not a marketplace/);
   });
 
   it("is honest about outreach, payments, signatures and US checkout", () => {

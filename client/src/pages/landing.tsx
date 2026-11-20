@@ -137,7 +137,6 @@ const NAV_LINKS: (NavLink | { label: string; items: NavLink[] })[] = [
     { label: "For freelancers", href: "/for-freelancers" },
     { label: "For web developers", href: "/for-web-developers" },
     { label: "For marketing agencies", href: "/for-digital-marketing-agencies" },
-    { label: "For creators", href: "/for-creators" },
     { label: "FAQ", href: "#faq" },
   ] },
 ];
@@ -1007,7 +1006,7 @@ function Footer() {
     { label: "Support", href: "mailto:support@dealinsec.com" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" },
   ];
   const more = [
-    { label: "CRM for freelancers", href: "/crm-for-freelancers" }, { label: "For freelancers", href: "/for-freelancers" }, { label: "For creators", href: "/for-creators" },
+    { label: "CRM for freelancers", href: "/crm-for-freelancers" }, { label: "For freelancers", href: "/for-freelancers" },
     { label: "For web developers", href: "/for-web-developers" }, { label: "For SEO freelancers", href: "/for-seo-freelancers" }, { label: "For marketing agencies", href: "/for-digital-marketing-agencies" },
     { label: "For web dev agencies", href: "/for-web-development-agencies" }, { label: "For software agencies", href: "/for-software-agencies" }, { label: "For AI automation", href: "/for-ai-automation-consultants" },
     { label: "Free tools", href: "/tools" },
