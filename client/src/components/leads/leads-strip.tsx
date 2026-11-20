@@ -37,7 +37,7 @@ export function LeadsStrip({ variant = "strip" }: { variant?: "strip" | "tile" }
   const summary = m.empty ? "Start your pipeline: add the companies you want to win." : `${m.open} open${m.won ? ` · ${m.won} won` : ""}${m.lost ? ` · ${m.lost} lost` : ""}`;
   const head = (
     <span className="flex items-center gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><Target className="h-[18px] w-[18px]" /></span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300"><Target className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">Leads</span>
         <span className="block truncate text-xs text-muted-foreground">{summary}</span>
@@ -46,13 +46,13 @@ export function LeadsStrip({ variant = "strip" }: { variant?: "strip" | "tile" }
     </span>
   );
   if (variant === "strip" || m.empty) {
-    return <Link href="/leads" className={cn("rounded-2xl border border-border bg-background px-4 py-3 transition-colors hover:bg-muted/40", variant === "tile" ? "flex flex-col justify-center" : "block")} data-testid="dashboard-leads">{head}</Link>;
+    return <Link href="/leads" className={cn("rounded-3xl border border-border bg-card px-4 py-3 shadow-sm transition-colors hover:bg-muted/40", variant === "tile" ? "flex flex-col justify-center" : "block")} data-testid="dashboard-leads">{head}</Link>;
   }
   return (
-    <Link href="/leads" className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 transition-colors hover:bg-muted/40" data-testid="dashboard-leads" data-variant="tile" aria-label={`Leads: ${summary}. Open the pipeline.`}>
+    <Link href="/leads" className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm transition-colors hover:bg-muted/40" data-testid="dashboard-leads" data-variant="tile" aria-label={`Leads: ${summary}. Open the pipeline.`}>
       {head}
       <span className="block">
-        <span className="block text-3xl font-bold tabular-nums leading-none">{m.open}</span>
+        <span className="block text-4xl font-extrabold tabular-nums leading-none tracking-tight">{m.open}</span>
         <span className="mt-1 block text-xs text-muted-foreground">open {m.open === 1 ? "lead" : "leads"} in your pipeline</span>
       </span>
       <ul className="flex flex-1 flex-col justify-center gap-2" data-testid="dashboard-leads-stages">

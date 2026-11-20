@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Radar, TrendingUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format";
@@ -16,12 +17,15 @@ export function SalesFunnel() {
   const f = q.data?.funnel;
   const top = f?.stages[0].count || 0;
   return (
-    <Card className="glass-card" data-testid="sales-funnel">
-      <CardContent className="space-y-4 p-4">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="sales-funnel">
+      <CardContent className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold">From research to revenue</p>
-            <p className="text-xs text-muted-foreground">The companies researched in the last {days} days, and how far each one got.</p>
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><TrendingUp className="h-5 w-5" /></span>
+            <div className="min-w-0">
+              <p className="text-base font-bold tracking-tight">From research to revenue</p>
+              <p className="text-xs text-muted-foreground">The companies researched in the last {days} days, and how far each one got.</p>
+            </div>
           </div>
           <div className="flex gap-1" role="group" aria-label="Window">
             {FUNNEL_WINDOWS.map((d) => (
@@ -35,7 +39,12 @@ export function SalesFunnel() {
 
         {q.isLoading ? <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-6 w-full" />)}</div>
           : q.isError || !f ? <p className="text-sm text-muted-foreground" data-testid="funnel-error">The results couldn't be loaded right now.</p>
-          : top === 0 ? <p className="text-sm text-muted-foreground" data-testid="funnel-empty">No company researched in this window yet. Run a search and research a few companies; their progress shows up here.</p>
+          : top === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border/80 bg-muted/20 px-6 py-8 text-center" data-testid="funnel-empty">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" aria-hidden><Radar className="h-5 w-5" /></span>
+              <p className="max-w-sm text-sm text-muted-foreground">No company researched in this window yet. Run a search and research a few companies; their progress shows up here.</p>
+            </div>
+          )
           : (
             <>
               <ol className="space-y-1.5" data-testid="funnel-stages">

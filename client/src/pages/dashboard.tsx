@@ -25,7 +25,7 @@ import {
   TrendingUp, IndianRupee, Banknote,
   FileText, Sparkles,
   Crown, Rocket, Users2, UserPlus2, Settings as SettingsIcon,
-  Zap, FileSignature, ArrowUpRight, Radar, UsersRound
+  Zap, FileSignature, ArrowUpRight, Radar, UsersRound, Sunrise, Sun, Moon,
 } from "lucide-react";
 import { USAGE_URL } from "@/lib/credit-keys";
 import {
@@ -33,10 +33,13 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
 import {
-  hasActivePro, hasActiveDealBoost, hasActiveTrial, getSubscriptionType, minorUnitFactor,
+  hasActiveDealBoost, hasActiveTrial, minorUnitFactor,
 } from "@shared/schema";
+import { settingsPlan } from "@/lib/settings-plan";
+import { usePlanPrices, formatRupees, usePlanCheckoutAvailable } from "@/hooks/use-plan-prices";
+import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { TrialCountdown } from "@/components/trial-countdown";
-import { canSeeModule, memberCan } from "@shared/permissions";
+import { canSeeModule, memberCan, PRO_INCLUDED_SEATS } from "@shared/permissions";
 import { useLocale, useMoney, type MoneyFormat } from "@/hooks/use-locale";
 import type { Deal, Contract, BrandInvoice, Quote, User } from "@shared/schema";
 import { listUrl as leadListUrl, type LeadList } from "@/lib/leads";
@@ -79,27 +82,55 @@ function QuickActionsTile({ canSeeOutbound, canCreateDeal, newDealCta }: { canSe
 }
 
 interface TileAllowance { used: number; limit: number; remaining: number }
-/** Searches and AI drafts left in the rolling window, read from the server's own count, with the way to top up. */
+interface UsagePlan { tier: string; label: string; windowDays: number; searches: TileAllowance | null; drafts: TileAllowance | null; prospects: TileAllowance | null }
+const useUsagePlan = () => useQuery<{ ok: boolean; usage: { plan: UsagePlan } }>({ queryKey: [USAGE_URL], retry: false, staleTime: 30_000 });
+
+/** A ring for what is left of an allowance: full when nothing is used. */
+function LeftRing({ a }: { a: TileAllowance }) {
+  const r = 26, c = 2 * Math.PI * r;
+  const left = a.limit > 0 ? Math.max(0, Math.min(1, a.remaining / a.limit)) : 0;
+  return (
+    <span className="relative flex h-16 w-16 shrink-0 items-center justify-center" aria-hidden>
+      <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-muted" />
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - left)}
+          className={cn("transition-[stroke-dashoffset] duration-700", a.remaining === 0 ? "stroke-amber-500" : "stroke-emerald-500")} />
+      </svg>
+      <span className="absolute text-base font-extrabold tabular-nums">{a.remaining}</span>
+    </span>
+  );
+}
+
+/** Researched leads left in the rolling window (what a plan is sold by), then drafts and searches, with the way to top up. */
 function AllowanceTile() {
-  const q = useQuery<{ ok: boolean; usage: { plan: { tier: string; label: string; windowDays: number; searches: TileAllowance | null; drafts: TileAllowance | null } } }>({ queryKey: [USAGE_URL], retry: false, staleTime: 30_000 });
-  const plan = q.data?.usage?.plan;
+  const plan = useUsagePlan().data?.usage?.plan;
   if (!plan) return null;
   const unlimited = plan.tier === "unlimited";
+  const leads = plan.prospects;
   const rows: { label: string; a: TileAllowance | null; href: string }[] = [
-    { label: "Client Radar searches", a: plan.searches, href: "/outbound" },
     { label: "AI outreach drafts", a: plan.drafts, href: "/leads" },
+    { label: "Client Radar searches", a: plan.searches, href: "/outbound" },
   ];
-  const short = rows.some((r) => r.a && r.a.remaining === 0);
+  const short = [leads, ...rows.map((r) => r.a)].some((a) => a && a.remaining === 0);
   return (
-    <Card className="glass-card h-full" data-testid="allowance-tile">
-      <CardContent className="flex h-full flex-col gap-3 p-4">
+    <Card className="h-full rounded-3xl border bg-card shadow-sm" data-testid="allowance-tile">
+      <CardContent className="flex h-full flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold">{plan.label}</p>
+            <p className="flex items-center gap-1.5 text-sm font-bold">{plan.tier !== "free" && <Crown className="h-3.5 w-3.5 text-amber-500" aria-hidden />}{plan.label}</p>
             <p className="text-[11px] text-muted-foreground">{unlimited ? "No monthly limits on this workspace" : `Last ${plan.windowDays} days · each use frees up on its own date`}</p>
           </div>
-          <Link href="/wallet#boosters" className="text-[11px] font-semibold text-primary hover:underline" data-testid="tile-boosters">{short ? "Buy a booster" : "Boosters"}</Link>
+          <Link href="/wallet#boosters" className="shrink-0 text-[11px] font-semibold text-primary hover:underline" data-testid="tile-boosters">{short ? "Get more" : "Top-up packs"}</Link>
         </div>
+        {!unlimited && leads && (
+          <Link href="/outbound" className="flex items-center gap-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/[0.08] to-transparent p-3 ring-1 ring-emerald-500/15 transition hover:ring-emerald-500/30" data-testid="tile-leads-left">
+            <LeftRing a={leads} />
+            <span className="min-w-0">
+              <span className="block text-sm font-bold">{leads.remaining === 1 ? "researched lead left" : "researched leads left"}</span>
+              <span className="block text-xs text-muted-foreground">of {leads.limit} this period · {leads.remaining > 0 ? "find clients now" : "top up to keep going"}</span>
+            </span>
+          </Link>
+        )}
         {!unlimited && (
           <ul className="space-y-2.5">
             {rows.map(({ label, a, href }) => {
@@ -110,7 +141,7 @@ function AllowanceTile() {
                     <span className="text-muted-foreground">{label}</span>
                     <span className="font-semibold tabular-nums">{a ? <>{a.remaining}<span className="font-normal text-muted-foreground"> of {a.limit} left</span></> : "–"}</span>
                   </Link>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", a && a.remaining === 0 ? "bg-amber-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500")} style={{ width: `${pct}%` }} /></span>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", a && a.remaining === 0 ? "bg-amber-500" : pct >= 80 ? "bg-amber-400" : "bg-gradient-to-r from-emerald-500 to-teal-500")} style={{ width: `${pct}%` }} /></span>
                 </li>
               );
             })}
@@ -129,7 +160,7 @@ function TeamSeatsCard() {
   }>({ queryKey: ["/api/org"] });
   if (!org || org.seatLimit <= 1) return null; // solo free orgs skip the strip
   return (
-    <Card className="glass-card" data-testid="team-seats-card">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="team-seats-card">
       <CardContent className="p-4 lg:p-3.5 flex items-center gap-3.5">
         <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
           <Users2 className="w-5 h-5 lg:w-4 lg:h-4 text-primary" />
@@ -161,31 +192,35 @@ function TeamSeatsCard() {
 // Boost → unlimited deals/quotations until the boost expiry.
 // Pro   → plan tier + renewal date. Checked FIRST — paid always wins.
 function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | null }) | null | undefined }) {
-  const proActive = hasActivePro(user);
+  // Billing is the workspace owner's: a teammate in a paid workspace is on that plan, not on Free.
+  const org = useQuery<{ ownerPlan: string; ownerPlanExpiresAt: string | null; ownerOnTrial?: boolean; ownerTrialEndsAt?: string | null }>({ queryKey: ["/api/org"] });
+  const plan = org.data ? settingsPlan(org.data) : settingsPlan({ ownerPlan: user?.plan ?? null, ownerPlanExpiresAt: user?.planExpiresAt ? String(user.planExpiresAt) : null });
   const boostActive = hasActiveDealBoost(user);
   const trialActive = hasActiveTrial(user);
+  const { proMonthlyPrice } = usePlanPrices();
+  const checkoutAvailable = usePlanCheckoutAvailable();
   // The viewer's own locale: a renewal date is about them, not about the org.
   const { locale } = useLocale();
   const fmtDate = (d: Date | string | null | undefined) =>
     d ? new Date(d).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) : null;
 
-  if (proActive) {
-    const tier = getSubscriptionType(user) === "PRO_MONTHLY" ? "Monthly" : "Annual";
+  if (plan.kind === "pro" || plan.kind === "agency") {
+    const leads = OUTBOUND_ALLOWANCE_DEFAULTS[plan.kind].monthlyProspects;
     return (
-      <Card className="glass-card border-emerald-300/40 dark:border-emerald-800/40 relative overflow-hidden" data-testid="subscription-card">
-        <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/[0.07] to-teal-500/[0.05] pointer-events-none" />
-        <CardContent className="relative p-4 lg:p-3.5 flex items-center gap-3.5">
-          <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 shadow-sm shadow-emerald-500/25">
-            <Crown className="w-5 h-5 lg:w-4 lg:h-4 text-amber-300" />
+      <Card className="relative overflow-hidden rounded-3xl border-0 bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-700/20" data-testid="subscription-card">
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/10" />
+        <CardContent className="relative flex items-center gap-3.5 p-5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+            <Crown className="h-5 w-5 text-amber-300" />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm">DealInSec Pro · {tier}</p>
-            <p className="text-xs text-muted-foreground">
-              Unlimited deals, agreements &amp; invoices{user?.planExpiresAt ? ` · valid until ${fmtDate(user.planExpiresAt)}` : ""}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold" data-testid="subscription-plan">DealInSec {plan.label}</p>
+            <p className="text-xs text-emerald-50/85">
+              Up to {leads} researched client leads every {OUTBOUND_WINDOW_DAYS} days{plan.until ? ` · until ${fmtDate(plan.until)}` : ""}
             </p>
           </div>
-          <Link href="/pricing">
-            <Button variant="outline" size="sm" className="flex-shrink-0">Manage</Button>
+          <Link href="/settings?tab=subscription">
+            <Button size="sm" className="shrink-0 border-0 bg-white/15 text-white hover:bg-white/25">Manage</Button>
           </Link>
         </CardContent>
       </Card>
@@ -198,18 +233,18 @@ function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | 
 
   if (boostActive) {
     return (
-      <Card className="glass-card border-emerald-300/40 dark:border-emerald-800/40 relative overflow-hidden" data-testid="subscription-card">
+      <Card className="relative overflow-hidden rounded-3xl border border-emerald-300/40 bg-card shadow-sm dark:border-emerald-800/40" data-testid="subscription-card">
         <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/[0.07] to-teal-500/[0.05] pointer-events-none" />
-        <CardContent className="relative p-4 lg:p-3.5 flex items-center gap-3.5">
-          <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 shadow-sm shadow-emerald-500/25">
-            <Rocket className="w-5 h-5 lg:w-4 lg:h-4 text-white" />
+        <CardContent className="relative flex items-center gap-3.5 p-5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-sm shadow-emerald-500/25">
+            <Rocket className="h-5 w-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm">Deal Boost active</p>
             <p className="text-xs text-muted-foreground">
               Unlimited deals &amp; quotations
               {user?.dealBoostExpiresAt ? ` · until ${fmtDate(user.dealBoostExpiresAt)}` : ""}
-                          </p>
+            </p>
           </div>
           <Link href="/pricing">
             <Button variant="outline" size="sm" className="flex-shrink-0">Upgrade to Pro</Button>
@@ -219,32 +254,29 @@ function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | 
     );
   }
 
-  // Free plan: no credit counters in the UI (they confused users) — just the
-  // plan and an upgrade path. The 4-deals-a-month limit is enforced
-  // server-side and surfaces through the upgrade modal when it's reached.
+  // Free plan: no credit counters here (they confused users), just the plan and what Pro adds, priced from the
+  // payments config and counted from the plan allowances.
   return (
-    <Card
-      className="glass-card relative overflow-hidden"
-      data-testid="subscription-card"
-    >
-      <CardContent className="relative p-4 lg:p-3.5 flex items-center gap-3.5">
-        <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary/10">
-          <Sparkles className="w-5 h-5 lg:w-4 lg:h-4 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm">
-            Free plan
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {DEAL_SUITE_HIDDEN
-              ? "Upgrade to Pro for more AI client searches, outreach drafts and helper tasks, and up to 3 team members"
-              : "Upgrade to Pro for more Client Radar searches, more AI outreach drafts and team members"}
-          </p>
+    <Card className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-card shadow-sm" data-testid="subscription-card">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/[0.08] via-emerald-500/[0.03] to-transparent" />
+      <CardContent className="relative flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:gap-3.5">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 shadow-sm shadow-amber-500/30">
+            <Crown className="h-5 w-5 text-amber-950" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold" data-testid="subscription-plan">
+              You're on Free{checkoutAvailable ? <span className="font-semibold text-muted-foreground"> · Pro is {formatRupees(proMonthlyPrice)}/month</span> : null}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Pro gives you up to {OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads every {OUTBOUND_WINDOW_DAYS} days, each with the reason to contact and a message drafted, and room for {PRO_INCLUDED_SEATS} people.
+            </p>
+          </div>
         </div>
         <Link href="/pricing" onClick={() => trackEvent("upgrade_clicked", { source: "dashboard" })}>
-          <Button size="sm" className="flex-shrink-0 text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700" data-testid="dashboard-upgrade-cta">
-            <Crown className="w-3.5 h-3.5 mr-1.5 text-amber-300" />
-            Upgrade
+          <Button size="sm" className="gradient-btn dis-cta-shine relative w-full shrink-0 overflow-hidden text-white sm:w-auto" data-testid="dashboard-upgrade-cta">
+            <Crown className="mr-1.5 h-3.5 w-3.5 text-amber-300" />
+            Upgrade to Pro
           </Button>
         </Link>
       </CardContent>
@@ -673,6 +705,9 @@ export default function DashboardPage() {
   // just repeat the name that's already in the sidebar footer.
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const GreetingIcon = hour < 12 ? Sunrise : hour < 17 ? Sun : Moon;
+  const usagePlan = useUsagePlan().data?.usage?.plan;
+  const leadsLeft = usagePlan && usagePlan.tier !== "unlimited" ? usagePlan.prospects : null;
   const firstNameOnly = user?.firstName || displayName.split(" ")[0];
   const todayLabel = new Date().toLocaleDateString(fmt.locale, {
     weekday: "long", day: "numeric", month: "long",
@@ -826,7 +861,7 @@ export default function DashboardPage() {
             { label: "Completed", count: completed, color: "bg-emerald-500", dot: "bg-emerald-500" },
           ];
           return (
-            <Card className="glass-card border-0">
+            <Card className="rounded-3xl border bg-card shadow-sm">
               <CardContent className="p-4 lg:p-6">
                 <div className="flex items-center justify-between mb-3 lg:mb-4 flex-wrap gap-2">
                   <div>
@@ -909,7 +944,7 @@ export default function DashboardPage() {
             <>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-5">
                 {/* Revenue trend — single series, the title names it */}
-                <Card className="glass-card border-0 lg:col-span-2">
+                <Card className="rounded-3xl border bg-card shadow-sm lg:col-span-2">
                   <CardHeader className="pb-1 px-4 pt-4 lg:px-6 lg:pt-6">
                     <CardTitle className="text-sm lg:text-base font-semibold">Deal value by month</CardTitle>
                     <p className="text-[11px] lg:text-xs text-muted-foreground mt-0.5">Total deal value by start month · last 6 months</p>
@@ -954,7 +989,7 @@ export default function DashboardPage() {
                 </Card>
 
                 {/* Monthly activity — two count series, one axis, legend chips */}
-                <Card className="glass-card border-0">
+                <Card className="rounded-3xl border bg-card shadow-sm">
                   <CardHeader className="pb-1 px-4 pt-4 lg:px-6 lg:pt-6">
                     <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-sm lg:text-base font-semibold">Monthly activity</CardTitle>
@@ -991,7 +1026,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Pipeline conversion — one hue, width encodes share, direct labels */}
-              <Card className="glass-card border-0">
+              <Card className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 lg:p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div>
@@ -1067,7 +1102,7 @@ export default function DashboardPage() {
                   {platformDist.length > 0 && (() => {
                     const dTotal = platformDist.reduce((s, e) => s + e.count, 0);
                     return (
-                    <Card className="glass-card border-0">
+                    <Card className="rounded-3xl border bg-card shadow-sm">
                       <CardHeader className="pb-1 px-4 pt-4 lg:px-6 lg:pt-6">
                         <CardTitle className="text-sm lg:text-base font-semibold">Deliverables by category</CardTitle>
                         <p className="text-[11px] lg:text-xs text-muted-foreground mt-0.5">How your deliverables split across categories</p>
@@ -1112,7 +1147,7 @@ export default function DashboardPage() {
 
                   {/* Invoice Status — donut + legend */}
                   {moneyPie.length > 0 && (
-                    <Card className="glass-card border-0">
+                    <Card className="rounded-3xl border bg-card shadow-sm">
                       <CardHeader className="pb-1 px-4 pt-4 lg:px-6 lg:pt-6">
                         <CardTitle className="text-sm lg:text-base font-semibold">Invoice status</CardTitle>
                         <p className="text-[11px] lg:text-xs text-muted-foreground mt-0.5">
@@ -1185,7 +1220,7 @@ export default function DashboardPage() {
     <>
 {/* ── Recent Deals — one divided list, not three stacked cards ── */}
         {recentDeals.length > 0 && (
-          <Card className="glass-card border-0 overflow-hidden">
+          <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm">
             <div className="flex items-center justify-between px-4 pt-4 pb-2 lg:px-5 lg:pt-5">
               <div>
                 <h2 className="text-sm lg:text-base font-semibold text-foreground">Recent deals</h2>
@@ -1236,7 +1271,7 @@ export default function DashboardPage() {
     <>
 {/* ── Empty state ── */}
         {deals.length === 0 && !isLoading && (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="py-12 text-center">
               <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 mx-auto mb-4">
                 <Briefcase className="w-8 h-8 text-muted-foreground" />
@@ -1277,14 +1312,24 @@ export default function DashboardPage() {
       {/* Header — compact on mobile, generous on desktop SaaS-style */}
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="flex items-center justify-between gap-4 px-4 py-4 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-5 xl:px-10">
-          <div>
-            <p className="text-xs text-muted-foreground">{todayLabel}</p>
-            <h1 className="text-lg lg:text-2xl font-bold tracking-tight">
-              {greeting}, {firstNameOnly}
-            </h1>
-            <p className="hidden sm:block text-sm text-muted-foreground">Here's what needs your attention today.</p>
+          <div className="flex min-w-0 items-center gap-3 lg:gap-4">
+            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden>
+              <GreetingIcon className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">{todayLabel}</p>
+              <h1 className="truncate text-lg font-bold tracking-tight lg:text-2xl">
+                {greeting}, {firstNameOnly}
+              </h1>
+              <p className="hidden sm:block text-sm text-muted-foreground">Here's what needs your attention today.</p>
+            </div>
           </div>
           <div className="flex items-center gap-2 lg:gap-3">
+            {canSeeOutbound && leadsLeft && (
+              <Link href={leadsLeft.remaining > 0 ? "/outbound" : "/wallet#boosters"} className={cn("hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:shadow-sm xl:inline-flex", leadsLeft.remaining > 0 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "border-amber-400/50 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300")} data-testid="dashboard-leads-left">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden />{leadsLeft.remaining} of {leadsLeft.limit} researched leads left{leadsLeft.remaining > 0 ? "" : " · get more"}
+              </Link>
+            )}
             {/* Finding clients is the primary action; the Deal Suite button is the quieter second.
                 Desktop only: mobile already has Client Radar in the bottom bar. */}
             {canCreateDeal && !DEAL_SUITE_HIDDEN && (
@@ -1331,7 +1376,7 @@ export default function DashboardPage() {
         {dealsError ? (
           // Everything that counts or charts deals is left out until they load.
           <>
-            <Card className="glass-card lg:col-span-6">
+            <Card className="rounded-3xl border bg-card shadow-sm lg:col-span-6">
               <LoadError what="your deals" compact onRetry={() => void refetchDeals()} retrying={dealsFetching} />
             </Card>
             <div className="empty:hidden lg:col-span-6"><GettingStarted /></div>
@@ -1346,7 +1391,7 @@ export default function DashboardPage() {
             {/* A brand-new account sees Today only when something real needs it — never an unearned "All clear". */}
             <div className="empty:hidden lg:col-span-4 lg:row-span-2"><TodayPanel hideWhenEmpty /></div>
             <div className="hidden lg:col-span-2 lg:block">{quickActionsEl}</div>
-            <div className="hidden empty:hidden lg:col-span-2 lg:block"><AllowanceTile /></div>
+            <div className="empty:hidden lg:col-span-2"><AllowanceTile /></div>
             {/* First run means nothing on either side yet, so every deal chart would be empty. The account sees what
                 to do instead; the numbers appear below once there is something to count. */}
             <div className="empty:hidden lg:col-span-4">{emptyEl}</div>
@@ -1357,7 +1402,7 @@ export default function DashboardPage() {
             <div className="empty:hidden lg:col-span-6"><GettingStarted /></div>
             <div className="empty:hidden lg:col-span-4 lg:row-span-2">{todayEl}</div>
             <div className="hidden lg:col-span-2 lg:block">{quickActionsEl}</div>
-            <div className="hidden empty:hidden lg:col-span-2 lg:block"><AllowanceTile /></div>
+            <div className="empty:hidden lg:col-span-2"><AllowanceTile /></div>
             {/* TWO MODES, NEVER MIXED (13 Nov 2026, founder). One mode's numbers are read at a time: a deal count
                 beside a reply rate describes a funnel that does not exist, because each side is usable without the
                 other. Leads is the single bridge, so it is the one thing both modes show. */}
@@ -1390,7 +1435,7 @@ export default function DashboardPage() {
                   </>
                 ) : (
                   /* Nothing to chart yet. Say what the suite is for rather than showing five empty cards. */
-                  <Card className="glass-card lg:col-span-6">
+                  <Card className="rounded-3xl border bg-card shadow-sm lg:col-span-6">
                     <CardContent className="p-4 flex items-center gap-3.5">
                       <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-emerald-500/10">
                         <FileSignature className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />

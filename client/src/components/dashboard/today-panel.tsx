@@ -120,7 +120,7 @@ function TodayRow({ item, index, calm }: { item: TodayItem; index: number; calm:
 
 function TodaySkeleton() {
   return (
-    <Card className="glass-card" data-testid="today-loading" aria-busy="true" aria-label="Loading what needs you today">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="today-loading" aria-busy="true" aria-label="Loading what needs you today">
       <CardContent className="p-4 lg:p-5">
         <Skeleton className="h-5 w-20" />
         <Skeleton className="mt-2 h-3.5 w-36" />
@@ -223,10 +223,11 @@ export function TodayPanel({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean 
   const retry = () => failed.forEach((q) => void q.refetch());
 
   return (
-    <Card className="glass-card" data-testid="today-panel">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="today-panel">
       <CardContent className="p-4 lg:p-5">
         <section aria-labelledby="today-title">
           <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><CalendarDays className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
               <h2 id="today-title" className="text-base font-bold tracking-tight lg:text-lg">Today</h2>
               {queue.allClear ? (

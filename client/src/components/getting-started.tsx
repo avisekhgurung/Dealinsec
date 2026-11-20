@@ -171,15 +171,15 @@ export function GettingStarted() {
   };
 
   return (
-    <Card className="glass-card" data-testid="getting-started">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="getting-started">
       <CardContent className="p-4 lg:p-5">
         <section aria-labelledby="getting-started-title">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 lg:h-10 lg:w-10">
-              <ListChecks className="h-4 w-4 text-primary lg:h-5 lg:w-5" aria-hidden />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25">
+              <ListChecks className="h-5 w-5" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 id="getting-started-title" className="text-sm font-bold lg:text-base">Get started</h2>
+              <h2 id="getting-started-title" className="text-base font-bold tracking-tight lg:text-lg">Get started</h2>
               <p className="text-xs text-muted-foreground lg:text-sm">
                 <span className="tabular-nums">{state.done} of {state.total}</span> done
               </p>
