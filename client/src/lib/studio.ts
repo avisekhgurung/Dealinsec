@@ -5,6 +5,7 @@
  * "sent" is either "sent from your Gmail" (DealInSec did it) or "you marked it sent" (the person told us).
  */
 import type { FitGate } from "@shared/draft-fit-gate";
+import type { FollowUpView } from "@shared/campaign";
 import { CHANNELS, CHANNEL_LABEL, externalUrl, normalPhone, type Channel, type ShortChannel } from "@shared/channels";
 import type { SocialLinks } from "@shared/social-links";
 import type { DraftBasis, DraftEvidence } from "@shared/draft-evidence";
@@ -59,7 +60,7 @@ export interface EmailMessage {
   to: string | null; toSource: "lead" | "site" | null; edited: boolean; createdBy: string; createdAt: string; approvedAt: string | null; sentAt: string | null;
   strategy?: string | null; variantGroup?: string | null; byAi?: boolean;
 }
-export interface EmailMessages { messages: EmailMessage[]; gap?: "address" | "facts" | null; hasWebsite?: boolean; /** The saved ideal client's verdict on this lead, and what writing to it will do. Older servers omit both. */ fit?: FitGate | null; fitStale?: boolean }
+export interface EmailMessages { messages: EmailMessage[]; /** What comes next after a sent email (server/sales/followups.ts). Older servers omit it. */ followUp?: FollowUpView | null; gap?: "address" | "facts" | null; hasWebsite?: boolean; /** The saved ideal client's verdict on this lead, and what writing to it will do. Older servers omit both. */ fit?: FitGate | null; fitStale?: boolean }
 
 /** One message in the Studio, whichever channel it is on. */
 export interface StudioMessage {
@@ -102,8 +103,8 @@ function emailRepliedAt(events: LeadEventView[], id: number): string | null {
 export function fromEmail(m: EmailMessage, events: LeadEventView[]): StudioMessage {
   const sentBy = m.status === "sent" ? emailSentBy(events, m.id) ?? "you" : null;
   const repliedAt = m.status === "sent" ? emailRepliedAt(events, m.id) : null;
-  const stateLabel = repliedAt ? "Reply recorded" : m.status === "sent" ? (sentBy === "dealinsec" ? "Sent from your Gmail" : "You marked it sent")
-    : ({ variant: "Version to choose from", draft: "Draft", approved: "Approved, not sent", sending: "Sending from your Gmail…", cancelled: "Discarded" } as const)[m.status];
+  const stateLabel = repliedAt ? "Reply recorded" : m.status === "sent" ? (sentBy === "dealinsec" ? "Sent from your email" : "You marked it sent")
+    : ({ variant: "Version to choose from", draft: "Draft", approved: "Approved, not sent", sending: "Sending from your email…", cancelled: "Discarded" } as const)[m.status];
   return {
     source: "email", id: m.id, channel: "email", kind: "email", kindLabel: "First email", status: m.status, stateLabel, subject: m.subject, body: m.body,
     bodyHash: m.bodyHash, to: m.to, byAi: m.byAi !== false, edited: m.edited, createdAt: m.createdAt, sentAt: m.sentAt,

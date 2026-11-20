@@ -28,6 +28,8 @@ import { SiGmail } from "react-icons/si";
 import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { Link } from "wouter";
 import { useSendFromGmail } from "@/lib/gmail";
+import type { FollowUpView } from "@shared/campaign";
+import { followUpCopy, followUpState } from "@/lib/follow-up-state";
 
 export interface ActionsPanelProps {
   leadId: number;
@@ -50,6 +52,10 @@ export interface ActionsPanelProps {
   looking?: boolean;
   /** The lead's Google Maps listing, when it was saved from one: where its current phone number is. */
   listingUrl?: string | null;
+  /** Every email message of the lead (not versions), for the follow-up block. */
+  emails?: StudioMessage[];
+  /** What the server says comes next after a sent email (a planned follow-up, or a draft waiting). */
+  followUp?: FollowUpView | null;
 }
 
 const Spin = () => <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />;
@@ -209,7 +215,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
     try {
       if (m.status === "draft") await act("approve", { bodyHash: m.bodyHash });
       const r = await sendFromMailbox.mutateAsync({ messageId: m.id, bodyHash: m.bodyHash });
-      if (r.outcome === "sent" || r.outcome === "already_sent") toast({ title: "Sent", description: `It went out from ${gmail.account}.` });
+      if (r.outcome === "sent" || r.outcome === "already_sent") toast({ title: "Sent", description: `It went out from ${gmail.account}. ${afterSendNote()}` });
       else if (r.outcome === "uncertain") toast({ title: "Not sure it went out", description: r.send.message, variant: "destructive" });
       else toast({ title: "Nothing was sent", description: r.send.message, variant: "destructive" });
     } catch (e) {
@@ -217,7 +223,45 @@ export function ActionsPanel(p: ActionsPanelProps) {
     } finally { setSendingNow(false); void refreshLeads(); p.refresh(); }
   };
 
-  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing || sendingNow;
+  /*
+   * Follow-ups, as a hand-over (client/src/lib/follow-up-state.ts): the server writes each one as a draft when it falls
+   * due and never sends it. DealInSec can't read the inbox, so "They replied" is how a person stops them.
+   */
+  const fState = simple && isEmail ? followUpState(m, p.emails ?? [], p.followUp) : null;
+  const fCopy = fState ? followUpCopy(fState, p.company) : null;
+  const openFollowUpTicket = followUps[0] ?? null;
+  const theyReplied = useMutation({
+    mutationFn: (sentId: number) => leadCall("POST", messageUrl(sentId, "outcome"), { outcome: "replied" }),
+    onSuccess: () => { toast({ title: "Recorded: they replied", description: `No more follow-ups go to ${p.company}.` }); void refreshLeads(); p.refresh(); },
+    onError: fail("Couldn't record it"),
+  });
+  const stopFollowUps = useMutation({
+    // Closing the follow-up reminder stops the whole sequence on the server (a draft waiting is discarded with it);
+    // with no reminder left, the waiting draft itself is discarded, which ends the sequence just the same.
+    mutationFn: async () => {
+      if (openFollowUpTicket) return leadCall("POST", followUpDoneUrl(p.leadId, openFollowUpTicket.id), {});
+      if (m && fState?.kind === "ready") return act("cancel");
+      return null;
+    },
+    onSuccess: () => { toast({ title: "Follow-ups stopped", description: `No more follow-ups to ${p.company}.` }); void refreshLeads(); p.refresh(); },
+    onError: fail("Couldn't stop them"),
+  });
+  /** What happens next, said after a send: the server plans the next follow-up (3, then 5 working days) or none. */
+  const afterSendNote = () => {
+    if (fState?.kind === "ready" && fState.step >= fState.of) return "That was the last follow-up.";
+    if (fState?.kind === "ready") return "If they still don't reply, one last follow-up is written for you in 5 working days.";
+    return "If they don't reply, a short follow-up is written for you in 3 working days. Nothing goes out by itself.";
+  };
+  const askReplied = async (sentId: number) => {
+    const ok = await confirm({ title: `Did ${p.company} reply?`, description: "Follow-ups to them stop, and the lead moves to Replied. Answer them from your own email.", confirmText: "Yes, they replied" });
+    if (ok) theyReplied.mutate(sentId);
+  };
+  const askStop = async () => {
+    const ok = await confirm({ title: fState?.kind === "ready" ? "Skip this follow-up?" : "Stop follow-ups?", description: `No more follow-ups to ${p.company} are written. Nothing was sent.`, confirmText: fState?.kind === "ready" ? "Skip it" : "Stop them" });
+    if (ok) stopFollowUps.mutate();
+  };
+
+  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing || sendingNow || theyReplied.isPending || stopFollowUps.isPending;
   const unsent = !!m && ["draft", "approved"].includes(m.status);
   const openHref = m && !isEmail ? openUrlFor({ channel: p.channel, to: m.to, subject: null, body: m.body }, p.company) : null;
   // Instagram's and Messenger's message links only open for someone already signed in to that app here; signed out
@@ -257,6 +301,27 @@ export function ActionsPanel(p: ActionsPanelProps) {
         )}
         {p.doNotContact && <p className="text-xs font-medium text-destructive">This lead is marked do-not-contact.</p>}
       </Block>
+
+      {fState && fCopy && (
+        <Block title="Follow-up" testId="studio-followup">
+          <div className={cn("space-y-2 rounded-xl border p-3", fState.kind === "ready" ? "border-amber-300/70 bg-amber-50/70 dark:border-amber-500/40 dark:bg-amber-500/10" : "border-border/70")}>
+            <p className="text-sm font-semibold" data-testid="studio-followup-title">{fCopy.title}</p>
+            <p className="text-xs text-muted-foreground" data-testid="studio-followup-note">{fCopy.note}</p>
+            {p.canEdit && fState.kind !== "replied" && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button size="sm" variant="outline" onClick={() => void askReplied(fState.lastSentId)} disabled={busy} data-testid="studio-followup-replied">
+                  {theyReplied.isPending ? <Spin /> : <MessageSquareReply className="mr-1.5 h-4 w-4" />}They replied
+                </Button>
+                {(fState.kind === "ready" || fState.kind === "planned") && (
+                  <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void askStop()} disabled={busy} data-testid="studio-followup-stop">
+                    {stopFollowUps.isPending ? <Spin /> : <XIcon className="mr-1.5 h-4 w-4" />}{fState.kind === "ready" ? "Skip" : "Stop follow-ups"}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </Block>
+      )}
 
       <Block title={simple ? "Copy it or open it" : "Send it yourself"} testId="studio-send">
         <p className="text-sm text-muted-foreground">{HOW_YOU_SEND[p.channel]}</p>

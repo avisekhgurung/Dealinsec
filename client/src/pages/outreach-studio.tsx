@@ -174,6 +174,7 @@ export default function OutreachStudioPage() {
               doNotContact={!!lead.doNotContact} events={events} tickets={detail.data?.tickets ?? []} canEdit={writable} dirty={dirty}
               pendingTo={toFor(channel)} setPendingTo={(v) => setPendingTo((p) => ({ ...p, [channel]: v }))} refresh={refresh}
               suggested={suggested[channel] ?? null} looking={looking} listingUrl={contact?.listingUrl ?? null}
+              emails={all.filter((m) => m.channel === "email" && m.status !== "variant")} followUp={email.data?.followUp ?? null}
             />
           </div>
         </div>

@@ -213,7 +213,7 @@ export function Composer(p: ComposerProps) {
         {p.channelOff ? (
           <p className="text-sm text-muted-foreground">{p.channelOff}</p>
         ) : isEmail && sent ? (
-          <p className="text-sm text-muted-foreground">Your first email to {p.company} is out. Record their reply or plan a follow-up on the right.</p>
+          <p className="text-sm text-muted-foreground">{OUTREACH_SUITE_HIDDEN ? `Your email to ${p.company} is out. Follow-ups show on the right; if they reply, press "They replied" there.` : `Your first email to ${p.company} is out. Record their reply or plan a follow-up on the right.`}</p>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border/80 p-4" data-testid="studio-empty">
             <div className="flex items-center gap-3">

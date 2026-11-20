@@ -42,6 +42,13 @@ describe("Home and the lead's next step", () => {
     const q = todayQueue({ outreach: [{ id: 1, status: "approved", leadId: 1, companyName: "Acme" }] }, new Date("2026-11-20T06:00:00Z"), ALL);
     expect(q.items.map((i) => i.kind)).not.toContain("approved_outreach");
   });
+  it("a follow-up due opens the lead's message page, where the follow-up is written for them", () => {
+    const auto = todayQueue({ followUps: { today: "2026-11-20", overdue: [], dueToday: [{ id: 3, title: "Follow up with ABC Dental", due: "2026-11-20", leadId: 9, companyName: "ABC Dental" }] } }, new Date("2026-11-20T06:00:00Z"), ALL);
+    expect(auto.items[0]).toMatchObject({ kind: "follow_ups", title: "Follow up with ABC Dental", href: "/leads/9/outreach", action: "Open follow-up" });
+    expect(auto.items[0].detail).toContain("Nothing goes out by itself");
+    const own = todayQueue({ followUps: { today: "2026-11-20", overdue: [], dueToday: [{ id: 4, title: "Call back", due: "2026-11-20", leadId: 9, companyName: "ABC Dental" }] } }, new Date("2026-11-20T06:00:00Z"), ALL);
+    expect(own.items[0]).toMatchObject({ title: "ABC Dental: Call back", detail: "Follow-up due today.", href: "/leads/9/outreach" });
+  });
   const base: NextActionInput = { status: "qualified", archived: false, doNotContact: false, hasContactEmail: true, researched: true, fit: "strong", score: { total: 60, knownMax: 80, confidence: "high" }, pendingMessage: null, daysSinceContact: null, overdueTicket: false, canConvert: false };
   it("a stored message, draft or approved, is simply ready to copy or open", () => {
     for (const pendingMessage of ["draft", "approved"] as const) {

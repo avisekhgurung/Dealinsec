@@ -270,6 +270,17 @@ function followUps(f: TodayFollowUps): TodayItem | null {
   };
   if (rows.length === 1) {
     const x = rows[0];
+    // As a hand-over, a follow-up is done on the lead's message page: the server writes the follow-up there as a draft
+    // when it falls due (server/sales/followups.ts), and "They replied" there stops the rest.
+    if (OUTREACH_SUITE_HIDDEN) {
+      const auto = x.title.startsWith("Follow up with ");
+      return {
+        id: `follow_ups:${x.id}`, kind: "follow_ups", urgency: "now",
+        title: auto ? x.title : `${x.companyName}: ${x.title}`,
+        detail: auto ? `Follow-up ${when(x)}. A short follow-up is written for you to read and send, or say they replied. Nothing goes out by itself.` : `Follow-up ${when(x)}.`,
+        href: `/leads/${x.leadId}/outreach`, action: "Open follow-up",
+      };
+    }
     return {
       id: `follow_ups:${x.id}`, kind: "follow_ups", urgency: "now",
       title: `${x.companyName}: ${x.title}`,
