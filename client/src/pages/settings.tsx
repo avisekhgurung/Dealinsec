@@ -45,6 +45,7 @@ import { DocumentStyleCard } from "@/components/settings/document-style-card";
 import { IdealClientCard } from "@/components/settings/ideal-client-card";
 import { EmailSendingCard } from "@/components/settings/email-sending-card";
 import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/settings/section-card";
+import { AppearanceCard } from "@/components/settings/appearance-card";
 import { SettingsTabsNav, settingsPanelId, settingsTabId, type SettingsTabItem } from "@/components/settings/settings-tabs-nav";
 import { LoadError } from "@/components/load-error";
 import {
@@ -869,6 +870,7 @@ export default function SettingsPage() {
             {/* ── Preferences (per-device) and your data ── */}
             {tab === "preferences" && (
               <>
+                <AppearanceCard />
 
                 <AnalyticsConsentCard />
 

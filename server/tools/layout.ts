@@ -37,6 +37,7 @@ const APP_SIGNUP = "/?ref=tools_remove_brand";
 import { consentBanner, consentScript, GA_ID } from "@shared/consent-script";
 import { PRICING } from "@shared/product-facts";
 import { FONT_HEAD, FONT_STACK_SANS } from "../fonts";
+import { THEME_BOOT, THEME_VARS_CSS } from "../theme-css";
 
 /** Same property as client/index.html; server/seo.test.ts asserts they match. */
 export const GA_MEASUREMENT_ID = GA_ID;
@@ -66,11 +67,8 @@ export function esc(s: unknown): string {
 
 const STYLES = `<style>
   *,*::before,*::after{box-sizing:border-box}
-  /* Tokens mirror the landing page's light theme (client/src/index.css). */
-  :root{--green:hsl(160 70% 42%);--green-d:hsl(160 84% 30%);--ink:hsl(210 25% 95%);--muted:hsl(215 15% 66%);--line:hsl(217 22% 21%);--card-line:hsl(217 22% 17%);--bg:hsl(222 40% 7%);--bg-hsl:222 40% 7%;--card:hsl(222 36% 11%);--card-hsl:222 36% 11%;--accent-bg:hsl(160 40% 14%);--accent-fg:hsl(160 60% 70%);--accent-line:hsl(160 35% 26%);color-scheme:dark}
-  /* Paper: a document is formal and white whatever the page around it (13 Nov 2026). */
-  .print-doc,.sample-doc,.paper{--green:hsl(160 84% 30%);--green-d:hsl(160 84% 23%);--ink:hsl(222 47% 11%);--muted:hsl(215 16% 47%);--line:hsl(215 20% 88%);--card-line:hsl(215 20% 92%);--bg:hsl(210 20% 98%);--card:hsl(0 0% 100%);--accent-bg:hsl(160 60% 95%);--accent-fg:hsl(160 55% 22%);--accent-line:hsl(160 40% 85%);--bg-hsl:210 20% 98%;--card-hsl:0 0% 100%;color:var(--ink);color-scheme:light}
-  @media print{:root{--green:hsl(160 84% 30%);--green-d:hsl(160 84% 23%);--ink:hsl(222 47% 11%);--muted:hsl(215 16% 47%);--line:hsl(215 20% 88%);--card-line:hsl(215 20% 92%);--bg:hsl(210 20% 98%);--card:hsl(0 0% 100%);--accent-bg:hsl(160 60% 95%);--accent-fg:hsl(160 55% 22%);--accent-line:hsl(160 40% 85%);--bg-hsl:210 20% 98%;--card-hsl:0 0% 100%}}
+  /* Light by default; dark only when chosen (server/theme-css.ts). */
+  ${THEME_VARS_CSS}
 
   html{-webkit-text-size-adjust:100%}
   body{margin:0;font-family:${FONT_STACK_SANS};color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -579,7 +577,7 @@ function header(): string {
     <nav class="nav">
       <a href="/tools" class="active">Free Tools</a>
       <a href="/">Product</a>
-      <a href="/ai-coworkers">AI Team</a>
+      <a href="/ai-coworkers">AI Helpers</a>
       <a href="/blog">Blog</a>
       <a href="/tools#faq">FAQs</a>
       <a href="mailto:support@dealinsec.com">Contact</a>
@@ -710,6 +708,7 @@ export function renderToolPage(o: ToolPageOptions): string {
 ${FONT_HEAD}
 <script defer src="/tools/lib/html-to-image.js"></script>
 ${gaSnippet()}
+${THEME_BOOT}
 ${STYLES}
 ${o.headExtra || ""}
 ${ld}

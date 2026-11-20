@@ -6,6 +6,7 @@
  * the HTML a crawler would actually receive — not the data structures behind it.
  * Pure logic: nothing here touches the database or the network.
  */
+import { THEME_BOOT } from "./theme-css";
 import { describe, expect, it } from "vitest";
 import fs from "fs";
 import path from "path";
@@ -552,8 +553,11 @@ describe("deal risk checker page", () => {
   it("keeps no draft: the page never writes the pasted message to storage", () => {
     // sessionStorage is used for the sign-up handoff only (the AI draft and the work type),
     // never for the message text. The page's own code never touches localStorage; the shared consent script (tested
-    // in shared/consent-script.test.ts) stores only the analytics choice there.
-    const own = html.replace(gaSnippet(), "").replace(consentBanner(), "");
+    // in shared/consent-script.test.ts) stores only the analytics choice there, and the shared theme script
+    // (server/theme-css.ts) only READS the person's Light / Dark choice: it writes nothing.
+    expect(html).toContain(THEME_BOOT);
+    expect(THEME_BOOT).not.toMatch(/setItem|sessionStorage/);
+    const own = html.replace(gaSnippet(), "").replace(consentBanner(), "").replace(THEME_BOOT, "");
     expect(own).not.toMatch(/localStorage/);
     expect([...gaSnippet().matchAll(/localStorage\.setItem\(([^,]+),/g)].map((m) => m[1])).toEqual(["KEY"]);
     const stores = [...html.matchAll(/(?:sessionStorage)\.setItem\('([^']+)'/g)].map((m) => m[1]);

@@ -35,6 +35,7 @@
 import type { Express } from "express";
 import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS } from "./tools/layout";
 import { FONT_HEAD, FONT_STACK_SANS } from "./fonts";
+import { THEME_BOOT, THEME_VARS_CSS } from "./theme-css";
 import { consentBanner } from "@shared/consent-script";
 import { EXTRA_SEAT_PRICE_INR, PRICING, TAGLINE } from "@shared/product-facts";
 import { PRO_INCLUDED_SEATS } from "@shared/permissions";
@@ -79,10 +80,8 @@ export interface CategoryPage {
 
 const STYLES = `<style>
   *,*::before,*::after{box-sizing:border-box}
-  :root{--green:hsl(160 70% 42%);--green-d:hsl(160 84% 30%);--ink:hsl(210 25% 95%);--muted:hsl(215 15% 66%);--line:hsl(217 22% 21%);--card-line:hsl(217 22% 17%);--bg:hsl(222 40% 7%);--bg-hsl:222 40% 7%;--card:hsl(222 36% 11%);--card-hsl:222 36% 11%;--accent-bg:hsl(160 40% 14%);--accent-fg:hsl(160 60% 70%);--accent-line:hsl(160 35% 26%);color-scheme:dark}
-  /* Paper: a document is formal and white whatever the page around it (13 Nov 2026). */
-  .print-doc,.sample-doc,.paper{--green:hsl(160 84% 30%);--green-d:hsl(160 84% 23%);--ink:hsl(222 47% 11%);--muted:hsl(215 16% 47%);--line:hsl(215 20% 88%);--card-line:hsl(215 20% 92%);--bg:hsl(210 20% 98%);--card:hsl(0 0% 100%);--accent-bg:hsl(160 60% 95%);--accent-fg:hsl(160 55% 22%);--accent-line:hsl(160 40% 85%);--bg-hsl:210 20% 98%;--card-hsl:0 0% 100%;color:var(--ink);color-scheme:light}
-  @media print{:root{--green:hsl(160 84% 30%);--green-d:hsl(160 84% 23%);--ink:hsl(222 47% 11%);--muted:hsl(215 16% 47%);--line:hsl(215 20% 88%);--card-line:hsl(215 20% 92%);--bg:hsl(210 20% 98%);--card:hsl(0 0% 100%);--accent-bg:hsl(160 60% 95%);--accent-fg:hsl(160 55% 22%);--accent-line:hsl(160 40% 85%);--bg-hsl:210 20% 98%;--card-hsl:0 0% 100%}}
+  /* Light by default; dark only when chosen (server/theme-css.ts). */
+  ${THEME_VARS_CSS}
 
   html{-webkit-text-size-adjust:100%}
   body{margin:0;font-family:${FONT_STACK_SANS};color:var(--ink);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased}
@@ -1706,6 +1705,7 @@ ${ogImg}
 <link rel="icon" href="/favicon.ico" sizes="any" />
 ${FONT_HEAD}
 ${gaSnippet()}
+${THEME_BOOT}
 ${STYLES}
 ${jsonLd.map((b) => `<script type="application/ld+json">${JSON.stringify(b).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>

@@ -1,35 +1,78 @@
 /**
- * Theme: DealInSec is dark, end to end (13 Nov 2026, founder's decision), on every page, signed in or not.
+ * Theme: light by default, with Dark and System as a choice on this device (20 Nov 2026, founder's decision).
+ *
+ * For a week (13 to 20 Nov 2026) DealInSec was dark on every page with no choice. That read as a developer tool to the
+ * people it is for (freelancers, agency owners, clinics, local businesses), made long lead tables and evidence harder
+ * to read, and sat oddly beside the white documents a client receives. So light is the default again, and dark is a
+ * preference, never the only experience.
  *
  * The `dark` class on <html> is the single switch the whole stylesheet keys off (.dark vars in index.css + dark:
- * variants everywhere). The inline bootstrap in index.html adds it BEFORE first paint so nothing flashes; this module
- * is the runtime side.
+ * variants everywhere). The inline bootstrap in index.html applies the stored preference BEFORE first paint, so
+ * nothing flashes; this module is the runtime side: reading, setting, and following the device while "system" is
+ * chosen. The server-rendered pages (blog, tools, audience pages) read the same key (server/tools/layout.ts THEME_BOOT).
  *
- * The one exception is paper. Documents are formal and white: the quotation, agreement and invoice pages, the public
- * accept and sign links, and anything printed or exported. App.tsx calls setDocumentLight() for those routes, and
- * strips the class for the duration of a print, so the whole cascade flips to light at once instead of 128 variables
- * being overridden one by one. There is no per-device preference any more; the old `dis_theme` key is ignored.
+ * The preference is the old `dis_theme` key, so someone who chose Dark before 13 Nov still has it. No stored choice
+ * means light: a person's device setting is followed only when they ask for System.
+ *
+ * Paper is the exception either way. Documents are formal and white: the quotation, agreement and invoice pages and
+ * the public accept and sign links. App.tsx calls setDocumentLight() for those routes, and strips the class for the
+ * duration of a print, so the whole cascade is light at once instead of 128 variables being overridden one by one.
  */
+export type ThemePref = "light" | "dark" | "system";
+export const THEME_PREFS: readonly ThemePref[] = ["light", "dark", "system"];
+export const THEME_KEY = "dis_theme";
 
 /** The signed-in workspace wears the ink-green of its top and bottom bars in the phone's status bar too; the public
- *  pages keep the plain dark colour. Matches the top of .dis-topnav / .dis-bottomnav in index.css. */
-const APP_STATUS_BAR = "#12211f";
-const PAGE_STATUS_BAR = "#0B1220";
-const PAPER_STATUS_BAR = "#FFFFFF";
+ *  pages keep the plain page colour. Matches the top of .dis-topnav / .dis-bottomnav in index.css. */
+const APP_STATUS_BAR = { light: "#163630", dark: "#12211f" };
+const PAGE_STATUS_BAR = { light: "#FFFFFF", dark: "#0B1220" };
+
+const mq = () => window.matchMedia("(prefers-color-scheme: dark)");
+/** A document route is on screen: white, whatever the preference says. */
+let documentLight = false;
+
+/** What a stored value means. Anything unknown, or nothing, is light. */
+export function readThemePref(stored: unknown): ThemePref {
+  return stored === "dark" || stored === "system" ? stored : "light";
+}
+
+/** Whether a preference shows dark right now, given what the device prefers. */
+export function prefIsDark(pref: ThemePref, deviceDark: boolean): boolean {
+  return pref === "dark" || (pref === "system" && deviceDark);
+}
+
+export function getThemePref(): ThemePref {
+  try { return readThemePref(localStorage.getItem(THEME_KEY)); } catch { return "light"; }
+}
 
 function isDark(): boolean {
   return document.documentElement.classList.contains("dark");
 }
 
-/** Re-tint the status bar / PWA chrome for the current page. */
+/** Re-tint the status bar / PWA chrome for the current theme and page. */
 export function applyStatusBar() {
   const dark = isDark();
   const inApp = document.documentElement.hasAttribute("data-app-shell");
+  const bar = inApp && !documentLight ? APP_STATUS_BAR : PAGE_STATUS_BAR;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", !dark ? PAPER_STATUS_BAR : inApp ? APP_STATUS_BAR : PAGE_STATUS_BAR);
+  if (meta) meta.setAttribute("content", dark ? bar.dark : bar.light);
+  const scheme = document.querySelector('meta[name="color-scheme"]');
+  if (scheme) scheme.setAttribute("content", dark ? "dark" : "light");
   // iOS can only draw black or white here; keep its text readable.
   const ios = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (ios) ios.setAttribute("content", dark ? "black-translucent" : "default");
+}
+
+function apply() {
+  let deviceDark = false;
+  try { deviceDark = mq().matches; } catch { /* no matchMedia: light */ }
+  document.documentElement.classList.toggle("dark", !documentLight && prefIsDark(getThemePref(), deviceDark));
+  applyStatusBar();
+}
+
+export function setThemePref(pref: ThemePref) {
+  try { localStorage.setItem(THEME_KEY, pref); } catch { /* not remembered; still applies to this page */ }
+  apply();
 }
 
 /** Mark the page as the signed-in workspace (or not) and re-tint. */
@@ -38,14 +81,16 @@ export function setAppShell(on: boolean) {
   applyStatusBar();
 }
 
-/** A document page renders on white; everything else is dark. */
+/** A document page renders on white; every other page follows the person's preference. */
 export function setDocumentLight(light: boolean) {
-  document.documentElement.classList.toggle("dark", !light);
-  applyStatusBar();
+  documentLight = light;
+  apply();
 }
 
-/** Call once at app boot: the bootstrap already added the class; this only keeps the chrome tint in step. */
+/** Call once at app boot: re-applies (harmless after the bootstrap), follows the device while "system" is chosen,
+ *  and picks up a change made in another tab. */
 export function initTheme() {
-  document.documentElement.classList.add("dark");
-  applyStatusBar();
+  apply();
+  try { mq().addEventListener("change", () => { if (getThemePref() === "system") apply(); }); } catch { /* older browsers: no live follow */ }
+  window.addEventListener("storage", (e) => { if (e.key === THEME_KEY) apply(); });
 }
