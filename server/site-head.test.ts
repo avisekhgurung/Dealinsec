@@ -89,8 +89,9 @@ describe("AI-readable and crawlable product descriptions", () => {
 
   it("llms.txt states every capability with its real status", () => {
     for (const c of CAPABILITIES) expect(llms, c.name).toContain(c.name);
-    // The mailbox integration is retired (Google refused verification, 17 Nov 2026): it must read as not available.
-    expect(llms).toMatch(/- Not available:\n(?:.*\n)*?\s+- Connecting a mailbox/);
+    // Google refused OAuth verification (17 Nov 2026): own-email sending is by an app password only, never automatic.
+    expect(llms).toMatch(/- Available now:\n(?:.*\n)*?\s+- Sending from your own email: .*app password/);
+    expect(llms).toMatch(/- Not available:\n(?:.*\n)*?\s+- Sending email automatically/);
     expect(llms).not.toMatch(/Limited availability:\n\s+- Gmail/);
   });
 });

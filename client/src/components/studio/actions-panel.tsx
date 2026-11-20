@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { CalendarClock, Check, CheckCheck, Copy, ExternalLink, Loader2, MessageSquareReply, X as XIcon } from "lucide-react";
+import { CalendarClock, Check, CheckCheck, Copy, ExternalLink, Loader2, Mail, MessageSquareReply, X as XIcon } from "lucide-react";
 import { CHANNEL_LABEL, type Channel } from "@shared/channels";
 import { ACTIVITY_LABEL, activityDetail } from "@shared/activity-text";
 import { GmailSendState, SendFromGmailButton, useGmailCanSend } from "@/components/leads/gmail-send";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { channelMessageUrl } from "@/lib/channels";
-import { leadCall, leadError, messageUrl, stageLabel, type LeadEventView, type LeadTicketView } from "@/lib/leads";
+import { leadCall, leadError, messageUrl, refreshLeads, stageLabel, type LeadEventView, type LeadTicketView } from "@/lib/leads";
 import {
   DESTINATION, HOW_YOU_SEND, OUTREACH_EVENT_KINDS, REPLY_OUTCOMES, copyText, eventChannel, followUpDoneUrl, followUpsUrl, handoffUrl,
   gmailComposeUrl, mailtoUrl, openUrlFor, replyNoteUrl, type StudioMessage,
@@ -26,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { SIGN_IN_NEEDED, profileUrl, type ShortChannel } from "@shared/channels";
 import { SiGmail } from "react-icons/si";
 import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
+import { Link } from "wouter";
+import { useSendFromGmail } from "@/lib/gmail";
 
 export interface ActionsPanelProps {
   leadId: number;
@@ -190,7 +192,30 @@ export function ActionsPanel(p: ActionsPanelProps) {
     })();
   };
 
-  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing;
+  /**
+   * "Send from my email": the person's own mailbox, connected in Settings → Email by its server and an app password.
+   * Confirmed first; the server approves the exact text (do-not-contact, the list), then sends it once, within the
+   * mailbox's daily limit. An uncertain send is never retried for them (GmailSendState asks them to check).
+   */
+  const sendFromMailbox = useSendFromGmail();
+  const [sendingNow, setSendingNow] = useState(false);
+  const sendNow = async () => {
+    if (!m || !m.to || sendingNow) return;
+    const ok = await confirm({ title: `Send to ${m.to}?`, description: `It goes out now from ${gmail.account}, exactly as written. This can't be undone.`, confirmText: "Send now" });
+    if (!ok) return;
+    setSendingNow(true);
+    try {
+      if (m.status === "draft") await act("approve", { bodyHash: m.bodyHash });
+      const r = await sendFromMailbox.mutateAsync({ messageId: m.id, bodyHash: m.bodyHash });
+      if (r.outcome === "sent" || r.outcome === "already_sent") toast({ title: "Sent", description: `It went out from ${gmail.account}.` });
+      else if (r.outcome === "uncertain") toast({ title: "Not sure it went out", description: r.send.message, variant: "destructive" });
+      else toast({ title: "Nothing was sent", description: r.send.message, variant: "destructive" });
+    } catch (e) {
+      toast({ title: "Nothing was sent", description: leadError(e), variant: "destructive" });
+    } finally { setSendingNow(false); void refreshLeads(); p.refresh(); }
+  };
+
+  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing || sendingNow;
   const unsent = !!m && ["draft", "approved"].includes(m.status);
   const openHref = m && !isEmail ? openUrlFor({ channel: p.channel, to: m.to, subject: null, body: m.body }, p.company) : null;
   // Instagram's and Messenger's message links only open for someone already signed in to that app here; signed out
@@ -231,9 +256,15 @@ export function ActionsPanel(p: ActionsPanelProps) {
         {m && (!simple || !["draft", "approved"].includes(m.status)) && <p className="text-sm" data-testid="studio-state">Now: <span className="font-semibold">{m.stateLabel}</span>{m.sentAt && m.status === "sent" ? <span className="text-muted-foreground"> · {day(m.sentAt)}</span> : null}</p>}
         {!m && <p className="text-sm text-muted-foreground">Write the message first (in the middle).</p>}
 
+        {simple && isEmail && m && (m.status === "approved" || m.status === "sending") && <GmailSendState messageId={m.id} messageStatus={m.status} />}
         {simple && m && p.canEdit && unsent && (
           <div className="sticky-actions flex flex-col gap-2" data-testid="studio-handover">
-            <Button onClick={() => handOver("copy")} disabled={busy || p.dirty} title={p.dirty ? "Save your changes first" : undefined} data-testid="studio-copy">
+            {isEmail && gmail.ready && m.to && (
+              <Button onClick={() => void sendNow()} disabled={busy || p.dirty || p.doNotContact} title={p.dirty ? "Save your changes first" : undefined} data-testid="studio-send-mailbox">
+                {sendingNow ? <Spin /> : <Mail className="mr-1.5 h-4 w-4" />}Send from {gmail.account}
+              </Button>
+            )}
+            <Button variant={isEmail && gmail.ready && m.to ? "outline" : "default"} onClick={() => handOver("copy")} disabled={busy || p.dirty} title={p.dirty ? "Save your changes first" : undefined} data-testid="studio-copy">
               {handing === "copy" ? <Spin /> : <Copy className="mr-1.5 h-4 w-4" />}Copy message
             </Button>
             {isEmail ? (
@@ -256,7 +287,12 @@ export function ActionsPanel(p: ActionsPanelProps) {
                 : p.channel === "whatsapp" ? (openHref ? "WhatsApp opens with the message filled in. You press send there." : "Add their WhatsApp number above to open WhatsApp, or copy the message.")
                 : `${CHANNEL_LABEL[p.channel]} can't be filled in from outside, so opening it also copies the message. Paste it there and send.`}
             </p>
-            <p className="text-xs text-muted-foreground">DealInSec never sends anything. It can't see whether you sent it or what they replied.</p>
+            {isEmail && gmail.ready
+              ? <p className="text-xs text-muted-foreground" data-testid="studio-mailbox-note">{m.to ? `Send goes out from your own email, one at a time, within your daily limit.` : "Add their email address to send it from here."} DealInSec can't see their reply: check your inbox.</p>
+              : <p className="text-xs text-muted-foreground">DealInSec never sends anything. It can't see whether you sent it or what they replied.</p>}
+            {isEmail && !gmail.ready && (
+              <p className="text-xs text-muted-foreground" data-testid="studio-connect-hint">Want to send emails from here? <Link href="/settings?tab=email" className="font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-300">Connect your email</Link> in Settings (takes 2 minutes).</p>
+            )}
             <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => void discardIt()} disabled={busy} data-testid="studio-discard"><XIcon className="mr-1.5 h-4 w-4" />Discard draft</Button>
           </div>
         )}

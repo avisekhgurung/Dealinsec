@@ -3,14 +3,14 @@
  * records the open tab, and where the arrow keys go. The page (client/src/pages/settings.tsx) only applies them.
  *
  * Deep links: /settings?tab=<key> opens that tab (a few friendly aliases too, e.g. ?tab=billing). A tab the member
- * may not see, or an unknown key, falls back to Business details. There is no Integrations tab any more: Google
- * refused OAuth verification for first-contact outreach (17 Nov 2026), the mailbox integration was retired with it,
- * and old ?tab=integrations and ?gmail=<outcome> links simply open Business details.
+ * may not see, or an unknown key, falls back to Business details. Google refused OAuth verification for first-contact
+ * outreach (17 Nov 2026), so the Email tab connects a person's own mailbox by its server and an app password (SMTP)
+ * only; old ?tab=integrations links open it.
  */
 
 import { DEAL_SUITE_HIDDEN } from "./flags";
 
-export const SETTINGS_TABS = ["organization", "team", "subscription", "preferences", "activity"] as const;
+export const SETTINGS_TABS = ["organization", "team", "email", "subscription", "preferences", "activity"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export const DEFAULT_SETTINGS_TAB: SettingsTab = "organization";
@@ -23,6 +23,7 @@ export const SETTINGS_TAB_META: Record<SettingsTab, { label: string; description
       : "Your business name, work type, country and how your documents look.",
   },
   team: { label: "Team", description: "Who works in this workspace and what each person can do." },
+  email: { label: "Email", description: "Connect your own email to send messages from DealInSec, one at a time, with a daily limit." },
   subscription: { label: "Plan & billing", description: "Your plan and, for teams, your seats." },
   preferences: { label: "Preferences", description: "How DealInSec looks and behaves on this device, and your data." },
   activity: { label: "Activity log", description: "A record of what was done in this workspace, and by whom." },
@@ -40,6 +41,10 @@ const ALIASES: Record<string, SettingsTab> = {
   appearance: "preferences",
   theme: "preferences",
   log: "activity",
+  integrations: "email",
+  mail: "email",
+  mailbox: "email",
+  gmail: "email",
 };
 
 const isTab = (v: string): v is SettingsTab => (SETTINGS_TABS as readonly string[]).includes(v);

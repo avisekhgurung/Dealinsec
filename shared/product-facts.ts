@@ -127,12 +127,12 @@ export const CAPABILITIES: readonly Capability[] = [
     text: `Invite teammates with roles and permissions and see an activity log. Pro includes ${PRO_INCLUDED_SEATS} members; the free plan has one.`,
   },
   {
-    key: "gmail", name: "Connecting a mailbox (Gmail, Outlook or other)", status: "not_available",
-    text: "DealInSec does not connect to Gmail or any other mailbox, and never reads or sends email from one. You write and approve every message inside DealInSec, then send it yourself from your own email app, WhatsApp, LinkedIn or another channel, and record the reply when it comes — which stops any planned follow-up reminders.",
+    key: "gmail", name: "Sending from your own email", status: "live", plan: "all",
+    text: "In Settings → Email you can connect your own email address by its mail server and an app password: Gmail (with a Google app password), Zoho Mail, or a business email from GoDaddy, Hostinger, Titan or your web host. Then a message you have read gets a Send button, and it goes out from your own address, one email per press, within a daily limit per address and your plan's in-app sends. DealInSec never reads your inbox, so it can't see replies. Outlook, Hotmail and Microsoft 365 addresses can't be connected, and there is no \"Sign in with Google\" mailbox connection. You can always copy a message, or open it in Gmail, your email app, WhatsApp or LinkedIn, and send it there instead.",
   },
   {
     key: "auto_send", name: "Sending email automatically", status: "not_available",
-    text: "DealInSec does not send emails, follow-ups or reminders on its own. You approve every message and send it yourself.",
+    text: "DealInSec does not send emails, follow-ups or reminders on its own. Every email goes out only when you press Send on it, or you send it yourself from your own apps.",
   },
   {
     key: "payment_collection", name: "Collecting client payments", status: "not_available",

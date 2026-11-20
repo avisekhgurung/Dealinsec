@@ -165,6 +165,8 @@ export interface GmailStatusView {
   replySync: ReplySyncView;
   /** The kinds of mailbox this server offers this person, and how each is connected. Absent: Gmail only. */
   providers?: { id: MailboxKind; kind: "oauth" | "password" }[];
+  /** Emails one connected mailbox may send per rolling 24 hours on this server. Absent while nothing is offered. */
+  dailyCap?: number | null;
 }
 export type VerifyResult = "ok" | "not_connected" | "needs_reconnect" | "temporarily_unavailable";
 

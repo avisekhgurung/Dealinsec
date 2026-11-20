@@ -1,5 +1,5 @@
 /**
- * Settings — Business details, Team, Plan & billing, Preferences, Activity log.
+ * Settings — Business details, Team, Email, Plan & billing, Preferences, Activity log.
  *
  * One page with a sticky left tab column (desktop) / scrolling tab strip (mobile). The open tab is in the URL
  * (?tab=<key>); the rules live in shared/settings-tabs.ts. What each member can DO is role-gated with the shared
@@ -35,7 +35,7 @@ import {
 import {
   ArrowLeft, Building2, Users, ScrollText, CreditCard, UserPlus, Crown,
   Mail, RotateCw, Trash2, Loader2, Sparkles, Rocket, Download, Zap,
-  SlidersHorizontal, Check, Shield, Pencil, Plus,
+  SlidersHorizontal, Check, Shield, Pencil, Plus, AtSign,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateRangeFilter, ALL_TIME, inRange, type DateRange } from "@/components/date-range-filter";
@@ -43,6 +43,7 @@ import { pageNumbers } from "@/components/data-table/data-table";
 import { FeedbackCard } from "@/components/feedback-card";
 import { DocumentStyleCard } from "@/components/settings/document-style-card";
 import { IdealClientCard } from "@/components/settings/ideal-client-card";
+import { EmailSendingCard } from "@/components/settings/email-sending-card";
 import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/settings/section-card";
 import { SettingsTabsNav, settingsPanelId, settingsTabId, type SettingsTabItem } from "@/components/settings/settings-tabs-nav";
 import { LoadError } from "@/components/load-error";
@@ -357,7 +358,7 @@ export default function SettingsPage() {
   });
 
   const TAB_ICONS: Record<SettingsTab, SettingsTabItem["icon"]> = {
-    organization: Building2, team: Users, subscription: CreditCard,
+    organization: Building2, team: Users, email: AtSign, subscription: CreditCard,
     preferences: SlidersHorizontal, activity: ScrollText,
   };
   const TABS: SettingsTabItem[] = visibleTabs.map((key) => ({ key, label: SETTINGS_TAB_META[key].label, icon: TAB_ICONS[key] }));
@@ -745,6 +746,9 @@ export default function SettingsPage() {
             )}
 
             {/* ── Activity ── */}
+            {/* ── Email: your own mailbox by its server and an app password ── */}
+            {tab === "email" && <EmailSendingCard />}
+
             {tab === "activity" && (
               <SettingsSection
                 title="Activity"

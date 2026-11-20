@@ -110,11 +110,15 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(body).not.toMatch(/start (your|the) (free )?trial|\d+-day (free )?trial/i);
   });
 
-  it("states the limits plainly: no mailbox connection, no auto-send, no payment collection", () => {
+  it("states the limits plainly: own-email sending only by a press, no auto-send, no payment collection", () => {
     const by = (k: string) => CAPABILITIES.find((c) => c.key === k)!;
-    // The mailbox integration is retired (Google refused OAuth verification for first-contact outreach, 17 Nov 2026).
-    expect(by("gmail").status).toBe("not_available");
-    expect(by("gmail").text).toMatch(/does not connect to Gmail or any other mailbox/);
+    // Google refused OAuth verification for first-contact outreach (17 Nov 2026): a mailbox connects by its server and an
+    // app password only, sends one email per press, and is never read.
+    expect(by("gmail").status).toBe("live");
+    expect(by("gmail").text).toMatch(/app password/);
+    expect(by("gmail").text).toMatch(/one email per press/);
+    expect(by("gmail").text).toMatch(/never reads your inbox/);
+    expect(by("gmail").text).toMatch(/Outlook, Hotmail and Microsoft 365 addresses can't be connected/);
     expect(by("auto_send").status).toBe("not_available");
     expect(by("payment_collection").status).toBe("not_available");
     // Nothing unbuilt is described with a date or "coming soon".

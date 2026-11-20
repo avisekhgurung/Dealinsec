@@ -147,12 +147,13 @@ export async function statusFor(user: Member, deps: MailServiceDeps): Promise<Gm
     } catch { connection = null; } // tables not there yet: nothing connected
   }
   // Replies are read from Gmail only (the one adapter that can read). Another kind of mailbox never shows the offer.
-  const readable = s.enabled && (!connection || connection.provider === s.config.provider);
+  const readable = s.enabled && !s.config.longStandingRetired && (!connection || connection.provider === s.config.provider);
   return {
     available: s.enabled, sendingEnabled: s.enabled && sendingAvailability(s.config, undefined, connection?.provider ?? s.config.provider).ok, canConnect: s.enabled && mayConnect(user), connection: toView(connection),
     replySync: await replySyncView(user, readable, connection, deps),
     // Left out entirely while nothing is offered, so "switched off" answers exactly as it always has.
     ...(offered.length ? { providers: offered.map((id) => ({ id, kind: PROVIDER_KIND[id] })) } : {}),
+    ...(offered.length && s.enabled ? { dailyCap: s.config.sendDailyCap } : {}),
   };
 }
 
@@ -358,7 +359,7 @@ export async function verifyConnection(user: Member, deps: MailServiceDeps): Pro
   const mine = await liveMailbox(deps.store, user.organizationId, user.id, enabledProviders(s.config));
   // A mailbox whose kind is no longer offered here can't be checked (there is no adapter for it): it can be removed.
   if (mine && !enabledProviders(s.config).includes(mine.provider)) return { result: "temporarily_unavailable", status: await statusFor(user, deps) };
-  const provider = deps.provider(s.config, mine?.provider);
+  const provider = deps.provider(s.config, mine?.provider ?? enabledProviders(s.config)[0]);
   const t = await deps.store.token(user.organizationId, user.id, provider.id, s.config.keyring);
   let result: VerifyResult;
   if (!t) result = "not_connected";
@@ -402,7 +403,8 @@ export async function disconnectMailboxes(
   deps: MailServiceDeps,
 ): Promise<{ disconnected: number; revoked: boolean | null }> {
   const s = await deps.status();
-  const { keyring, provider } = s.enabled ? { keyring: s.config.keyring, provider: deps.provider(s.config) } : deps.cleanup();
+  // While Gmail is retired its adapter is not offered, but an old Gmail connection is still revoked when it can be.
+  const { keyring, provider } = s.enabled ? { keyring: s.config.keyring, provider: s.config.longStandingRetired ? deps.cleanup().provider : deps.provider(s.config) } : deps.cleanup();
   /** The adapter that can take back a connection of this kind, if this server still has one. */
   const adapterFor = (kind: MailboxProvider): MailProvider | null => {
     if (provider && provider.id === kind) return provider;

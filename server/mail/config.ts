@@ -69,6 +69,11 @@ export type GmailConfig = {
   smtp?: boolean;
   /** Why an extra kind of mailbox is off although someone tried to switch it on. For the boot log only. */
   extraProblems?: string[];
+  /**
+   * The long-standing kind (`provider`, Gmail) is retired: it is never offered, connected or sent from, and only the
+   * extra kinds listed in this config are. Set by the retired gate (MAILBOX_INTEGRATION_RETIRED), never by an env.
+   */
+  longStandingRetired?: boolean;
 };
 
 export type GmailOff =
@@ -151,7 +156,7 @@ export const PROVIDER_KIND: Record<MailboxProvider, "oauth" | "password"> = { gm
 
 /** Every kind of mailbox this server offers, the long-standing one first. */
 export function enabledProviders(config: GmailConfig): MailboxProvider[] {
-  return [config.provider, ...(config.microsoft ? (["microsoft"] as const) : []), ...(config.smtp ? (["smtp"] as const) : [])];
+  return [...(config.longStandingRetired ? [] : [config.provider]), ...(config.microsoft ? (["microsoft"] as const) : []), ...(config.smtp ? (["smtp"] as const) : [])];
 }
 
 /** The callback address a provider's sign-in page returns to. Never taken from a request. */
@@ -247,21 +252,50 @@ const PROVIDERS_AVAILABLE = new Set<GmailConfig["provider"]>(["fake", "gmail"]);
  * schema answer is cached for the process; a negative one is rechecked at most every 30 seconds.
  */
 /**
- * Retires the whole mailbox integration (Gmail, Outlook, SMTP — they ride the same switch) in every real build.
- * Google's Trust & Safety ruled (17 Nov 2026) that sending first-contact outreach through the Gmail API is a
- * prohibited use case and refused OAuth verification, so outreach stays fully manual: the person copies the message
- * or opens their own email app. Flip to false only if that ruling changes. Tests that pass their own `env` to
- * gmailIntegrationGate are not affected: the pure rules stay testable.
+ * Retires the OAuth mailboxes (Gmail and Outlook) in every real build. Google's Trust & Safety ruled (17 Nov 2026)
+ * that sending first-contact outreach through the Gmail API is a prohibited use case and refused OAuth verification.
+ * What stays, since 20 Nov 2026, is the one kind no provider has to approve: a person's own mailbox connected by its
+ * outgoing server and an app password (SMTP; resolveRetiredConfig below). Flip to false only if Google's ruling
+ * changes. Tests that pass their own `env` to gmailIntegrationGate are not affected: the pure rules stay testable.
  */
 export const MAILBOX_INTEGRATION_RETIRED = true;
+
+/** Sends per password mailbox per rolling 24 hours while only those are offered: a personal mailbox, kept well clear of spam limits. */
+export const RETIRED_SMTP_DAILY_CAP = 30;
+
+/**
+ * The integration while the OAuth kinds are retired: password (SMTP) mailboxes only. On by default; MAIL_SMTP_ENABLED
+ * "false" or "0" switches it off. It needs only the token keys (the password is sealed with them) and a valid daily
+ * cap; none of Gmail's OAuth settings. MAIL_SEND_DAILY_CAP still overrides the cap when set.
+ */
+export function resolveRetiredConfig(env: Env = process.env): GmailOff | { enabled: true; config: GmailConfig } {
+  const flag = (env.MAIL_SMTP_ENABLED ?? "").trim().toLowerCase();
+  if (flag === "false" || flag === "0") return { enabled: false, reason: "disabled" };
+  if (flag !== "" && flag !== "true" && flag !== "1") return { enabled: false, reason: "misconfigured", problems: [`MAIL_SMTP_ENABLED must be "true" or "false"`] };
+  let keyring: Keyring;
+  try { keyring = loadKeyring(env); } catch (e) {
+    return { enabled: false, reason: "misconfigured", problems: [e instanceof TokenCryptoError ? e.message : "MAILBOX_TOKEN_KEYS could not be read"] };
+  }
+  const capRaw = (env.MAIL_SEND_DAILY_CAP ?? "").trim();
+  const allowedOrgIds = parseOrgList(env.GMAIL_ALLOWED_ORG_IDS);
+  if (allowedOrgIds === false) return { enabled: false, reason: "misconfigured", problems: ["GMAIL_ALLOWED_ORG_IDS must be organization ids separated by commas"] };
+  return {
+    enabled: true,
+    config: {
+      provider: "gmail", longStandingRetired: true, keyring, allowedOrgIds,
+      sendDailyCap: capRaw ? parseDailyCap(capRaw) : RETIRED_SMTP_DAILY_CAP,
+      replySync: false, sendingEnabled: false, redirectUri: "", oauth: null, microsoft: null, smtp: true, extraProblems: [],
+    },
+  };
+}
 
 export function gmailIntegrationGate(schemaExec: () => Exec, opts: { env?: Env; recheckMs?: number } = {}) {
   let schemaOk = false;
   let lastCheck = 0;
   let lastMissing: string[] = ["(not checked yet)"];
   return async function status(): Promise<GmailStatus> {
-    if (MAILBOX_INTEGRATION_RETIRED && !opts.env) return { enabled: false, reason: "disabled" };
-    const resolved = resolveGmailConfig(opts.env ?? process.env);
+    const retired = MAILBOX_INTEGRATION_RETIRED && !opts.env;
+    const resolved = retired ? resolveRetiredConfig(process.env) : resolveGmailConfig(opts.env ?? process.env);
     if (!resolved.enabled) return resolved;
     if (!PROVIDERS_AVAILABLE.has(resolved.config.provider)) return { enabled: false, reason: "provider_unavailable", detail: `the ${resolved.config.provider} adapter is not available in this build` };
     if (!schemaOk && Date.now() - lastCheck >= (opts.recheckMs ?? 30_000)) {
