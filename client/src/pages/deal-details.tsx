@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { fadeUp, stagger, useCalmMotion } from "@/lib/motion";
-import { ArrowLeft, Calendar, FileCheck, CheckCircle, Loader2, FileText, Receipt, Pencil, Scissors, Check, AlertTriangle, ChevronRight, Briefcase, ScrollText, ListChecks, Copy, Zap, Sparkles } from "lucide-react";
+import { ArrowLeft, Calendar, FileCheck, CheckCircle, Loader2, FileText, ReceiptIndianRupee as Receipt, Pencil, Scissors, Check, AlertTriangle, ChevronRight, Briefcase, ScrollText, ListChecks, Copy, Zap, Sparkles } from "lucide-react";
 import { STANDARD_TERMS } from "@shared/schema";
 import { memberCan } from "@shared/permissions";
 import { isAgreementSigned } from "@shared/agreement-lifecycle";
@@ -219,7 +219,8 @@ export default function DealDetailsPage() {
         >
           <ArrowLeft className="w-5 h-5" />
         </Button>
-        <h1 className="text-xl lg:text-lg font-bold lg:font-semibold truncate flex-1">Deal details</h1>
+        <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 sm:flex" aria-hidden><Briefcase className="h-4 w-4" /></span>
+        <h1 className="text-xl lg:text-lg font-bold tracking-tight truncate flex-1">Deal details</h1>
         {actions}
       </div>
     </header>
@@ -275,7 +276,7 @@ export default function DealDetailsPage() {
       >
         {/* ── Who, what, where it stands, what it's worth — and the suggested next step ── */}
         <motion.div variants={fadeUp}>
-        <Card className="glass-card border-0">
+        <Card className="rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-5 lg:p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
@@ -327,7 +328,7 @@ export default function DealDetailsPage() {
         <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8 lg:items-start">
         <motion.div variants={fadeUp} className="lg:col-span-2 space-y-6">
         {/* ── Workflow: where the deal is, and the step you can take from here ── */}
-        <Card className="glass-card border-0">
+        <Card className="rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-5 lg:p-6">
             <div className="flex items-center justify-between gap-3 mb-4">
               <h3 className="font-semibold">Workflow</h3>
@@ -557,7 +558,7 @@ export default function DealDetailsPage() {
 
         {/* ── Financial Summary + Deal Information (real data only) ── */}
         <div className="grid sm:grid-cols-2 gap-6">
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5">
               {(() => {
                 // Every total here is MINOR units: integers add exactly, and
@@ -626,7 +627,7 @@ export default function DealDetailsPage() {
             </CardContent>
           </Card>
 
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold">Deal information</h3>
@@ -715,7 +716,7 @@ export default function DealDetailsPage() {
             {deal.deliverables.map((deliverable, index) => {
               const isCompleted = completedIds.has(deliverable.id);
               return (
-                <Card key={deliverable.id} className="glass-card border-0">
+                <Card key={deliverable.id} className="rounded-3xl border bg-card shadow-sm">
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3">
                       <button
@@ -779,7 +780,7 @@ export default function DealDetailsPage() {
                   ({standardTerms.length + customTerms.length}, used in the quotation and agreement)
                 </span>
               </h3>
-              <Card className="glass-card border-0">
+              <Card className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 lg:p-5">
                   <ul className="space-y-2.5">
                     {standardTerms.map((t) => (
@@ -815,7 +816,7 @@ export default function DealDetailsPage() {
             <Zap className="w-3.5 h-3.5" />
             Quick actions
           </h3>
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-3 grid grid-cols-2 gap-2">
               {deal.status === "Pending" && (
                 <Link href={`/deals/${deal.id}/edit`} className="col-span-1">
@@ -977,7 +978,7 @@ function DealIntelCards({ dealId, existingTerms }: { dealId: number; existingTer
   const ringCls = health.score >= 80 ? "border-emerald-500/50" : health.score >= 55 ? "border-amber-500/50" : "border-rose-500/50";
   return (
     <>
-      <Card className="glass-card border-0">
+      <Card className="rounded-3xl border bg-card shadow-sm">
         <CardContent className="p-4">
           <div className="flex items-center gap-3.5 mb-3">
             <div className={`w-14 h-14 rounded-full border-[3px] ${ringCls} flex flex-col items-center justify-center shrink-0`}>
@@ -1011,7 +1012,7 @@ function DealIntelCards({ dealId, existingTerms }: { dealId: number; existingTer
         const hasImportant = findings.some((f) => f.level === "important");
         const hasAttention = findings.some((f) => f.level === "attention");
         return (
-          <Card className={`glass-card border ${hasImportant ? "border-rose-300/50 dark:border-rose-900/50" : hasAttention ? "border-amber-300/50 dark:border-amber-900/50" : "border-emerald-300/50 dark:border-emerald-800/50"}`}>
+          <Card className={`rounded-3xl border bg-card shadow-sm border ${hasImportant ?"border-rose-300/50 dark:border-rose-900/50" : hasAttention ? "border-amber-300/50 dark:border-amber-900/50" : "border-emerald-300/50 dark:border-emerald-800/50"}`}>
             <CardContent className="p-4">
               <ProtectionFindings
                 findings={findings}

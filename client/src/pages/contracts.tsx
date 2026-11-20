@@ -19,7 +19,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { StatusBadge } from "@/components/status-badge";
 import { DataTable } from "@/components/data-table/data-table";
 import { LoadError } from "@/components/load-error";
-import { FileText, Calendar, Shield, ChevronRight, FileCheck, Search, X, Plus } from "lucide-react";
+import { FileText, Calendar, Shield, ChevronRight, FileCheck, Search, X, Plus, FileSignature } from "lucide-react";
 import type { Contract, Deal } from "@shared/schema";
 import { useAudience } from "@/hooks/use-audience";
 import type { AgreementStatus } from "@shared/agreement-lifecycle";
@@ -158,11 +158,14 @@ export default function ContractsPage() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="px-4 py-4 space-y-3 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-6 lg:space-y-0">
           <div className="flex items-center justify-between gap-4">
-            <div>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><FileSignature className="h-5 w-5" /></span>
+              <div className="min-w-0">
               <h1 className="text-xl lg:text-2xl font-bold tracking-tight">Agreements</h1>
               <p className="hidden lg:block text-sm text-muted-foreground mt-0.5">
                 Prepare agreements for your client work and keep them linked to each deal · {contracts.length} {contracts.length === 1 ? "agreement" : "agreements"}
               </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               {/* Agreements start from a deal — the CTA routes there */}
@@ -202,17 +205,17 @@ export default function ContractsPage() {
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="glass-card border-0"><CardContent className="p-4 space-y-3"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /><div className="flex gap-2 pt-2"><Skeleton className="h-6 w-16 rounded-full" /><Skeleton className="h-6 w-20 rounded-full" /></div></CardContent></Card>
+              <Card key={i} className="rounded-3xl border bg-card shadow-sm"><CardContent className="p-4 space-y-3"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /><div className="flex gap-2 pt-2"><Skeleton className="h-6 w-16 rounded-full" /><Skeleton className="h-6 w-20 rounded-full" /></div></CardContent></Card>
             ))}
           </div>
         ) : isError && contracts.length === 0 ? (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-0">
               <LoadError what="your agreements" onRetry={() => refetch()} retrying={isFetching} />
             </CardContent>
           </Card>
         ) : contracts.length === 0 ? (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="py-12 text-center">
               <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-muted mx-auto mb-4"><FileText className="w-8 h-8 text-muted-foreground" /></div>
               <h3 className="font-semibold mb-1">No agreements yet</h3>
@@ -248,7 +251,7 @@ export default function ContractsPage() {
                 <div className="flex flex-col gap-4">
                   {filteredContracts.map((contract) => (
                     <Link key={contract.id} href={`/contracts/${contract.id}`}>
-                      <Card className="glass-card border hover-elevate active-elevate-2 cursor-pointer rounded-xl shadow-sm" data-testid={`card-contract-${contract.id}`}>
+                      <Card className="rounded-3xl border bg-card shadow-sm border hover-elevate active-elevate-2 cursor-pointer shadow-sm" data-testid={`card-contract-${contract.id}`}>
                         <CardContent className="p-4">
                           <div className="flex items-start justify-between gap-3 mb-3">
                             <div className="flex-1 min-w-0">
@@ -277,7 +280,7 @@ export default function ContractsPage() {
                   ))}
                 </div>
               ) : (
-                <Card className="glass-card border-0">
+                <Card className="rounded-3xl border bg-card shadow-sm">
                   <CardContent className="py-12 text-center">
                     <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-muted mx-auto mb-4"><FileText className="w-8 h-8 text-muted-foreground" /></div>
                     <h3 className="font-semibold mb-1">No agreements match</h3>

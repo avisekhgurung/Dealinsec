@@ -300,11 +300,14 @@ export default function DealsPage() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="px-4 py-4 space-y-3 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-6 lg:space-y-0">
           <div className="flex items-center justify-between gap-4">
-            <div>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><Briefcase className="h-5 w-5" /></span>
+              <div className="min-w-0">
               <h1 className="text-xl lg:text-2xl font-bold tracking-tight">Deals</h1>
               <p className="hidden lg:block text-sm text-muted-foreground mt-0.5">
                 Track opportunities from first conversation to closed deal · {deals.length} {deals.length === 1 ? "deal" : "deals"}
               </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
             <NotificationBell className="lg:hidden" />
@@ -388,7 +391,7 @@ export default function DealsPage() {
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="glass-card border-0">
+              <Card key={i} className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 space-y-2"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /></div>
@@ -400,13 +403,13 @@ export default function DealsPage() {
             ))}
           </div>
         ) : isError && deals.length === 0 ? (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-0">
               <LoadError what="your deals" onRetry={() => refetch()} retrying={isFetching} />
             </CardContent>
           </Card>
         ) : deals.length === 0 ? (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="py-12 text-center">
               <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-muted mx-auto mb-4"><Briefcase className="w-8 h-8 text-muted-foreground" /></div>
               <h3 className="font-semibold mb-1">No deals yet</h3>
@@ -459,9 +462,10 @@ export default function DealsPage() {
                 <div className="flex flex-col gap-4">
                   {filteredDeals.map((deal) => (
                     <Link key={deal.id} href={`/deals/${deal.id}`}>
-                      <Card className="glass-card border hover-elevate active-elevate-2 cursor-pointer rounded-xl shadow-sm" data-testid={`card-deal-${deal.id}`}>
-                        <CardContent className="p-4">
+                      <Card className="rounded-3xl border bg-card shadow-sm hover-elevate active-elevate-2 cursor-pointer" data-testid={`card-deal-${deal.id}`}>
+                        <CardContent className="p-5">
                           <div className="flex items-start justify-between gap-3">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-lg font-extrabold text-white shadow-sm" aria-hidden>{deal.brandName.trim().slice(0, 1).toUpperCase()}</span>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <p className="font-semibold truncate">{deal.brandName}</p>
@@ -482,8 +486,8 @@ export default function DealsPage() {
                             </div>
                             {positions?.get(deal.id) && <WorkflowChip position={positions.get(deal.id)!} className="shrink-0" />}
                           </div>
-                          <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/10">
-                            <span className="text-lg font-bold text-primary">{fmt.money(deal.dealAmountMinor)}</span>
+                          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/60">
+                            <span className="text-xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-300 tabular-nums">{fmt.money(deal.dealAmountMinor)}</span>
                             <div className="flex items-center gap-1 text-muted-foreground">
                               <span className="text-xs">{deal.deliverables.length} deliverable{deal.deliverables.length !== 1 ? "s" : ""}</span>
                               <ChevronRight className="w-4 h-4" />
@@ -495,7 +499,7 @@ export default function DealsPage() {
                   ))}
                 </div>
               ) : (
-                <Card className="glass-card border-0">
+                <Card className="rounded-3xl border bg-card shadow-sm">
                   <CardContent className="py-12 text-center">
                     <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-muted mx-auto mb-4"><Briefcase className="w-8 h-8 text-muted-foreground" /></div>
                     <h3 className="font-semibold mb-1">No deals match</h3>

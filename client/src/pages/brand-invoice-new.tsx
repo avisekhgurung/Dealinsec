@@ -31,9 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { parseApiError, isUpgradeError } from "@/lib/api-error";
-import {
-  ArrowLeft, Plus, Trash2, Loader2, Receipt, Scissors, AlertTriangle, Lock,
-} from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, ReceiptIndianRupee as Receipt, Scissors, AlertTriangle, Lock, ReceiptText } from "lucide-react";
 import { toMinor, type BrandInvoice, type Contract, type Deal, type InvoiceLineItem } from "@shared/schema";
 import { splitMinor } from "@/lib/format";
 import { MoneyCurrencyPendingError, useMoney, type MoneyFormat } from "@/hooks/use-locale";
@@ -376,7 +374,8 @@ export default function BrandInvoiceNewPage() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-xl lg:text-lg font-bold lg:font-semibold leading-tight">New invoice</h1>
+            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 sm:flex" aria-hidden><ReceiptText className="h-4 w-4" /></span>
+            <h1 className="text-xl lg:text-lg font-bold tracking-tight leading-tight">New invoice</h1>
             <p className="text-xs text-muted-foreground truncate">
               {contract.brandName} · {contract.contractName}
             </p>
@@ -391,7 +390,7 @@ export default function BrandInvoiceNewPage() {
           <div className="space-y-5">
 
             {/* Billable ceiling */}
-            <section className="glass-card rounded-xl p-4 sm:p-5">
+            <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <Stat label="Agreement value" value={fmt.money(agreementValueMinor)} />
                 <Stat label="Already invoiced" value={fmt.money(alreadyInvoicedMinor)} />
@@ -415,7 +414,7 @@ export default function BrandInvoiceNewPage() {
             </section>
 
             {/* Mode */}
-            <section className="glass-card rounded-xl p-4 sm:p-5 space-y-3">
+            <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5 space-y-3">
               <SectionHead step="Step 1" title="How are you billing?" />
               <div className="grid gap-2 sm:grid-cols-2">
                 <ModeCard
@@ -438,7 +437,7 @@ export default function BrandInvoiceNewPage() {
             </section>
 
             {/* Dates */}
-            <section className="glass-card rounded-xl p-4 sm:p-5 space-y-4">
+            <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5 space-y-4">
               <SectionHead step="Step 2" title="Dates" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -470,7 +469,7 @@ export default function BrandInvoiceNewPage() {
 
             {/* Lines */}
             {mode === "single" ? (
-              <section className="glass-card rounded-xl p-4 sm:p-5 space-y-4">
+              <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5 space-y-4">
                 <SectionHead
                   step="Step 3"
                   title="What are you billing for?"
@@ -671,7 +670,7 @@ export default function BrandInvoiceNewPage() {
                 )}
               </section>
             ) : (
-              <section className="glass-card rounded-xl p-4 sm:p-5 space-y-4">
+              <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5 space-y-4">
                 <SectionHead step="Step 3" title="Split the agreement value" />
                 <div className="space-y-1.5">
                   <Label htmlFor="splitPct">Advance percentage</Label>
@@ -705,7 +704,7 @@ export default function BrandInvoiceNewPage() {
             )}
 
             {/* Notes */}
-            <section className="glass-card rounded-xl p-4 sm:p-5 space-y-3">
+            <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5 space-y-3">
               <SectionHead step="Step 4" title="Notes for the client" aside="Optional" />
               <Textarea
                 value={notes}

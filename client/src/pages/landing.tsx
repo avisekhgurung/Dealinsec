@@ -10,7 +10,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import {
   ChevronDown,
   Briefcase,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   ReceiptText,
   Shield,
   Check,

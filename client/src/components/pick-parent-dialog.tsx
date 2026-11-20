@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Search, Plus, ArrowRight, FileText, FileCheck, Receipt, Crown,
+  Search, Plus, ArrowRight, FileText, FileCheck, ReceiptIndianRupee as Receipt, Crown,
   AlertTriangle, Scissors,
 } from "lucide-react";
 import type { Deal, Contract, Quote, BrandInvoice } from "@shared/schema";

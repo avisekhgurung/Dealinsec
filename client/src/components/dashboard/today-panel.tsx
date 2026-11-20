@@ -15,7 +15,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import {
   AlertCircle, AlertTriangle, ArrowRight, CalendarClock, CalendarDays, CheckCircle2, ChevronDown, Clock, FileSignature,
-  FileText, MessageSquareReply, Receipt, ReceiptText, RotateCw, Send, ShieldAlert, UserPlus, type LucideIcon,
+  FileText, MessageSquareReply, ReceiptIndianRupee as Receipt, ReceiptText, RotateCw, Send, ShieldAlert, UserPlus, type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

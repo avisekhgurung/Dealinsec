@@ -500,7 +500,7 @@ export default function CreateDealPage() {
         >
       <form onSubmit={form.handleSubmit(onSubmit)} className="px-4 py-6 space-y-6 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-7 lg:space-y-5">
         {/* How it's billed and what it's for. "Change" returns to the picker. */}
-        <section className="glass-card rounded-xl p-4 sm:p-5 space-y-4" id="engagement-details">
+        <section className="rounded-3xl border bg-card shadow-sm p-4 sm:p-5 space-y-4" id="engagement-details">
           <div className="flex items-center gap-3">
             <div className={`w-11 h-11 rounded-xl border flex items-center justify-center text-xl shrink-0 ${TINT_CHIP[dealTypeMeta[dealType].tint] ?? "bg-primary/10 border-primary/20"}`}>
               {dealTypeMeta[dealType].emoji}
@@ -545,7 +545,7 @@ export default function CreateDealPage() {
           {engError && !engagement.model && <p className="text-xs font-medium text-destructive" role="alert">{engError.message}</p>}
         </section>
 
-        <section className="glass-card rounded-xl p-5 space-y-4">
+        <section className="rounded-3xl border bg-card shadow-sm p-5 space-y-4">
           <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
             {party.party} Details
           </h2>
@@ -700,7 +700,7 @@ export default function CreateDealPage() {
 
           <div className="space-y-4">
             {fields.map((field, index) => (
-              <Card key={field.id} className="glass-card border-0">
+              <Card key={field.id} className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -813,7 +813,7 @@ export default function CreateDealPage() {
 
         {isBrandDeal && <BrandTermsFields value={brandTermsDraft} onChange={setBrandTermsDraft} />}
 
-        <section className="glass-card rounded-xl p-5 space-y-4">
+        <section className="rounded-3xl border bg-card shadow-sm p-5 space-y-4">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">

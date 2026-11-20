@@ -21,7 +21,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { StatusBadge } from "@/components/status-badge";
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
-  Plus, Briefcase, FileCheck, Receipt, ChevronRight, LogOut,
+  Plus, Briefcase, FileCheck, ReceiptIndianRupee as Receipt, ChevronRight, LogOut,
   TrendingUp, IndianRupee, Banknote,
   FileText, Sparkles,
   Crown, Rocket, Users2, UserPlus2, Settings as SettingsIcon,

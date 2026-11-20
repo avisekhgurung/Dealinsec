@@ -144,11 +144,14 @@ export default function QuotationsPage() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="px-4 py-4 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-4">
           <div className="flex items-center justify-between gap-4">
-            <div>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><FileText className="h-5 w-5" /></span>
+              <div className="min-w-0">
               <h1 className="text-xl lg:text-2xl font-bold tracking-tight">Quotations</h1>
               <p className="hidden lg:block text-sm text-muted-foreground mt-0.5">
                 Create, share, and track quotations for your services · {quotes.length} {quotes.length === 1 ? "quotation" : "quotations"}
               </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell className="lg:hidden" />
@@ -212,7 +215,7 @@ export default function QuotationsPage() {
         )}
 
         {/* ── Mobile: register list (and shared loading/empty states) ── */}
-        <Card className={`glass-card overflow-hidden ${!isLoading && quotes.length > 0 ? "lg:hidden" : ""}`}>
+        <Card className={`rounded-3xl border bg-card shadow-sm overflow-hidden ${!isLoading && quotes.length > 0 ?"lg:hidden" : ""}`}>
           <CardContent className="p-0">
             {isLoading ? (
               <div className="p-4 space-y-3">

@@ -21,7 +21,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { PlatformIcon } from "@/components/platform-icon";
 import { BottomNav } from "@/components/bottom-nav";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, FileText } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, FileText, Pencil } from "lucide-react";
 import {
   frequencyOptions,
   STANDARD_TERMS,
@@ -335,7 +335,8 @@ export default function EditDealPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="text-xl lg:text-lg font-bold lg:font-semibold">Edit deal</h1>
+          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 sm:flex" aria-hidden><Pencil className="h-4 w-4" /></span>
+          <h1 className="text-xl lg:text-lg font-bold tracking-tight">Edit deal</h1>
         </div>
       </header>
 
@@ -349,7 +350,7 @@ export default function EditDealPage() {
           </div>
         )}
 
-        <section className="glass-card rounded-xl p-5 sm:p-6 space-y-4" id="engagement-details">
+        <section className="rounded-3xl border bg-card shadow-sm p-5 sm:p-6 space-y-4" id="engagement-details">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-primary mb-1">Engagement</div>
             <h2 className="text-base font-semibold text-foreground">How it's billed and what it's for</h2>
@@ -389,7 +390,7 @@ export default function EditDealPage() {
           )}
         </section>
 
-        <section className="glass-card rounded-xl p-5 sm:p-6 space-y-5">
+        <section className="rounded-3xl border bg-card shadow-sm p-5 sm:p-6 space-y-5">
           <div className="flex items-baseline justify-between gap-3">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-primary mb-1">
@@ -455,7 +456,7 @@ export default function EditDealPage() {
           </div>
         </section>
 
-        <section className="glass-card rounded-xl p-5 space-y-4">
+        <section className="rounded-3xl border bg-card shadow-sm p-5 space-y-4">
           <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
             {brandWording ? "Brand details" : "Client details"}
           </h2>
@@ -603,7 +604,7 @@ export default function EditDealPage() {
 
           <div className="space-y-4">
             {fields.map((field, index) => (
-              <Card key={field.id} className="glass-card border-0">
+              <Card key={field.id} className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -727,7 +728,7 @@ export default function EditDealPage() {
           <BrandTermsFields key={seededDealId ?? "loading"} value={brandTermsDraft} onChange={setBrandTermsDraft} />
         )}
 
-        <section className="glass-card rounded-xl p-5 space-y-4">
+        <section className="rounded-3xl border bg-card shadow-sm p-5 space-y-4">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">

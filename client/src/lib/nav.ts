@@ -10,7 +10,7 @@ import {
   Briefcase,
   FileText,
   FileCheck,
-  Receipt,
+  ReceiptIndianRupee as Receipt,
   UserCircle,
   Settings,
   UsersRound,

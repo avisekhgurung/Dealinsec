@@ -369,7 +369,7 @@ export default function DealsImportPage() {
         </div>
 
         {/* Step 1 — template */}
-        <Card className="glass-card border-0">
+        <Card className="rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-5 lg:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="w-11 h-11 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
               <FileSpreadsheet className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -388,7 +388,7 @@ export default function DealsImportPage() {
         </Card>
 
         {/* Step 2 — upload */}
-        <Card className="glass-card border-0">
+        <Card className="rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-5 lg:p-6">
             <p className="font-semibold text-sm lg:text-base mb-1">2 · Upload your filled CSV</p>
             <p className="text-xs lg:text-sm text-muted-foreground mb-4">
@@ -427,7 +427,7 @@ export default function DealsImportPage() {
 
         {/* Step 3 — review + import */}
         {parsed.length > 0 && !results && (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5 lg:p-6">
               <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                 <div>
@@ -496,7 +496,7 @@ export default function DealsImportPage() {
 
         {/* Results */}
         {results && (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5 lg:p-6">
               <p className="font-semibold text-sm lg:text-base mb-3">
                 Imported {results.filter((r) => r.ok).length} of {results.length} deal{results.length !== 1 ? "s" : ""}

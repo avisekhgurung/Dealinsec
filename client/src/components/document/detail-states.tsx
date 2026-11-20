@@ -78,7 +78,7 @@ export function DocumentSheetSkeleton({ className }: { className?: string }) {
 
 function BlockSkeleton({ tall }: { tall?: boolean }) {
   return (
-    <Card className="glass-card border-0">
+    <Card className="rounded-3xl border bg-card shadow-sm">
       <CardContent className="p-5 space-y-3">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-4 w-3/4" />
@@ -122,7 +122,7 @@ export function DetailSkeleton({
         <div className="lg:grid lg:grid-cols-3 lg:gap-6 lg:items-start" aria-hidden>
           <div className={cn("space-y-6", railBlocks > 0 && "lg:col-span-2", railBlocks === 0 && "lg:col-span-3")}>
             {/* Title card: name, party, status badge, three figures. */}
-            <Card className="glass-card border-0">
+            <Card className="rounded-3xl border bg-card shadow-sm">
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 space-y-2">
@@ -184,7 +184,7 @@ export function DetailUnavailable({
 
   return (
     <motion.div variants={fadeIn} initial={calm ? false : "hidden"} animate="visible" data-testid={`detail-unavailable-${kind}`}>
-      <Card className="glass-card border-0">
+      <Card className="rounded-3xl border bg-card shadow-sm">
         <CardContent className="p-0">
           {kind === "failed" ? (
             <>

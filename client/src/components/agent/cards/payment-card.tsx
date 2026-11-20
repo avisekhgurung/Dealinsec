@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Check, Copy, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, Check, Copy, ReceiptIndianRupee as Receipt, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";

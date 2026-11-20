@@ -293,7 +293,7 @@ export default function ContractConfirmationPage() {
           </div>
         </header>
         <main className="px-4 py-8 max-w-lg mx-auto animate-fade-in lg:max-w-4xl lg:px-8">
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-6 text-center space-y-4">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 mx-auto">
                 <CheckCircle className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
@@ -433,7 +433,7 @@ export default function ContractConfirmationPage() {
             ];
             const issues = checks.filter((c) => !c.ok);
             return (
-              <Card className={`glass-card ${issues.length ? "border-amber-300/60 dark:border-amber-900/50" : "border-emerald-300/50 dark:border-emerald-800/50"}`}>
+              <Card className={`rounded-3xl border bg-card shadow-sm ${issues.length ?"border-amber-300/60 dark:border-amber-900/50" : "border-emerald-300/50 dark:border-emerald-800/50"}`}>
                 <CardContent className="p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
                     Deal safety check{issues.length === 0 && ": all clear"}
@@ -476,7 +476,7 @@ export default function ContractConfirmationPage() {
 
           {/* Only when the agreement will be created as exclusive (the same rule as `exclusive` in the create call). */}
           {exclusiveDeal && (
-          <Card className="glass-card border-amber-200/50 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-950/10">
+          <Card className="rounded-3xl border bg-card shadow-sm border-amber-200/50 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-950/10">
             <CardContent className="p-4">
               <div className="flex gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
@@ -505,7 +505,7 @@ export default function ContractConfirmationPage() {
             </p>
           )}
 
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5 space-y-3">
               <h3 className="font-semibold text-sm">Agreement details</h3>
               <div className="space-y-2.5 text-sm">
@@ -529,7 +529,7 @@ export default function ContractConfirmationPage() {
           </Card>
 
           {(needsBillingAddress || needsPan || needsSignature) && (
-            <Card className="glass-card border-0">
+            <Card className="rounded-3xl border bg-card shadow-sm">
               <CardContent className="p-5 space-y-4">
                 <h3 className="font-semibold text-sm">Complete your profile</h3>
                 <p className="text-xs text-muted-foreground">Needed for the agreement document. We save these to your profile, so you won't be asked again.</p>
@@ -642,7 +642,7 @@ export default function ContractConfirmationPage() {
           )}
 
           {/* ── Terms & Conditions — editable before creating the agreement ── */}
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-primary" />

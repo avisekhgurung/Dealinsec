@@ -19,7 +19,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { StatusBadge } from "@/components/status-badge";
 import { DataTable } from "@/components/data-table/data-table";
 import { LoadError } from "@/components/load-error";
-import { Receipt, Calendar, ChevronRight, Briefcase, Search, X, Plus } from "lucide-react";
+import { ReceiptIndianRupee as Receipt, Calendar, ChevronRight, Briefcase, Search, X, Plus, ReceiptText } from "lucide-react";
 import type { Deal, BrandInvoice } from "@shared/schema";
 import { PAYMENT_STATE_LABEL, paymentState } from "@shared/paymentState";
 import { useAudience } from "@/hooks/use-audience";
@@ -160,11 +160,14 @@ export default function BillingPage() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="px-4 py-4 space-y-3 lg:max-w-[1600px] lg:mx-auto lg:px-8 lg:py-6 lg:space-y-0">
           <div className="flex items-center justify-between gap-4">
-            <div>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><ReceiptText className="h-5 w-5" /></span>
+              <div className="min-w-0">
               <h1 className="text-xl lg:text-2xl font-bold tracking-tight">Invoices</h1>
               <p className="hidden lg:block text-sm text-muted-foreground mt-0.5">
                 Create invoices and keep track of what's been paid · {brandInvoices.length} {brandInvoices.length === 1 ? "invoice" : "invoices"}
               </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               {/* Invoices are generated from a signed agreement — route there */}
@@ -206,17 +209,17 @@ export default function BillingPage() {
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="glass-card border-0"><CardContent className="p-4 space-y-3"><div className="flex items-start justify-between gap-3"><div className="space-y-2"><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-24" /></div><Skeleton className="h-6 w-16 rounded-full" /></div><Skeleton className="h-8 w-28" /></CardContent></Card>
+              <Card key={i} className="rounded-3xl border bg-card shadow-sm"><CardContent className="p-4 space-y-3"><div className="flex items-start justify-between gap-3"><div className="space-y-2"><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-24" /></div><Skeleton className="h-6 w-16 rounded-full" /></div><Skeleton className="h-8 w-28" /></CardContent></Card>
             ))}
           </div>
         ) : isError && brandInvoices.length === 0 ? (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-0">
               <LoadError what="your invoices" onRetry={() => refetch()} retrying={isFetching} />
             </CardContent>
           </Card>
         ) : brandInvoices.length === 0 ? (
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="py-12 text-center">
               <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 mx-auto mb-4"><Receipt className="w-8 h-8 text-muted-foreground" /></div>
               <h3 className="font-semibold mb-1">No invoices yet</h3>
@@ -257,7 +260,7 @@ export default function BillingPage() {
                     const deal = getDeal(dealId);
                     const totalDealAmountMinor = invoices.reduce((s, inv) => s + Number(inv.dealAmountMinor), 0);
                     return (
-                      <Card key={dealId} className="glass-card border-0 rounded-2xl overflow-hidden">
+                      <Card key={dealId} className="rounded-3xl border bg-card shadow-sm overflow-hidden">
                         <div className="bg-muted/40 px-4 py-3 border-b border-white/10">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -309,7 +312,7 @@ export default function BillingPage() {
                   })}
                 </div>
               ) : (
-                <Card className="glass-card border-0">
+                <Card className="rounded-3xl border bg-card shadow-sm">
                   <CardContent className="py-12 text-center">
                     <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 mx-auto mb-4"><Receipt className="w-8 h-8 text-muted-foreground" /></div>
                     <h3 className="font-semibold mb-1">No invoices match</h3>

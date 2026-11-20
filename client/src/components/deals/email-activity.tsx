@@ -23,7 +23,7 @@ export function DealEmailActivity({ dealId, locale }: { dealId: number; locale?:
   if (q.isError && ["not_found", "forbidden"].includes(httpErrorKind(q.error))) return null;
   if (q.data && !q.data.lead) return null;
   return (
-    <Card className="glass-card border-0" data-testid="deal-email-activity">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="deal-email-activity">
       <CardContent className="space-y-4 p-5 lg:p-6">
         <div className="flex items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 font-semibold"><Mail className="h-4 w-4 text-primary" aria-hidden />Email activity</h3>

@@ -3,7 +3,7 @@
  * best actions) computed server-side from real rows — the model never invents
  * a number here. Shown in the drawer before a conversation starts.
  */
-import { AlertTriangle, ArrowRight, Clock, Loader2, Receipt, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock, Loader2, ReceiptIndianRupee as Receipt, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /* ── types mirrored from server/copilot/insights.ts ── */

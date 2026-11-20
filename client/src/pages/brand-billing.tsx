@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BrandBottomNav } from "@/components/brand-bottom-nav";
 import { StatusBadge } from "@/components/status-badge";
-import { ArrowLeft, Receipt, Calendar, ChevronRight } from "lucide-react";
+import { ArrowLeft, ReceiptIndianRupee as Receipt, Calendar, ChevronRight } from "lucide-react";
 import type { Invoice } from "@shared/schema";
 import { toMinor } from "@shared/schema";
 import { formatMoney } from "@/lib/format";

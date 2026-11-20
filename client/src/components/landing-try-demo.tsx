@@ -39,8 +39,8 @@ const TARGET_EXAMPLES = [
   "SaaS startups in the US with 10–50 employees",
 ];
 const REPLY_EXAMPLE =
-  "Thanks for reaching out! We do need a new landing page for our launch. Budget is $1,500 and we need it in two weeks. We can discuss revisions later. Payment after launch.";
-const REPLY_PLACEHOLDER = "Thanks for reaching out! We need a landing page for our launch. Budget is $1,500, two weeks, two revisions.";
+  "Thanks for reaching out! We do need a new landing page for our launch. Budget is ₹45,000 and we need it in two weeks. We can discuss revisions later. Payment after launch.";
+const REPLY_PLACEHOLDER = "Thanks for reaching out! We need a landing page for our launch. Budget is ₹45,000, two weeks, two revisions.";
 const MAX_LEN = 600;
 const FREE = OUTBOUND_ALLOWANCE_DEFAULTS.free;
 

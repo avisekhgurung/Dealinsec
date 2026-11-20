@@ -17,23 +17,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { parseApiError, isUpgradeError } from "@/lib/api-error";
-import {
-  ArrowLeft,
-  Calendar,
-  Shield,
-  Upload,
-  FileText,
-  Loader2,
-  CheckCircle,
-  CheckCircle2,
-  ExternalLink,
-  Download,
-  Scissors,
-  Receipt,
-  Trash2,
-  Pencil,
-  ArrowRight,
-} from "lucide-react";
+import { ArrowLeft, Calendar, Shield, Upload, FileText, Loader2, CheckCircle, CheckCircle2, ExternalLink, Download, Scissors, ReceiptIndianRupee as Receipt, Trash2, Pencil, ArrowRight, FileSignature } from "lucide-react";
 import { moneyIcon } from "@/components/money-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -323,7 +307,8 @@ export default function ContractDetailsPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="text-xl lg:text-lg font-bold lg:font-semibold truncate">Agreement details</h1>
+          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 sm:flex" aria-hidden><FileSignature className="h-4 w-4" /></span>
+          <h1 className="text-xl lg:text-lg font-bold tracking-tight truncate">Agreement details</h1>
         </div>
         {actions}
       </div>
@@ -428,7 +413,7 @@ export default function ContractDetailsPage() {
         </motion.div>
 
         <motion.div variants={fadeUp}>
-        <Card className="glass-card border-0">
+        <Card className="rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-6">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex-1 min-w-0">
@@ -555,7 +540,7 @@ export default function ContractDetailsPage() {
 
         {/* ── Download Agreement PDF — prominent CTA ── */}
         <motion.div variants={fadeUp}>
-        <Card className="glass-card border-0 overflow-hidden">
+        <Card className="rounded-3xl border bg-card shadow-sm overflow-hidden">
           <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4">
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm">
@@ -596,7 +581,7 @@ export default function ContractDetailsPage() {
 
             {/* Existing invoices — always visible when present */}
             {hasInvoice && (
-              <Card className="glass-card border-0">
+              <Card className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                     {dealBrandInvoices.length} invoice{dealBrandInvoices.length > 1 ? "s" : ""} on file
@@ -740,7 +725,7 @@ export default function ContractDetailsPage() {
             {/* Generate new — while the contract is signed AND the
                 member's role includes invoice creation. */}
             {canInvoice && (
-            <Card id="generate-invoice" className="glass-card border-0 scroll-mt-20">
+            <Card id="generate-invoice" className="rounded-3xl border bg-card shadow-sm scroll-mt-20">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30">
@@ -814,7 +799,7 @@ export default function ContractDetailsPage() {
               viewer's own row. A certificate already recorded still prints on
               the agreement either way. */}
           {canAgree && fmt.ready && fmt.settings.country === "IN" && (
-            <Card className="glass-card border-0">
+            <Card className="rounded-3xl border bg-card shadow-sm">
               <CardContent className="p-5">
                 <h3 className="font-semibold mb-1 pb-2 border-b-2 border-emerald-500/60 inline-block">Stamp duty</h3>
                 <p className="text-xs text-muted-foreground mt-2 mb-4 leading-relaxed">
@@ -881,7 +866,7 @@ export default function ContractDetailsPage() {
             </Card>
           )}
 
-          <Card className="glass-card border-0">
+          <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-5">
               <h3 className="font-semibold mb-4 pb-2 border-b-2 border-emerald-500/60 inline-block">Agreement summary</h3>
               <dl className="space-y-3 text-sm">
@@ -932,7 +917,7 @@ export default function ContractDetailsPage() {
               Signed copy and files
             </h3>
 
-            <Card className="glass-card border-0">
+            <Card className="rounded-3xl border bg-card shadow-sm">
               <CardContent className="p-4 space-y-3">
                 {contract.proofFileName ? (
                   <>
@@ -1122,7 +1107,7 @@ function ActivityRail({ contractId }: { contractId: number }) {
     .slice(0, 5);
   if (isError || !rows.length) return null;
   return (
-    <Card className="glass-card border-0">
+    <Card className="rounded-3xl border bg-card shadow-sm">
       <CardContent className="p-5">
         <h3 className="font-semibold mb-4">Activity</h3>
         <ol className="space-y-3.5">

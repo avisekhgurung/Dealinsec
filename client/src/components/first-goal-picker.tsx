@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Check, Radar, Receipt, Target } from "lucide-react";
+import { Check, Radar, ReceiptIndianRupee as Receipt, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FIRST_GOALS, FIRST_GOAL_META, type FirstGoal } from "@shared/getting-started";
 

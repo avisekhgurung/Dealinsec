@@ -9,7 +9,7 @@
  */
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Crown, History, Info, PenLine, Radar, Receipt, Sparkles, Wallet as WalletIcon, Zap } from "lucide-react";
+import { ArrowLeft, Crown, History, Info, PenLine, Radar, ReceiptIndianRupee as Receipt, Sparkles, Wallet as WalletIcon, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";

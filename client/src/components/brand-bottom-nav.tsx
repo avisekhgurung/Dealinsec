@@ -1,5 +1,5 @@
 import { useLocation, Link } from "wouter";
-import { LayoutDashboard, Briefcase, FileText, Receipt } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileText, ReceiptIndianRupee as Receipt } from "lucide-react";
 
 const navItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
