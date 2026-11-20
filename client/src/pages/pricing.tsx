@@ -34,6 +34,7 @@ import { CreditSpendExplainer, PlanAllowanceTable } from "@/components/pricing/a
 import { Zap } from "lucide-react";
 import { useLocale } from "@/hooks/use-locale";
 import { trackEvent } from "@/lib/analytics";
+import { perLeadRupees } from "@shared/first-run";
 
 const REDIRECT_KEY = "postPaymentRedirect";
 
@@ -49,6 +50,44 @@ function CheckoutComingSoon({ testId }: { testId: string }) {
       <Globe className="h-4 w-4 flex-shrink-0" />
       Paid plans aren't available in your country yet
     </div>
+  );
+}
+
+/** "Your plan" marker on the card this account is on. */
+function YourPlanBadge() {
+  return (
+    <span className="absolute right-4 top-4 z-10 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300" data-testid="plan-yours">
+      Your plan
+    </span>
+  );
+}
+
+function PlanHead({ name, price, per, note, perLead, accent }: { name: string; price: string; per: string; note: string; perLead?: string | null; accent?: boolean }) {
+  return (
+    <div className="mb-5">
+      <p className={`mb-2 text-[11px] font-bold uppercase tracking-[0.1em] ${accent ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>{name}</p>
+      <div className="flex items-baseline gap-1">
+        <span className="text-4xl font-black leading-none tracking-tight text-foreground lg:text-5xl">{price}</span>
+        <span className="text-sm font-medium text-muted-foreground">{per}</span>
+      </div>
+      {perLead && <p className="mt-2 inline-flex rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">{perLead}</p>}
+      <p className="mt-3 text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+function FeatureList({ items }: { items: string[] }) {
+  return (
+    <ul className="mb-6 flex-1 space-y-2.5">
+      {items.map((f) => (
+        <li key={f} className="flex items-start gap-2.5 text-sm">
+          <span className="mt-px flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
+            <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
+          </span>
+          <span>{f}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -131,7 +170,9 @@ export default function PricingPage() {
           description:
             plan === "extra_seat"
               ? `${seatQty} extra seat${seatQty > 1 ? "s" : ""} added for 1 month.`
-              : "DealInSec Pro is active — more searches, drafts and helper tasks for 1 month.",
+              : plan === "agency_monthly"
+              ? `DealInSec Agency is active: up to ${OUTBOUND_ALLOWANCE_DEFAULTS.agency.monthlyProspects} researched client leads for 1 month.`
+              : `DealInSec Pro is active: up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads for 1 month.`,
           variant: "success" as any,
         });
         const savedRedirect = localStorage.getItem(REDIRECT_KEY);
@@ -176,37 +217,55 @@ export default function PricingPage() {
     purchasedPlan === "extra_seat"
       ? "Extra seats added — invite people from Settings."
       : purchasedPlan === "agency_monthly"
-      ? "DealInSec Agency is active: up to 200 researched leads, 200 drafts and 10 seats for 1 month."
+      ? `DealInSec Agency is active: up to ${OUTBOUND_ALLOWANCE_DEFAULTS.agency.monthlyProspects} researched leads, ${OUTBOUND_ALLOWANCE_DEFAULTS.agency.monthlyDrafts} drafts and 10 seats for 1 month.`
       : purchasedPlan === "pro_monthly"
-      ? "DealInSec Pro is active: up to 50 researched leads, 50 drafts and 3 seats for 1 month."
+      ? `DealInSec Pro is active: up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched leads, ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyDrafts} drafts and 3 seats for 1 month.`
       : "DealInSec Pro is active for 1 year.";
+
+  // Which card is the one this account is on (display only).
+  const currentPlan: "pro" | "agency" | null = subType === "AGENCY_MONTHLY" ? "agency" : proActive ? "pro" : null;
+  const proPerLead = perLeadRupees(proMonthlyPrice, OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects);
+  const agencyPerLead = perLeadRupees(agencyMonthlyPrice, OUTBOUND_ALLOWANCE_DEFAULTS.agency.monthlyProspects);
+  const freeFeatures = [
+    `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} client search every ${OUTBOUND_WINDOW_DAYS} days, up to ${OUTBOUND_ALLOWANCE_DEFAULTS.free.maxCompanies} companies found`,
+    `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched prospects — with the evidence and sources shown`,
+    `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyDrafts} personalised outreach drafts, which you approve and send yourself`,
+    "Local businesses in your city, from Google Maps",
+    "Deal to invoice free with no monthly cap: quotations, e-signed agreements, invoices",
+  ];
 
   return (
     <div className="min-h-screen bg-background pb-20 lg:pb-12">
-      <header className="glass-header sticky top-0 z-50 px-4 py-3 flex items-center gap-3 lg:max-w-5xl lg:mx-auto lg:px-8 lg:py-5">
-        <Link href="/dashboard">
-          <Button variant="ghost" size="icon" data-testid="button-back">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
-        <h1 className="text-xl lg:text-2xl font-semibold flex-1">Plan &amp; billing</h1>
-        {/* Plan pill — Pro wears the brand pairing: emerald + gold crown */}
-        {proActive ? (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-            <Crown className="w-3.5 h-3.5 text-amber-500" />
-            <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{subType === "AGENCY_MONTHLY" ? "Agency" : "Pro"}</span>
+      <header className="glass-header sticky top-0 z-50 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
+        <div className="flex items-center gap-3 px-4 py-3 lg:mx-auto lg:max-w-6xl lg:px-8 lg:py-5">
+          <Link href="/dashboard">
+            <Button variant="ghost" size="icon" className="lg:hidden" data-testid="button-back">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><Crown className="h-5 w-5 text-amber-200" /></span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Plan &amp; billing</h1>
+            <p className="hidden text-sm text-muted-foreground lg:block">Plans are sold in researched client leads. Deal to invoice is free on every plan.</p>
           </div>
-        ) : trialActive ? (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">Pro trial</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span className="text-sm font-bold text-primary">Free plan</span>
-          </div>
-        )}
+          {/* Plan pill: paid plans wear the brand pairing, emerald and a gold crown */}
+          {proActive ? (
+            <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-3 py-1.5 text-amber-950 shadow-sm shadow-amber-500/30">
+              <Crown className="h-3.5 w-3.5" />
+              <span className="text-sm font-bold">{subType === "AGENCY_MONTHLY" ? "Agency" : "Pro"}</span>
+            </div>
+          ) : trialActive ? (
+            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">Pro trial</span>
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-sm font-bold text-muted-foreground">Free plan</span>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Animated full-screen payment result overlay (success / failure) */}
@@ -229,20 +288,43 @@ export default function PricingPage() {
         onClose={() => setPaymentStatus(null)}
       />
 
-      <main className="p-4 max-w-lg mx-auto space-y-4 animate-fade-in lg:max-w-5xl lg:px-8 lg:py-6 lg:space-y-6">
+      <main className="mx-auto max-w-lg space-y-5 p-4 animate-fade-in lg:max-w-6xl lg:space-y-8 lg:px-8 lg:py-8">
+
+        {/* ── Hero ── */}
+        <section className="relative overflow-hidden rounded-3xl border bg-card px-5 py-6 text-center shadow-sm sm:px-8 lg:py-8" data-testid="pricing-hero">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.14),transparent_60%)]" />
+          <div className="relative mx-auto max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden />Researched client leads, every month
+            </span>
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Pay for clients to talk to, not for software</h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+              Every lead comes with the reason to contact them now, the sources and dates behind it, and a message drafted for you to approve.
+              Quotations, agreements and invoices are free on every plan.
+            </p>
+            {checkoutAvailable && (
+              <ul className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-muted-foreground" data-testid="pricing-trust">
+                <li className="inline-flex items-center gap-1.5 rounded-full border bg-background/70 px-3 py-1"><Shield className="h-3.5 w-3.5 text-emerald-500" aria-hidden />7-day refund</li>
+                <li className="inline-flex items-center gap-1.5 rounded-full border bg-background/70 px-3 py-1"><Lock className="h-3.5 w-3.5 text-emerald-500" aria-hidden />One-time payment · no auto-debit</li>
+                <li className="inline-flex items-center gap-1.5 rounded-full border bg-background/70 px-3 py-1"><Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden />UPI · Cards · NetBanking via Razorpay</li>
+              </ul>
+            )}
+          </div>
+        </section>
 
         {/* ── Current plan strip ── */}
         {proActive ? (
-          <div className="rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 px-5 py-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-              <Crown className="w-5 h-5 text-amber-300" />
+          <div className="relative flex items-center gap-3.5 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 px-5 py-4 text-white shadow-lg shadow-emerald-700/20">
+            <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/10" />
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+              <Crown className="h-5 w-5 text-amber-300" />
             </div>
-            <div className="flex-1">
-              <p className="font-bold text-sm text-emerald-900 dark:text-emerald-200">
+            <div className="relative flex-1">
+              <p className="text-sm font-bold">
                 {subType === "AGENCY_MONTHLY" ? "DealInSec Agency · Monthly" : `DealInSec Pro · ${subType === "PRO_MONTHLY" ? "Monthly" : "Annual"}`}
               </p>
               {proExpiryLabel && (
-                <p className="text-xs text-emerald-700/70 dark:text-emerald-400/70">
+                <p className="text-xs text-emerald-50/85">
                   {checkoutAvailable
                     ? <>Valid until {proExpiryLabel} · renewing extends your term</>
                     : <>Valid until {proExpiryLabel}</>}
@@ -251,12 +333,12 @@ export default function PricingPage() {
             </div>
           </div>
         ) : trialActive ? (
-          <div className="rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20 px-5 py-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-3.5 rounded-3xl border border-emerald-200/60 bg-emerald-50/50 px-5 py-4 dark:border-emerald-800/40 dark:bg-emerald-950/20">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600">
+              <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div className="flex-1">
-              <p className="font-bold text-sm text-emerald-900 dark:text-emerald-200">
+              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
                 Pro trial · {trialDaysLeft === 1 ? "last day" : `${trialDaysLeft} days left`}
               </p>
               <p className="text-xs text-emerald-700/70 dark:text-emerald-400/70">
@@ -267,37 +349,38 @@ export default function PricingPage() {
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl border border-border/60 bg-card/50 px-5 py-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="font-bold text-sm">
-                  You're on the Free plan
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} AI client searches every {OUTBOUND_WINDOW_DAYS} days · Pro has more searches, drafts and helper tasks
+          <div className="flex items-center justify-between gap-3 rounded-3xl border bg-card px-5 py-4 shadow-sm" data-testid="pricing-free-strip">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold">You're on the Free plan</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads to try DealInSec · Pro gives you up to {OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} every {OUTBOUND_WINDOW_DAYS} days
                 </p>
               </div>
-              {boostActive && boostExpiryLabel && (
-                <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0">
-                  <Rocket className="w-3 h-3" /> Boost until {boostExpiryLabel}
-                </span>
-              )}
             </div>
+            {boostActive && boostExpiryLabel && (
+              <span className="flex flex-shrink-0 items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                <Rocket className="h-3 w-3" /> Boost until {boostExpiryLabel}
+              </span>
+            )}
           </div>
         )}
 
         {/* ── Outside India: say plainly why there is nothing to buy ── */}
         {!checkoutAvailable && (
           <div
-            className="rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 flex items-start gap-3"
+            className="flex items-start gap-3 rounded-3xl border border-primary/20 bg-primary/5 px-5 py-4"
             data-testid="notice-international-checkout"
           >
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Globe className="w-5 h-5 text-primary" />
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
+              <Globe className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1">
-              <p className="font-bold text-sm">Paid plans aren't available in your country yet</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-sm font-bold">Paid plans aren't available in your country yet</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Plans can only be bought from India for now, so the prices below are in rupees and are
                 what customers in India pay. Checkout for your country isn't open yet, so there is
                 nothing to pay here.
@@ -308,7 +391,7 @@ export default function PricingPage() {
                   ? " Your Pro trial keeps everything unlocked until it ends."
                   : " The Free plan keeps working in the meantime."}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-1.5">
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
                 Based in India and seeing this?{" "}
                 <a href="mailto:support@dealinsec.com" className="font-semibold text-primary hover:underline">
                   Email support@dealinsec.com
@@ -319,83 +402,51 @@ export default function PricingPage() {
         )}
 
         {/* ── The plans: Free (a true sample), Pro, Agency — sold in researched leads ── */}
-        <div className="grid md:grid-cols-3 gap-4 lg:gap-5 items-stretch max-w-5xl mx-auto w-full">
+        <div className="mx-auto grid w-full max-w-6xl items-stretch gap-4 pt-3 md:grid-cols-3 lg:gap-6" data-testid="pricing-plans">
 
           {/* Free */}
-          <Card className="glass-card relative overflow-hidden flex flex-col p-5 lg:p-6">
-            <p className="text-[11px] uppercase tracking-[0.1em] font-bold text-muted-foreground mb-1">Free</p>
-            <div className="flex items-baseline gap-1 mb-1">
-              <span className="text-4xl font-black text-foreground leading-none">{fmt(0)}</span>
-              <span className="text-sm text-muted-foreground font-medium">/ forever</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-4">Try DealInSec. See the quality.</p>
-            <ul className="space-y-2.5 mb-6 flex-1">
-              {[
-                `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} client search every ${OUTBOUND_WINDOW_DAYS} days, up to ${OUTBOUND_ALLOWANCE_DEFAULTS.free.maxCompanies} companies found`,
-                `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched prospects — with the evidence and sources shown`,
-                `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyDrafts} personalised outreach drafts, which you approve and send yourself`,
-                "Local businesses in your city, from Google Maps",
-                "Deal to invoice free with no monthly cap: quotations, e-signed agreements, invoices",
-              ].map((f) => (
-                <li key={f} className="flex items-start gap-2.5 text-sm">
-                  <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center mt-px">
-                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
-                  </div>
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ul>
+          <Card className="relative flex flex-col rounded-3xl border bg-card p-6 shadow-sm lg:p-7" data-testid="plan-free">
+            <PlanHead name="Free" price={fmt(0)} per="/ forever" note="Try DealInSec. See the quality." />
+            <FeatureList items={freeFeatures} />
             {!proActive && !trialActive && (
-              <div className="rounded-lg bg-muted/60 text-center py-2.5 text-sm font-semibold text-muted-foreground">
+              <div className="rounded-xl bg-muted/60 py-3 text-center text-sm font-semibold text-muted-foreground">
                 Your current plan
               </div>
             )}
           </Card>
 
-          {/* Pro Monthly — recommended. Emerald + gold, the logo's own pairing */}
-          <Card className="glass-card border-emerald-400/40 dark:border-emerald-500/30 relative overflow-hidden flex flex-col shadow-xl shadow-emerald-500/[0.1]">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.08] via-transparent to-teal-500/[0.06] pointer-events-none" />
-            <div className="relative bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-1.5 text-center">
-              <span className="text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-amber-300" /> Recommended
-              </span>
-            </div>
-            <div className="relative p-5 lg:p-6 flex flex-col flex-1">
-              <p className="text-[11px] uppercase tracking-[0.1em] font-bold text-emerald-600 dark:text-emerald-400 mb-1">
-                DealInSec Pro
-              </p>
-              <div className="flex items-baseline gap-1 mb-1">
-                <span className="text-4xl font-black text-foreground leading-none">{fmt(proMonthlyPrice)}</span>
-                <span className="text-sm text-muted-foreground font-medium">/ month</span>
-              </div>
-              <p className="text-xs text-muted-foreground mb-4">
-                Keep a steady flow of client leads. No tax added on top; paid monthly, never auto-renewed.
-              </p>
-              <ul className="space-y-2.5 mb-6 flex-1">
-                {PRO_FEATURES.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5 text-sm">
-                    <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center mt-px">
-                      <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
-                    </div>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
+          {/* Pro Monthly — recommended, and first on a phone so it is seen without scrolling past Free. Emerald + gold, the logo's own pairing */}
+          <Card className="relative order-first flex flex-col rounded-3xl border-2 border-emerald-500/70 bg-card shadow-2xl shadow-emerald-600/15 md:order-none md:-my-3" data-testid="plan-pro">
+            <span className="absolute -top-3.5 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-md shadow-emerald-600/30">
+              <Sparkles className="h-3 w-3 text-amber-300" /> Recommended
+            </span>
+            <div aria-hidden className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-br from-emerald-500/[0.09] via-transparent to-teal-500/[0.06]" />
+            <div className="relative flex flex-1 flex-col p-6 pt-8 lg:p-7 lg:pt-9">
+              {currentPlan === "pro" && <YourPlanBadge />}
+              <PlanHead
+                name="DealInSec Pro"
+                accent
+                price={fmt(proMonthlyPrice)}
+                per="/ month"
+                perLead={proPerLead ? `about ${fmt(proPerLead)} per researched lead` : null}
+                note="Keep a steady flow of client leads. No tax added on top; paid monthly, never auto-renewed."
+              />
+              <FeatureList items={PRO_FEATURES} />
               {checkoutAvailable ? (
                 <Button
-                  className="w-full text-white h-12 text-base font-bold rounded-xl shadow-lg shadow-emerald-500/30 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+                  className="gradient-btn dis-cta-shine relative h-12 w-full overflow-hidden rounded-xl text-base font-bold text-white shadow-lg shadow-emerald-500/30"
                   onClick={() => handlePurchase("pro_monthly")}
                   disabled={isLoading}
                   data-testid="button-buy-pro-monthly"
                 >
                   {isLoading && activePlan === "pro_monthly" ? (
                     <>
-                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                       Opening checkout…
                     </>
                   ) : (
                     <>
-                      <Crown className="h-5 w-5 mr-2 text-amber-300" />
+                      <Crown className="mr-2 h-5 w-5 text-amber-300" />
                       {proActive ? `Extend 1 month — ${fmt(proMonthlyPrice)}` : `Go Pro — ${fmt(proMonthlyPrice)}/month`}
                     </>
                   )}
@@ -407,34 +458,27 @@ export default function PricingPage() {
           </Card>
 
           {/* Agency — for teams that need more client opportunities */}
-          <Card className="glass-card relative overflow-hidden flex flex-col p-5 lg:p-6">
-            <p className="text-[11px] uppercase tracking-[0.1em] font-bold text-muted-foreground mb-1">DealInSec Agency</p>
-            <div className="flex items-baseline gap-1 mb-1">
-              <span className="text-4xl font-black text-foreground leading-none">{fmt(agencyMonthlyPrice)}</span>
-              <span className="text-sm text-muted-foreground font-medium">/ month</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-4">For agencies that need more client opportunities. Paid monthly, never auto-renewed.</p>
-            <ul className="space-y-2.5 mb-6 flex-1">
-              {AGENCY_FEATURES.map((f) => (
-                <li key={f} className="flex items-start gap-2.5 text-sm">
-                  <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center mt-px">
-                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
-                  </div>
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ul>
+          <Card className="relative flex flex-col rounded-3xl border bg-card p-6 shadow-sm lg:p-7" data-testid="plan-agency">
+            {currentPlan === "agency" && <YourPlanBadge />}
+            <PlanHead
+              name="DealInSec Agency"
+              price={fmt(agencyMonthlyPrice)}
+              per="/ month"
+              perLead={agencyPerLead ? `about ${fmt(agencyPerLead)} per researched lead` : null}
+              note="For agencies that need more client opportunities. Paid monthly, never auto-renewed."
+            />
+            <FeatureList items={AGENCY_FEATURES} />
             {checkoutAvailable ? (
               <Button
                 variant="outline"
-                className="w-full h-12 text-base font-bold rounded-xl border-emerald-400/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                className="h-12 w-full rounded-xl border-emerald-400/60 text-base font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                 onClick={() => handlePurchase("agency_monthly")}
                 disabled={isLoading}
                 data-testid="button-buy-agency-monthly"
               >
                 {isLoading && activePlan === "agency_monthly" ? (
                   <>
-                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     Opening checkout…
                   </>
                 ) : (
@@ -449,22 +493,22 @@ export default function PricingPage() {
         </div>
 
         {/* ── Extra seats (Deal Boost is retired — no card for it) ── */}
-        <Card id="seats" className="glass-card border-primary/20 relative overflow-hidden scroll-mt-24">
-          <div className="relative p-4 lg:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Users className="w-5 h-5 text-primary" />
+        <Card id="seats" className="relative scroll-mt-24 overflow-hidden rounded-3xl border bg-card shadow-sm">
+          <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center lg:p-6">
+            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
+              <Users className="h-5 w-5" />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-bold text-sm lg:text-base">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold lg:text-base">
                 Extra seats — {fmt(extraSeatPrice)}
                 <span className="ml-2 text-[10px] font-bold uppercase tracking-wide text-primary">per seat / month</span>
               </p>
-              <p className="text-xs lg:text-sm text-muted-foreground mt-0.5">
+              <p className="mt-0.5 text-xs text-muted-foreground lg:text-sm">
                 Only if someone else needs their own login — say your CA or a collaborator. Pro includes 3 and Agency 10; extra seats renew together as one pack.
               </p>
             </div>
             {checkoutAvailable ? (
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex flex-shrink-0 items-center gap-2">
                 <select
                   value={seatQty}
                   onChange={(e) => setSeatQty(parseInt(e.target.value, 10))}
@@ -477,13 +521,13 @@ export default function PricingPage() {
                 </select>
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl font-semibold border-primary/40 text-primary"
+                  className="h-11 rounded-xl border-primary/40 font-semibold text-primary"
                   onClick={() => handlePurchase("extra_seat")}
                   disabled={isLoading}
                   data-testid="button-buy-seats"
                 >
                   {isLoading && activePlan === "extra_seat" ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : null}
                   Buy — {fmt(extraSeatPrice * seatQty)}
                 </Button>
@@ -496,26 +540,27 @@ export default function PricingPage() {
           </div>
         </Card>
 
-        {/* ── top-up packs: when a month runs short, add searches or drafts without changing the plan ── */}
-        <Card id="boosters" className="glass-card border-amber-300/50 dark:border-amber-700/40 relative overflow-hidden scroll-mt-24">
-          <div className="relative p-4 lg:p-5 space-y-4">
+        {/* ── Top-up packs: when a month runs short, add searches or drafts without changing the plan ── */}
+        <Card id="boosters" className="relative scroll-mt-24 overflow-hidden rounded-3xl border border-amber-300/50 bg-card shadow-sm dark:border-amber-700/40">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-400/[0.07] via-transparent to-transparent" />
+          <div className="relative space-y-4 p-5 lg:p-6">
             <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0">
-                <Zap className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 shadow-sm shadow-amber-500/30">
+                <Zap className="h-5 w-5 text-amber-950" />
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-sm lg:text-base">top-up packs: ran out before the month did?</p>
-                <p className="text-xs lg:text-sm text-muted-foreground mt-0.5">
+                <p className="text-sm font-bold lg:text-base">Top-up packs: ran out before the month did?</p>
+                <p className="mt-0.5 text-xs text-muted-foreground lg:text-sm">
                   One-time packs of extra Client Radar searches or AI outreach drafts, on Free or Pro. They are spent only after your plan&apos;s own allowance, never renew, and stay yours if the plan ends. Only searching or drafting ever pauses: leads, replies and the whole deal-to-invoice flow keep working.
                 </p>
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-border/60 p-3.5 space-y-2">
+              <div className="space-y-2 rounded-2xl border border-border/60 bg-background/60 p-4">
                 <p className="text-sm font-semibold">Extra Client Radar searches</p>
                 <TopUpPacks kind="search" />
               </div>
-              <div className="rounded-xl border border-border/60 p-3.5 space-y-2">
+              <div className="space-y-2 rounded-2xl border border-border/60 bg-background/60 p-4">
                 <p className="text-sm font-semibold">Extra AI outreach drafts</p>
                 <TopUpPacks kind="draft" />
               </div>
@@ -527,51 +572,31 @@ export default function PricingPage() {
         <PlanAllowanceTable />
         <CreditSpendExplainer />
 
-        {/* ── How the free plan works ── */}
-        <div className="glass-card rounded-2xl border-0 p-5 space-y-3">
-          <h3 className="text-sm font-semibold">How it works</h3>
-          <div className="space-y-3">
+        {/* ── How it works ── */}
+        <section className="space-y-4 rounded-3xl border bg-card p-5 shadow-sm lg:p-7" aria-labelledby="pricing-how">
+          <h3 id="pricing-how" className="text-base font-bold tracking-tight">How it works</h3>
+          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { step: "1", title: "Describe who you want", desc: "The clients you're after, and where — any country or your own city" },
               { step: "2", title: "AI researches with evidence", desc: "Each company's own website, dated reasons to reach out, a score" },
               { step: "3", title: "Approve and send outreach", desc: "Drafted from the facts; you approve the exact text and send it" },
-              {
-                step: "4",
-                title: "Track replies and follow-ups",
-                desc: "Leads, next steps and follow-up tasks on one record",
-              },
+              { step: "4", title: "Track replies and follow-ups", desc: "Leads, next steps and follow-up tasks on one record" },
             ].map(({ step, title, desc }) => (
-              <div key={step} className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center mt-0.5">
+              <li key={step} className="flex items-start gap-3 rounded-2xl bg-muted/40 p-4 lg:flex-col">
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white shadow-sm shadow-emerald-600/25">
                   {step}
-                </div>
-                <div>
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="text-xs text-muted-foreground">{desc}</p>
-                </div>
-              </div>
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">{title}</span>
+                  <span className="block text-xs text-muted-foreground">{desc}</span>
+                </span>
+              </li>
             ))}
-          </div>
-          <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/50">
-            Every new account starts on the free plan, no card. Deals, quotations, agreements, invoices and payment tracking are free on every plan. Upgrade to Pro when you need more searches, drafts and helper tasks, or add a top-up pack for one month that runs short.
+          </ol>
+          <p className="border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
+            Every new account starts on the free plan, no card. Deals, quotations, agreements, invoices and payment tracking are free on every plan. Upgrade to Pro when you need more researched leads and drafts, or add a top-up pack for one month that runs short.
           </p>
-        </div>
-
-        {/* Trust signals row — every item describes paying, which isn't open
-            outside India yet, so it only shows where checkout is. */}
-        {checkoutAvailable && (
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Shield className="w-3 h-3 text-emerald-500" /> 7-day refund
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Lock className="w-3 h-3 text-emerald-500" /> One-time payment · no auto-debit
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Check className="w-3 h-3 text-emerald-500" /> UPI · Cards · NetBanking via Razorpay
-            </span>
-          </div>
-        )}
+        </section>
       </main>
 
       <BottomNav />
