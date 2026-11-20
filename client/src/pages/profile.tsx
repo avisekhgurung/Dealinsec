@@ -13,9 +13,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useMoney } from "@/hooks/use-locale";
 import { useLocation, Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
-import { hasActivePro, hasActiveTrial, getTrialDaysLeft } from "@shared/schema";
+import { hasActiveTrial, getTrialDaysLeft } from "@shared/schema";
 import { bankRoutingLabel, taxIdLabel } from "@shared/invoice-tax";
 import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { cn } from "@/lib/utils";
+import { settingsPlan } from "@/lib/settings-plan";
+import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 
 // ─── Country-specific field labels ───────────────────────────────────────────
 // India keeps PAN, GSTIN and IFSC exactly as before. Elsewhere a PAN has no
@@ -47,9 +50,9 @@ function SetupStepper({ steps, onStepClick }: {
   const doneCount = steps.filter((s) => s.done).length;
   const pct = Math.round((doneCount / steps.length) * 100);
   return (
-    <div className="glass-card rounded-2xl border-0 p-4 lg:p-5" data-testid="profile-stepper">
+    <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6" data-testid="profile-stepper">
       <div className="flex items-center justify-between mb-1">
-        <h3 className="text-sm lg:text-base font-semibold">Account setup</h3>
+        <h3 className="text-base font-bold tracking-tight">Account setup</h3>
         <span className="text-xs font-medium text-muted-foreground tabular-nums">
           {doneCount}/{steps.length} complete
         </span>
@@ -130,6 +133,12 @@ function GroupHeading({ title, note, className = "" }: { title: string; note: st
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  // Billing is the workspace owner's: a teammate in a paid workspace is on that plan, and Agency is its own tier.
+  const orgPlan = useQuery<{ ownerPlan: string; ownerPlanExpiresAt: string | null; ownerOnTrial?: boolean; ownerTrialEndsAt?: string | null }>({ queryKey: ["/api/org"] });
+  const plan = orgPlan.data
+    ? settingsPlan(orgPlan.data)
+    : settingsPlan({ ownerPlan: user?.plan ?? null, ownerPlanExpiresAt: user?.planExpiresAt ? String(user.planExpiresAt) : null, ownerOnTrial: hasActiveTrial(user), ownerTrialEndsAt: user?.trialEndsAt ? String(user.trialEndsAt) : null });
+  const paid = plan.kind === "pro" || plan.kind === "agency";
   const { locale } = useLocale();
   // These fields print on the ORGANISATION's documents, so they are named for
   // the country those documents are issued in — the org's, not the member's.
@@ -553,6 +562,10 @@ export default function ProfilePage() {
       <div className="text-center mt-3 mb-6 px-4">
         <h2 className="text-xl font-bold" data-testid="text-fullname">{fullName}</h2>
         <p className="text-sm text-muted-foreground" data-testid="text-email">{user?.email || "No email"}</p>
+        <Link href="/settings?tab=subscription" className={cn("mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition hover:opacity-90",
+          paid ? "bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/30" : "border border-border bg-muted/60 text-muted-foreground")} data-testid="profile-plan-chip">
+          {paid ? <Crown className="h-3.5 w-3.5" aria-hidden /> : <Sparkles className="h-3.5 w-3.5" aria-hidden />}{paid ? plan.label : plan.kind === "trial" ? "Pro trial" : "Free plan"}
+        </Link>
       </div>
 
       <main className="px-4 space-y-4 max-w-lg mx-auto animate-fade-in lg:max-w-[1600px] lg:px-8 lg:space-y-6 xl:px-12">
@@ -573,10 +586,10 @@ export default function ProfilePage() {
         )}
         {isEditing ? (
           /* ---- Edit Mode (form readable width even on wide screens) ---- */
-          <div className="glass-card rounded-2xl p-5 lg:p-7 space-y-5 lg:max-w-3xl lg:mx-auto" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border) / 0.5)" }}>
+          <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-7 space-y-5 lg:max-w-3xl lg:mx-auto">
             <div className="flex items-center gap-2 mb-1">
-              <Edit className="h-4 w-4 text-primary" />
-              <h3 className="font-semibold text-lg">Edit profile</h3>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25" aria-hidden><Edit className="h-4 w-4" /></span>
+              <h3 className="text-lg font-bold tracking-tight">Edit profile</h3>
             </div>
             <p className="text-sm text-muted-foreground -mt-3">
               {DEAL_SUITE_HIDDEN
@@ -585,10 +598,10 @@ export default function ProfilePage() {
             </p>
 
             <section id="profile-section-identity" className="scroll-mt-24 space-y-4">
-              <div className="flex items-center gap-2 pt-1">
-                <User className="h-4 w-4 text-primary" />
+              <div className="flex items-center gap-3 pt-1">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><User className="h-4 w-4" /></span>
                 <div>
-                  <h4 className="font-semibold text-sm">Personal data</h4>
+                  <h4 className="font-bold text-sm tracking-tight">Personal data</h4>
                   <p className="text-xs text-muted-foreground">Your own details.</p>
                 </div>
               </div>
@@ -633,10 +646,10 @@ export default function ProfilePage() {
               <GroupHeading title="Deal suite data" note="Only needed for quotations, agreements and invoices. Not needed for finding clients or outreach." />
             </div>
             <section id="profile-section-business" className="scroll-mt-24 space-y-4">
-              <div className="flex items-center gap-2 pt-1">
-                <Building className="h-4 w-4 text-primary" />
+              <div className="flex items-center gap-3 pt-1">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Building className="h-4 w-4" /></span>
                 <div>
-                  <h4 className="font-semibold text-sm">Business info</h4>
+                  <h4 className="font-bold text-sm tracking-tight">Business info</h4>
                   <p className="text-xs text-muted-foreground">
                     {isIndia
                       ? <>PAN &amp; billing address go on your agreements and GST invoices.</>
@@ -704,9 +717,9 @@ export default function ProfilePage() {
 
             <div id="profile-section-bank" className="scroll-mt-24 rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-4">
               <div className="flex items-center gap-2">
-                <Landmark className="h-4 w-4 text-primary" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Landmark className="h-4 w-4" /></span>
                 <div>
-                  <h4 className="font-semibold text-sm">Bank details</h4>
+                  <h4 className="font-bold text-sm tracking-tight">Bank details</h4>
                   <p className="text-xs text-muted-foreground">Needed for invoices, so your clients and brands know where to pay you.</p>
                 </div>
               </div>
@@ -791,10 +804,10 @@ export default function ProfilePage() {
             </div>
 
             <section id="profile-section-signature" className="scroll-mt-24 space-y-2">
-              <div className="flex items-center gap-2 pt-1">
-                <PenTool className="h-4 w-4 text-primary" />
+              <div className="flex items-center gap-3 pt-1">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><PenTool className="h-4 w-4" /></span>
                 <div>
-                  <h4 className="font-semibold text-sm">Digital signature<Need kind="required" /></h4>
+                  <h4 className="font-bold text-sm tracking-tight">Digital signature<Need kind="required" /></h4>
                   <p className="text-xs text-muted-foreground">Added automatically to every agreement you create.</p>
                 </div>
               </div>
@@ -846,10 +859,10 @@ export default function ProfilePage() {
             </section>
 
             <section id="profile-section-seal" className="scroll-mt-24 space-y-2">
-              <div className="flex items-center gap-2 pt-1">
-                <Stamp className="h-4 w-4 text-primary" />
+              <div className="flex items-center gap-3 pt-1">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Stamp className="h-4 w-4" /></span>
                 <div>
-                  <h4 className="font-semibold text-sm">Company stamp <span className="font-normal text-muted-foreground">(optional)</span></h4>
+                  <h4 className="font-bold text-sm tracking-tight">Company stamp <span className="font-normal text-muted-foreground">(optional)</span></h4>
                   <p className="text-xs text-muted-foreground">
                     Your business rubber stamp. Printed beside your signature on agreements and invoices.
                   </p>
@@ -913,10 +926,10 @@ export default function ProfilePage() {
           <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:auto-rows-min">
             <GroupHeading className="lg:col-span-2" title="Personal data" note="Your own details and plan. Not tied to documents." />
             {/* Personal Info Card */}
-            <div className="glass-card rounded-2xl p-5 border-0" style={{ background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.8) 100%)" }}>
-              <div className="flex items-center gap-2 mb-4">
-                <User className="h-4 w-4 text-primary" />
-                <h3 className="font-semibold">Personal info</h3>
+            <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><User className="h-4 w-4" /></span>
+                <h3 className="font-bold tracking-tight">Personal info</h3>
               </div>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
@@ -956,11 +969,11 @@ export default function ProfilePage() {
                 but reads distinctly; free/lapsed goes neutral graphite. Paid
                 Pro is checked first — a Pro buyer mid-trial sees "Pro". */}
             <div
-              className="rounded-2xl p-5 border-0 relative overflow-hidden"
+              className="relative overflow-hidden rounded-3xl p-5 shadow-lg lg:p-6"
               style={{
-                background: hasActivePro(user)
+                background: paid
                   ? "linear-gradient(135deg, hsl(160 84% 14%) 0%, hsl(160 84% 22%) 50%, hsl(174 77% 26%) 100%)"
-                  : hasActiveTrial(user)
+                  : plan.kind === "trial"
                     ? "linear-gradient(135deg, hsl(160 84% 22%) 0%, hsl(160 84% 30%) 50%, hsl(174 77% 36%) 100%)"
                     : "linear-gradient(135deg, hsl(215 28% 17%) 0%, hsl(215 25% 24%) 50%, hsl(210 20% 30%) 100%)",
               }}
@@ -968,35 +981,33 @@ export default function ProfilePage() {
               <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-white/10 -mr-10 -mt-10" />
               <div className="absolute bottom-0 left-0 w-20 h-20 rounded-full bg-white/5 -ml-6 -mb-6" />
               <div className="relative z-10">
-                <div className="flex items-center gap-2 mb-3">
-                  {hasActivePro(user)
-                    ? <Crown className="h-4 w-4 text-amber-400" />
-                    : <Sparkles className="h-4 w-4 text-white/80" />}
-                  <h3 className="font-semibold text-white/90">Your plan</h3>
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20" aria-hidden>
+                    {paid ? <Crown className="h-4 w-4 text-amber-300" /> : <Sparkles className="h-4 w-4 text-white/85" />}
+                  </span>
+                  <h3 className="font-bold tracking-tight text-white/90">Your plan</h3>
                 </div>
-                <div className="flex items-end justify-between">
-                  <div>
-                    <p className="text-3xl font-bold text-white" data-testid="text-plan">
-                      {hasActivePro(user) ? "DealInSec Pro" : hasActiveTrial(user) ? "Pro trial" : "Free"}
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-3xl font-extrabold tracking-tight text-white" data-testid="text-plan">
+                      {paid ? `DealInSec ${plan.label}` : plan.kind === "trial" ? "Pro trial" : "Free"}
                     </p>
-                    <p className="text-sm text-white/60 mt-1">
-                      {hasActivePro(user)
-                        ? `More searches, drafts and seats${user?.planExpiresAt ? ` · until ${new Date(user.planExpiresAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}` : ""}`
-                        : hasActiveTrial(user)
+                    <p className="text-sm text-white/65 mt-1">
+                      {paid
+                        ? `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS[plan.kind as "pro" | "agency"].monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days${plan.until ? ` · until ${new Date(plan.until).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}` : ""}`
+                        : plan.kind === "trial"
                           ? `${getTrialDaysLeft(user) === 1 ? "Last day" : `${getTrialDaysLeft(user)} days left`} · Pro allowances`
-                          : DEAL_SUITE_HIDDEN
-                            ? "Upgrade for more AI searches, drafts and helper tasks"
-                            : "Deals & quotations · upgrade for agreements and invoices"}
+                          : `Upgrade for up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads a month. Deal to invoice stays free.`}
                     </p>
                   </div>
                   <Link href="/pricing">
                     <Button
                       size="sm"
-                      className="bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
+                      className="shrink-0 bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
                       data-testid="button-upgrade"
                     >
                       <CreditCard className="h-4 w-4 mr-2" />
-                      {hasActivePro(user) ? "Manage plan" : "Upgrade"}
+                      {paid ? "Manage plan" : "Upgrade"}
                     </Button>
                   </Link>
                 </div>
@@ -1011,10 +1022,10 @@ export default function ProfilePage() {
                 suite — hidden with it, values untouched. */}
             {!DEAL_SUITE_HIDDEN && (<>
             {/* Business Info Card */}
-            <div className="glass-card rounded-2xl p-5 border-0" style={{ background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.8) 100%)" }}>
-              <div className="flex items-center gap-2 mb-4">
-                <Building className="h-4 w-4 text-primary" />
-                <h3 className="font-semibold">Business info</h3>
+            <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Building className="h-4 w-4" /></span>
+                <h3 className="font-bold tracking-tight">Business info</h3>
                 {!((isIndia ? user?.panNumber : true) && (user as any)?.billingAddress) && (
                   <span className="ml-auto text-[10px] font-semibold uppercase tracking-widest text-amber-600 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-2 py-0.5 rounded">
                     Required for invoices
@@ -1057,11 +1068,11 @@ export default function ProfilePage() {
             </div>
 
             {/* Bank Details Card */}
-            <div className="glass-card rounded-2xl p-5 border-0" style={{ background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.8) 100%)" }}>
+            <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <Landmark className="h-4 w-4 text-primary" />
-                  <h3 className="font-semibold">Bank details</h3>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Landmark className="h-4 w-4" /></span>
+                  <h3 className="font-bold tracking-tight">Bank details</h3>
                 </div>
                 {!(user as any)?.accountNumber && (
                   <span className="text-[10px] font-semibold uppercase tracking-widest text-amber-600 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-2 py-0.5 rounded">
@@ -1115,10 +1126,10 @@ export default function ProfilePage() {
 
             {/* Signature Card */}
             {user?.digitalSignature && (
-              <div className="glass-card rounded-2xl p-5 border-0" style={{ background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.8) 100%)" }}>
-                <div className="flex items-center gap-2 mb-4">
-                  <PenTool className="h-4 w-4 text-primary" />
-                  <h3 className="font-semibold">Digital signature</h3>
+              <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><PenTool className="h-4 w-4" /></span>
+                  <h3 className="font-bold tracking-tight">Digital signature</h3>
                 </div>
                 <div className="rounded-xl bg-white p-4 flex items-center justify-center">
                   <img
@@ -1134,10 +1145,10 @@ export default function ProfilePage() {
 
             {/* Company Stamp Card */}
             {(user as any)?.companySeal && (
-              <div className="glass-card rounded-2xl p-5 border-0" style={{ background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.8) 100%)" }}>
-                <div className="flex items-center gap-2 mb-4">
-                  <Stamp className="h-4 w-4 text-primary" />
-                  <h3 className="font-semibold">Company stamp</h3>
+              <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Stamp className="h-4 w-4" /></span>
+                  <h3 className="font-bold tracking-tight">Company stamp</h3>
                 </div>
                 <div className="rounded-xl bg-white p-4 flex items-center justify-center">
                   <img
