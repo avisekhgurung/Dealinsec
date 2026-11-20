@@ -17,11 +17,13 @@ import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 /** The order on screen: email first, then the channels most Indian freelancers use. */
 export const STUDIO_CHANNELS: readonly Channel[] = ["email", "whatsapp", "linkedin", "instagram", "x", "messenger"];
 /**
- * The channels the message page offers. As a hand-over (shared/flags.ts OUTREACH_SUITE_HIDDEN) it is email, WhatsApp
- * and LinkedIn: the two that open with the message filled in, and the one way left to reach an owner whose company
- * shows no address or number. Instagram, X and Messenger messages already written stay stored and come back with the flag.
+ * The channels the message page offers. As a hand-over (shared/flags.ts OUTREACH_SUITE_HIDDEN) it is email, WhatsApp,
+ * LinkedIn, Instagram and Messenger (Facebook): email and WhatsApp open with the message filled in, the other three
+ * open their profile with the message copied. Instagram and Facebook came back on 21 Nov 2026 with "Find contact on
+ * social" (shared/social-paths.ts): for a local business they are often the only way in. X stays hidden; its stored
+ * messages come back with the flag.
  */
-export const SHOWN_CHANNELS: readonly Channel[] = OUTREACH_SUITE_HIDDEN ? ["email", "whatsapp", "linkedin"] : STUDIO_CHANNELS;
+export const SHOWN_CHANNELS: readonly Channel[] = OUTREACH_SUITE_HIDDEN ? ["email", "whatsapp", "linkedin", "instagram", "messenger"] : STUDIO_CHANNELS;
 export const isShownChannel = (c: unknown): c is Channel => typeof c === "string" && (SHOWN_CHANNELS as readonly string[]).includes(c);
 export const isStudioChannel = (c: unknown): c is Channel => typeof c === "string" && (CHANNELS as readonly string[]).includes(c);
 

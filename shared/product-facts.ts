@@ -87,7 +87,7 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     key: "outreach_drafts", name: "Outreach drafts with approval", status: "live", plan: "all",
-    text: "AI drafts a first message from verified facts about the company, or you write it yourself, which doesn't use one of the plan's AI drafts. You read and edit it, then send it from your own connected email with one press, or copy it or open it in Gmail, WhatsApp or LinkedIn and send it there. After an email sent with Send, a short follow-up is written for you if they don't reply (two at most), and it waits for you too. When they reply, you can paste the reply on the message page: DealInSec reads what it is about by fixed rules, stops the follow-ups, and Mika can draft your answer for you to send (one AI draft); it never states a price you haven't set. The do-not-contact list is checked first.",
+    text: "AI drafts a first message from verified facts about the company, or you write it yourself, which doesn't use one of the plan's AI drafts. You read and edit it, then send it from your own connected email with one press, or copy it or open it in Gmail, WhatsApp, LinkedIn, Instagram or Facebook and send it there. After an email sent with Send, a short follow-up is written for you if they don't reply (two at most), and it waits for you too. When they reply, you can paste the reply on the message page: DealInSec reads what it is about by fixed rules, stops the follow-ups, and Mika can draft your answer for you to send (one AI draft); it never states a price you haven't set. The do-not-contact list is checked first.",
   },
   {
     key: "leads", name: "Leads pipeline", status: "live", plan: "all",

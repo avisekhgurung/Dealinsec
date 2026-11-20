@@ -6,7 +6,7 @@
  * Desktop shows all three; a tablet keeps the research behind a button; a phone stacks them with the message first.
  * The old outreach card on the lead page and the campaign sheets keep working: this page uses the same endpoints.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRoute, useSearch } from "wouter";
 import { ArrowDown, ArrowLeft, BookOpen } from "lucide-react";
@@ -21,14 +21,14 @@ import { ActionsPanel } from "@/components/studio/actions-panel";
 import { ChannelSelector, type ChannelTabInfo } from "@/components/studio/channel-selector";
 import { Composer } from "@/components/studio/composer";
 import { IntelPanel } from "@/components/studio/intel-panel";
+import { useContactLinkLookup } from "@/components/leads/social-contact-paths";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
 import { refreshChannels, useChannelMessages, useChannelStatuses } from "@/lib/channels";
-import { detailUrl, leadCall, messagesUrl, refreshLeads, type LeadDetailView } from "@/lib/leads";
+import { detailUrl, messagesUrl, refreshLeads, type LeadDetailView } from "@/lib/leads";
 import { useCalmMotion } from "@/lib/motion";
-import { SHOWN_CHANNELS, basisFor, contactLinksUrl, currentFor, fromChannel, fromEmail, intelligenceUrl, isShownChannel, suggestedDestinations, type EmailMessages, type LeadIntelligence, type StudioMessage } from "@/lib/studio";
-import { queryClient } from "@/lib/queryClient";
+import { SHOWN_CHANNELS, basisFor, currentFor, fromChannel, fromEmail, intelligenceUrl, isShownChannel, suggestedDestinations, type EmailMessages, type LeadIntelligence, type StudioMessage } from "@/lib/studio";
 import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 
 const SHORT_STATE: Record<string, string> = { variant: "Versions", draft: "Draft", approved: "Approved", sending: "Sending", sent: "Sent", failed: "Not sent", uncertain: "Check" };
@@ -59,17 +59,7 @@ export default function OutreachStudioPage() {
   const contact = intel.data?.intelligence.contact;
   const suggested = suggestedDestinations(contact);
   // Once per lead (the server keeps it for 7 days): read their own website for social profiles and a WhatsApp link.
-  const looked = useRef(false);
-  const [looking, setLooking] = useState(false);
-  useEffect(() => {
-    if (looked.current || !contact || contact.socialsCheckedAt !== null || contact.socials === undefined || !lead?.website || !canEdit || lead.archivedAt || lead.doNotContact) return;
-    looked.current = true;
-    setLooking(true);
-    leadCall("POST", contactLinksUrl(id), {})
-      .then(() => Promise.all([queryClient.invalidateQueries({ queryKey: [intelligenceUrl(id)] }), queryClient.invalidateQueries({ queryKey: [detailUrl(id)] })]))
-      .catch(() => undefined)
-      .finally(() => setLooking(false));
-  }, [contact, lead?.website, canEdit, id]);
+  const looking = useContactLinkLookup(id, lead, contact, canEdit);
   const toFor = (c: Channel) => pendingTo[c] ?? suggested[c]?.to ?? "";
 
   const all = useMemo<StudioMessage[]>(() => [

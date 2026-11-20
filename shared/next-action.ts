@@ -60,7 +60,7 @@ export function nextAction(i: NextActionInput): NextAction {
 
   // As a hand-over (./flags OUTREACH_SUITE_HIDDEN) there is no approval step to wait on and nothing to mark: the message
   // is simply ready to be copied or opened, whichever state it is stored in.
-  if (OUTREACH_SUITE_HIDDEN && i.pendingMessage) return { action: i.pendingMessage === "approved" ? "send_message" : "review_draft", label: "Your message is ready", reason: "Open it, read it, then copy it or open it in Gmail, WhatsApp or LinkedIn. You send it yourself." };
+  if (OUTREACH_SUITE_HIDDEN && i.pendingMessage) return { action: i.pendingMessage === "approved" ? "send_message" : "review_draft", label: "Your message is ready", reason: "Open it, read it, then copy it or open it in Gmail, WhatsApp, LinkedIn, Instagram or Facebook. You send it yourself." };
   if (i.pendingMessage === "approved") return { action: "send_message", label: "Send your approved message", reason: "It is approved and waiting: open it in your email app, then mark it sent." };
   if (i.pendingMessage === "draft") return { action: "review_draft", label: "Review your draft", reason: "A message is drafted and waiting for your approval." };
   if (!i.researched && (i.status === "new" || i.status === "researching")) {

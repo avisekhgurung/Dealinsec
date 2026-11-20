@@ -50,7 +50,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Does DealInSec send emails for me?",
-    a: "Only when you press Send. The AI drafts a first message from what is known about the prospect; you read it and send it from your own connected email with one press, or copy it or open it in Gmail, WhatsApp or LinkedIn and send it there. After an email you sent with Send, a follow-up is written for you if they don't reply (two at most), and it waits for you too. Your do-not-contact list is checked before anything is drafted. Nothing is sent automatically, including follow-ups and payment reminders.",
+    a: "Only when you press Send. The AI drafts a first message from what is known about the prospect; you read it and send it from your own connected email with one press, or copy it or open it in Gmail, WhatsApp, LinkedIn, Instagram or Facebook and send it there. After an email you sent with Send, a follow-up is written for you if they don't reply (two at most), and it waits for you too. Your do-not-contact list is checked before anything is drafted. Nothing is sent automatically, including follow-ups and payment reminders.",
   },
   {
     q: "Does DealInSec work with Gmail?",

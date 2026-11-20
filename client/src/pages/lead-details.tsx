@@ -15,6 +15,7 @@ import { FitCard } from "@/components/leads/fit-card";
 import { SalesCard } from "@/components/leads/sales-card";
 import { LeadFormDialog } from "@/components/leads/lead-form-dialog";
 import { SourceChip } from "@/components/leads/source-chip";
+import { LeadSocialCard } from "@/components/leads/social-contact-paths";
 import { StageBadge } from "@/components/leads/stage-badge";
 import { StageProgress } from "@/components/leads/stage-progress";
 import { BAR as STAGE_TINT } from "@/components/leads/pipeline-summary";
@@ -362,6 +363,8 @@ export default function LeadDetailsPage() {
               {lead.fitSummary && <div className="sm:col-span-2"><Fact label="Why they may need you">{lead.fitSummary}</Fact></div>}
               {lead.lostReason && <div className="sm:col-span-2"><Fact label="Lost because">{lead.lostReason}</Fact></div>}
             </CardContent></Card>
+            {/* Where to look for the owner: their own profiles, or public searches the person opens (shared/social-paths.ts). */}
+            {!lead.doNotContact && !lead.archivedAt && <Card className="glass-card"><CardContent className="p-4"><LeadSocialCard leadId={lead.id} company={lead.companyName} location={lead.location} lead={lead} canWrite={memberCan(user as any, "outreach.send")} /></CardContent></Card>}
             <Card className="glass-card"><CardContent className="flex items-start justify-between gap-4 p-4" data-testid="contact-permission">
               <div className="min-w-0">
                 <Label htmlFor="lead-do-not-contact" className="text-sm font-semibold">Do not contact</Label>
