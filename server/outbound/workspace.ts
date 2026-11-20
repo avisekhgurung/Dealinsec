@@ -9,7 +9,7 @@
 import { parseHeadcount } from "@shared/icp";
 import { MISSING_REASON, REJECT_LABEL, signalDating, type RejectReason } from "@shared/prospect";
 import {
-  LARGE_EXPORT_ROWS, MAX_EXPORT_BYTES, MAX_EXPORT_ROWS, MAX_WORKSPACE_PROSPECTS, compareRows, exportRequestSchema, parseWorkspaceQuery, queryRows,
+  FREE_EXPORT_ROWS, LARGE_EXPORT_ROWS, MAX_EXPORT_BYTES, MAX_EXPORT_ROWS, MAX_WORKSPACE_PROSPECTS, compareRows, exportRequestSchema, parseWorkspaceQuery, queryRows,
   type ContactLevel, type EmailStatus, type IcpFit, type LatestEvidence, type ReadinessState, type SizeBucket, type WorkspaceContact, type WorkspaceFacets,
   type WorkspaceRow, type WorkspaceSummary,
 } from "@shared/prospect-workspace";
@@ -18,6 +18,7 @@ import { logOrgActivity } from "../entitlements";
 import { fail, readGate, writeGate, type Result, type Who } from "../services/leads";
 import { columnsFor, toCsv, toXlsx } from "./export-format";
 import { pipelineDeps, type PipelineDeps } from "./pipeline";
+import { outboundTier } from "./plan";
 import { evidenceOf, prospectCard } from "./service";
 import { prospectsTablesReady } from "./store";
 
@@ -136,7 +137,7 @@ const exporting = new Set<string>();
 
 export interface ExportFile { body: Buffer; filename: string; contentType: string; count: number }
 
-export async function exportProspects(user: Who, raw: unknown, d: Partial<PipelineDeps> = {}): Promise<Result<ExportFile>> {
+export async function exportProspects(user: Who, raw: unknown, d: Partial<PipelineDeps> & { /** The messages to put beside each company; the default reads the person's own drafts. */ messages?: (orgId: string, leadIds: number[]) => Promise<Map<number, { channel: string; subject: string | null; body: string }>> } = {}): Promise<Result<ExportFile>> {
   const deps = { ...pipelineDeps(), ...d };
   // Exporting takes the right to work with leads (deals.create), not only to read them: a file leaves the workspace's controls.
   const gate = writeGate(user);
@@ -166,10 +167,24 @@ export async function exportProspects(user: Who, raw: unknown, d: Partial<Pipeli
       if (chosen.length !== req.scope.expectedCount) return fail(409, "selection_changed", `The matching prospects changed since you selected them (now ${chosen.length}). Review the list and export again.`, { count: chosen.length });
     }
     if (!chosen.length) return fail(400, "nothing_to_export", "There's nothing to export.");
+    // The free plan is a sample (20 Nov 2026): the research shows in the app, and a small file proves the format.
+    // Paid plans export at full volume. The cap is on rows per file, checked before any file is built.
+    const tier = await outboundTier(user);
+    if (tier === "free" && chosen.length > FREE_EXPORT_ROWS) {
+      return fail(402, "NO_CREDITS", `The free plan exports up to ${FREE_EXPORT_ROWS} prospects per file. Upgrade to Pro for full CSV export.`, { feature: "outbound" });
+    }
     if (chosen.length > MAX_EXPORT_ROWS) return fail(413, "export_too_large", `Exports are limited to ${MAX_EXPORT_ROWS} prospects. Narrow the filters and try again.`);
     if (chosen.length >= LARGE_EXPORT_ROWS && !req.confirmed) return fail(409, "confirm_required", `This export has ${chosen.length} prospects. Confirm to continue.`, { count: chosen.length });
     const exportedAt = now.toISOString();
     const cols = columnsFor(req.preset);
+    // The full export carries each company's drafted message. Read last, for the chosen rows only; a failure here
+    // exports the companies without messages.
+    if (cols.some((c) => c.key === "message")) {
+      const leadIds = chosen.map((r) => r.leadId).filter((n): n is number => n !== null);
+      const read = d.messages ?? (async (o: string, ids: number[]) => (await import("./export-messages")).draftsForLeads(o, ids));
+      const found = leadIds.length ? await read(user.organizationId!, leadIds).catch(() => new Map<number, { channel: string; subject: string | null; body: string }>()) : new Map<number, { channel: string; subject: string | null; body: string }>();
+      chosen = chosen.map((r) => ({ ...r, message: r.leadId !== null ? found.get(r.leadId) ?? null : null }));
+    }
     const body = req.format === "csv" ? toCsv(chosen, cols, exportedAt) : toXlsx(chosen, cols, exportedAt);
     if (body.length > MAX_EXPORT_BYTES) return fail(413, "export_too_large", "That export is too large to build. Narrow the filters and try again.");
     // The audit line says who exported how many, never what.

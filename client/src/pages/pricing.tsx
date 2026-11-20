@@ -66,8 +66,9 @@ export default function PricingPage() {
   const [purchasedPlan, setPurchasedPlan] = useState<CheckoutPlan>("pro_monthly");
 
   // Live pricing — driven by server env vars (PRO_MONTHLY_PRICE etc.)
-  // Defaults (₹299 Pro, ₹99 per extra seat) are shared with the other surfaces.
+  // Defaults (₹999 Pro, ₹99 per extra seat) are shared with the other surfaces.
   const [proMonthlyPrice, setProMonthlyPrice] = useState<number>(PLAN_PRICE_DEFAULTS.proMonthlyPrice);
+  const [agencyMonthlyPrice, setAgencyMonthlyPrice] = useState<number>(PLAN_PRICE_DEFAULTS.agencyMonthlyPrice);
   const [extraSeatPrice, setExtraSeatPrice] = useState<number>(PLAN_PRICE_DEFAULTS.extraSeatPrice);
   const [seatQty, setSeatQty] = useState<number>(1);
   useEffect(() => {
@@ -75,6 +76,7 @@ export default function PricingPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
         if (cfg?.proMonthlyPrice) setProMonthlyPrice(cfg.proMonthlyPrice);
+        if (cfg?.agencyMonthlyPrice) setAgencyMonthlyPrice(cfg.agencyMonthlyPrice);
         if (cfg?.extraSeatPrice) setExtraSeatPrice(cfg.extraSeatPrice);
       })
       .catch(() => {});
@@ -152,23 +154,32 @@ export default function PricingPage() {
     }, plan === "extra_seat" ? { qty: seatQty } : {});
   };
 
-  // Finding clients is the product (shared/flags.ts): Pro is sold on more finding — searches, drafts, coworker
-  // tasks and seats. The hidden deal suite is still included for work you win, said once without the feature tour.
+  // Sold in RESEARCHED LEADS (20 Nov 2026): the buyer should know how many client leads a month
+  // buys, not how many "searches". The deal suite stays free on every plan, said once.
   const PRO_FEATURES = [
-    `AI client research: ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.maxCompanies} companies each, in any country`,
-    `AI outreach drafts: ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyDrafts} every ${OUTBOUND_WINDOW_DAYS} days, on email, WhatsApp, LinkedIn, Instagram, X and Messenger`,
+    `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days — the reason to contact, sources and dates, a named decision maker where one is published`,
+    `${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyDrafts} personalised outreach drafts, for email, WhatsApp, LinkedIn, Instagram, X and Messenger — you approve and send`,
+    "Unlimited saved leads and CSV export",
     "More coworker tasks for Nibo, Mika and Zee",
-    "Up to 5 team members",
-    "Everything for work you win included: records, documents and payment tracking",
-    "One plan: no separate CRM or Client Radar fee",
+    "Up to 3 team members",
+    "Deal to invoice stays free, on every plan",
+  ];
+  const AGENCY_FEATURES = [
+    `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS.agency.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days`,
+    `${OUTBOUND_ALLOWANCE_DEFAULTS.agency.monthlyDrafts} personalised outreach drafts`,
+    "Up to 10 team members, with roles and permissions",
+    "Separate ideal-client profiles per niche you serve",
+    "Bulk lists and CSV export at agency volume",
   ];
 
   const successMessage =
     purchasedPlan === "extra_seat"
       ? "Extra seats added — invite people from Settings."
+      : purchasedPlan === "agency_monthly"
+      ? "DealInSec Agency is active: up to 200 researched leads, 200 drafts and 10 seats for 1 month."
       : purchasedPlan === "pro_monthly"
-      ? "DealInSec Pro is active: more searches, drafts and coworker tasks for 1 month."
-      : "DealInSec Pro is active: more searches, drafts and coworker tasks for 1 year.";
+      ? "DealInSec Pro is active: up to 50 researched leads, 50 drafts and 3 seats for 1 month."
+      : "DealInSec Pro is active for 1 year.";
 
   return (
     <div className="min-h-screen bg-background pb-20 lg:pb-12">
@@ -183,7 +194,7 @@ export default function PricingPage() {
         {proActive ? (
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
             <Crown className="w-3.5 h-3.5 text-amber-500" />
-            <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">Pro</span>
+            <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{subType === "AGENCY_MONTHLY" ? "Agency" : "Pro"}</span>
           </div>
         ) : trialActive ? (
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
@@ -205,6 +216,7 @@ export default function PricingPage() {
         successMessage={successMessage}
         chipLabel={
           purchasedPlan === "extra_seat" ? "Extra seats · 1 month"
+          : purchasedPlan === "agency_monthly" ? "Agency · 1 month"
           : "Pro · 1 month"
         }
         errorReason={paymentErrorReason}
@@ -227,7 +239,7 @@ export default function PricingPage() {
             </div>
             <div className="flex-1">
               <p className="font-bold text-sm text-emerald-900 dark:text-emerald-200">
-                DealInSec Pro · {subType === "PRO_MONTHLY" ? "Monthly" : "Annual"}
+                {subType === "AGENCY_MONTHLY" ? "DealInSec Agency · Monthly" : `DealInSec Pro · ${subType === "PRO_MONTHLY" ? "Monthly" : "Annual"}`}
               </p>
               {proExpiryLabel && (
                 <p className="text-xs text-emerald-700/70 dark:text-emerald-400/70">
@@ -306,8 +318,8 @@ export default function PricingPage() {
           </div>
         )}
 
-        {/* ── The plans: Free and DealInSec Pro (one paid plan) ── */}
-        <div className="grid md:grid-cols-2 gap-4 lg:gap-5 items-stretch max-w-4xl mx-auto w-full">
+        {/* ── The plans: Free (a true sample), Pro, Agency — sold in researched leads ── */}
+        <div className="grid md:grid-cols-3 gap-4 lg:gap-5 items-stretch max-w-5xl mx-auto w-full">
 
           {/* Free */}
           <Card className="glass-card relative overflow-hidden flex flex-col p-5 lg:p-6">
@@ -316,14 +328,14 @@ export default function PricingPage() {
               <span className="text-4xl font-black text-foreground leading-none">{fmt(0)}</span>
               <span className="text-sm text-muted-foreground font-medium">/ forever</span>
             </div>
-            <p className="text-xs text-muted-foreground mb-4">Find and research your first clients, free</p>
+            <p className="text-xs text-muted-foreground mb-4">Try DealInSec. See the quality.</p>
             <ul className="space-y-2.5 mb-6 flex-1">
               {[
-                `AI client research: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, up to ${OUTBOUND_ALLOWANCE_DEFAULTS.free.maxCompanies} companies each`,
+                `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches} client search every ${OUTBOUND_WINDOW_DAYS} days, up to ${OUTBOUND_ALLOWANCE_DEFAULTS.free.maxCompanies} companies found`,
+                `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched prospects — with the evidence and sources shown`,
+                `${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyDrafts} personalised outreach drafts, which you approve and send yourself`,
                 "Local businesses in your city, from Google Maps",
-                "Lead pipeline: save researched prospects as leads, with follow-ups",
-                "Nibo, Mika and Zee: AI coworker tasks included",
-                `AI outreach drafts: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyDrafts} every ${OUTBOUND_WINDOW_DAYS} days, which you approve and send yourself`,
+                "Deal to invoice free with no monthly cap: quotations, e-signed agreements, invoices",
               ].map((f) => (
                 <li key={f} className="flex items-start gap-2.5 text-sm">
                   <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center mt-px">
@@ -357,7 +369,7 @@ export default function PricingPage() {
                 <span className="text-sm text-muted-foreground font-medium">/ month</span>
               </div>
               <p className="text-xs text-muted-foreground mb-4">
-                {fmt(proMonthlyPrice)} is charged at checkout, with no tax added on top. Paid monthly; it doesn&apos;t renew or charge automatically.
+                Keep a steady flow of client leads. No tax added on top; paid monthly, never auto-renewed.
               </p>
               <ul className="space-y-2.5 mb-6 flex-1">
                 {PRO_FEATURES.map((f) => (
@@ -394,6 +406,46 @@ export default function PricingPage() {
             </div>
           </Card>
 
+          {/* Agency — for teams that need more client opportunities */}
+          <Card className="glass-card relative overflow-hidden flex flex-col p-5 lg:p-6">
+            <p className="text-[11px] uppercase tracking-[0.1em] font-bold text-muted-foreground mb-1">DealInSec Agency</p>
+            <div className="flex items-baseline gap-1 mb-1">
+              <span className="text-4xl font-black text-foreground leading-none">{fmt(agencyMonthlyPrice)}</span>
+              <span className="text-sm text-muted-foreground font-medium">/ month</span>
+            </div>
+            <p className="text-xs text-muted-foreground mb-4">For agencies that need more client opportunities. Paid monthly, never auto-renewed.</p>
+            <ul className="space-y-2.5 mb-6 flex-1">
+              {AGENCY_FEATURES.map((f) => (
+                <li key={f} className="flex items-start gap-2.5 text-sm">
+                  <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center mt-px">
+                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
+                  </div>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            {checkoutAvailable ? (
+              <Button
+                variant="outline"
+                className="w-full h-12 text-base font-bold rounded-xl border-emerald-400/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                onClick={() => handlePurchase("agency_monthly")}
+                disabled={isLoading}
+                data-testid="button-buy-agency-monthly"
+              >
+                {isLoading && activePlan === "agency_monthly" ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    Opening checkout…
+                  </>
+                ) : (
+                  <>{subType === "AGENCY_MONTHLY" ? `Extend 1 month — ${fmt(agencyMonthlyPrice)}` : `Go Agency — ${fmt(agencyMonthlyPrice)}/month`}</>
+                )}
+              </Button>
+            ) : (
+              <CheckoutComingSoon testId="coming-soon-agency-monthly" />
+            )}
+          </Card>
+
         </div>
 
         {/* ── Extra seats (Deal Boost is retired — no card for it) ── */}
@@ -408,7 +460,7 @@ export default function PricingPage() {
                 <span className="ml-2 text-[10px] font-bold uppercase tracking-wide text-primary">per seat / month</span>
               </p>
               <p className="text-xs lg:text-sm text-muted-foreground mt-0.5">
-                Only if someone else needs their own login — say your CA or a collaborator. Pro includes 5; extra seats renew together as one pack.
+                Only if someone else needs their own login — say your CA or a collaborator. Pro includes 3 and Agency 10; extra seats renew together as one pack.
               </p>
             </div>
             {checkoutAvailable ? (
@@ -444,7 +496,7 @@ export default function PricingPage() {
           </div>
         </Card>
 
-        {/* ── Booster packs: when a month runs short, add searches or drafts without changing the plan ── */}
+        {/* ── top-up packs: when a month runs short, add searches or drafts without changing the plan ── */}
         <Card id="boosters" className="glass-card border-amber-300/50 dark:border-amber-700/40 relative overflow-hidden scroll-mt-24">
           <div className="relative p-4 lg:p-5 space-y-4">
             <div className="flex items-start gap-3">
@@ -452,7 +504,7 @@ export default function PricingPage() {
                 <Zap className="w-5 h-5 text-amber-600 dark:text-amber-400" />
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-sm lg:text-base">Booster packs: ran out before the month did?</p>
+                <p className="font-bold text-sm lg:text-base">top-up packs: ran out before the month did?</p>
                 <p className="text-xs lg:text-sm text-muted-foreground mt-0.5">
                   One-time packs of extra Client Radar searches or AI outreach drafts, on Free or Pro. They are spent only after your plan&apos;s own allowance, never renew, and stay yours if the plan ends. Only searching or drafting ever pauses: leads, replies and the whole deal-to-invoice flow keep working.
                 </p>
@@ -501,7 +553,7 @@ export default function PricingPage() {
             ))}
           </div>
           <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/50">
-            Every new account starts on the free plan, no card. Deals, quotations, agreements, invoices and payment tracking are free on every plan. Upgrade to Pro when you need more searches, drafts and coworker tasks, or add a booster pack for one month that runs short.
+            Every new account starts on the free plan, no card. Deals, quotations, agreements, invoices and payment tracking are free on every plan. Upgrade to Pro when you need more searches, drafts and coworker tasks, or add a top-up pack for one month that runs short.
           </p>
         </div>
 

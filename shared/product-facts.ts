@@ -13,7 +13,7 @@
  */
 import { GLOBAL_PLANS } from "./globalPlans";
 import { MAX_QUANTITY as LIST_MAX_COMPANIES } from "./icp";
-import { PRO_INCLUDED_SEATS } from "./permissions";
+import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "./permissions";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "./outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_LIMITS, LEAGUE_WINDOW_DAYS } from "./ai-league";
 
@@ -157,15 +157,18 @@ export const EXTRA_SEAT_PRICE_INR = 99;
 
 export const PRICING = {
   proMonthlyInr: inr.monthly!.amount,
+  /** DealInSec Agency (Nov 2026): 200 researched leads and 10 seats a month. server/razorpayClient.ts getAgencyMonthlyPrice default; product-facts.test.ts checks they agree. */
+  agencyMonthlyInr: 2999,
   extraSeatInr: EXTRA_SEAT_PRICE_INR,
   /** Who can buy a paid plan today. */
   checkout: "India only: paid plans are bought in Indian rupees through Razorpay (UPI, cards, netbanking) by a workspace in India. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.",
 } as const;
 
 export const PRICING_LINES: readonly string[] = [
-  `Free plan: the work you have already won costs nothing — deals, quotations, agreements signed online, invoices and payment tracking, with no monthly cap on any of them — plus the leads pipeline, ${OB.free.monthlySearches} Client Radar deep searches a month (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyLists} bulk lists (up to ${LIST_MAX_COMPANIES} checked companies each, not researched), ${OB.free.monthlySocialScans} Social Intent scans, ${OB.free.monthlyProspects} companies researched in depth, ${OB.free.monthlyDrafts} AI outreach drafts, ${OB.free.monthlySends} in-app sends (sending from your own email app or phone is never counted) and ${LG.free.monthlyRuns} AI coworker tasks a month. Permanent, no card.`,
-  `DealInSec Pro: more of the AI that finds clients — Client Radar with ${OB.pro.monthlySearches} deep searches a month (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyLists} bulk lists, ${OB.pro.monthlySocialScans} Social Intent scans, ${OB.pro.monthlyProspects} companies researched in depth, ${OB.pro.monthlyDrafts} AI outreach drafts, ${OB.pro.monthlySends} in-app sends (sending from your own apps is never counted) and ${LG.pro.monthlyRuns} AI coworker tasks a month, and ${PRO_INCLUDED_SEATS} team members. ${rupees(PRICING.proMonthlyInr)} a month in India, paid once a month: it does not renew or charge automatically, you pay again to extend. The deal-to-invoice flow is free on every plan, so Pro buys research and drafting capacity, not a different product. There is no separate plan for Client Radar or the CRM, and no annual plan. Extra team members are ${rupees(PRICING.extraSeatInr)} each a month.`,
-  "Booster packs: one-time credit packs for extra Client Radar searches or extra AI outreach drafts, for when a plan's allowance is used up before it frees up. They are bought in the app under Credits & usage (the prices, pack sizes and validity are listed there), never renew, are spent only after the plan's own allowance, and stay yours if the plan ends. They add capacity to the same features; they do not unlock anything else.",
+  `Free plan: a true sample of the product, permanently free — ${OB.free.monthlySearches} Client Radar deep search a month (up to ${OB.free.maxCompanies} companies found), ${OB.free.monthlyProspects} companies researched in depth with evidence and sources shown, ${OB.free.monthlyDrafts} AI outreach drafts, ${OB.free.monthlyLists} bulk list (up to ${LIST_MAX_COMPANIES} checked companies, not researched), ${OB.free.monthlySocialScans} Social Intent scan and ${LG.free.monthlyRuns} AI coworker tasks a month — plus the work you have already won at no cost: deals, quotations, agreements signed online, invoices and payment tracking, with no monthly cap on any of them. No card.`,
+  `DealInSec Pro: a steady flow of client leads — up to ${OB.pro.monthlyProspects} companies researched in depth every 30 days (each with the reason to contact, sources and dates, and a named decision maker where one is published), ${OB.pro.monthlyDrafts} AI outreach drafts, ${OB.pro.monthlySearches} Client Radar deep searches (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyLists} bulk lists, ${OB.pro.monthlySocialScans} Social Intent scans, ${LG.pro.monthlyRuns} AI coworker tasks, and ${PRO_INCLUDED_SEATS} team members. ${rupees(PRICING.proMonthlyInr)} a month in India, paid once a month: it does not renew or charge automatically, you pay again to extend. The deal-to-invoice flow is free on every plan, so Pro buys researched leads and drafting, not a different product. There is no separate plan for Client Radar or the CRM, and no annual plan. Extra team members are ${rupees(PRICING.extraSeatInr)} each a month.`,
+  `DealInSec Agency: for agencies that need more client opportunities — up to ${OB.agency.monthlyProspects} companies researched in depth every 30 days, ${OB.agency.monthlyDrafts} AI outreach drafts, ${OB.agency.monthlySearches} deep searches, ${LG.agency.monthlyRuns} AI coworker tasks, and ${AGENCY_INCLUDED_SEATS} team members. ${rupees(PRICING.agencyMonthlyInr)} a month in India, paid once a month with no auto-renewal, like Pro.`,
+  "Top-up packs: one-time credit packs for extra Client Radar searches or extra AI outreach drafts, for when a plan's allowance is used up before it frees up. They are bought in the app under Credits & usage (the prices, pack sizes and validity are listed there), never renew, are spent only after the plan's own allowance, and stay yours if the plan ends. They add capacity to the same features; they do not unlock anything else.",
   PRICING.checkout,
   `Checkout charges exactly the listed price (${rupees(PRICING.proMonthlyInr)} for Pro); DealInSec adds no tax on top of it.`,
   "No platform fee or commission on your deal value.",

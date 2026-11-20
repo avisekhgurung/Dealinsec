@@ -64,13 +64,18 @@ Stated plainly, because it matters more than the feature list:
 
 ## Pricing
 
-- **Free** — permanent, no card, in every country: 3 Client Radar searches every 30 days (up to 10 companies each),
-  5 AI outreach drafts, the leads pipeline, the AI coworkers, and 4 deals a month with their quotations.
-- **Pro — ₹299/month** in India: 20 Client Radar searches every 30 days, 100 AI outreach drafts, unlimited deals,
-  agreements signed online, invoices, payment tracking and 5 team members. Paid once a month through Razorpay
-  (UPI, cards, netbanking); **it does not auto-renew** — you pay again to extend, or the workspace returns to Free.
-- **Credit packs** for extra capacity, from ₹49 (5 searches or 25 drafts) up to ₹349 (50 searches) and ₹299
-  (250 drafts). Pack quantities and prices are database-driven.
+- Plans are priced in **researched leads**: companies researched in depth against your profile, each with the
+  reason to contact, sources and dates. The deal-to-invoice flow — deals, quotations, agreements signed online,
+  invoices and payment tracking — is **free on every plan with no monthly cap**.
+- **Free** — permanent, no card, in every country: a true sample — 1 Client Radar search every 30 days (up to
+  10 companies found), 3 researched prospects, 3 AI outreach drafts, up to 10 saved leads and a 5-row CSV sample.
+- **Pro — ₹999/month** in India: up to 50 researched leads every 30 days, 50 AI outreach drafts, unlimited saved
+  leads, full CSV export and 3 team members. Paid once a month through Razorpay (UPI, cards, netbanking);
+  **it does not auto-renew** — you pay again to extend, or the workspace returns to Free.
+- **Agency — ₹2,999/month** in India: up to 200 researched leads every 30 days, 200 AI outreach drafts and
+  10 team members, for agencies that need more client opportunities.
+- **Top-up packs** for a month that runs short: ₹299 (5 searches) or ₹199 (25 drafts). Pack quantities and
+  prices are database-driven.
 - **There is no free trial.** New accounts start on the permanent free plan. There are no unlimited plans, and no
   platform fee or commission on your deal value.
 

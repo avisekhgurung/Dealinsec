@@ -352,7 +352,9 @@ describe("rules before spending", () => {
     const p = await parseIcp(user(), "Find 40 SEO agencies in Canada", deps());
     expect((p as any).icp.quantity).toBe(10); // capped at the plan's maximum before the person confirms
     const r = await startRun(user(), { request: "x", icp: { ...(p as any).icp, quantity: 50 } }, {}, deps());
-    expect((r as any).run.quantity).toBe(10); // and again on the server, whatever the client sends
+    // The server clamps again — to the plan's maxCompanies AND to the researched-lead allowance left
+    // (free: 3), because a deep run researches every company it keeps (20 Nov 2026 repricing).
+    expect((r as any).run.quantity).toBe(3);
     process.env.OUTBOUND_MONTHLY_SEARCHES_FREE = "1";
     const before = searches.length;
     const again = await startRun(user(), { request: "y", icp: { ...(p as any).icp, industry: "PPC agency" } }, {}, deps());

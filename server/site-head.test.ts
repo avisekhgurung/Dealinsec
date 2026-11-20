@@ -80,7 +80,7 @@ describe("AI-readable and crawlable product descriptions", () => {
   });
 
   it("quote only prices that can be charged", () => {
-    const allowed = new Set([0, PRICING.proMonthlyInr, PRICING.extraSeatInr].map(String)); // ₹0 is the free plan
+    const allowed = new Set([0, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, PRICING.extraSeatInr].map(String)); // ₹0 is the free plan
     for (const [name, text] of sources) {
       for (const m of text.matchAll(/₹\s?([\d,]+)/g)) expect(allowed.has(m[1].replace(/,/g, "")), `${name}: ₹${m[1]}`).toBe(true);
       expect(text, name).not.toMatch(/\$\s?\d+\s*(\/|a |per )(month|year|yr|mo)/i); // no foreign plan price is buyable

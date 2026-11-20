@@ -23,6 +23,8 @@ export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_WORKSPACE_PROSPECTS = 2000;
 /** The most rows one export may contain: exports are built synchronously, so they stay bounded. */
 export const MAX_EXPORT_ROWS = 2000;
+/** Free plan (20 Nov 2026): a sample-sized file — the research shows in full in the app. */
+export const FREE_EXPORT_ROWS = 5;
 /** From this many rows an export asks the person to confirm first (and the server refuses without that confirmation). */
 export const LARGE_EXPORT_ROWS = 250;
 /** The largest export file the server will send. */
@@ -83,6 +85,8 @@ export interface WorkspaceRow {
   latestEvidence: LatestEvidence | null; evidenceCount: number; scoreTotal: number | null; scoreConfidence: string | null;
   status: string; leadId: number | null; latestRunId: string | null; sources: string[];
   createdAt: string; updatedAt: string;
+  /** Set only on an export's rows: the person's own latest message for this company's lead (server/outbound/export-messages.ts). */
+  message?: { channel: string; subject: string | null; body: string } | null;
 }
 
 // ── filters ──────────────────────────────────────────────────────────────

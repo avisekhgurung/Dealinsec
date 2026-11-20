@@ -124,7 +124,11 @@ export async function startRun(user: Who, raw: { request?: unknown; icp?: unknow
   // maxCompanies exists to cap what a search RESEARCHES, which is where the model money goes. A list sweep researches
   // nothing, so that cap would only make it needlessly narrow: it is bounded instead by the run budget's verify ceiling
   // (shared/prospect.ts runBudget) and by what the search index actually returns.
-  const quantity = list ? parsed.data.quantity : Math.min(parsed.data.quantity, allowance.maxCompanies);
+  // A deep run researches every company it keeps, so it may not request more than the researched-lead
+  // allowance it has left (the plans are sold in researched leads since 20 Nov 2026). Never below 1:
+  // a workspace with 0 left is refused below, with the message that says so.
+  const prospectsLeft = list ? Infinity : Math.max(1, allowance.monthlyProspects - (await deps.store.prospectsHeldSince(orgId, new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * DAY))));
+  const quantity = list ? parsed.data.quantity : Math.min(parsed.data.quantity, allowance.maxCompanies, prospectsLeft);
   const icp = withSavedExclusions({ ...parsed.data, quantity }, await savedProfile(orgId));
   const providers = await deps.searchProviders();
   if (!providers.length) return fail(503, "DISCOVERY_NOT_SETUP", "Web search isn't set up on this server yet, so I can't search for companies.");

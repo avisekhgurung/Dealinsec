@@ -79,8 +79,14 @@ function rupees(name: string, fallback: number): number {
 }
 
 export function getProMonthlyPrice(): number {
-  return rupees("PRO_MONTHLY_PRICE", 299);
+  return rupees("PRO_MONTHLY_PRICE", 999);
 }
+
+/** DealInSec Agency, 1 month (Nov 2026): 200 researched leads, 10 seats. India only, like Pro. */
+export function getAgencyMonthlyPrice(): number {
+  return rupees("AGENCY_MONTHLY_PRICE", 2999);
+}
+export const AGENCY_MONTHLY_DAYS = 31;
 
 // Pro Annual is no longer sold (Oct 2026: one monthly plan). Kept for the records
 // of annual orders already completed.

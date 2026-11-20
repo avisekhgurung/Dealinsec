@@ -113,7 +113,7 @@ export function PlanAllowanceTable({ className = "" }: { className?: string }) {
         </table>
       </div>
       <p className="mt-3 text-[11px] text-neutral-500">
-        A booster pack adds one-time deep searches (each bringing its own companies) or AI drafts on top of these;
+        A top-up pack adds one-time deep searches (each bringing its own companies) or AI drafts on top of these;
         bulk lists, Social Intent scans and coworker tasks are plan-only. Nothing here is unlimited, and what you
         already found stays in your workspace.
       </p>

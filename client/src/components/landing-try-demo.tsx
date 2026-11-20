@@ -215,7 +215,7 @@ function FindClients({ onStart, onNext, onSignup }: { onStart: () => void; onNex
             <button type="button" onClick={() => onSignup(text.trim())} data-testid="demo-run-search" className={cn(primaryBtn, "h-11 px-6")} style={{ background: BRAND_GRADIENT }}>
               Run this search free <ArrowRight className="w-4 h-4" />
             </button>
-            <p className="text-xs text-neutral-500">The free plan includes {FREE.monthlySearches} searches every {OUTBOUND_WINDOW_DAYS} days, no card. Your target carries over.</p>
+            <p className="text-xs text-neutral-500">The free plan includes {FREE.monthlySearches} search every {OUTBOUND_WINDOW_DAYS} days, no card. Your target carries over.</p>
           </div>
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-[11px] text-neutral-500">This preview runs in your browser with no AI and sends nothing. In the app, AI reads more detail (company size, who they serve, who to contact) and runs the search for real.</p>

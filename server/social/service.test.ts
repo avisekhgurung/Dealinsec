@@ -157,7 +157,7 @@ describe("a scan", () => {
 
   it("the plan's allowance is enforced: free gets the upgrade answer, Pro is told when it frees up", async () => {
     const h = harness([source("hn", [post()])], { tier: async () => "free" });
-    for (let i = 0; i < 3; i++) scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
+    for (let i = 0; i < 1; i++) scanOf(await svc.scan(ana, { services: ["web design"] }, {}, h.deps));
     expect(await svc.scan(ana, { services: ["web design"] }, {}, h.deps)).toMatchObject({ ok: false, status: 402, code: "NO_CREDITS", feature: "outbound" });
     const pro = harness([source("hn", [post()])], { tier: async () => "pro" });
     for (let i = 0; i < 30; i++) scanOf(await svc.scan(ana, { services: ["web design"] }, {}, pro.deps));

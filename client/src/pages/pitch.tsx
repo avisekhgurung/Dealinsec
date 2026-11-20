@@ -121,7 +121,7 @@ export default function PitchPage() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">Free: {OB.free.monthlySearches} searches every {OUTBOUND_WINDOW_DAYS} days · Pro: {OB.pro.monthlySearches} searches · up to {OB.pro.maxCompanies} companies each, at most 5 a day. Research is never unlimited.</p>
+          <p className="mt-4 text-xs text-muted-foreground">Free: {OB.free.monthlySearches} search every {OUTBOUND_WINDOW_DAYS} days · Pro: {OB.pro.monthlySearches} searches · up to {OB.pro.maxCompanies} companies each, at most 5 a day. Research is never unlimited.</p>
         </section>
 
         {/* The Nest */}
@@ -186,7 +186,7 @@ export default function PitchPage() {
               <p className="font-semibold">Free</p>
               <p className="mt-2 text-3xl font-bold">₹0 <span className="text-sm font-normal text-muted-foreground">forever, no credit card</span></p>
               <ul className="mt-4 space-y-2 text-sm">
-                {[`${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days`, "Leads pipeline and outreach drafts you approve", "Deals, quotations, agreements, invoices and payment tracking, uncapped", `${LG.free.monthlyRuns} AI coworker tasks every ${LEAGUE_WINDOW_DAYS} days`].map((t) => (
+                {[`${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days`, "Leads pipeline and outreach drafts you approve", "Deals, quotations, agreements, invoices and payment tracking, uncapped", `${LG.free.monthlyRuns} AI coworker tasks every ${LEAGUE_WINDOW_DAYS} days`].map((t) => (
                   <li key={t} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t}</li>
                 ))}
               </ul>

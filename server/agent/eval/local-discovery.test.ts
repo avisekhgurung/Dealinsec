@@ -138,11 +138,11 @@ describe("a local search: listings shown, never stored", () => {
 });
 
 describe("credits and caps", () => {
-  it("one credit per search; the free plan's three are used up by three searches", async () => {
+  it("one credit per search; the free plan's single search is used up by one search", async () => {
     const free = deps({ tier: async () => "free" });
-    for (let i = 0; i < 3; i++) expect((await search({}, free)).ok).toBe(true);
+    for (let i = 0; i < 1; i++) expect((await search({}, free)).ok).toBe(true);
     expect(await search({}, free)).toMatchObject({ ok: false, status: 402, code: "NO_CREDITS" });
-    expect(placesCalls).toHaveLength(3);
+    expect(placesCalls).toHaveLength(1);
   });
 
   it("a source failure is not charged: the credit comes back and the person is told nothing was used", async () => {

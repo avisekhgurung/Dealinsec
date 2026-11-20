@@ -18,7 +18,7 @@
  * own daily search cap, shared by every workspace, not the plan.
  */
 /** "unlimited": a workspace listed in UNLIMITED_ORG_IDS (server/unlimited.ts), never a plan anyone buys. */
-export type OutboundTier = "free" | "trial" | "pro" | "unlimited";
+export type OutboundTier = "free" | "trial" | "pro" | "agency" | "unlimited";
 
 /**
  * What a search is for, and so how far it goes and which allowance it spends.
@@ -70,10 +70,18 @@ export interface OutboundAllowance {
  * Drafts (founder's call, 12 Nov 2026): Free 5, Pro 100. A draft costs about $0.002, so Pro's 100 is about $0.20 of the
  * $1.50 spend ceiling; "Improve" rewrites and messages you write yourself never count.
  */
+/**
+ * Repriced 20 Nov 2026 (founder's call): the product is sold in RESEARCHED LEADS (monthlyProspects), not searches.
+ * Free is a true sample — one search, three researched companies, three drafts — because the free plan was a complete
+ * working outreach operation and nobody needed to pay. Pro ₹999 buys 50 researched leads a month; Agency ₹2,999 buys
+ * 200 and ten seats. Searches stay as the internal cost throttle; deep runs clamp to the researched-lead allowance
+ * left (server/outbound/service.ts). The deal-to-invoice flow stays free on every plan (13 Nov decision, unchanged).
+ */
 export const OUTBOUND_ALLOWANCE_DEFAULTS: Readonly<Record<OutboundTier, OutboundAllowance>> = {
-  free: { monthlySearches: 3, monthlyLists: 3, monthlySocialScans: 3, maxCompanies: 10, monthlyProspects: 30, monthlyDrafts: 5, monthlySends: 3 },
-  trial: { monthlySearches: 20, monthlyLists: 30, monthlySocialScans: 30, maxCompanies: 10, monthlyProspects: 200, monthlyDrafts: 100, monthlySends: 10 },
-  pro: { monthlySearches: 20, monthlyLists: 30, monthlySocialScans: 30, maxCompanies: 10, monthlyProspects: 200, monthlyDrafts: 100, monthlySends: 10 },
+  free: { monthlySearches: 1, monthlyLists: 1, monthlySocialScans: 1, maxCompanies: 10, monthlyProspects: 3, monthlyDrafts: 3, monthlySends: 3 },
+  trial: { monthlySearches: 20, monthlyLists: 30, monthlySocialScans: 30, maxCompanies: 10, monthlyProspects: 50, monthlyDrafts: 50, monthlySends: 10 },
+  pro: { monthlySearches: 20, monthlyLists: 30, monthlySocialScans: 30, maxCompanies: 10, monthlyProspects: 50, monthlyDrafts: 50, monthlySends: 10 },
+  agency: { monthlySearches: 60, monthlyLists: 60, monthlySocialScans: 60, maxCompanies: 10, monthlyProspects: 200, monthlyDrafts: 200, monthlySends: 30 },
   // Per search it looks for as many companies as Pro (one search stays one search); there is just no monthly count.
   unlimited: { monthlySearches: 1_000_000, monthlyLists: 1_000_000, monthlySocialScans: 1_000_000, maxCompanies: 10, monthlyProspects: 1_000_000, monthlyDrafts: 1_000_000, monthlySends: 1_000_000 },
 };
@@ -89,4 +97,7 @@ export const WORKSPACE_MONTHLY_SPEND_USD_DEFAULT = 2.5;
 
 export const OUTBOUND_WINDOW_DAYS = 30;
 
-export const TIER_LABEL: Record<OutboundTier, string> = { free: "Free plan", trial: "Pro trial", pro: "Pro", unlimited: "Unlimited" };
+export const TIER_LABEL: Record<OutboundTier, string> = { free: "Free plan", trial: "Pro trial", pro: "Pro", agency: "Agency", unlimited: "Unlimited" };
+
+/** Free plan (20 Nov 2026): how many leads the pipeline holds — a sample, not a working outreach operation. Paid plans are unlimited. */
+export const FREE_SAVED_LEADS = 10;

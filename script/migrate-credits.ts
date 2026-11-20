@@ -48,15 +48,12 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const SEED_EXPIRY_MONTHS = 12;
 
 /** The launch price list (seeded only when credit_packs is empty; after that the DB rows are the truth). */
+// Simplified 20 Nov 2026 with the lead-based repricing: ONE top-up of each kind, instead of eight
+// SKUs nobody could compare. On an existing database the rows are edited in place by
+// script/migrate-pack-lineup.ts (this seed only runs when the table is empty).
 const SEED_PACKS: { kind: "search" | "draft"; units: number; priceRupees: number; sortOrder: number }[] = [
-  { kind: "search", units: 5, priceRupees: 49, sortOrder: 1 },
-  { kind: "search", units: 15, priceRupees: 129, sortOrder: 2 },
-  { kind: "search", units: 30, priceRupees: 229, sortOrder: 3 },
-  { kind: "search", units: 50, priceRupees: 349, sortOrder: 4 },
-  { kind: "draft", units: 25, priceRupees: 49, sortOrder: 1 },
-  { kind: "draft", units: 50, priceRupees: 89, sortOrder: 2 },
-  { kind: "draft", units: 100, priceRupees: 149, sortOrder: 3 },
-  { kind: "draft", units: 250, priceRupees: 299, sortOrder: 4 },
+  { kind: "search", units: 5, priceRupees: 299, sortOrder: 1 },
+  { kind: "draft", units: 25, priceRupees: 199, sortOrder: 1 },
 ];
 
 async function main() {

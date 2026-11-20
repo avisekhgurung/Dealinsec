@@ -5,7 +5,7 @@
  */
 import type { PayuOrder, User } from "@shared/schema";
 import { storage } from "../storage";
-import { DEAL_BOOST_DAYS, EXTRA_SEAT_DAYS, PRO_MONTHLY_DAYS, PRO_YEARLY_DAYS } from "../razorpayClient";
+import { AGENCY_MONTHLY_DAYS, DEAL_BOOST_DAYS, EXTRA_SEAT_DAYS, PRO_MONTHLY_DAYS, PRO_YEARLY_DAYS } from "../razorpayClient";
 import type { PaymentAudit, PaymentEffects, PaymentOrderStore } from "./razorpay-events";
 import { creditPurchaseOf, grantCreditPackOrder, revokeCreditPackOrder } from "./credits";
 import { kindOfCreditPurpose } from "./credit-orders";
@@ -17,6 +17,7 @@ import { billingConfig } from "./config-cache";
 // subscription-first model ("pro_plan", "credits") are still honored.
 export type GrantResult =
   | { kind: "pro"; term: "monthly" | "yearly"; user?: User }
+  | { kind: "agency"; term: "monthly"; user?: User }
   | { kind: "boost"; user?: User }
   | { kind: "seats"; qty: number }
   | { kind: "credit_pack"; creditKind: "search" | "draft"; units: number; expiresAt: Date | null }
@@ -51,6 +52,10 @@ export async function grantPurchase(
     case "pro_monthly": {
       const user = await storage.activateProPlan(userId, PRO_MONTHLY_DAYS, "monthly");
       return { kind: "pro", term: "monthly", user };
+    }
+    case "agency_monthly": {
+      const user = await storage.activateProPlan(userId, AGENCY_MONTHLY_DAYS, "monthly", "agency");
+      return { kind: "agency", term: "monthly", user };
     }
     case "pro_yearly":
     case "pro_plan": { // legacy annual orders
@@ -95,6 +100,7 @@ export const paymentOrderStore: PaymentOrderStore = {
 
 const PURCHASE_LABEL: Record<string, string> = {
   pro_monthly: "DealInSec Pro — 1 month",
+  agency_monthly: "DealInSec Agency — 1 month",
   pro_yearly: "DealInSec Pro — 1 year",
   pro_plan: "DealInSec Pro — 1 year",
   deal_boost: "Deal Boost — 1 month",
@@ -134,6 +140,7 @@ export function paymentAuditLine(order: PayuOrder, entry: PaymentAudit): string 
 async function clawbackPurchase(order: PayuOrder): Promise<"revoked" | "lapsed"> {
   const termDays: Record<string, number> = {
     pro_monthly: PRO_MONTHLY_DAYS,
+    agency_monthly: AGENCY_MONTHLY_DAYS,
     pro_yearly: PRO_YEARLY_DAYS,
     pro_plan: PRO_YEARLY_DAYS,
     deal_boost: DEAL_BOOST_DAYS,
@@ -154,6 +161,9 @@ async function clawbackPurchase(order: PayuOrder): Promise<"revoked" | "lapsed">
   switch (order.purpose) {
     case "pro_monthly":
       await storage.revokeProPlan(order.userId, PRO_MONTHLY_DAYS);
+      break;
+    case "agency_monthly":
+      await storage.revokeProPlan(order.userId, AGENCY_MONTHLY_DAYS);
       break;
     case "pro_yearly":
     case "pro_plan": // legacy annual orders

@@ -37,10 +37,12 @@ export const GLOBAL_PLANS: Readonly<Record<string, { monthly?: PlanPrice; yearly
   // India launch (Oct 2026): one plan, DealInSec Pro at ₹299 a month (from 12 Nov 2026; ₹199 from 18 Oct, ₹499 before). The yearly row is the old Pro Annual list
   // price, kept only as a record: it is not sold (server/billing/purchase-rules.ts refuses it).
   INR: {
-    monthly: { amount: 299, currency: "INR", days: MONTH_DAYS },
-    yearly: { amount: 999, currency: "INR", days: YEAR_DAYS },
+    // Repriced 20 Nov 2026: sold in researched leads (50/month on Pro), not utility allowances.
+    monthly: { amount: 999, currency: "INR", days: MONTH_DAYS },
+    yearly: { amount: 7999, currency: "INR", days: YEAR_DAYS },
   },
   USD: { yearly: { amount: 99, currency: "USD", days: YEAR_DAYS } },
+
   GBP: { yearly: { amount: 79, currency: "GBP", days: YEAR_DAYS } },
   EUR: { yearly: { amount: 89, currency: "EUR", days: YEAR_DAYS } },
   AUD: { yearly: { amount: 149, currency: "AUD", days: YEAR_DAYS } },

@@ -12,7 +12,7 @@
  * be paid at the old price weeks later.
  */
 
-export type Sku = "pro_monthly" | "extra_seat" | "credit_pack";
+export type Sku = "pro_monthly" | "agency_monthly" | "extra_seat" | "credit_pack";
 export type RetiredSku = "pro_yearly" | "deal_boost";
 
 /** How long after creation an order may still be paid and granted. Checkout completes in minutes. */
@@ -26,6 +26,7 @@ export type SkuDecision =
 export function resolveSku(body: { plan?: unknown; credits?: unknown } | null | undefined, hasPro: boolean): SkuDecision {
   const plan = body?.plan;
   if (plan === "pro_monthly") return { ok: true, sku: "pro_monthly" };
+  if (plan === "agency_monthly") return { ok: true, sku: "agency_monthly" };
   // A Client Radar search or AI draft top-up pack (server/billing/credit-orders.ts picks the pack): for any workspace, free or Pro.
   if (plan === "credit_pack") return { ok: true, sku: "credit_pack" };
   if (plan === "extra_seat") {

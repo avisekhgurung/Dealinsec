@@ -14,7 +14,7 @@
  * /interior-design-software page is gone (301'd to the flagship elsewhere),
  * so nothing here may link to it. Pricing on every page: Free ₹0, covering the
  * whole deal-to-invoice flow with no monthly cap (13 Nov 2026 — nothing in it
- * is gated on the plan any more), Pro ₹299/month for the larger Client Radar
+ * is gated on the plan any more), Pro ₹999/month for the larger Client Radar
  * and outreach-draft allowances. No founding offer, no Deal Boost, no team
  * seats in marketing copy.
  *
@@ -308,10 +308,10 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Freelancer Invoice Software for India — Quote, Sign, Get Paid",
     description:
-      "For India's freelancers: quotation, e-signed scope, advance & milestone invoices with your PAN/GSTIN, and payment reminders drafted in English or Hinglish — on one thread per client. Free plan; Pro ₹299/month.",
+      "For India's freelancers: quotation, e-signed scope, advance & milestone invoices with your PAN/GSTIN, and payment reminders drafted in English or Hinglish — on one thread per client. Free plan; Pro ₹999/month.",
     h1: "Invoice software for Indian freelancers who are tired of chasing payments",
-    sub: "For India's freelancers — designers, developers, writers, video editors & photographers, marketers and consultants. Quote the work, get the scope accepted in writing, bill the advance and milestones, and follow up on late payments — one thread per client, ₹299/month.",
-    chips: ["Advance + milestone billing", "Signed, timestamped scope", "Reminders in English or Hinglish", "Pro ₹299/month · free plan", "No card needed"],
+    sub: "For India's freelancers — designers, developers, writers, video editors & photographers, marketers and consultants. Quote the work, get the scope accepted in writing, bill the advance and milestones, and follow up on late payments — one thread per client, ₹999/month.",
+    chips: ["Advance + milestone billing", "Signed, timestamped scope", "Reminders in English or Hinglish", "Pro ₹999/month · free plan", "No card needed"],
     shortLabel: "Freelancer Invoice Software",
     sections: `
 <section><div class="wrap">
@@ -362,9 +362,9 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>The scope</b></td><td>Agreed in chat, argued about later</td><td>Accepted electronically, with revision limits &amp; exclusions</td></tr>
     <tr><td><b>Your details</b></td><td>PAN and GSTIN typed in again</td><td>PAN and GSTIN from your profile on every document (in-app invoices are not GST tax invoices)</td></tr>
     <tr><td><b>Getting paid</b></td><td>You remember, then chase awkwardly</td><td>Overdue list, plus a drafted reminder in the tone you pick</td></tr>
-    <tr><td><b>Cost</b></td><td>—</td><td>Free plan for quotations; Pro ₹299/month</td></tr>
+    <tr><td><b>Cost</b></td><td>—</td><td>Free plan for quotations; Pro ₹999/month</td></tr>
   </table></div>
-  <div class="callout honest"><b>What it costs, plainly</b><p>Free is ₹0, and it covers the whole job: deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹299/month, paid once a month with no auto-renewal, and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card. DealInSec takes no percentage of your project value. Just need one invoice today? The <a href="/tools/gst-invoice-generator">free GST invoice generator</a> and <a href="/tools/quotation-maker">quotation maker</a> need no sign-up.</p></div>
+  <div class="callout honest"><b>What it costs, plainly</b><p>Free is ₹0, and it covers the whole job: deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹999/month, paid once a month with no auto-renewal, and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card. DealInSec takes no percentage of your project value. Just need one invoice today? The <a href="/tools/gst-invoice-generator">free GST invoice generator</a> and <a href="/tools/quotation-maker">quotation maker</a> need no sign-up.</p></div>
   <p class="muted" style="font-size:14px;margin-top:10px">Guides: <a href="/blog/advance-payment-terms">advance payment terms</a> · <a href="/blog/payment-reminder-message-to-client">payment reminder messages</a> · <a href="/blog/how-to-make-a-quotation-online">making a quotation online</a>.</p>
 </div></section>`,
     faq: [
@@ -378,7 +378,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "How much does it cost?",
-        a: "Free is ₹0 and covers deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹299/month and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card, and DealInSec takes no percentage of your project value.",
+        a: "Free is ₹0 and covers deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹999/month and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card, and DealInSec takes no percentage of your project value.",
       },
       {
         q: "Can I take an advance and bill in milestones?",
@@ -405,10 +405,10 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Refrens Alternative for Freelancers in India",
     description:
-      "A Refrens alternative for Indian freelancers who want the whole client deal on one thread: quotation → e-signed scope → advance & milestone invoices → payment follow-up. Honest comparison. Pro ₹299/month; free plan, no card.",
+      "A Refrens alternative for Indian freelancers who want the whole client deal on one thread: quotation → e-signed scope → advance & milestone invoices → payment follow-up. Honest comparison. Pro ₹999/month; free plan, no card.",
     h1: "Looking for a Refrens alternative?",
     sub: "Refrens is a solid invoicing and quotation platform. DealInSec is built for a different job — running each client deal a freelancer takes on, from quotation to accepted scope to milestone invoices to getting paid, on one thread.",
-    chips: ["Built for freelancers", "Quote → signed scope → invoice", "Pro ₹299/month", "Free plan · no card"],
+    chips: ["Built for freelancers", "Quote → signed scope → invoice", "Pro ₹999/month", "Free plan · no card"],
     shortLabel: "Refrens Alternative",
     sections: `
 <section><div class="wrap">
@@ -430,7 +430,7 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>E-signed agreements</b></td><td>Focused on billing docs</td><td>Built in — acceptance recorded with an audit trail</td></tr>
     <tr><td><b>Scope-creep protection</b></td><td>—</td><td>Protection Check flags missing revision limits, exclusions, advance</td></tr>
     <tr><td><b>Payment chasing</b></td><td>Reminders</td><td>AI-drafted follow-ups (English or Hinglish), you send</td></tr>
-    <tr><td><b>Pricing</b></td><td>See their site</td><td>Free plan; Pro ₹299/month</td></tr>
+    <tr><td><b>Pricing</b></td><td>See their site</td><td>Free plan; Pro ₹999/month</td></tr>
     <tr><td><b>Best for</b></td><td>Fast, broad invoicing &amp; accounting</td><td>Freelancers who want the scope signed and the payment followed up</td></tr>
   </table></div>
   <p class="muted" style="font-size:14px;margin-top:10px">Refrens is a capable product — check their site for current features and pricing. Pick the tool that matches how your work actually runs.</p>
@@ -438,7 +438,7 @@ export const PAGES: CategoryPage[] = [
     faq: [
       {
         q: "Is DealInSec a free Refrens alternative?",
-        a: "DealInSec has a free plan with no card that covers the whole job — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — plus free no-sign-up tools (GST invoice, quotation maker, bill maker). Pro, at ₹299/month, buys more AI client research, not the paperwork. It isn't a clone of Refrens, though — it's built to run the whole deal, not just billing, so compare on the job you need done.",
+        a: "DealInSec has a free plan with no card that covers the whole job — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — plus free no-sign-up tools (GST invoice, quotation maker, bill maker). Pro, at ₹999/month, buys more AI client research, not the paperwork. It isn't a clone of Refrens, though — it's built to run the whole deal, not just billing, so compare on the job you need done.",
       },
       {
         q: "Why would a freelancer choose DealInSec over Refrens?",
@@ -457,10 +457,10 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Vyapar Alternative for Freelancers (India)",
     description:
-      "A Vyapar alternative for freelancers, not shops: DealInSec runs client deals — quotation, e-signed scope, milestone invoices and payment follow-up — instead of inventory-based GST billing. Honest comparison. Pro ₹299/month; free plan, no card.",
+      "A Vyapar alternative for freelancers, not shops: DealInSec runs client deals — quotation, e-signed scope, milestone invoices and payment follow-up — instead of inventory-based GST billing. Honest comparison. Pro ₹999/month; free plan, no card.",
     h1: "Looking for a Vyapar alternative?",
     sub: "Vyapar is excellent GST billing and inventory software for shops and product businesses. If you're a freelancer — you sell design, code, words, edits or advice, not stock — DealInSec is built for the way you actually get paid.",
-    chips: ["For freelancers, not shops", "Quote → signed scope → invoice", "Pro ₹299/month", "Free plan · no card"],
+    chips: ["For freelancers, not shops", "Quote → signed scope → invoice", "Pro ₹999/month", "Free plan · no card"],
     shortLabel: "Vyapar Alternative",
     sections: `
 <section><div class="wrap">
@@ -482,7 +482,7 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>GST tax invoices</b></td><td>Yes</td><td>Free GST invoice tool; in-app invoices record the deal value (not Rule-46 tax invoices)</td></tr>
     <tr><td><b>Quotation → agreement → invoice</b></td><td>Billing-centric</td><td>One connected thread with e-signed agreements</td></tr>
     <tr><td><b>Scope creep &amp; payment chasing</b></td><td>—</td><td>Protection Check + AI-drafted payment reminders</td></tr>
-    <tr><td><b>Pricing</b></td><td>See their site</td><td>Free plan; Pro ₹299/month</td></tr>
+    <tr><td><b>Pricing</b></td><td>See their site</td><td>Free plan; Pro ₹999/month</td></tr>
   </table></div>
   <p class="muted" style="font-size:14px;margin-top:10px">Vyapar is a strong product for what it's built for — check their site for current features. The question is whether you sell stock or sell your work.</p>
 </div></section>`,
@@ -497,7 +497,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "I'm a freelancer, not a shop — which fits?",
-        a: "DealInSec. Freelance work is about scope, the client's acceptance and getting paid per milestone — not inventory. That's exactly what DealInSec is built for: a free plan for quotations with no card, and Pro at ₹299/month.",
+        a: "DealInSec. Freelance work is about scope, the client's acceptance and getting paid per milestone — not inventory. That's exactly what DealInSec is built for: a free plan for quotations with no card, and Pro at ₹999/month.",
       },
     ],
   },
@@ -508,10 +508,10 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Quotation Software for Freelancers in India",
     description:
-      "Quotation software for Indian freelancers: itemised quotations with revision rounds and advance terms, a link your client can accept online, and the agreement and invoice from the same deal. Free plan; Pro ₹299/month.",
+      "Quotation software for Indian freelancers: itemised quotations with revision rounds and advance terms, a link your client can accept online, and the agreement and invoice from the same deal. Free plan; Pro ₹999/month.",
     h1: "Send clear quotations that help you win work",
     sub: "Make professional, numbered quotations for your clients in minutes and share a link they can open and accept online. When they say yes, create the agreement and the invoice from the same deal, with the same figures.",
-    chips: ["Made for freelancers", "Accepted online", "Free plan · no monthly cap", "Pro ₹299/month"],
+    chips: ["Made for freelancers", "Accepted online", "Free plan · no monthly cap", "Pro ₹999/month"],
     shortLabel: "Quotation Software",
     sections: `
 <section><div class="wrap">
@@ -551,7 +551,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "Is it built for freelancers in India?",
-        a: "Yes — it's made for India's freelancers: designers, developers, writers, video editors & photographers, marketers and consultants. Indian number formatting, your PAN and GSTIN on your documents, and pricing in rupees: a free plan, then Pro at ₹299/month.",
+        a: "Yes — it's made for India's freelancers: designers, developers, writers, video editors & photographers, marketers and consultants. Indian number formatting, your PAN and GSTIN on your documents, and pricing in rupees: a free plan, then Pro at ₹999/month.",
       },
       {
         q: "What should a freelancer's quotation include?",
@@ -566,7 +566,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Contract Management Software for Freelancers in India",
     description:
-      "Contract management for Indian freelancers: agreements generated from accepted quotations, electronic acceptance with an audit record, statuses, and linked invoices. Pro ₹299/month; free plan, no card.",
+      "Contract management for Indian freelancers: agreements generated from accepted quotations, electronic acceptance with an audit record, statuses, and linked invoices. Pro ₹999/month; free plan, no card.",
     h1: "Contract management software for freelancers",
     sub: "Your agreement is generated from the accepted quotation — same scope, same figures — accepted electronically by your client with an audit record, and linked to the invoices it authorises.",
     chips: ["Electronic acceptance + audit record", "Made for freelancers", "Free plan · no card"],
@@ -598,7 +598,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: "Agreements are free, on every plan, along with deals, quotations, invoices and payment tracking, with no monthly cap and no card. Pro, at ₹299/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
+        a: "Agreements are free, on every plan, along with deals, quotations, invoices and payment tracking, with no monthly cap and no card. Pro, at ₹999/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
       },
       {
         q: "Can my client sign without creating an account?",
@@ -645,7 +645,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What happens after acceptance?",
-        a: "On every plan, free: the accepted proposal becomes an agreement with the same figures, accepted electronically with an audit record, and then invoices — an advance/balance split or milestones — bounded by the agreement's value. Pro (₹299/month) only adds more AI client research and drafts.",
+        a: "On every plan, free: the accepted proposal becomes an agreement with the same figures, accepted electronically with an audit record, and then invoices — an advance/balance split or milestones — bounded by the agreement's value. Pro (₹999/month) only adds more AI client research and drafts.",
       },
     ],
   },
@@ -656,7 +656,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Invoice Management Software for Freelancers in India",
     description:
-      "Invoice management for Indian freelancers: invoices generated from agreements, consecutive numbering per financial year, paid/unpaid tracking with dates, and a dashboard of what to bill and chase. Pro ₹299/month; free plan.",
+      "Invoice management for Indian freelancers: invoices generated from agreements, consecutive numbering per financial year, paid/unpaid tracking with dates, and a dashboard of what to bill and chase. Pro ₹999/month; free plan.",
     h1: "Create invoices. Track payments. Follow up professionally.",
     sub: "Invoices generated from the agreement — never more than it's worth — numbered consecutively per financial year, tracked from sent to paid, with a dashboard of what to bill and what to chase today.",
     chips: ["INV-series per financial year", "Paid/unpaid with dates", "Made for freelancers", "Free plan"],
@@ -688,7 +688,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "Is there a free plan?",
-        a: "The free plan covers deals, quotations, invoices, agreements and payment tracking, with no monthly cap and no card, so you can run real client work before deciding. Pro, at ₹299/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
+        a: "The free plan covers deals, quotations, invoices, agreements and payment tracking, with no monthly cap and no card, so you can run real client work before deciding. Pro, at ₹999/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
       },
       {
         q: "What do I do when a client hasn't paid?",
@@ -703,7 +703,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "E-Signature for Freelancers in India",
     description:
-      "E-signature for Indian freelancers: your client accepts the agreement electronically with an audit record — who signed, when, with which signature — built into the quotation-to-invoice workflow. Honest about what it is. Pro ₹299/month; free plan.",
+      "E-signature for Indian freelancers: your client accepts the agreement electronically with an audit record — who signed, when, with which signature — built into the quotation-to-invoice workflow. Honest about what it is. Pro ₹999/month; free plan.",
     h1: "E-signature built into the deal, not bolted on",
     sub: "Your client accepts the agreement electronically with an audit record — who, when, which signature — and the signed document links straight to the quotation before it and the invoices after it.",
     chips: ["Audit record on the document", "Section 10A, IT Act 2000", "Free plan · no card"],
@@ -716,7 +716,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>Execution record on the face</b><p>The agreement prints who accepted it, when, and with which signature — plus your signature image and stamp where you've set them.</p></div>
     <div class="ft"><b>Client-friendly</b><p>Your client accepts electronically through a confirmation flow — the signed copy stays on record, and the printed document reflects the acceptance.</p></div>
     <div class="ft"><b>Signature binding</b><p>The signature captured at creation stays with the document — it doesn't change when someone else views or reprints it.</p></div>
-    <div class="ft"><b>Priced for a freelancer</b><p>E-sign is free on every plan, with no per-envelope bill in dollars; Pro (₹299/month) buys more AI client research, not signing.</p></div>
+    <div class="ft"><b>Priced for a freelancer</b><p>E-sign is free on every plan, with no per-envelope bill in dollars; Pro (₹999/month) buys more AI client research, not signing.</p></div>
   </div>
   <div class="callout honest"><b>What this is — and isn't</b><p>Electronic contracts are recognised in India under Section 10A of the Information Technology Act, 2000, and DealInSec records electronic acceptance with an audit record. It is <b>not</b> a Digital Signature Certificate (DSC) or an Aadhaar eSign, and every agreement says so on its face. If a client or regulator specifically requires DSC/Aadhaar eSign, use those; for an everyday freelance scope, an accepted document with a clear audit record is the practical option. We are not a law firm — have important agreements reviewed by a lawyer.</p></div>
 </div></section>`,
@@ -735,7 +735,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: "E-signed agreements are free, on every plan, with no monthly cap and no card — along with deals, quotations, invoices and payment tracking. Pro, at ₹299/month, buys more AI client research.",
+        a: "E-signed agreements are free, on every plan, with no monthly cap and no card — along with deals, quotations, invoices and payment tracking. Pro, at ₹999/month, buys more AI client research.",
       },
     ],
   },
@@ -828,7 +828,7 @@ export const PAGES: CategoryPage[] = [
     updated: "2026-10-19",
     metaTitle: "CRM for Freelancers in India | Manage Clients & Deals",
     description:
-      "A simple CRM for Indian freelancers. Manage leads and deals, follow up on time, send quotations and invoice clients from one workspace. Free plan; Pro ₹299/month.",
+      "A simple CRM for Indian freelancers. Manage leads and deals, follow up on time, send quotations and invoice clients from one workspace. Free plan; Pro ₹999/month.",
     h1: "A simple CRM for freelancers in India",
     sub: "Keep every potential client, conversation and deal in one place. Know whom to follow up with today, send a quotation from the deal, and carry the same details through to the agreement and the invoice.",
     chips: ["Leads and deals", "Follow-up dates and next steps", "Quotations accepted online", "Free plan · deals and invoices included", `Pro ₹${PRICING.proMonthlyInr}/month`],
@@ -851,7 +851,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>Deals for the work you win</b><p>A won lead becomes a deal in one step. The deal records the client, the engagement model (fixed price, retainer, hourly, milestones and more), the service, the value and the dates. You can also import existing deals from a CSV file.</p></div>
     <div class="ft"><b>What needs you today</b><p>The dashboard lists follow-ups due, quotations your client hasn't accepted yet, agreements waiting for a signature, work ready to invoice and invoices that are overdue, built from your own records.</p></div>
     <div class="ft"><b>Documents from the same deal</b><p>Send a quotation your client can open and accept online, create the agreement your client signs online and the invoices, with the same figures, and record payments as they arrive. All free, on every plan.</p></div>
-    <div class="ft"><b>Find new clients</b><p>Client Radar researches companies that fit what you sell, or lists local businesses in a city from Google Maps, with sources for what it finds. The free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days.</p></div>
+    <div class="ft"><b>Find new clients</b><p>Client Radar researches companies that fit what you sell, or lists local businesses in a city from Google Maps, with sources for what it finds. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days.</p></div>
     <div class="ft"><b>Do-not-contact, respected</b><p>Add an email address or a whole domain once and DealInSec won't draft or approve messages to it.</p></div>
   </div>
   <div class="callout honest"><b>What it doesn't do</b><p>There is no separate client directory: a client's details live on their lead and their deals. DealInSec doesn't send emails or WhatsApp messages for you, doesn't schedule meetings, isn't a contact database and doesn't replace your accounting software. Connecting Gmail is in limited early access, so it isn't available to every workspace yet.</p></div>
@@ -1235,7 +1235,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>It names decision makers where public</b><p>Founders and directors named on the site or publicly listed are surfaced. Contact details aren't always available, and DealInSec never invents them — unknowns are shown as unknowns.</p></div>
     <div class="ft"><b>Local mode for your city</b><p>For local work — clinics, gyms, CA firms — it can list businesses in any city from Google Maps and research the listed websites you pick. A listing without a website link says only that; DealInSec won't claim a business “has no website”. See <a href="/find-local-clients">finding local clients</a>.</p></div>
   </div>
-  <div class="callout honest"><b>What it honestly can't do</b><p>No tool can guarantee you clients, replies or projects, and research is never unlimited: the free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} each). What it replaces is the hours of searching and reading — the judgement and the sending stay yours.</p></div>
+  <div class="callout honest"><b>What it honestly can't do</b><p>No tool can guarantee you clients, replies or projects, and research is never unlimited: the free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} each). What it replaces is the hours of searching and reading — the judgement and the sending stay yours.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach a developer can stand behind</h2>
@@ -1306,7 +1306,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>Fit against your niche</b><p>Industry, size and location are checked against your profile and scored with reasons, so a thin market is said plainly instead of padded with bad fits.</p></div>
     <div class="ft"><b>The person to write to</b><p>Founders and marketing leads named publicly are surfaced with the source. Where no contact is public, it says so — guessed emails burn sender domains, so DealInSec never invents one.</p></div>
   </div>
-  <div class="callout honest"><b>No ranking promises — theirs or ours</b><p>You already know not to guarantee rankings; we don't guarantee clients. What DealInSec replaces is the slow part: finding and reading companies. The free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}, and research is never unlimited.</p></div>
+  <div class="callout honest"><b>No ranking promises — theirs or ours</b><p>You already know not to guarantee rankings; we don't guarantee clients. What DealInSec replaces is the slow part: finding and reading companies. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}, and research is never unlimited.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach that reads like a consultant, not a cold blast</h2>
@@ -1335,7 +1335,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan is permanent: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI drafts, the pipeline and the AI coworkers, no card. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances and team seats, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI drafts, the pipeline and the AI coworkers, no card. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances and team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },
@@ -1366,7 +1366,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Prospecting that spots businesses already buying growth</h2>
   <p class="sec-sub">Describe the clients your agency wants — industry, size, geography, the problem you solve — and Client Radar researches companies against that profile: it reads each company's own website, scores the fit with reasons, and surfaces dated buying signals with sources. For a marketing agency those signals are the pitch: hiring a first sales lead, launching a product, opening a city, visible marketing under-investment next to same-size competitors. Local-business agencies can start from <a href="/find-local-clients">Google Maps listings in any city</a>; agencies hunting nationally or abroad choose the countries per search.</p>
-  <div class="callout honest"><b>Research, not a contact database</b><p>Companies are researched fresh against your profile, with sources shown; inferences are labelled and unknowns stay unknowns. Contact details aren't always available, and nothing here guarantees replies or retainers — it makes the researched conversation affordable at agency volume. Free: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days; Pro: ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each).</p></div>
+  <div class="callout honest"><b>Research, not a contact database</b><p>Companies are researched fresh against your profile, with sources shown; inferences are labelled and unknowns stay unknowns. Contact details aren't always available, and nothing here guarantees replies or retainers — it makes the researched conversation affordable at agency volume. Free: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days; Pro: ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each).</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>The founder approves; the team and the AI do the legwork</h2>
@@ -1399,7 +1399,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost an agency?",
-        a: `Start free, no card: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts and the pipeline. Pro is ₹${PRICING.proMonthlyInr} a month in India — larger allowances, unlimited deals and ${PRO_INCLUDED_SEATS} seats — paid monthly with no auto-renewal, so a quiet month costs nothing further.`,
+        a: `Start free, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts and the pipeline. Pro is ₹${PRICING.proMonthlyInr} a month in India — larger allowances, unlimited deals and ${PRO_INCLUDED_SEATS} seats — paid monthly with no auto-renewal, so a quiet month costs nothing further.`,
       },
     ],
   },
@@ -1430,7 +1430,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Research aimed at project-sized problems</h2>
   <p class="sec-sub">Describe the clients you build for — <i>“funded startups and SMEs, 10–200 people, in India, the US or the UK, investing in product or expansion”</i> — and Client Radar reads each company's own website against that profile, scores the fit with reasons, and surfaces the dated signals that precede development budgets: new funding or products, hiring engineers or product roles, second locations, a site visibly behind the business. Each finding carries its source and date, decision makers are named where public, and thin markets are said plainly. Searches target whichever countries you choose per run — prospect Pune and Portland from the same workspace.</p>
-  <div class="callout honest"><b>Limits, stated upfront</b><p>Research is never unlimited (${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days free, ${OB.pro.monthlySearches} on Pro, up to ${OB.pro.maxCompanies} companies each), contact details aren't always findable, and no tool can promise projects. It makes researched targeting affordable; winning the work stays your job.</p></div>
+  <div class="callout honest"><b>Limits, stated upfront</b><p>Research is never unlimited (${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days free, ${OB.pro.monthlySearches} on Pro, up to ${OB.pro.maxCompanies} companies each), contact details aren't always findable, and no tool can promise projects. It makes researched targeting affordable; winning the work stays your job.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach with an engineer's respect for facts</h2>
@@ -1463,7 +1463,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `Free to start, no card: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days with the pipeline and AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India: ${OB.pro.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} drafts, unlimited deals and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
+        a: `Free to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with the pipeline and AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India: ${OB.pro.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} drafts, unlimited deals and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },
@@ -1494,7 +1494,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Company research built for a software pitch</h2>
   <p class="sec-sub">Describe your ideal client — <i>“SMEs and startups, 20–500 people, in India or the US, running operations-heavy businesses: logistics, healthcare, education, D2C”</i> — and Client Radar reads each company's own website against it: what they do, how big they are, what they're hiring for, what changed recently. Each finding is dated and carries its source; what the AI infers (“a growing support team may mean repetitive tickets worth automating”) is labelled as inference, never dressed as fact. Decision makers publicly named are surfaced with the page they came from. Searches run across whichever countries you choose, so a Bengaluru team can prospect Mumbai and Boston in the same week.</p>
-  <div class="callout honest"><b>What stays yours</b><p>Scoping, estimating and closing stay your craft; DealInSec doesn't promise projects, replies or contacts for every company. The free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies}). Research is never unlimited.</p></div>
+  <div class="callout honest"><b>What stays yours</b><p>Scoping, estimating and closing stay your craft; DealInSec doesn't promise projects, replies or contacts for every company. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies}). Research is never unlimited.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>First messages a technical founder would send</h2>
@@ -1558,7 +1558,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Research that respects the line between fact and inference</h2>
   <p class="sec-sub">Describe who you automate for — <i>“operations-heavy SMEs in India, 10–200 people: clinics, logistics, coaching institutes, D2C brands”</i> — and Client Radar reads each company's own site against it. The facts come dated and sourced: hiring three support executives, opening a second branch, a catalogue that doubled. The automation-shaped reading — “a growing support team may be handling repetitive status questions” — is shown as a <b>labelled inference</b>, kept apart from evidence, because that distinction is exactly what keeps your outreach credible in a hype-soaked inbox.</p>
-  <div class="callout honest"><b>Built-in honesty, because your pitch needs it</b><p>Sources on every finding, unknowns shown as unknowns, no invented contacts, and no promise of clients or replies. Free: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); Pro: ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies}). Research is never unlimited.</p></div>
+  <div class="callout honest"><b>Built-in honesty, because your pitch needs it</b><p>Sources on every finding, unknowns shown as unknowns, no invented contacts, and no promise of clients or replies. Free: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); Pro: ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies}). Research is never unlimited.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach that sounds like a consultant, not a gold rush</h2>
@@ -1591,7 +1591,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `Free forever to start, no card: ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts, pipeline and AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
+        a: `Free forever to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts, pipeline and AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },

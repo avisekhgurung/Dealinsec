@@ -61,8 +61,9 @@ export const BOT_IDENTITY: Record<Bot, BotIdentity> = {
 /** The Nest's default allowances per plan (the server applies LEAGUE_* env overrides: server/ai-league/limits.ts).
  *  One source for the enforcement and for every public mention (product facts, the /ai-coworkers page). */
 export const LEAGUE_ALLOWANCE_DEFAULTS = {
-  free: { monthlyRuns: 10, concurrent: 1, schedules: 1 },
+  free: { monthlyRuns: 5, concurrent: 1, schedules: 1 },
   pro: { monthlyRuns: 60, concurrent: 2, schedules: 5 },
+  agency: { monthlyRuns: 200, concurrent: 3, schedules: 10 },
 } as const;
 export const LEAGUE_WINDOW_DAYS = 30;
 

@@ -7,7 +7,8 @@ import { users } from "./schema";
 describe("product facts agree with the code that charges and enforces them", () => {
   it("prices: the INR plans, the seat price and the free allowance", async () => {
     expect(PRICING.proMonthlyInr).toBe(GLOBAL_PLANS.INR.monthly!.amount);
-    expect(PRICING.proMonthlyInr).toBe(299); // from 12 Nov 2026 (₹199 from 18 Oct)
+    expect(PRICING.proMonthlyInr).toBe(999); // from 20 Nov 2026 (₹299 from 12 Nov; priced in researched leads)
+    expect(PRICING.agencyMonthlyInr).toBe(2999); // Agency, Nov 2026
     expect("proYearlyInr" in PRICING).toBe(false); // one plan, monthly: no annual plan is sold
     expect("trialDays" in PRICING).toBe(false); // there is no trial (server/trial.ts)
     // No free-plan deal cap since 13 Nov 2026: the deal-to-invoice flow is free and unmetered, so the facts
@@ -40,7 +41,8 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(ob).toMatch(/the US, the UK, Canada, Australia, the UAE, India and others, or worldwide/);
     expect(PRICING_LINES.join(" ")).toMatch(/There is no separate plan for Client Radar or the CRM, and no annual plan/);
     expect(text).not.toMatch(/unlimited (AI|research|searches|sending|prospect)/i);
-    expect(text).not.toMatch(/₹999|a year/);
+    // ₹299 and ₹199 are superseded Pro prices (₹999 is current since 20 Nov 2026); "a year" would imply an annual plan.
+    expect(text).not.toMatch(/₹299|₹199|a year/);
   });
 
   it("local business search: from Google Maps, shown for the search and not kept, and a missing website proves nothing", async () => {
@@ -85,7 +87,7 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(readme).toContain(`₹${PRICING.proMonthlyInr}`);
     // Every rupee figure must be the Pro price or a seeded credit-pack price (script/migrate-credits.ts); packs are
     // database-driven, so a changed pack price belongs in both places.
-    const chargeable = new Set([PRICING.proMonthlyInr, 49, 89, 129, 149, 229, 299, 349]);
+    const chargeable = new Set([PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, 199, 299]);
     for (const m of readme.matchAll(/₹\s?([\d,]+)/g)) {
       expect(chargeable, `₹${m[1]} in README.md can't be charged`).toContain(Number(m[1]!.replace(/,/g, "")));
     }

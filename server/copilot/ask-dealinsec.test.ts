@@ -67,7 +67,7 @@ describe("Ask DealInSec: what each suggested question retrieves", () => {
   it("prices come from the code: the retrieved facts quote exactly the charged amounts", () => {
     const k = retrieveKnowledge("What does it cost?", 4);
     expect(k).toContain(`₹${PRICING.proMonthlyInr} a month`);
-    expect(k).not.toMatch(/₹999|Pro Annual|annual plan is/i);
+    expect(k).not.toMatch(/₹299|₹199|Pro Annual|annual plan is/i);
   });
 });
 

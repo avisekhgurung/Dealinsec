@@ -29,7 +29,7 @@ import { trackEvent } from "@/lib/analytics";
 import { onSectionLinkClick } from "@/components/landing-shared";
 import { ProspectCard } from "@/components/outbound/prospect-card";
 import type { ProspectCard as ProspectCardData } from "@/lib/outbound";
-import { NEST_TEAM_IMAGE, plushSrc } from "@/lib/plush";
+import { plushSrc } from "@/lib/plush";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { cn } from "@/lib/utils";
 import { LANDING_FAQS } from "@shared/landing-faqs";
@@ -661,10 +661,6 @@ export function AiTeamSection() {
           <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.025em] sm:text-4xl">Meet Nibo, Mika and Zee, <span className={GREEN}>your AI team</span></h2>
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">They live in AI Team inside DealInSec, and help with the legwork in the background: Nibo finds potential clients, Mika drafts outreach and follow-ups, and Zee keeps you on top of what needs your attention. They keep working when you close the page, and they ask before anything that matters. AI results may be incomplete or inaccurate, so check important details before contacting a client.</p>
         </Reveal>
-        <Reveal className="mx-auto mt-8 max-w-3xl">
-          <img {...NEST_TEAM_IMAGE} sizes="(min-width: 800px) 768px, 100vw" loading="lazy" decoding="async" draggable={false}
-            className="h-auto w-full select-none rounded-3xl shadow-[0_30px_60px_-30px_rgba(60,40,20,0.45)]" data-testid="landing-nest-team" />
-        </Reveal>
         <motion.ul initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }} variants={stagger} className="mt-8 grid gap-4 md:grid-cols-3">
           {TEAM.map((m) => (
             <motion.li key={m.key} variants={reveal} className="relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/60" data-testid={`landing-ai-${m.key}`}>
@@ -854,7 +850,7 @@ export function CtaBanner({ isAuthenticated, onPrimary }: { isAuthenticated: boo
           <span aria-hidden="true" className="dis-orb absolute -bottom-20 -right-10 h-72 w-72 rounded-full bg-teal-300/25 blur-3xl" style={{ animationDelay: "2s" }} />
           <div className="relative">
             <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.025em] sm:text-5xl">Your next client is out there.<br />Send your AI team to find them.</h2>
-            <p className="mx-auto mt-4 max-w-xl text-emerald-50/90">Start free: research potential clients, save leads, send outreach you approve, and run every won deal from quotation to invoice at no cost. Upgrade for more searches and drafts, or add a booster pack when a month runs short.</p>
+            <p className="mx-auto mt-4 max-w-xl text-emerald-50/90">Start free: research potential clients, save leads, send outreach you approve, and run every won deal from quotation to invoice at no cost. Upgrade for more searches and drafts, or add a top-up pack when a month runs short.</p>
             <button type="button" onClick={onPrimary} data-testid="button-final-cta"
               className="group mt-7 inline-flex h-12 items-center rounded-lg bg-white px-6 text-sm font-semibold text-emerald-800 shadow-xl transition hover:bg-emerald-50">
               {isAuthenticated ? "Go to Home" : "Get started free"}<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />

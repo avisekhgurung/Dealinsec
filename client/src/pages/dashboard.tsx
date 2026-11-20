@@ -116,7 +116,7 @@ function AllowanceTile() {
             })}
           </ul>
         )}
-        {short && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">Used up for now. Only this pauses; a booster pack covers the next ones right away.</p>}
+        {short && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">Used up for now. Only this pauses; a top-up pack covers the next ones right away.</p>}
       </CardContent>
     </Card>
   );
@@ -237,7 +237,7 @@ function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | 
           </p>
           <p className="text-xs text-muted-foreground">
             {DEAL_SUITE_HIDDEN
-              ? "Upgrade to Pro for more AI client searches, outreach drafts and coworker tasks, and up to 5 team members"
+              ? "Upgrade to Pro for more AI client searches, outreach drafts and coworker tasks, and up to 3 team members"
               : "Upgrade to Pro for more Client Radar searches, more AI outreach drafts and team members"}
           </p>
         </div>

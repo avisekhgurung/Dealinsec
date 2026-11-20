@@ -36,7 +36,7 @@ describe("Client Radar usage: the plan's 30-day allowance (one credit = one sear
 
   it("each plan shows its own allowances, the most companies a search may look for, and the spend share", async () => {
     const free = (n: number) => ({ used: 0, limit: n, remaining: n, nextFreesAt: null });
-    for (const [tier, limit, maxCompanies, label, prospects, drafts, sends, lists] of [["free", 3, 10, "Free plan", 30, 5, 3, 3], ["trial", 20, 10, "Pro trial", 200, 100, 10, 30], ["pro", 20, 10, "Pro", 200, 100, 10, 30]] as const) {
+    for (const [tier, limit, maxCompanies, label, prospects, drafts, sends, lists] of [["free", 1, 10, "Free plan", 3, 3, 3, 1], ["trial", 20, 10, "Pro trial", 50, 50, 10, 30], ["pro", 20, 10, "Pro", 50, 50, 10, 30], ["agency", 60, 10, "Agency", 200, 200, 30, 60]] as const) {
       const u = ok(await outboundUsage(ana, deps({ tier: async () => tier }).d));
       expect(u.plan).toEqual({ tier, label, searches: free(limit), maxCompanies, windowDays: 30, prospects: free(prospects), drafts: free(drafts), sends: free(sends), lists: free(lists), spendPercent: 0 });
     }
@@ -62,18 +62,18 @@ describe("Client Radar usage: the plan's 30-day allowance (one credit = one sear
 
   it("prospects, drafts and sends are counted separately, and the spend shows as a share of the ceiling, never dollars", async () => {
     const u = ok(await outboundUsage(ana, deps({ prospectsHeld: async () => 37, aiDrafts: async () => 10, gmailSends: async () => 4, workspaceSpend: async () => 750_000 }).d));
-    expect(u.plan.prospects).toMatchObject({ used: 37, limit: 200, remaining: 163 });
-    expect(u.plan.drafts).toMatchObject({ used: 10, limit: 100, remaining: 90 });
+    expect(u.plan.prospects).toMatchObject({ used: 37, limit: 50, remaining: 13 });
+    expect(u.plan.drafts).toMatchObject({ used: 10, limit: 50, remaining: 40 });
     expect(u.plan.sends).toMatchObject({ used: 4, limit: 10, remaining: 6 });
     expect(u.plan.spendPercent).toBe(30); // $0.75 of the $2.50 default
     const unknown = ok(await outboundUsage(ana, deps({ aiDrafts: async () => { throw new Error("db"); } }).d));
     expect(unknown.plan.drafts).toBeNull(); // couldn't be counted: unknown, never "plenty left"
   });
 
-  it("free: three searches in 30 days use it up, and it says when the next frees up", async () => {
+  it("free: one search in 30 days uses it up, and it says when the next frees up", async () => {
     const runs = [ran(2), ran(10), ran(25), { status: "done", counters: { searched: 0 }, createdAt: new Date(NOW.getTime() - DAY) }];
     const u = ok(await outboundUsage(ana, deps({ tier: async () => "free", recentRuns: async () => runs as any }).d));
-    expect(u.plan.searches).toEqual({ used: 3, limit: 3, remaining: 0, nextFreesAt: new Date(NOW.getTime() + 5 * DAY).toISOString() });
+    expect(u.plan.searches).toEqual({ used: 3, limit: 1, remaining: 0, nextFreesAt: new Date(NOW.getTime() + 5 * DAY).toISOString() });
   });
 
   it("a plan that can't be read counts as the free plan (never more than paid for)", async () => {

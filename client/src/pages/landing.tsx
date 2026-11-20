@@ -49,6 +49,7 @@ import {
   Wallet,
   Bot,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { SiGoogle, SiInstagram, SiYoutube, SiFacebook, SiLinkedin } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
@@ -59,7 +60,7 @@ import { trackEvent } from "@/lib/analytics";
 import { PRICING } from "@shared/product-facts";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
-import { PRO_INCLUDED_SEATS } from "@shared/permissions";
+import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
 import { openConsentSettings } from "@/lib/consent";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { BRAND_GRADIENT, GradientText, SectionHeader, fadeUp, onSectionLinkClick, scrollToSection, stagger } from "@/components/landing-shared";
@@ -701,7 +702,7 @@ function NavMenu({ label, items }: { label: string; items: NavLink[] }) {
 }
 
 /**
- * The booster packs on sale, read from the server (GET /api/credits/packs is public: it is a price list, nothing about
+ * The top-up packs on sale, read from the server (GET /api/credits/packs is public: it is a price list, nothing about
  * anyone's workspace). Nothing here knows a pack size, a price or how long credits last; when the list can't be read the
  * card still says what boosters are for and where to buy them.
  */
@@ -716,7 +717,7 @@ function BoosterPacksCard({ isAuthenticated, onCTA }: { isAuthenticated: boolean
         <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center">
           <Zap className="w-4 h-4 text-amber-600" />
         </div>
-        <p className="text-sm font-semibold">Booster packs</p>
+        <p className="text-sm font-semibold">top-up packs</p>
       </div>
       <div className="mt-4 flex items-baseline gap-1">
         <span className="text-4xl font-bold tracking-tight">{packs.length ? `from ${formatRupees(Math.min(...packs.map((p) => p.priceRupees)))}` : "One-time"}</span>
@@ -754,7 +755,7 @@ function BoosterPacksCard({ isAuthenticated, onCTA }: { isAuthenticated: boolean
       {isAuthenticated ? (
         <Link href="/wallet" className="mt-6 flex h-10 w-full items-center justify-center rounded-md bg-neutral-100 text-sm font-semibold text-neutral-900 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-white dark:hover:bg-neutral-700" data-testid="button-boosters-wallet">Open Credits &amp; usage</Link>
       ) : (
-        <Button onClick={onCTA} className="w-full mt-6 h-10 text-sm font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700" data-testid="button-boosters-signup">Start free, add a booster later</Button>
+        <Button onClick={onCTA} className="w-full mt-6 h-10 text-sm font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700" data-testid="button-boosters-signup">Start free, add a top-up later</Button>
       )}
       <p className="text-[11px] text-neutral-500 text-center mt-3">Bought in the app, in rupees, by workspaces in India. They add capacity; they don't unlock anything.</p>
     </motion.div>
@@ -762,22 +763,28 @@ function BoosterPacksCard({ isAuthenticated, onCTA }: { isAuthenticated: boolean
 }
 
 function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; onCTA: () => void }) {
-  const free = OUTBOUND_ALLOWANCE_DEFAULTS.free, pro = OUTBOUND_ALLOWANCE_DEFAULTS.pro;
+  const free = OUTBOUND_ALLOWANCE_DEFAULTS.free, pro = OUTBOUND_ALLOWANCE_DEFAULTS.pro, agency = OUTBOUND_ALLOWANCE_DEFAULTS.agency;
+  // Sold in researched leads (20 Nov 2026): the buyer reads how many client leads a month buys.
   const freePerks = [
-    `AI client research: ${free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, up to ${free.maxCompanies} companies each`,
+    `${free.monthlySearches} client search every ${OUTBOUND_WINDOW_DAYS} days, up to ${free.maxCompanies} companies found`,
+    `${free.monthlyProspects} researched prospects, with the evidence and sources shown`,
+    `${free.monthlyDrafts} personalised outreach drafts, which you approve and send yourself`,
     "Local businesses in your city, from Google Maps",
-    "Lead pipeline: save researched prospects as leads, with follow-ups",
-    "Nibo, Mika and Zee: AI coworker tasks included",
-    `AI outreach drafts: ${free.monthlyDrafts} every ${OUTBOUND_WINDOW_DAYS} days, which you approve and send yourself`,
     // Last on purpose: the Deal Suite is a free part of the product, not the product. Finding clients leads.
     `${DEAL_SUITE_LABEL}: deals, quotations, agreements signed online, invoices and payment tracking — free, no monthly cap`,
   ];
   const proMonthlyPerks = [
-    `AI client research: ${pro.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, up to ${pro.maxCompanies} companies each`,
+    `Up to ${pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days — the reason to contact, sources and dates, a named decision maker where one is published`,
+    `${pro.monthlyDrafts} personalised outreach drafts, ready for you to approve and send`,
+    "Unlimited saved leads and CSV export",
     "More AI coworker tasks for Nibo, Mika and Zee",
-    `AI outreach drafts: ${pro.monthlyDrafts} every ${OUTBOUND_WINDOW_DAYS} days`,
     `Up to ${PRO_INCLUDED_SEATS} team members`,
-    "One plan: no separate CRM or AI fee",
+  ];
+  const agencyPerks = [
+    `Up to ${agency.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days`,
+    `${agency.monthlyDrafts} personalised outreach drafts`,
+    `Up to ${AGENCY_INCLUDED_SEATS} team members, with roles and permissions`,
+    "Separate ideal-client profiles per niche you serve",
   ];
 
   return (
@@ -785,8 +792,8 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeader
           eyebrow="Pricing"
-          title="Start free. Upgrade when you need more. Boost when you run out."
-          subtitle={`Find and research clients for free; the ${DEAL_SUITE_LABEL} is free on every plan. Pro buys more searches, drafts and coworker tasks, and a booster pack covers a month that runs short.`}
+          title="Priced in researched leads, not features"
+          subtitle={`Try it free, then pay for a steady flow of researched client leads. The ${DEAL_SUITE_LABEL} is free on every plan, and a one-time top-up covers a month that runs short.`}
         />
 
         <motion.div
@@ -811,7 +818,7 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
               <span className="text-4xl font-bold tracking-tight">₹0</span>
               <span className="text-sm text-neutral-500">/ forever</span>
             </div>
-            <p className="text-xs text-neutral-500 mt-1">Research prospects, save leads and send outreach you approve.</p>
+            <p className="text-xs text-neutral-500 mt-1">Try DealInSec. See the quality of the research.</p>
             <ul className="mt-5 space-y-2.5">
               {freePerks.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
@@ -892,7 +899,7 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
 
-              <p className="mt-3 text-[11px] text-neutral-500">Used your Pro searches early? They free up as earlier ones pass {OUTBOUND_WINDOW_DAYS} days, or a booster pack covers the next ones now.</p>
+              <p className="mt-3 text-[11px] text-neutral-500">Used your Pro searches early? They free up as earlier ones pass {OUTBOUND_WINDOW_DAYS} days, or a top-up pack covers the next ones now.</p>
               {/* Trust signals row */}
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-3 text-[10px] text-neutral-500">
                 <span className="inline-flex items-center gap-1">
@@ -908,14 +915,51 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
             </div>
           </motion.div>
 
-          <BoosterPacksCard isAuthenticated={isAuthenticated} onCTA={onCTA} />
+          {/* Agency — for teams that need more client opportunities */}
+          <motion.div
+            variants={fadeUp}
+            className="relative rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 p-7"
+            data-testid="pricing-agency-card"
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center">
+                <Users className="w-4 h-4 text-emerald-600" />
+              </div>
+              <p className="text-sm font-semibold">DealInSec Agency</p>
+            </div>
+            <div className="mt-4 flex items-baseline gap-1">
+              <span className="text-4xl font-bold tracking-tight">₹{PRICING.agencyMonthlyInr.toLocaleString("en-IN")}</span>
+              <span className="text-sm text-neutral-500">/ month</span>
+            </div>
+            <p className="text-xs text-neutral-500 mt-1">For agencies that need more client opportunities. Paid monthly, never auto-renewed.</p>
+            <ul className="mt-5 space-y-2.5">
+              {agencyPerks.map((f) => (
+                <li key={f} className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                  <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <Button
+              onClick={onCTA}
+              className="w-full mt-6 h-10 text-sm font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
+              data-testid="button-go-agency"
+            >
+              Go Agency — ₹{PRICING.agencyMonthlyInr.toLocaleString("en-IN")}/month
+            </Button>
+            <p className="text-[11px] text-neutral-500 text-center mt-3">Start free first — upgrade from inside the app.</p>
+          </motion.div>
         </motion.div>
 
-        {/* Honest currency note: only Indian workspaces can buy Pro today. */}
-        <p className="mt-6 max-w-3xl mx-auto flex items-start justify-center gap-2 text-center text-sm text-neutral-600 dark:text-neutral-400" data-testid="pricing-country-note">
-          <Globe className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-          <span>Pro is paid in rupees by workspaces in India. The free plan works in every country; paid plans can&apos;t be bought outside India yet.</span>
-        </p>
+        {/* One simple top-up, below the plans so it never competes with them. */}
+        <div className="mt-5 max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          <BoosterPacksCard isAuthenticated={isAuthenticated} onCTA={onCTA} />
+          {/* Honest currency note: only Indian workspaces can buy paid plans today. */}
+          <p className="flex items-start gap-2 text-sm text-neutral-600 dark:text-neutral-400 md:mt-2" data-testid="pricing-country-note">
+            <Globe className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+            <span>Paid plans are paid in rupees by workspaces in India. The free plan works in every country; paid plans can&apos;t be bought outside India yet.</span>
+          </p>
+        </div>
 
         {/* How the AI research limits work: read from shared/outbound-plans.ts and the run limits the server enforces. */}
         <motion.div
@@ -925,14 +969,14 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
           className="mt-10 max-w-4xl mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 p-5 sm:p-6"
           data-testid="pricing-limits"
         >
-          <p className="text-sm font-bold">How the limits and boosters work</p>
+          <p className="text-sm font-bold">How the limits and top-ups work</p>
           <ul className="mt-3 grid gap-x-6 gap-y-2 text-sm text-neutral-600 dark:text-neutral-400 sm:grid-cols-2">
             {[
               `One credit is one search that ran on the web. A search that stopped before searching isn't counted.`,
               `Counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 searches a day.`,
-              `At the limit on Free, upgrade to Pro, buy a booster pack or wait; on Pro, searches free up as earlier ones pass ${OUTBOUND_WINDOW_DAYS} days, or a booster covers the next ones.`,
+              `At the limit on Free, upgrade to Pro, buy a top-up pack or wait; on Pro, searches free up as earlier ones pass ${OUTBOUND_WINDOW_DAYS} days, or a top-up covers the next ones.`,
               "Only searching or drafting pauses: your leads, replies and the whole deal-to-invoice flow keep working.",
-              "Booster credits are spent after your plan's own allowance, never renew, and stay yours if the plan ends.",
+              "Top-up credits are spent after your plan's own allowance, never renew, and stay yours if the plan ends.",
               "Nothing is unlimited, and what you already found stays in your workspace.",
             ].map((t) => (
               <li key={t} className="flex items-start gap-2"><Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" /><span>{t}</span></li>

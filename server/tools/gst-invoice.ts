@@ -43,7 +43,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can I save clients and send invoices directly?",
-    a: "This free tool creates one-off invoices. A DealInSec account keeps each client's quotation, agreement, invoice and payments on one thread — the free plan covers all of it, with no monthly cap, and Pro (₹299/month) adds more AI client research.",
+    a: "This free tool creates one-off invoices. A DealInSec account keeps each client's quotation, agreement, invoice and payments on one thread — the free plan covers all of it, with no monthly cap, and Pro (₹999/month) adds more AI client research.",
   },
 ];
 

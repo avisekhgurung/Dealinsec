@@ -14,13 +14,13 @@ import type { OutboundTier } from "@shared/outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS, LEAGUE_WINDOW_DAYS as WINDOW } from "@shared/ai-league";
 
 export interface LeagueAllowance { monthlyRuns: number; concurrent: number; schedules: number }
-const DEFAULTS: Record<"free" | "pro", LeagueAllowance> = LEAGUE_ALLOWANCE_DEFAULTS;
+const DEFAULTS: Record<"free" | "pro" | "agency", LeagueAllowance> = LEAGUE_ALLOWANCE_DEFAULTS;
 const int = (v: string | undefined, d: number, max = 10_000) => { const n = Number(v); return v !== undefined && v.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= max ? n : d; };
 
 export function leagueAllowance(tier: OutboundTier, env: NodeJS.ProcessEnv = process.env): LeagueAllowance {
   // A workspace in UNLIMITED_ORG_IDS (server/unlimited.ts): no monthly count; concurrency and schedules at their ceilings.
   if (tier === "unlimited") return { monthlyRuns: 1_000_000, concurrent: 10, schedules: 50 };
-  const k = tier === "free" ? "free" : "pro", K = k.toUpperCase();
+  const k = tier === "free" ? "free" : tier === "agency" ? "agency" : "pro", K = k.toUpperCase();
   return {
     monthlyRuns: int(env[`LEAGUE_MONTHLY_RUNS_${K}`], DEFAULTS[k].monthlyRuns),
     concurrent: Math.max(1, int(env[`LEAGUE_CONCURRENT_${K}`], DEFAULTS[k].concurrent, 10)),

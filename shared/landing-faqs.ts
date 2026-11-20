@@ -25,7 +25,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Who is DealInSec for?",
-    a: "People who sell services to clients: freelance web developers, designers, digital marketers and SEO consultants, independent consultants and other solo service providers, and small agencies of about 1 to 10 people (web development, software services, digital marketing, SEO, growth, AI automation, content and lead generation), in India and abroad. Creators doing paid brand collaborations are supported too (see below). Pro includes up to 5 team members; it is not built for large sales teams.",
+    a: "People who sell services to clients: freelance web developers, designers, digital marketers and SEO consultants, independent consultants and other solo service providers, and small agencies of about 1 to 10 people (web development, software services, digital marketing, SEO, growth, AI automation, content and lead generation), in India and abroad. Creators doing paid brand collaborations are supported too (see below). Pro includes up to 3 team members and Agency up to 10; it is not built for large sales teams.",
   },
   {
     q: "Does DealInSec work on my phone?",
@@ -33,7 +33,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "How do I find clients as a freelancer in India?",
-    a: `Describe the clients you want (D2C brands in Bengaluru, dental clinics in Pune, SaaS startups in the US) and where, confirm the profile DealInSec reads back, and Client Radar researches companies that fit, each with a dated reason to reach out and its source. Save the good ones as leads, approve a first message drafted from those facts, send it from your own email or WhatsApp, and let the follow-up tasks keep the conversation alive. The free plan includes ${OB.free.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, with no card.`,
+    a: `Describe the clients you want (D2C brands in Bengaluru, dental clinics in Pune, SaaS startups in the US) and where, confirm the profile DealInSec reads back, and Client Radar researches companies that fit, each with a dated reason to reach out and its source. Save the good ones as leads, approve a first message drafted from those facts, send it from your own email or WhatsApp, and let the follow-up tasks keep the conversation alive. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, with no card.`,
   },
   {
     q: "How does AI prospect research work?",
@@ -57,7 +57,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Is the deal-to-invoice flow really free?",
-    a: "Yes, on every plan, with no monthly cap and no card: create a deal, send a quotation your client accepts online, generate the agreement they sign online, raise invoices and track what's paid, pending and overdue. Pro only buys more AI client research, more AI drafts and team seats. Booster packs never apply to it.",
+    a: "Yes, on every plan, with no monthly cap and no card: create a deal, send a quotation your client accepts online, generate the agreement they sign online, raise invoices and track what's paid, pending and overdue. Pro only buys more AI client research, more AI drafts and team seats. Top-up packs never apply to it.",
   },
   {
     q: "How are agreements, invoices and payments managed?",
@@ -65,23 +65,23 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "What is included in the free plan?",
-    a: `Permanent and ₹0: the whole deal-to-invoice flow with no monthly cap; the lead pipeline; ${OB.free.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); ${OB.free.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days; local business search from Google Maps; and ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days. No card is needed, in every country.`,
+    a: `Permanent and ₹0: the whole deal-to-invoice flow with no monthly cap; the lead pipeline; ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); ${OB.free.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days; local business search from Google Maps; and ${LG.free.monthlyRuns} coworker tasks every ${LEAGUE_WINDOW_DAYS} days. No card is needed, in every country.`,
   },
   {
     q: "What does Pro unlock?",
-    a: `DealInSec Pro is ₹${PRICING.proMonthlyInr} a month in India and raises what the AI may do for you: ${OB.pro.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyDrafts} AI outreach drafts, more coworker tasks, and up to 5 team members. It is one plan, with no separate fee for AI research or the CRM and no annual plan. The deal-to-invoice flow is free for everyone, so Pro is about finding more clients, not unlocking the paperwork.`,
+    a: `DealInSec Pro is ₹${PRICING.proMonthlyInr} a month in India and raises what the AI may do for you: ${OB.pro.monthlySearches} Client Radar searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyDrafts} AI outreach drafts, more coworker tasks, and up to 3 team members. It is one plan, with no separate fee for AI research or the CRM and no annual plan. The deal-to-invoice flow is free for everyone, so Pro is about finding more clients, not unlocking the paperwork.`,
   },
   {
     q: "What happens when I reach my AI search limit?",
-    a: `Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day; a search that stopped before searching the web isn't counted. At the limit on Free you can upgrade to Pro, buy a booster pack or wait; on Pro, searches free up as earlier ones pass ${OUTBOUND_WINDOW_DAYS} days, or a booster pack covers the next ones right away. Only searching pauses: your leads, drafts and the whole deal-to-invoice flow keep working, and everything you already found stays in your workspace. Searching is never unlimited.`,
+    a: `Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day; a search that stopped before searching the web isn't counted. At the limit on Free you can upgrade to Pro, buy a top-up pack or wait; on Pro, searches free up as earlier ones pass ${OUTBOUND_WINDOW_DAYS} days, or a top-up pack covers the next ones right away. Only searching pauses: your leads, drafts and the whole deal-to-invoice flow keep working, and everything you already found stays in your workspace. Searching is never unlimited.`,
   },
   {
-    q: "What are booster packs?",
+    q: "What are top-up packs?",
     a: "One-time credit packs of extra Client Radar searches or extra AI outreach drafts, for when your plan's allowance is used up before it frees up. Buy one in the app under Credits & usage (also on Plan & billing); the pack sizes, prices and validity are shown before you pay. Credits are spent only after your plan's own allowance, never renew, and stay yours if your plan ends. They add capacity to the same features and unlock nothing else.",
   },
   {
     q: "How do billing and cancellation work?",
-    a: `Pro is ₹${PRICING.proMonthlyInr} for one month, paid in rupees through Razorpay (UPI, cards or netbanking) by a workspace in India; DealInSec adds no tax on top. It is a one-time payment with no auto-debit, so there is nothing to cancel: if you don't pay again, the account returns to the free plan when the month ends and your records stay. Booster packs are one-time too. The refund policy explains what applies to a purchase. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.`,
+    a: `Pro is ₹${PRICING.proMonthlyInr} for one month, paid in rupees through Razorpay (UPI, cards or netbanking) by a workspace in India; DealInSec adds no tax on top. It is a one-time payment with no auto-debit, so there is nothing to cancel: if you don't pay again, the account returns to the free plan when the month ends and your records stay. Top-up packs are one-time too. The refund policy explains what applies to a purchase. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.`,
   },
   {
     q: "Does DealInSec guarantee customers or verified contact details?",

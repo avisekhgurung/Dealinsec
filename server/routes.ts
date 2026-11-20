@@ -53,6 +53,7 @@ import { UPLOAD_DIR, checkProofUpload, recordProofUpload, proofDownload, attachm
 import {
   isRazorpayConfigured,
   getRazorpayKeyId,
+  getAgencyMonthlyPrice,
   getProMonthlyPrice,
   getProYearlyPrice,
   getDealBoostPrice,
@@ -2747,8 +2748,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // keeping it prevents an old tab showing one price and being charged
       // another.
       proPlanPrice: getProYearlyPrice(),
-      // What can be bought today: one monthly Pro plan, and extra seats for Pro.
-      plans: ["pro_monthly", "extra_seat"],
+      agencyMonthlyPrice: getAgencyMonthlyPrice(),
+      // What can be bought today: Pro and Agency monthly, and extra seats for paid plans.
+      plans: ["pro_monthly", "agency_monthly", "extra_seat"],
       razorpayEnabled: isRazorpayConfigured(),
     });
   });
@@ -2758,7 +2760,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   //
   // What can be bought (one-time payments; terms don't auto-renew), decided by
   // resolveSku (server/billing/purchase-rules.ts):
-  //   { plan: "pro_monthly" } — DealInSec Pro for 1 month (₹299 by default)
+  //   { plan: "pro_monthly" } — DealInSec Pro for 1 month (₹999 by default)
   //   { plan: "extra_seat", qty } — extra team seats for 1 month, Pro only
   // Pro Annual, Deal Boost and the legacy bodies for them are refused (410), never
   // swapped for another price. Live prices are env-driven (see razorpayClient.ts).
@@ -2826,10 +2828,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const PRICES: Record<typeof sku, number> = {
         pro_monthly: getProMonthlyPrice(),
+        agency_monthly: getAgencyMonthlyPrice(),
         extra_seat: getExtraSeatPrice() * seatQty,
       };
       const DESCRIPTIONS: Record<typeof sku, string> = {
         pro_monthly: "DealInSec Pro — 1 month",
+        agency_monthly: "DealInSec Agency — 1 month",
         extra_seat: `${seatQty} extra team seat${seatQty > 1 ? "s" : ""} — 1 month`,
       };
       const amountInRupees = PRICES[sku];

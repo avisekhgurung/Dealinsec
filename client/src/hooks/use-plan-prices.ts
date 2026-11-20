@@ -12,7 +12,8 @@ import { toMinor } from "@shared/schema";
 import { globalYearlyPriceFor } from "@shared/globalPlans";
 
 export const PLAN_PRICE_DEFAULTS = {
-  proMonthlyPrice: 299,
+  proMonthlyPrice: 999,
+  agencyMonthlyPrice: 2999,
   /** Pro Annual is no longer sold; kept only so older code paths reading it don't break. */
   proYearlyPrice: 999,
   extraSeatPrice: 99,
@@ -20,6 +21,7 @@ export const PLAN_PRICE_DEFAULTS = {
 
 interface PaymentsConfig {
   proMonthlyPrice?: number;
+  agencyMonthlyPrice?: number;
   proYearlyPrice?: number;
   extraSeatPrice?: number;
 }
@@ -97,6 +99,7 @@ export function usePlanPrices({ enabled = true }: { enabled?: boolean } = {}) {
   });
   return {
     proMonthlyPrice: data?.proMonthlyPrice || PLAN_PRICE_DEFAULTS.proMonthlyPrice,
+    agencyMonthlyPrice: data?.agencyMonthlyPrice || PLAN_PRICE_DEFAULTS.agencyMonthlyPrice,
     proYearlyPrice: data?.proYearlyPrice || PLAN_PRICE_DEFAULTS.proYearlyPrice,
     extraSeatPrice: data?.extraSeatPrice || PLAN_PRICE_DEFAULTS.extraSeatPrice,
   };

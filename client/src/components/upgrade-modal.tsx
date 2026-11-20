@@ -58,7 +58,7 @@ const FEATURE_COPY: Record<UpgradeFeature, string> = {
   agreements: "Turn this quotation into an agreement your client signs online, with an audit record of who signed and when.",
   invoices: "Create the invoice straight from the agreement, as one invoice or an advance and a final payment, and track it to paid.",
   payment_tracking: "See what's paid, pending and overdue across your invoices, with follow-ups drafted for anything late.",
-  outbound: `The free plan includes ${OB.free.monthlySearches} AI research searches every ${OUTBOUND_WINDOW_DAYS} days. Pro includes ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each); more free up as earlier searches pass ${OUTBOUND_WINDOW_DAYS} days.`,
+  outbound: `The free plan includes ${OB.free.monthlySearches} AI research search every  days. Pro includes ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each); more free up as earlier searches pass ${OUTBOUND_WINDOW_DAYS} days.`,
   seats: "Extra team seats are an add-on for DealInSec Pro.",
 };
 
@@ -69,7 +69,7 @@ const proFeatures = (_india: boolean) => [
   `AI prospect research: ${OB.pro.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, up to ${OB.pro.maxCompanies} companies each`,
   `AI outreach drafts: ${OB.pro.monthlyDrafts} every ${OUTBOUND_WINDOW_DAYS} days`,
   "Agreements your client signs online, invoices and payment tracking",
-  "Up to 5 team members — one plan, no separate CRM or AI fee",
+  "Up to 3 team members — one plan, no separate CRM or AI fee",
 ];
 
 export function UpgradeModalProvider({ children }: { children: ReactNode }) {

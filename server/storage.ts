@@ -97,7 +97,7 @@ export interface IStorage {
   spendDealCredit(userId: string): Promise<{ ok: boolean; user?: User }>;
   regrantDealCredit(userId: string): Promise<void>;
   addPurchasedCredits(userId: string, amount: number, type: string, paymentAmount?: number): Promise<User | undefined>;
-  activateProPlan(userId: string, days: number, term: "monthly" | "yearly"): Promise<User | undefined>;
+  activateProPlan(userId: string, days: number, term: "monthly" | "yearly", plan?: "pro" | "agency"): Promise<User | undefined>;
   revokeProPlan(userId: string, days: number): Promise<User | undefined>;
   activateDealBoost(userId: string, days: number): Promise<User | undefined>;
   revokeDealBoost(userId: string, days: number): Promise<User | undefined>;
@@ -599,7 +599,7 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async activateProPlan(userId: string, days: number, term: "monthly" | "yearly"): Promise<User | undefined> {
+  async activateProPlan(userId: string, days: number, term: "monthly" | "yearly", plan: "pro" | "agency" = "pro"): Promise<User | undefined> {
     // Atomic in SQL: renewals extend from the current expiry when the plan is
     // still active, else from now. Computing this in the UPDATE itself (not
     // read-modify-write in JS) means two concurrent grants both extend — no
@@ -612,7 +612,7 @@ export class DatabaseStorage implements IStorage {
     // (hasProAccess = pro || trial) and trialEndsAt stays untouched.
     const [updated] = await db.update(users)
       .set({
-        plan: "pro",
+        plan,
         planTerm: term,
         planExpiresAt: sql`GREATEST(COALESCE(${users.planExpiresAt}, NOW()), NOW()) + make_interval(days => ${days})`,
         updatedAt: new Date(),
@@ -664,7 +664,7 @@ export class DatabaseStorage implements IStorage {
       .returning();
     if (
       updated &&
-      updated.plan === "pro" &&
+      (updated.plan === "pro" || updated.plan === "agency") &&
       (!updated.planExpiresAt || new Date(updated.planExpiresAt).getTime() <= Date.now())
     ) {
       const [downgraded] = await db.update(users)

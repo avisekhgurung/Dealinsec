@@ -38,7 +38,7 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 /** What can be bought: DealInSec Pro (monthly), extra seats for Pro, and search / AI-draft credit packs (extra body: { packId }). Annual and Deal Boost are no longer sold. */
-export type CheckoutPlan = "pro_monthly" | "extra_seat" | "credit_pack";
+export type CheckoutPlan = "pro_monthly" | "agency_monthly" | "extra_seat" | "credit_pack";
 
 export interface CheckoutCallbacks {
   onSuccess?: () => void;

@@ -957,7 +957,7 @@ export default function SettingsPage() {
                     </Link>
                     <Link href="/wallet#boosters">
                       <Button variant="outline" data-testid="button-boosters">
-                        <Zap className="w-4 h-4 mr-2" /> Booster packs
+                        <Zap className="w-4 h-4 mr-2" /> Top-up packs
                       </Button>
                     </Link>
                     {!isSolo && (
@@ -1006,14 +1006,14 @@ export default function SettingsPage() {
                   </p>
                 ) : (
                   <p className="text-sm text-muted-foreground max-w-md">
-                    Free plan includes 1 user. Pro includes 5 team members.{" "}
+                    Free plan includes 1 user. Pro includes 3 team members; Agency 10.{" "}
                     {checkoutAvailable
                       ? <>Need more? Extra seats are {formatRupees(extraSeatPrice)}/seat per month.</>
                       : <>Need more? Extra seats aren't available in your country yet.</>}
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground max-w-md">
-                  See what your plan includes, buy a booster pack when a month runs short, and see the credits you&apos;ve bought and your history.{" "}
+                  See what your plan includes, buy a top-up pack when a month runs short, and see the credits you&apos;ve bought and your history.{" "}
                   <Link href="/wallet" className="font-semibold text-primary hover:underline" data-testid="link-wallet">Credits &amp; usage</Link>
                 </p>
                 {!canBilling && (

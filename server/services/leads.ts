@@ -9,6 +9,7 @@
  * or a client can branch on, and the message is safe to show a person.
  */
 import { canReadModule, memberCan } from "@shared/permissions";
+import { FREE_SAVED_LEADS } from "@shared/outbound-plans";
 import {
   CONVERTIBLE_FROM, MAX_BATCH, TICKET_KINDS, allowedMoves, canMove, canConvertFrom, claimInputSchema, isLeadStatus, isOpen,
   leadFieldsSchema, leadStatusLabels, normalizeDomain, type LeadStatus,
@@ -84,6 +85,15 @@ export async function createLead(user: Who, raw: unknown, opts: { source?: LeadS
   if (!prep.ok) return prep;
   const { fields: f, domain, estValueMinor, currency } = prep;
   const orgId = user.organizationId!;
+  // Free plan (20 Nov 2026): the pipeline holds a sample, not an operation. Checked per lead so the batch
+  // route fills up to the cap and reports the rest as skipped, instead of refusing the whole paste.
+  const { outboundTier } = await import("../outbound/plan");
+  if ((await outboundTier(user)) === "free") {
+    const { total } = await store.list(orgId, { limit: 1, offset: 0 });
+    if (total >= FREE_SAVED_LEADS) {
+      return fail(402, "NO_CREDITS", `The free plan saves up to ${FREE_SAVED_LEADS} leads. Upgrade to Pro for an unlimited pipeline.`, { feature: "leads" });
+    }
+  }
   try {
     const lead = await store.insert(orgId, {
       ownerUserId: user.id, companyName: f.companyName, website: f.website ?? null, domain,

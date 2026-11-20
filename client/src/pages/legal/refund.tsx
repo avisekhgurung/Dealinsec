@@ -28,7 +28,7 @@ export default function RefundPolicy() {
           of purchase):
         </p>
         <ul>
-          <li><strong>DealInSec Pro (₹299 a month)</strong>: Client Radar with the Pro research allowance, the Pro outreach-draft allowance and team members, for 1 month. The deal-to-invoice flow is free on every plan and is not part of what Pro charges for.</li>
+          <li><strong>DealInSec Pro (₹999 a month)</strong>: Client Radar with the Pro research allowance, the Pro outreach-draft allowance and team members, for 1 month. The deal-to-invoice flow is free on every plan and is not part of what Pro charges for.</li>
           <li><strong>Extra team seats (₹99 per seat a month)</strong>: an add-on for Pro.</li>
           <li>Pro Annual purchased before October 2026 remains valid for its paid term; it is no longer sold.</li>
         </ul>

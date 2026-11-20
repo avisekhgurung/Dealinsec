@@ -98,12 +98,12 @@ export function TopUpPrompt({ kind, label }: { kind: CreditKind; label?: string 
   return (
     <>
       <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={() => setOpen(true)} data-testid={`button-topup-${kind}`}>
-        <ShoppingCart className="h-3 w-3" aria-hidden />{label ?? `Booster: extra ${noun}`}
+        <ShoppingCart className="h-3 w-3" aria-hidden />{label ?? `Top-up: extra ${noun}`}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Booster pack: extra {noun}</DialogTitle>
+            <DialogTitle>Top-up pack: extra {noun}</DialogTitle>
             <DialogDescription>Only this feature needs credits: everything else, and all your saved leads, research and drafts, keeps working.</DialogDescription>
           </DialogHeader>
           <TopUpPacks kind={kind} onPurchased={() => setOpen(false)} />

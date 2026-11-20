@@ -516,7 +516,17 @@ export const planTermOptions = ["monthly", "yearly"] as const;
 export function hasActivePro(
   user?: { plan?: string | null; planExpiresAt?: Date | string | null } | null,
 ): boolean {
-  if (!user || user.plan !== "pro" || !user.planExpiresAt) return false;
+  // Agency (Nov 2026) is Pro-and-above: every Pro gate opens for it.
+  if (!user || (user.plan !== "pro" && user.plan !== "agency") || !user.planExpiresAt) return false;
+  const expires = new Date(user.planExpiresAt).getTime();
+  return Number.isFinite(expires) && expires > Date.now();
+}
+
+/** The Agency tier specifically (its own allowances and seat count). Pro gates use hasActivePro, which includes it. */
+export function hasActiveAgency(
+  user?: { plan?: string | null; planExpiresAt?: Date | string | null } | null,
+): boolean {
+  if (!user || user.plan !== "agency" || !user.planExpiresAt) return false;
   const expires = new Date(user.planExpiresAt).getTime();
   return Number.isFinite(expires) && expires > Date.now();
 }
@@ -568,7 +578,7 @@ export function getTrialDaysLeft(
   return Math.min(TRIAL_DAYS, Math.max(1, d));
 }
 
-export type SubscriptionType = "FREE" | "PRO_MONTHLY" | "PRO_YEARLY" | "TRIAL";
+export type SubscriptionType = "FREE" | "PRO_MONTHLY" | "PRO_YEARLY" | "AGENCY_MONTHLY" | "TRIAL";
 export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "FREE" | "TRIAL" | "TRIAL_EXPIRED";
 
 type PlanFields = {
@@ -582,6 +592,7 @@ type PlanFields = {
 // Display only — never derive an entitlement from this (use hasProAccess).
 // Paid Pro is checked FIRST so a Pro purchase mid-trial reads "Pro".
 export function getSubscriptionType(user?: PlanFields | null): SubscriptionType {
+  if (hasActiveAgency(user)) return "AGENCY_MONTHLY";
   if (hasActivePro(user)) return user?.planTerm === "monthly" ? "PRO_MONTHLY" : "PRO_YEARLY";
   if (hasActiveTrial(user)) return "TRIAL";
   return "FREE";

@@ -255,7 +255,8 @@ export const INVITABLE_ROLES: OrgRole[] = ["ADMIN", "SALES", "ACCOUNTS"];
 // (getBillingUser) and deal creation drains the org's single free pool —
 // so a lapsed trial's extra members cost nothing material.
 
-export const PRO_INCLUDED_SEATS = 5;
+export const PRO_INCLUDED_SEATS = 3;
+export const AGENCY_INCLUDED_SEATS = 10;
 
 export function getSeatLimit(
   owner: {
@@ -265,11 +266,12 @@ export function getSeatLimit(
   } | null | undefined,
   org?: { extraSeats?: number | null; extraSeatsExpiresAt?: Date | string | null } | null,
 ): number {
-  const proActive = !!owner && owner.plan === "pro" && !!owner.planExpiresAt &&
-    new Date(owner.planExpiresAt).getTime() > Date.now();
+  const planActive = !!owner?.planExpiresAt && new Date(owner.planExpiresAt).getTime() > Date.now();
+  const agencyActive = !!owner && owner.plan === "agency" && planActive;
+  const proActive = !!owner && (owner.plan === "pro" || owner.plan === "agency") && planActive;
   const trialActive = !!owner?.trialEndsAt &&
     new Date(owner.trialEndsAt).getTime() > Date.now();
-  let seats = proActive || trialActive ? PRO_INCLUDED_SEATS : 1;
+  let seats = agencyActive ? AGENCY_INCLUDED_SEATS : proActive || trialActive ? PRO_INCLUDED_SEATS : 1;
   if (org?.extraSeats && org.extraSeatsExpiresAt &&
       new Date(org.extraSeatsExpiresAt).getTime() > Date.now()) {
     seats += org.extraSeats;
