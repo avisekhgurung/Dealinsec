@@ -21,14 +21,22 @@ import type { ProfileMatch } from "@shared/acquisition-profile";
 import { SIGNAL_LABEL } from "@shared/prospect";
 
 export function ScoreBadge({ score, size = "md" }: { score: Card["score"]; size?: "md" | "lg" }) {
-  if (!score) return <div className={cn("flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed text-muted-foreground", size === "lg" ? "h-16 w-16" : "h-12 w-12")}><CircleHelp className="h-4 w-4" /><span className="text-[9px]">no score</span></div>;
-  const tone = score.total >= 70 ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-    : score.total >= 40 ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-    : "border-border bg-muted/40 text-foreground";
+  const dim = size === "lg" ? "h-16 w-16" : "h-12 w-12";
+  if (!score) return <div className={cn("flex shrink-0 flex-col items-center justify-center rounded-full border border-dashed text-muted-foreground", dim)}><CircleHelp className="h-4 w-4" /><span className="text-[9px]">no score</span></div>;
+  // A ring out of 100: the colour says how strong, the gap how much is left (unknown points count as not earned).
+  const stroke = score.total >= 70 ? "stroke-emerald-500" : score.total >= 40 ? "stroke-amber-500" : "stroke-muted-foreground/50";
+  const text = score.total >= 70 ? "text-emerald-700 dark:text-emerald-300" : score.total >= 40 ? "text-amber-700 dark:text-amber-300" : "text-foreground";
+  const r = 17, c = 2 * Math.PI * r, pct = Math.max(0, Math.min(1, score.total / 100));
   return (
-    <div className={cn("flex shrink-0 flex-col items-center justify-center rounded-xl border", tone, size === "lg" ? "h-16 w-16" : "h-12 w-12")} title={`${score.unknownPoints} of 100 points unknown`} data-testid="prospect-score">
-      <span className={cn("font-bold tabular-nums leading-none", size === "lg" ? "text-2xl" : "text-lg")}>{score.total}</span>
-      <span className="text-[9px] uppercase tracking-wide opacity-70">/ 100</span>
+    <div className={cn("relative flex shrink-0 items-center justify-center", dim)} title={`${score.total} of 100 · ${score.unknownPoints} points unknown`} data-testid="prospect-score">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="3.5" className="stroke-muted" />
+        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" className={stroke} strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+      </svg>
+      <span className={cn("flex flex-col items-center leading-none", text)}>
+        <span className={cn("font-extrabold tabular-nums", size === "lg" ? "text-xl" : "text-base")}>{score.total}</span>
+        <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-wide opacity-60">/ 100</span>
+      </span>
     </div>
   );
 }
@@ -75,7 +83,9 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
   const qual = qualificationOf(p);
   const Q = qual ? QUAL[qual.key] : null;
   return (
-    <div className={cn("flex h-full min-w-0 flex-col gap-3 rounded-2xl border bg-background p-4 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm", p.ready && "border-emerald-300 hover:border-emerald-400 dark:border-emerald-800 dark:hover:border-emerald-700", p.feedback?.value === "reject" && "opacity-70")} data-testid="prospect-card">
+    <div className={cn("relative flex h-full min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-card p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-md motion-reduce:hover:translate-y-0", p.ready && "border-emerald-300 hover:border-emerald-400 dark:border-emerald-800 dark:hover:border-emerald-700", p.feedback?.value === "reject" && "opacity-70")} data-testid="prospect-card">
+      {/* Ready: a thin brand strip along the top, so the best ones stand out in a grid at a glance. */}
+      {p.ready && <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500" />}
       <div className="flex items-start gap-3">
         <ScoreBadge score={p.score} />
         <div className="min-w-0 flex-1">

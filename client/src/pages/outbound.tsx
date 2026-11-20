@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, Loader2, Radar, Search, Sparkles, Square, X } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
@@ -20,6 +20,7 @@ import { ProspectWorkspace } from "@/components/outbound/prospect-workspace";
 import { OutreachQueue, outreachQueueKey, type QueueItem } from "@/components/outbound/outreach-queue";
 import { OutreachOverview } from "@/components/studio/outreach-overview";
 import { SegmentedTabs } from "@/components/outbound/segmented-tabs";
+import { Elapsed, LivePill, LiveStatsGrid, RadarDisplay, ReadingNow, useElapsed } from "@/components/outbound/live-run";
 import { SalesFunnel } from "@/components/outbound/sales-funnel";
 import { StrategyStats } from "@/components/outbound/strategy-stats";
 import { SocialIntent } from "@/components/outbound/social-intent";
@@ -160,6 +161,8 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   // A search started from a saved client profile: show only the companies that have everything the profile asks for.
   const [onlyMatches, setOnlyMatches] = useState(false);
   const calm = useCalmMotion();
+  // How long the search has been working (hooks before the early returns below).
+  const elapsed = useElapsed(q.data?.run.createdAt, q.data?.run.status === "running");
   const cancel = useMutation({ mutationFn: () => leadCall("POST", `${runUrl(id)}/cancel`, {}), onSuccess: () => void queryClient.invalidateQueries({ queryKey: [runUrl(id)] }) });
   const add = useMutation({
     mutationFn: (pid: number) => { setAdding(pid); return leadCall("POST", prospectUrl(pid, "lead"), {}); },
@@ -245,8 +248,22 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
         ) : errorText ? (
           <p className="text-xs text-amber-700 dark:text-amber-400">{errorText}</p>
         ) : null}
-        {running && <StageTrack stage={run.stage} />}
-        <Funnel run={run} />
+        {running && (
+          // The same live screen as the first run (/start): the radar, the run's own counters, what it is reading now.
+          <div className="grid gap-5 rounded-2xl border bg-gradient-to-br from-emerald-500/[0.07] via-transparent to-transparent p-4 sm:grid-cols-[136px_1fr]" data-testid="run-live">
+            <div className="mx-auto flex flex-col items-center gap-2">
+              <RadarDisplay className="h-28 w-28" />
+              <Elapsed value={elapsed} />
+            </div>
+            <div className="min-w-0 space-y-3">
+              <LivePill />
+              <LiveStatsGrid counters={run.counters} />
+              <ReadingNow cards={data.prospects} />
+              <StageTrack stage={run.stage} />
+            </div>
+          </div>
+        )}
+        {!running && <Funnel run={run} />}
         {!running && readyN === 0 && good.length > 0 && <WhyNotReady cards={good} />}
         {youRejected > 0 && (
           // The person's own Reject at work: said out loud, so a shorter list is never a mystery.
@@ -344,16 +361,17 @@ function RunSkeleton() {
 /** No searches yet: what happens, that nothing is contacted, and examples to start from. */
 function FirstSearch({ canEdit, onPick, onPreset }: { canEdit: boolean; onPick: (example: string) => void; onPreset: (p: DiscoveryPreset) => void }) {
   return (
-    <div className="rounded-2xl border border-dashed px-5 py-10 text-center" data-testid="outbound-first-time">
-      <Radar className="mx-auto mb-3 h-7 w-7 text-emerald-700 dark:text-emerald-400" aria-hidden />
-      <p className="font-semibold">{canEdit ? "Start by describing the clients you want" : "No searches yet"}</p>
-      <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
-        {canEdit ? "DealInSec searches the web (or Google Maps, for local businesses in a city), checks each company's own website and keeps only what it can back with evidence. Nothing is contacted: you choose who goes to Leads and what gets sent." : "Searches your team runs show up here, with the evidence behind each company. Nothing is contacted from here."}
+    <div className="relative overflow-hidden rounded-3xl border bg-card px-5 py-10 text-center shadow-sm sm:py-12" data-testid="outbound-first-time">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 h-64 bg-[radial-gradient(500px_200px_at_50%_0%,rgb(16_185_129/0.14),transparent)]" />
+      <RadarDisplay className="relative mx-auto h-24 w-24" />
+      <p className="relative mt-5 text-xl font-bold tracking-tight">{canEdit ? "Your radar is ready. Who do you want as clients?" : "No searches yet"}</p>
+      <p className="relative mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
+        {canEdit ? "DealInSec searches the web (or Google Maps, for local businesses in a city), reads each company's own website and keeps only what it can back with evidence. Nothing is contacted: you choose who goes to Leads and what gets sent." : "Searches your team runs show up here, with the evidence behind each company. Nothing is contacted from here."}
       </p>
       {canEdit && (
-        <div className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-2">
+        <div className="relative mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
           {PRESETS.map((x) => <button key={x.key} onClick={() => onPreset(x)} title={x.note} className={presetChip} data-testid="outbound-preset">{x.label}</button>)}
-          {EXAMPLES.map((x) => <button key={x} onClick={() => onPick(x)} className="rounded-full border bg-background px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" data-testid="outbound-example">{x}</button>)}
+          {EXAMPLES.map((x) => <button key={x} onClick={() => onPick(x)} className="rounded-full border bg-background px-3 py-1.5 text-left text-xs text-muted-foreground transition hover:border-emerald-500/60 hover:bg-emerald-500/5 hover:text-foreground" data-testid="outbound-example">{x}</button>)}
         </div>
       )}
     </div>
@@ -466,6 +484,8 @@ export default function OutboundPage() {
 
   const off = notSetUp(runs.error);
   const usage = useOutboundUsage(canEdit && !off);
+  // The plan's researched-lead allowance, the unit plans are sold in (20 Nov 2026); not shown for unlimited workspaces.
+  const leadsLeft = usage.data?.usage.plan?.tier !== "unlimited" ? usage.data?.usage.plan?.prospects ?? null : null;
   // The saved ideal client, read as a search profile by plain rules (shared/icp.ts): one click instead of
   // retyping who you serve, and no model call. The person still confirms the chips before anything starts.
   const ideal = useQuery<IdealClientResponse>({ queryKey: [IDEAL_CLIENT_URL], enabled: canEdit && !off, retry: false });
@@ -545,11 +565,21 @@ export default function OutboundPage() {
     <div className="min-h-screen bg-background pb-20 lg:pb-12">
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="flex items-center justify-between gap-4 px-4 py-4 lg:mx-auto lg:max-w-[1600px] lg:px-8">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight lg:text-2xl">Client Radar <span aria-hidden>🔎</span></h1>
-            <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">Find potential clients for your services: companies that fit, a reason to get in touch now, and the evidence behind each one. You can also ask Nibo in {NAV_GROUP_LABELS.league} to run a search; the results show here.</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><Radar className="h-5 w-5" /></span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Client Radar</h1>
+              <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">Companies that fit what you sell, a reason to reach out now, and the evidence behind each one. You can also ask Nibo in {NAV_GROUP_LABELS.league} to run a search.</p>
+            </div>
           </div>
-          <NotificationBell className="lg:hidden" />
+          <div className="flex shrink-0 items-center gap-2">
+            {leadsLeft && (
+              <Link href="/pricing" className={cn("hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:shadow-sm sm:inline-flex", leadsLeft.remaining > 0 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "border-amber-400/50 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300")} data-testid="outbound-leads-left">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden />{leadsLeft.remaining} of {leadsLeft.limit} researched leads left{leadsLeft.remaining > 0 ? "" : " · get more"}
+              </Link>
+            )}
+            <NotificationBell className="lg:hidden" />
+          </div>
         </div>
       </header>
 
@@ -574,7 +604,9 @@ export default function OutboundPage() {
             )}
 
             {view === "social" ? null : canEdit ? (
-              <Card className="glass-card"><CardContent className="space-y-3 p-4">
+              <section className="relative space-y-3 overflow-hidden rounded-3xl border bg-card p-5 shadow-sm ring-1 ring-emerald-500/10 sm:p-6" data-testid="outbound-search-card">
+                <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
+                <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
                 {mode === "local" ? <>
                   <div className="flex flex-wrap items-center justify-between gap-2" data-testid="local-banner">
                     <p className="text-sm"><span className="font-semibold">Local businesses in a city</span><span className="text-muted-foreground"> · from Google Maps listings{routedFrom ? `, for “${text.trim().slice(0, 60)}”` : ""}. Check the fields, then search.</span></p>
@@ -588,17 +620,17 @@ export default function OutboundPage() {
                     onResearchStarted={(id) => { setRunId(id); if (view !== "searches") setView("searches"); setTimeout(() => document.getElementById("outbound-run")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }} />
                   <UsageNote usage={usage.data?.usage} mode="local" />
                 </> : <>
-                <label htmlFor="outbound-request" className="block text-base font-semibold">Who do you want as clients?</label>
+                <label htmlFor="outbound-request" className="relative block text-lg font-bold tracking-tight">Who do you want as clients?</label>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start" data-testid="outbound-searchbox">
                   <div className="relative min-w-0 flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
+                    <Radar className="pointer-events-none absolute left-4 top-[18px] h-5 w-5 text-emerald-600" aria-hidden />
                     <Textarea ref={inputRef} id="outbound-request" value={text} onChange={(e) => { setText(e.target.value); setParsed(null); }} rows={1} maxLength={500}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !parsed) { e.preventDefault(); if (!parse.isPending && !blocked) { if (text.trim().length >= 3) parse.mutate(undefined); else if (!text.trim() && savedIcp) useSavedProfile(); } } }}
                       placeholder={savedIcp ? `Leave empty to find your ideal clients (${savedIcp.industry}), or type: dentists in Siliguri` : "Dentists in Siliguri · SEO agencies in the US · cafes in Pune without a website"}
-                      className="min-h-[48px] resize-none py-3 pl-9 text-[15px]" disabled={parse.isPending || start.isPending} data-testid="outbound-input" />
+                      className="min-h-[56px] resize-none rounded-2xl border-2 py-4 pl-12 text-base shadow-sm transition focus-visible:border-emerald-500 focus-visible:ring-4 focus-visible:ring-emerald-500/15" disabled={parse.isPending || start.isPending} data-testid="outbound-input" />
                   </div>
                   {!parsed && (
-                    <Button onClick={() => (!text.trim() && savedIcp ? useSavedProfile() : parse.mutate(undefined))} disabled={(text.trim().length < 3 && !(savedIcp && !text.trim())) || parse.isPending || !!blocked} className="gradient-btn h-12 px-5 text-white" data-testid="outbound-find">
+                    <Button onClick={() => (!text.trim() && savedIcp ? useSavedProfile() : parse.mutate(undefined))} disabled={(text.trim().length < 3 && !(savedIcp && !text.trim())) || parse.isPending || !!blocked} className="gradient-btn dis-cta-shine relative h-14 overflow-hidden rounded-2xl px-6 text-base font-bold text-white shadow-lg shadow-emerald-600/20" data-testid="outbound-find">
                       {parse.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Search className="mr-1.5 h-4 w-4" />}Find clients
                     </Button>
                   )}
@@ -607,7 +639,7 @@ export default function OutboundPage() {
                   ? "Your saved ideal client is used for every search: where, company size, what you sell and who to skip fill in whatever you don't type. Each company's owner or decision maker is looked for, with their own email when their website shows it."
                   : "Type it the way you'd say it: what kind of business, and where. Local shops in a city are looked up on Google Maps; companies anywhere are found on the web. You check everything before a search starts."}</p>}
                 {!text && !parsed && !runs.isLoading && <div className="flex flex-wrap gap-2" data-testid="outbound-examples">
-                  {EXAMPLES.map((x) => <button key={x} onClick={() => pickExample(x)} className="rounded-full border px-3 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{x}</button>)}
+                  {EXAMPLES.map((x) => <button key={x} onClick={() => pickExample(x)} className="rounded-full border bg-background px-3 py-1.5 text-left text-xs text-muted-foreground transition hover:border-emerald-500/60 hover:bg-emerald-500/5 hover:text-foreground">{x}</button>)}
                 </div>}
                 {!text && !parsed && !runs.isLoading && (
                   <button type="button" onClick={() => { setRoutedFrom(null); setMode("local"); trackEvent("outbound_mode_changed", { mode: "local" }); }} className="text-xs font-medium text-primary underline-offset-2 hover:underline" data-testid="mode-local">Search a city's local businesses on Google Maps, field by field</button>
@@ -687,7 +719,7 @@ export default function OutboundPage() {
                   </div>
                 )}
                 </>}
-              </CardContent></Card>
+              </section>
             ) : (
               <p className="text-sm text-muted-foreground">You can see searches your team ran. Ask the workspace owner for permission to start one.</p>
             )}

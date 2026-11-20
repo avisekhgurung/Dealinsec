@@ -12,10 +12,10 @@
  * Nothing is sent from here. The message is written and sent (or copied) on the lead's own page, as everywhere else.
  * Rules and copy that are worth testing live in shared/first-run.ts.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, Check, Circle, Clock, Crown, ExternalLink, Globe2, Loader2, Mail, MapPin, Pencil, Search, ShieldCheck, Sparkles, Target, UserRound, Users, Wrench } from "lucide-react";
+import { ArrowRight, Check, Circle, Crown, ExternalLink, Globe2, Loader2, Mail, MapPin, Pencil, Search, ShieldCheck, Sparkles, Target, UserRound, Users, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,7 +31,8 @@ import { useGmailStatus } from "@/lib/gmail";
 import { IDEAL_CLIENT_URL, leadCall, leadError, refreshProfile, type IdealClientResponse } from "@/lib/leads";
 import { ICP_URL, OUTBOUND_RUNS_URL, runUrl, RUN_ERROR, type ParsedIcp, type ProspectCard, type RunView } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
-import { FIRST_RUN_EXAMPLES, FIRST_RUN_PROGRESS, answersComplete, bestFirst, cardGrade, firstSearches, idealClientFrom, liveStats, perLeadRupees, progressState, readingNow, type FirstRunAnswers } from "@shared/first-run";
+import { FIRST_RUN_EXAMPLES, FIRST_RUN_PROGRESS, answersComplete, bestFirst, cardGrade, firstSearches, idealClientFrom, perLeadRupees, progressState, type FirstRunAnswers } from "@shared/first-run";
+import { Elapsed, LivePill, LiveStatsGrid, ReadingNow, RadarDisplay, useElapsed } from "@/components/outbound/live-run";
 import { GRADE_LABEL, type Grade } from "@shared/prospect-grade";
 import { OUTBOUND_ALLOWANCE_DEFAULTS } from "@shared/outbound-plans";
 
@@ -59,35 +60,6 @@ function StepDots({ step }: { step: Step }) {
       ))}
     </ol>
   );
-}
-
-/** A number that counts up to its new value (a quarter of a second), so the live screen visibly moves. */
-function CountUp({ value }: { value: number }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    const start = from.current, diff = value - start;
-    if (!diff) return;
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 260);
-      setShown(Math.round(start + diff * k));
-      if (k < 1) raf = requestAnimationFrame(tick); else from.current = value;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return <>{shown}</>;
-}
-
-/** Minutes and seconds since the search started, ticking once a second while it runs. */
-function useElapsed(since: string | undefined, running: boolean): string {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { if (!running) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [running]);
-  if (!since) return "0:00";
-  const s = Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 /** Score out of what could be known, as a small ring (a score is never shown as more certain than it is). */
@@ -144,37 +116,20 @@ function LeadCard({ c, first }: { c: ProspectCard; first: boolean }) {
 
 /** The live screen while the search works: the radar, the run's own numbers, and what it is reading right now. */
 function LiveSearch({ r, cards, elapsed }: { r: RunView | undefined; cards: ProspectCard[]; elapsed: string }) {
-  const stats = liveStats(r?.counters);
   const states: ("done" | "current" | "todo")[] = r ? progressState(r.stage, r.status) : FIRST_RUN_PROGRESS.map((_, i) => (i === 0 ? "current" : "todo"));
-  const reading = readingNow(cards);
   return (
     <div className="overflow-hidden rounded-3xl border bg-card shadow-sm" data-testid="start-live">
       <div className="grid gap-6 p-6 sm:grid-cols-[180px_1fr] sm:p-7">
         <div className="mx-auto flex flex-col items-center gap-3">
-          <div className="dis-radar h-40 w-40" aria-hidden>
-            <span className="dis-blip left-[28%] top-[30%]" style={{ animationDelay: "0.3s" }} />
-            <span className="dis-blip left-[66%] top-[42%]" style={{ animationDelay: "1.1s" }} />
-            <span className="dis-blip left-[44%] top-[72%]" style={{ animationDelay: "1.9s" }} />
-          </div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Clock className="h-3.5 w-3.5" />{elapsed} · usually 2–4 min</p>
+          <RadarDisplay className="h-40 w-40" />
+          <Elapsed value={elapsed} />
         </div>
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>Live
-          </p>
+          <LivePill />
           <h1 className="mt-2 text-2xl font-bold tracking-tight">Nibo is finding your first clients</h1>
           {r && <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>}
-          <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="start-live-stats">
-            {stats.map((s) => (
-              <div key={s.key} className="rounded-xl border bg-background/60 px-3 py-2">
-                <dt className="text-[11px] text-muted-foreground">{s.label}</dt>
-                <dd className="text-2xl font-extrabold tabular-nums"><CountUp value={s.value} /></dd>
-              </div>
-            ))}
-          </dl>
-          {reading.length > 0 && (
-            <p className="mt-3 truncate text-xs text-muted-foreground" data-testid="start-reading">Reading now: <span className="font-medium text-foreground">{reading.join(" · ")}</span></p>
-          )}
+          <LiveStatsGrid counters={r?.counters} className="mt-4" />
+          <ReadingNow cards={cards} className="mt-3" />
         </div>
       </div>
       <ol className="grid gap-px border-t bg-border sm:grid-cols-5" data-testid="start-progress">
@@ -372,11 +327,7 @@ export default function StartPage() {
                   {best.length ? `Your first ${best.length === 1 ? "lead is" : `${best.length} leads are`} ready${aCount ? `, ${aCount} graded A` : ""}` : "No leads this time"}
                 </h1>
                 {r && <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>}
-                <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {liveStats(r?.counters).map((s) => (
-                    <div key={s.key} className="rounded-xl border bg-background/60 px-3 py-2"><dt className="text-[11px] text-muted-foreground">{s.label}</dt><dd className="text-xl font-extrabold tabular-nums">{s.value}</dd></div>
-                  ))}
-                </dl>
+                <LiveStatsGrid counters={r?.counters} live={false} className="mt-4" />
                 {r?.errorCode && RUN_ERROR[r.errorCode] && <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">{RUN_ERROR[r.errorCode]}</p>}
                 {!best.length && <p className="mt-3 text-sm text-muted-foreground">Try a wider place, or a different kind of client. Nothing was used for companies that didn't fit.</p>}
               </div>

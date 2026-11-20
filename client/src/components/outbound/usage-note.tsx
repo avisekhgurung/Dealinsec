@@ -31,7 +31,7 @@ export function UsageNote({ usage, mode = "web" }: { usage: OutboundUsage | unde
           {usage.plan?.tier === "unlimited"
             ? <><strong className="font-semibold text-foreground" data-testid="outbound-plan-left">no monthly or daily limits</strong> on searches, prospects, AI drafts or sends, up to {usage.plan.maxCompanies} companies a search.</>
             : usage.plan?.searches
-            ? <><strong className="font-semibold text-foreground" data-testid="outbound-plan-left">{usage.plan.searches.remaining} of {usage.plan.searches.limit} searches left</strong> in the last {usage.plan.windowDays} days, up to {usage.plan.maxCompanies} companies each.</>
+            ? <><strong className="font-semibold text-foreground" data-testid="outbound-plan-left">{usage.plan.searches.remaining} of {usage.plan.searches.limit} {usage.plan.searches.limit === 1 ? "search" : "searches"} left</strong> in the last {usage.plan.windowDays} days, up to {usage.plan.maxCompanies} companies each.</>
             : <>Included in your plan, no extra charge.</>}
           {s && s.remaining > 0 && usage.plan?.tier !== "unlimited" && <> <span data-testid="outbound-searches-left">{s.remaining} of {s.limit} left today.</span></>}
           {" "}One search = one credit; a search that stops before searching isn&apos;t counted.
@@ -41,7 +41,7 @@ export function UsageNote({ usage, mode = "web" }: { usage: OutboundUsage | unde
       {usage.plan && usage.plan.tier !== "unlimited" && (usage.plan.prospects || usage.plan.drafts || usage.plan.sends || usage.plan.lists) && (
         <p className="pl-5 text-muted-foreground" data-testid="outbound-plan-allowances">
           {[
-            usage.plan.lists && `${usage.plan.lists.remaining} of ${usage.plan.lists.limit} list sweeps left`,
+            usage.plan.lists && `${usage.plan.lists.remaining} of ${usage.plan.lists.limit} list ${usage.plan.lists.limit === 1 ? "sweep" : "sweeps"} left`,
             usage.plan.prospects && `${usage.plan.prospects.remaining} of ${usage.plan.prospects.limit} researched prospects left`,
             usage.plan.drafts && `${usage.plan.drafts.remaining} of ${usage.plan.drafts.limit} AI drafts`,
             usage.plan.sends && `${usage.plan.sends.remaining} of ${usage.plan.sends.limit} in-app sends (your connected email or WhatsApp Business)`,
