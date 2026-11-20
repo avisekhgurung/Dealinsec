@@ -7,11 +7,15 @@
  */
 import { useEffect, useState } from "react";
 import { CHIRPS, type ChirpBot, type ChirpKind } from "./chirps";
+import { AI_TEAM_TRIMMED } from "@shared/flags";
 
 const KEY = "dis_nest_sound";
 const EVENT = "dis-nest-sound";
 
 export function nestSoundOn(): boolean {
+  // With two helpers (shared/flags.ts AI_TEAM_TRIMMED) the switch is not shown, so there is no sound at all: someone
+  // who turned chirps on earlier must not be left hearing them with no way to turn them off.
+  if (AI_TEAM_TRIMMED) return false;
   try { return localStorage.getItem(KEY) === "1"; } catch { return false; }
 }
 

@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { BOTS, type Bot } from "@shared/ai-league";
+import { type Bot, SHOWN_BOTS } from "@shared/ai-league";
 import { NestCharacter, type NestAnimationState } from "./nest-character";
 
 export type MascotState = "idle" | "thinking" | "working" | "waiting" | "done" | "attention";
@@ -22,8 +22,8 @@ export function Mascot({ bot, state = "idle", size = 48, className, label, eager
   return <NestCharacter bot={bot} size={size} animationState={ANIMATION[state]} isSpeaking={speaking} label={label} eager={eager} className={className} />;
 }
 
-/** An empty state with the coworker(s) it belongs to: one mascot, or the three together for the whole team. */
-export function MascotEmpty({ bots = BOTS, children, bordered = true }: { bots?: readonly Bot[]; children: ReactNode; bordered?: boolean }) {
+/** An empty state with the helper(s) it belongs to: one mascot, or everyone who is shown (shared/ai-league.ts SHOWN_BOTS). */
+export function MascotEmpty({ bots = SHOWN_BOTS, children, bordered = true }: { bots?: readonly Bot[]; children: ReactNode; bordered?: boolean }) {
   return (
     <div className={cn("flex flex-col items-center gap-3 px-4 py-6 text-center", bordered && "rounded-xl border border-dashed")}>
       <span className="flex items-center -space-x-2" aria-hidden>

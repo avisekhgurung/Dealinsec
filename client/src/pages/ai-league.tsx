@@ -103,7 +103,7 @@ function LeagueHome() {
             <p className="mt-0.5 text-sm font-medium text-foreground/80">{AI_TEAM_TRIMMED ? "Nibo finds and researches clients. Mika writes the first message." : "My AI Team · Find clients. Win deals. Get paid."}</p>
 
           </div>
-          <div className="flex items-center gap-1"><SoundSwitch /><NotificationBell className="lg:hidden" /></div>
+          <div className="flex items-center gap-1">{!AI_TEAM_TRIMMED && <SoundSwitch />}<NotificationBell className="lg:hidden" /></div>
         </div>
       </header>
 
@@ -404,7 +404,7 @@ function CoworkerChat({ bot }: { bot: Bot }) {
                 <AudioLines className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Talk</span>
               </Button>
             )}
-            <SoundSwitch compact />
+            {!AI_TEAM_TRIMMED && <SoundSwitch compact />}
             {!AI_TEAM_TRIMMED && <Button size="sm" variant="outline" className="hidden h-9 sm:inline-flex" onClick={() => setHuddle(true)} data-testid="chat-start-huddle"><MessagesSquare className="mr-1.5 h-4 w-4" />Huddle</Button>}
             <Button size="sm" className={cn("hidden h-9 border-transparent text-white sm:inline-flex", id.accent.bg)} onClick={() => setDialog(true)} data-testid="chat-start-task"><Play className="mr-1.5 h-3.5 w-3.5" />{bot === "zee" ? "Brief me" : "Start a task"}</Button>
           </header>
