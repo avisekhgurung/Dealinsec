@@ -15,7 +15,7 @@ export default function PrivacyPolicy() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 19 October 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: 20 November 2026</p>
 
         <p>
           This Privacy Policy explains how DealInSec, a sole proprietorship of Avisekh Gurung ("we", "us")
@@ -60,7 +60,7 @@ export default function PrivacyPolicy() {
 
         <h2>3. Data Storage & Security</h2>
         <ul>
-          <li>Your data is stored in a managed PostgreSQL database (Neon) and served from our application hosting provider (Render).</li>
+          <li>Your data is stored in a PostgreSQL database on our own server in Mumbai, India (hosted by MilesWeb), and served from that same server over encrypted connections (HTTPS).</li>
           <li>Passwords are hashed using industry-standard algorithms (bcrypt).</li>
           <li>All data transmission is encrypted via HTTPS/TLS.</li>
           <li>We implement access controls so only authorised personnel can access your data.</li>
@@ -79,12 +79,11 @@ export default function PrivacyPolicy() {
           </thead>
           <tbody>
             <tr><td>Razorpay</td><td>Subscription payments</td><td>Name, email, phone, transaction details. Card and bank credentials are entered on Razorpay's own systems — DealInSec never receives or stores them.</td></tr>
-            <tr><td>Neon</td><td>Managed PostgreSQL database</td><td>All account and deal data at rest</td></tr>
-            <tr><td>Render</td><td>Application hosting</td><td>All data in transit through the application, server logs</td></tr>
+            <tr><td>MilesWeb (India)</td><td>Server hosting in Mumbai: the application and its PostgreSQL database</td><td>All account and deal data at rest and in transit through the application, server logs</td></tr>
             <tr><td>Resend</td><td>Transactional email delivery</td><td>Recipient name, email address, message content</td></tr>
             <tr><td>Google (Analytics)</td><td>Usage analytics, only if you accept analytics cookies</td><td>Page addresses (without document links or record numbers), events such as "signed up" or "created a deal" without names or content, browser and device details, IP address</td></tr>
             <tr><td>Google (Fonts)</td><td>Web fonts</td><td>IP address and browser details when a page loads its fonts</td></tr>
-            <tr><td>Google (Gmail API)</td><td>Sending your approved emails and finding replies, only if you connect your Gmail</td><td>The approved emails you send; reading your mailbox only to find replies to your outreach. See Section 6.</td></tr>
+            <tr><td>Your own email provider (for example Google, Zoho or your web host)</td><td>Delivering an email you send from DealInSec, only if you connect your email</td><td>The email you approved and its recipient, sent from your own address through your provider's mail server. See Section 6.</td></tr>
             <tr><td>DeepSeek</td><td>AI model powering DealInSec Copilot</td><td>Your prompt plus the specific deal, invoice and payment records needed to answer it — sent only when you use the Copilot. See Section 5.</td></tr>
             <tr><td>Sarvam AI (India)</td><td>Turning replies into speech: a voice call (with Agent mode, Nibo, Mika or Zee), or a reply you choose to have read aloud</td><td>The text of the sentence being spoken, only during a voice call or when you press Read aloud on a reply. Not your records.</td></tr>
             <tr><td>Sarvam AI (India)</td><td>Understanding what you say (speech to text) in a voice call or when you dictate a message with the microphone button</td><td>A short recording of what you just said, only while a voice call is listening to you or while you dictate, so it can be turned into words. DealInSec doesn't keep the recording; the words become your message, like typing it.</td></tr>
@@ -117,39 +116,34 @@ export default function PrivacyPolicy() {
           </li>
         </ul>
 
-        <h2>6. Connected Gmail</h2>
+        <h2>6. Your connected email (optional)</h2>
         <ul>
           <li>
-            Connecting Gmail is optional, and only you can connect or disconnect your own mailbox. DealInSec asks
-            Google for your email address and permission to send email you have approved. Where reply syncing is
-            switched on, it also asks for read-only access (Google's <code>gmail.readonly</code> permission); it
-            never asks for permission to change or delete your mail.
+            Connecting your email is optional, and only you can connect or disconnect your own address. You give
+            DealInSec your email address, its outgoing mail server (SMTP) and an app password (or the mailbox's own
+            password). DealInSec signs in to your mail server once to check them; if the server refuses, nothing is
+            saved.
           </li>
           <li>
-            Read access is used only to find replies to outreach you sent: messages in those conversations, and
-            messages from people you wrote to. For other mail, DealInSec reads only the message headers needed to
-            tell it apart and stores nothing. Message attachments and formatting are never stored.
+            The password is stored encrypted, is never shown again, and is used only to send an email you have read
+            and approved, at the moment you press Send. DealInSec never sends email on its own, and every send checks
+            your do-not-contact list and a daily limit per address.
           </li>
           <li>
-            From a matched conversation DealInSec keeps the sender, recipients, subject, date and the new text of
-            each message as plain text (quoted history removed). These conversations are visible to members of your
-            organisation who can view the lead; a message matched only by its sender's address is visible only to
-            you until you confirm it.
+            <strong>DealInSec never reads, syncs or stores your inbox.</strong> Replies stay in your own mailbox. What
+            DealInSec keeps is the message you approved, on its lead. Your mailbox content is never sent to an AI model.
           </li>
           <li>
-            <strong>No email content is ever sent to an AI model.</strong> Replies are sorted by fixed rules (for
-            example "out of office" or "unsubscribe"), never by AI, and the Copilot cannot read synced email.
+            Disconnecting deletes the stored password at once. A minimal record (which address, when) is kept for your
+            organisation's audit history. You can also delete the app password at your email provider at any time.
           </li>
           <li>
-            Synced message text is deleted after one year by default. Disconnecting Gmail removes DealInSec's
-            access at Google, deletes the stored credentials, and deletes every synced message. A minimal record
-            (which account, when) is kept for your organisation's audit history.
-          </li>
-          <li>
-            DealInSec's use and transfer of information received from Google APIs adheres to the{" "}
+            Gmail connections made earlier through Google's own sign-in can no longer send. Any messages synced from
+            Gmail before that feature was switched off are deleted when that connection is disconnected, or after one
+            year. DealInSec's use of information received from Google APIs adheres to the{" "}
             <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>,
-            including the Limited Use requirements. Gmail data is used only to provide these features to you, is not
-            used for advertising, is not sold, and is not used to train AI models.
+            including the Limited Use requirements: it was used only to provide those features to you, never for
+            advertising, never sold, and never used to train AI models.
           </li>
         </ul>
 

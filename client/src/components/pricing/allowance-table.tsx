@@ -49,7 +49,7 @@ const ROWS: { what: string; note?: string; free: string; pro: string }[] = [
   },
   {
     what: "In-app sends",
-    note: "Through WhatsApp Business, where connected — sending from your own apps is never counted",
+    note: "Emails sent from DealInSec through your connected email, and WhatsApp Business messages. Copying a message or opening it in Gmail, WhatsApp or your email app is never counted",
     free: `${OB.free.monthlySends}`,
     pro: `${OB.pro.monthlySends}`,
   },
@@ -150,7 +150,7 @@ const SPENDS: { action: string; cost: string }[] = [
   },
   {
     action: "Send a message",
-    cost: "1 in-app send when DealInSec sends it (WhatsApp Business); sending from your own email app or phone costs nothing",
+    cost: "1 in-app send when you press Send in DealInSec (your connected email, or WhatsApp Business); sending from your own email app or phone costs nothing",
   },
   {
     action: "Give Nibo or Mika a task",
