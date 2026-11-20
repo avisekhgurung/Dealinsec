@@ -17,7 +17,8 @@ import { IdealClientDialog } from "@/components/leads/ideal-client-dialog";
 import { LeadFormDialog } from "@/components/leads/lead-form-dialog";
 import { LeadImportDialog } from "@/components/leads/lead-import-dialog";
 import { FollowUpsPanel } from "@/components/leads/follow-ups";
-import { PipelineSummary } from "@/components/leads/pipeline-summary";
+import { BAR as STAGE_TINT, PipelineSummary } from "@/components/leads/pipeline-summary";
+import type { LeadStatus } from "@shared/leads";
 import { SourceChip } from "@/components/leads/source-chip";
 import { StageBadge } from "@/components/leads/stage-badge";
 import { Button } from "@/components/ui/button";
@@ -77,13 +78,17 @@ function LeadRow({ lead, locale, mine, index, animate }: { lead: LeadRowView; lo
       <Link href={`/leads/${lead.id}`} asChild>
         <motion.a
           {...press}
-          className={cn("block px-4 py-3.5 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/60 lg:px-5", GRID)}
+          className={cn("group relative block px-4 py-3.5 transition-colors hover:bg-emerald-500/[0.04] focus-visible:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/60 lg:px-5", GRID)}
           data-testid={`lead-row-${lead.id}`}
         >
           <span className="flex items-start justify-between gap-3 lg:block">
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{lead.companyName}</span>
-              <span className="block truncate text-xs text-muted-foreground">{subline(lead) || " "}</span>
+            <span className="flex min-w-0 items-center gap-3">
+              {/* The company's initial, tinted by its stage: the list reads as a pipeline at a glance. */}
+              <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm", lead.status === "lost" ? "bg-neutral-400 dark:bg-neutral-600" : STAGE_TINT[lead.status as LeadStatus] ?? "bg-slate-400")}>{(lead.companyName.trim()[0] ?? "?").toUpperCase()}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{lead.companyName}</span>
+                <span className="block truncate text-xs text-muted-foreground">{subline(lead) || " "}</span>
+              </span>
             </span>
             <StageBadge status={lead.status} className="lg:hidden" />
           </span>
@@ -93,8 +98,8 @@ function LeadRow({ lead, locale, mine, index, animate }: { lead: LeadRowView; lo
             <NextStep lead={lead} locale={locale} />
             <SourceChip source={lead.source} mine={mine} className="shrink-0 lg:hidden" />
           </span>
-          <span className="mt-1 block text-sm font-semibold tabular-nums text-primary lg:mt-0"><Value lead={lead} locale={locale} /></span>
-          <ChevronRight className="hidden h-4 w-4 text-muted-foreground lg:block" aria-hidden />
+          <span className="mt-1 block text-sm font-bold tabular-nums text-primary lg:mt-0 lg:text-right"><Value lead={lead} locale={locale} /></span>
+          <ChevronRight className="hidden h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground lg:block" aria-hidden />
         </motion.a>
       </Link>
     </motion.li>
@@ -164,9 +169,12 @@ export default function LeadsPage() {
       <header className="glass-header sticky top-0 z-40 lg:border-b lg:border-neutral-200/60 dark:lg:border-neutral-800/60">
         <div className="px-4 py-4 lg:mx-auto lg:max-w-[1600px] lg:px-8">
           <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Leads</h1>
-              <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">Potential clients you're working to win · {totalAll} in your pipeline</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 sm:flex" aria-hidden><Target className="h-5 w-5" /></span>
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Leads</h1>
+                <p className="mt-0.5 hidden text-sm text-muted-foreground lg:block">Potential clients you're working to win · {totalAll} in your pipeline</p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell className="lg:hidden" />
@@ -215,13 +223,13 @@ export default function LeadsPage() {
 
         <div className="relative lg:max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input placeholder="Search by company or website…" aria-label="Search leads by company or website" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 pr-9" data-testid="input-search-leads" />
+          <Input placeholder="Search by company or website…" aria-label="Search leads by company or website" value={search} onChange={(e) => setSearch(e.target.value)} className="h-11 rounded-2xl pl-9 pr-9 shadow-sm focus-visible:ring-emerald-500/30" data-testid="input-search-leads" />
           {search && (
             <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search"><X className="h-4 w-4" /></button>
           )}
         </div>
 
-        <Card className="glass-card overflow-hidden">
+        <Card className="overflow-hidden rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-0">
             {isLoading ? (
               <RowsSkeleton />
@@ -243,20 +251,21 @@ export default function LeadsPage() {
                   <Button size="sm" variant="outline" className="mt-4" onClick={clear} data-testid="button-clear-filters">Show all leads</Button>
                 </div>
               ) : (
-                <div className="px-6 py-14 text-center" data-testid="leads-empty">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted"><Target className="h-6 w-6 text-muted-foreground" aria-hidden /></div>
-                  <p className="font-semibold">No leads yet</p>
-                  <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Leads are potential clients. Add one yourself, import a CSV, or find companies with Client Radar. Give each lead a next step, and keep every follow-up moving.</p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    {canEdit && <Button size="sm" className="gradient-btn text-white" onClick={() => setAddOpen(true)}>Add your first lead</Button>}
-                    {canEdit && <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><FileUp className="mr-1.5 h-4 w-4" />Import a CSV</Button>}
-                    <Button size="sm" variant="outline" asChild><Link href="/outbound"><Radar className="mr-1.5 h-4 w-4" />Find with Client Radar</Link></Button>
+                <div className="relative overflow-hidden px-6 py-14 text-center" data-testid="leads-empty">
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 h-64 bg-[radial-gradient(500px_200px_at_50%_0%,rgb(16_185_129/0.12),transparent)]" />
+                  <div className="relative mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/30"><Target className="h-7 w-7" aria-hidden /></div>
+                  <p className="relative text-lg font-bold tracking-tight">Your pipeline starts here</p>
+                  <p className="relative mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">Leads are potential clients. Find researched companies with Client Radar, add one you already know, or import a CSV. Give each lead a next step, and keep every follow-up moving.</p>
+                  <div className="relative mt-5 flex flex-wrap items-center justify-center gap-2">
+                    <Button className="gradient-btn text-white shadow-md shadow-emerald-600/20" asChild><Link href="/outbound"><Radar className="mr-1.5 h-4 w-4" />Find clients with Client Radar</Link></Button>
+                    {canEdit && <Button variant="outline" onClick={() => setAddOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Add a lead</Button>}
+                    {canEdit && <Button variant="outline" onClick={() => setImportOpen(true)}><FileUp className="mr-1.5 h-4 w-4" />Import a CSV</Button>}
                   </div>
                 </div>
               )
             ) : (
               <>
-                <div className={cn("hidden border-b border-border/60 bg-muted/30 px-5 py-2.5", GRID)} aria-hidden>
+                <div className={cn("hidden border-b border-border/60 bg-muted/40 px-5 py-3", GRID)} aria-hidden>
                   {["Company", "Stage", "Source", "Next step", "Value", ""].map((h, i) => (
                     <span key={i} className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{h}</span>
                   ))}
