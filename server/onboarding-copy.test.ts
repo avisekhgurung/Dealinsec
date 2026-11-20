@@ -1,0 +1,33 @@
+/**
+ * Onboarding is one screen for people who sell services to clients (21 Nov 2026, founder's call): no clients-or-brands
+ * question, no creator roles, and only what the first minutes need. Read from the source, like landing-copy.test.ts.
+ */
+import fs from "fs";
+import path from "path";
+import { describe, expect, it } from "vitest";
+import { AUDIENCES } from "@shared/audience";
+
+const src = fs.readFileSync(path.join(__dirname, "..", "client/src/pages/onboarding.tsx"), "utf8");
+
+describe("onboarding", () => {
+  it("never asks clients or brands, and saves every new workspace as client work (a value the server accepts)", () => {
+    expect(src).not.toMatch(/AudiencePicker/);
+    expect(src).toMatch(/const CLIENT_WORK: Audience = "client_work"/);
+    expect(AUDIENCES as readonly string[]).toContain("client_work");
+    expect(src).toMatch(/audience: CLIENT_WORK/);
+  });
+  it("offers no creator or brand-deal roles", () => {
+    const roles = src.match(/const DESCRIBES_YOU = \[([^\]]+)\]/)?.[1] ?? "";
+    expect(roles).toMatch(/"Freelancer"/);
+    expect(roles).not.toMatch(/Creator|Influencer|UGC|Brand/i);
+  });
+  it("is one screen: no stepper, no phone or billing address before value, and where to search is left to /start", () => {
+    expect(src).not.toMatch(/OnboardingStepper/);
+    expect(src).not.toMatch(/billingAddress|input-phone|onboarding-target-market/);
+    expect(src).toMatch(/onboardingComplete: true/);
+  });
+  it("the free-lead promise comes from the plan, never typed in", () => {
+    expect(src).toMatch(/OUTBOUND_ALLOWANCE_DEFAULTS\.free\.monthlyProspects/);
+    expect(src).not.toMatch(/first 3 researched/);
+  });
+});

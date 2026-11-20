@@ -1,109 +1,66 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowLeft, ArrowRight, Briefcase, Globe, Loader2, Rocket, Sparkles, User } from "lucide-react";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { ArrowRight, Check, Globe, Loader2, Radar, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
-import { AudiencePicker, DESCRIBES_YOU } from "@/components/audience-picker";
 import { FirstGoalPicker } from "@/components/first-goal-picker";
 import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { OUTBOUND_ALLOWANCE_DEFAULTS } from "@shared/outbound-plans";
 import type { Audience } from "@shared/audience";
 import { cn } from "@/lib/utils";
-import { readAudienceIntent } from "@/lib/audience-intent";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseApiError } from "@/lib/api-error";
 import { RegionFields, browserRegion } from "@/components/region-fields";
-import { countryName, dialCodeForCountry } from "@shared/region";
+import { countryName } from "@shared/region";
 import { getLocaleSettings, type LocaleFields, type LocaleSettings } from "@shared/schema";
 import { sameRegion } from "@shared/region";
 import { useLocation } from "wouter";
 import { postAuthDestination, hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { hasPendingOutboundPrefill } from "@/lib/outbound-prefill";
 import { trackEvent } from "@/lib/analytics";
-import { clearSignupIntent, setFirstGoal, setTargetMarket, signupIntent, TARGET_MARKETS, type TargetMarket } from "@/lib/first-goal";
+import { clearSignupIntent, setFirstGoal, signupIntent } from "@/lib/first-goal";
 import { destinationFor, type FirstGoal } from "@shared/getting-started";
-import { OnboardingStepper, type StepperStep } from "@/components/onboarding/stepper";
 import { beginOnboardingFinish, endOnboardingFinish } from "@/lib/onboarding-finish";
-import { stepCounter } from "@/lib/onboarding-steps";
 
 /**
- * What the chosen country changes on this screen. Data, not a branch: a country
- * without a row gets the international rules, and giving a country its own is
- * adding a row.
+ * Onboarding: ONE screen (21 Nov 2026, founder's call), so a new person reaches their first search in seconds.
+ *
+ * Before, three steps and nine questions came before any value, several of them asked again later or needed only on
+ * documents. What is left is what the first minutes need:
+ *   - their name (Google already gave it: pre-filled) and, optionally, the business name the workspace carries
+ *   - what they want to do first (where they land; a payments page's intent=get_paid pre-selects it)
+ *   - optionally, what describes them
+ *   - their country and currency, detected from the browser and shown as one line with "Change"
+ *
+ * Moved out, not lost: where to find clients is asked by /start ("In"); phone, billing address, tax ID, bank details
+ * and signature are asked right before the first document that prints them (the progressive profile already in place).
+ *
+ * The work type is client work. DealInSec is for freelancers and agencies selling services to clients; the
+ * clients-or-brands question is gone and the workspace is saved as audience "client_work" (Settings still has the switch).
  */
-interface CountryFormRules {
-  /** Tested against the number after `normalizePhone`. */
-  phonePattern: RegExp;
-  phoneMaxLength: number;
-  phonePlaceholder: string;
-  phoneInvalid: string;
-  /** `dial` is the country's calling code, e.g. "+44" ("" when unknown). */
-  normalizePhone: (raw: string, dial: string) => string;
-  addressPlaceholder: string;
-  /** What the profile's tax registration is called in the copy. A label only:
-   *  which registrations a country requires is not decided here. */
-  taxIdLabel: string;
-}
 
-const INTERNATIONAL_FORM_RULES: CountryFormRules = {
-  // E.164 caps a number at 15 digits. The floor of 6 catches a half-typed
-  // number without pretending to know every country's numbering plan.
-  phonePattern: /^\+?\d{6,15}$/,
-  phoneMaxLength: 20,
-  phonePlaceholder: "7700 900123",
-  phoneInvalid: "Enter your phone number",
-  // Spaces and punctuation go. The field shows the country's calling code as a
-  // prefix, so a number typed without one is completed here rather than being
-  // stored as a national number nobody outside that country can dial.
-  normalizePhone: (raw, dial) => {
-    const cleaned = raw.trim().replace(/[\s().-]/g, "");
-    if (!cleaned) return cleaned;
-    if (cleaned.startsWith("+")) return cleaned;
-    return dial ? `${dial}${cleaned.replace(/^0+/, "")}` : cleaned;
-  },
-  addressPlaceholder: "Street, city, postcode (you can add this later)",
-  taxIdLabel: "tax ID",
+/** Every new workspace does client work (typed, so a wrong value can't compile: the server accepts only AUDIENCES). */
+const CLIENT_WORK: Audience = "client_work";
+
+/** What the tax registration is called in the closing note. A label only. */
+const TAX_ID_LABEL: Record<string, string> = { IN: "PAN" };
+
+/** Who uses DealInSec: people selling services to clients (no creator or brand-deal roles). */
+const DESCRIBES_YOU = ["Freelancer", "Agency", "Consultant", "Developer", "Designer", "Marketer", "Other"] as const;
+
+/** The primary button names where they are going next. */
+const GO_LABEL: Record<FirstGoal, string> = {
+  find_clients: "Find my first clients",
+  manage_deals: "Open my pipeline",
+  get_paid: "Set up my first deal",
 };
 
-const FORM_RULES_BY_COUNTRY: Record<string, CountryFormRules> = {
-  IN: {
-    phonePattern: /^[6-9]\d{9}$/,
-    phoneMaxLength: 10,
-    phonePlaceholder: "9876543210",
-    phoneInvalid: "Enter a valid 10-digit Indian mobile number",
-    // India stores the bare 10 digits, exactly as it always has.
-    normalizePhone: (raw) => raw.replace(/\D/g, ""),
-    addressPlaceholder: "Street, city, state, PIN (you can add this later)",
-    taxIdLabel: "PAN",
-  },
-};
-
-const STEPS: readonly StepperStep[] = [
-  { key: "role", label: "Your work", short: "Work", Icon: Briefcase },
-  { key: "personal", label: "About you", short: "You", Icon: User },
-  { key: "regional", label: "Country & billing", short: "Country", Icon: Globe },
-];
-/** The first index that would come after the save: submitting the third step finishes onboarding. */
-const SAVED_AT = 3;
-
-/** Step content: slides in from the side it was navigated from and fades. The
- *  children share the parent's variant names, so `item` staggers each field in. */
-const stepVariants: Variants = {
-  enter: (d: number) => ({ opacity: 0, x: d * 32 }),
-  center: { opacity: 1, x: 0, transition: { staggerChildren: 0.05, delayChildren: 0.04 } },
-  exit: (d: number) => ({ opacity: 0, x: d * -32, transition: { duration: 0.16 } }),
-};
-const itemVariants: Variants = {
-  enter: { opacity: 0, y: 10 },
-  center: { opacity: 1, y: 0 },
-  exit: { opacity: 0 },
-};
-
-type FieldErrors = { audience?: string; name?: string; phone?: string };
+const listVariants: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } };
+const itemVariants: Variants = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } } };
 
 export default function OnboardingPage() {
   const [, setLocation] = useLocation();
@@ -111,180 +68,76 @@ export default function OnboardingPage() {
   const { user } = useAuth();
   const reduceMotion = useReducedMotion();
   const [isLoading, setIsLoading] = useState(false);
-
-  const [step, setStep] = useState(0);
-  /** Where the person goes once the last step is done; set when the workspace is saved. */
-  // +1 moving forward, -1 back: which side the next step slides in from.
-  const [dir, setDir] = useState(1);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [nameError, setNameError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstRender = useRef(true);
 
-  // Nothing is preselected by default: the work type shapes the wording of the
-  // whole app, so it is an answer, not a default. The one exception is a choice
-  // the person already made on the way in (a homepage card, the demo's selector
-  // or the Deal Risk Checker), which they can still change here.
-  const [audience, setAudience] = useState<Audience | null>(readAudienceIntent);
-  const [describes, setDescribes] = useState<string | null>(null);
-  // Shapes where they land and the dashboard's "Get started" order. Finding clients is the product's promise, so it
-  // starts selected; anyone here for the paperwork side picks their own.
-  // Someone who signed up from a payments page (intent=get_paid, lib/first-goal.ts) starts on that goal instead.
-  const [goal, setGoal] = useState<FirstGoal | null>(() => (DEAL_SUITE_HIDDEN ? null : signupIntent()) ?? "find_clients");
-  const [market, setMarket] = useState<TargetMarket | "">("");
-  // Signup already asked for the name: start from it rather than asking twice.
+  // Signup (Google) already gave the name: start from it rather than asking twice.
   const [fullName, setFullName] = useState(() => [user?.firstName, user?.lastName].filter(Boolean).join(" "));
-  const [businessName, setBusinessName] = useState("");
   useEffect(() => {
     if (!user) return;
     setFullName((cur) => cur || [user.firstName, user.lastName].filter(Boolean).join(" "));
   }, [user]);
-  const [phone, setPhone] = useState("");
-  const [billingAddress, setBillingAddress] = useState("");
-  // Pre-filled from the browser, so an Indian signup is already on India / INR
-  // and presses Continue exactly as before. Nothing is stored until submit.
+  const [businessName, setBusinessName] = useState("");
+  // Finding clients is the product's promise, so it starts selected; someone who signed up from a payments page
+  // (intent=get_paid, lib/first-goal.ts) starts on that goal instead. One product, one goal while the deal suite is hidden.
+  const [goal, setGoal] = useState<FirstGoal | null>(() => (DEAL_SUITE_HIDDEN ? null : signupIntent()) ?? "find_clients");
+  const [describes, setDescribes] = useState<string | null>(null);
+  // Pre-filled from the browser, so an Indian signup is already on India / INR. Nothing is stored until submit.
   const [region, setRegion] = useState<LocaleSettings>(browserRegion);
+  const [regionOpen, setRegionOpen] = useState(false);
 
-  const rules = FORM_RULES_BY_COUNTRY[region.country] ?? INTERNATIONAL_FORM_RULES;
-  const dialCode = dialCodeForCountry(region.country);
+  const firstName = (fullName.trim().split(/\s+/)[0] || user?.firstName || "").trim();
+  const destination = goal ?? "find_clients";
 
-  // A new step starts at the top with its heading focused, so a screen reader
-  // announces where the person is and the keyboard continues from there.
-  useEffect(() => {
-    if (firstRender.current) {
-      // Arriving from the sign-up screen must not keep its scroll position.
-      firstRender.current = false;
-      window.scrollTo({ top: 0 });
-      return;
-    }
-    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step, reduceMotion]);
-
+  // Arriving from the sign-up screen must not keep its scroll position.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
   // The "finishing" fact never outlives this page.
   useEffect(() => endOnboardingFinish, []);
 
-  const validate = (which: number): FieldErrors => {
-    const e: FieldErrors = {};
-    if (which >= 0 && !audience) e.audience = "Choose the kind of work you do";
-    if (which >= 1) {
-      if (!fullName.trim()) e.name = "Enter your name";
-      // Optional, but a number that IS typed must be one the country can dial.
-      if (phone.trim() && !rules.phonePattern.test(rules.normalizePhone(phone, dialCode))) e.phone = rules.phoneInvalid;
-    }
-    return e;
-  };
-
-  const go = (to: number) => {
-    setDir(to > step ? 1 : -1);
-    setErrors({});
-    setStep(to);
-  };
-
-  const next = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Only what this step asks for; the earlier steps were checked when left.
-    const found = step === 0 ? { audience: validate(0).audience } : { name: validate(1).name, phone: validate(1).phone };
-    const clean = Object.fromEntries(Object.entries(found).filter(([, v]) => v)) as FieldErrors;
-    if (Object.keys(clean).length) {
-      setErrors(clean);
-      // Keyboard and screen-reader users land on the first field to fix.
-      const first = clean.name ? "fullName" : clean.phone ? "phone" : null;
-      if (first) requestAnimationFrame(() => document.getElementById(first)?.focus());
-      return;
-    }
-    trackEvent("onboarding_step_completed", { step: step + 1 });
-    go(step + 1);
-  };
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // The phone rules follow the country chosen on THIS step, so the number is
-    // checked again against the final country and the person sent back to fix it.
-    const all = validate(1);
-    if (all.name) { setErrors({ name: all.name }); go(1); return; }
-    if (all.phone) {
-      setErrors({ phone: all.phone });
-      toast({ title: "Check your phone number", description: `It doesn't look right for ${countryName(region.country)}.`, variant: "destructive" });
-      go(1);
+    if (!fullName.trim()) {
+      setNameError("Enter your name");
+      requestAnimationFrame(() => document.getElementById("fullName")?.focus());
       return;
     }
-    if (!audience) { setErrors({ audience: "Choose the kind of work you do" }); go(0); return; }
-    // Billing address is OPTIONAL during onboarding — collected later when
-    // the user generates an invoice or contract (progressive profile pattern).
-
     setIsLoading(true);
     try {
-      // Documents print in the ORGANIZATION's region, not the member's (see
-      // resolveLocaleSettings), so the workspace has to carry the choice too,
-      // or a freelancer in Berlin issues their first invoice in rupees. This is
-      // the one moment it is safe to set: onboarding is reached only by the
-      // owner of a brand-new workspace (invitees are marked onboarded when they
-      // accept), and a new workspace holds no amounts a currency change could
-      // relabel. Skipped when nothing differs, so an Indian signup never writes
-      // to its workspace at all.
-      //
-      // Deliberately BEFORE the profile write. That write finishes onboarding
-      // and starts the trial; were the workspace write to fail after it, the
-      // person would be let in with every document in the wrong currency, and
-      // once their first deal exists the region is locked.
+      // Documents print in the ORGANIZATION's region, not the member's (see resolveLocaleSettings), so the workspace
+      // carries the choice too. Safe only now: onboarding is reached only by the owner of a brand-new workspace, which
+      // holds no amounts a currency change could relabel. Deliberately BEFORE the profile write, which finishes
+      // onboarding: were this to fail after it, every document would be in the wrong currency once a deal exists.
       if (user?.organizationId && user.orgRole === "OWNER") {
-        const org = await queryClient
-          .ensureQueryData<LocaleFields>({ queryKey: ["/api/org"] })
-          .catch(() => undefined);
-        // One write for everything the workspace records at signup. The region
-        // is included only when it differs (an Indian signup sends none), but the
-        // work type is always saved: it is what the person just chose.
-        const orgUpdates: Record<string, unknown> = { audience };
+        const org = await queryClient.ensureQueryData<LocaleFields>({ queryKey: ["/api/org"] }).catch(() => undefined);
+        const orgUpdates: Record<string, unknown> = { audience: CLIENT_WORK };
         if (describes) orgUpdates.industry = describes;
         if (businessName.trim()) orgUpdates.name = businessName.trim();
         if (!sameRegion(getLocaleSettings(org), region)) Object.assign(orgUpdates, region);
         try {
           await apiRequest("PATCH", "/api/org", orgUpdates);
         } catch (error) {
-          toast({
-            title: "Couldn't save your details",
-            description: parseApiError(error).error || "Please try again.",
-            variant: "destructive",
-          });
+          toast({ title: "Couldn't save your details", description: parseApiError(error).error || "Please try again.", variant: "destructive" });
           return;
         }
         await queryClient.invalidateQueries({ queryKey: ["/api/org"] });
-        trackEvent("audience_selected", { audience });
       }
 
-      const nameParts = fullName.trim().split(" ");
-      const firstName = nameParts[0];
-      const lastName = nameParts.slice(1).join(" ") || null;
-
-      const profileRes = await apiRequest("PATCH", "/api/profile", {
-        firstName,
-        lastName,
-        // Left out when blank, so nothing is written for a skipped field.
-        phone: rules.normalizePhone(phone, dialCode) || undefined,
-        billingAddress: billingAddress.trim() || undefined,
-        // The person's own row drives their personal screens (dates in their
-        // activity feed) and is the issuer profile, so it records the same
-        // choice the workspace does.
+      const nameParts = fullName.trim().split(/\s+/);
+      await apiRequest("PATCH", "/api/profile", {
+        firstName: nameParts[0],
+        lastName: nameParts.slice(1).join(" ") || null,
+        // The person's own row drives their personal screens and is the issuer profile: the same region choice.
         country: region.country,
         currency: region.currency,
         locale: region.locale,
         timezone: region.timezone,
         onboardingComplete: true,
       });
-      // Onboarding was the trial's one-shot grant point (server/trial.ts); new trials are off (PRO_TRIAL_ENABLED),
-      // so this only fires if they are ever switched back on.
-      if (!user?.trialStartedAt) {
-        const updated = await profileRes.json().catch(() => null);
-        if (updated?.trialStartedAt) trackEvent("pro_trial_started");
-      }
-      trackEvent("onboarding_step_completed", { step: 3 });
-      trackEvent("onboarding_completed", { goal: goal ?? "none" });
+      trackEvent("onboarding_completed", { goal: goal ?? "none", screens: 1 });
+      trackEvent("onboarding_goal_selected", { goal: goal ?? "none" });
+      if (describes) trackEvent("onboarding_describes", { describes });
       setFirstGoal(user?.id, goal);
       clearSignupIntent();
-      setTargetMarket(user?.id, market || null);
-      if (market) trackEvent("onboarding_target_market", { market });
-      trackEvent("onboarding_goal_selected", { goal: goal ?? "none" });
 
       // Said BEFORE the signed-in user is refetched: that refetch reports onboarding complete, and without this the app
       // would swap this page for the workspace mid-handler (lib/onboarding-finish.ts).
@@ -292,362 +145,142 @@ export default function OnboardingPage() {
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       const restoring = hasPendingDealPrefill() || hasPendingOutboundPrefill();
       toast({
-        title: `You're all set, ${firstName}`,
+        title: `Welcome aboard, ${nameParts[0]}`,
         description: restoring
           ? "Picking up right where you left off."
-          : `Your workspace is ready. We'll ask for your ${rules.taxIdLabel}, bank details and signature only when you need them.`,
+          : `Your workspace is ready. We'll ask for your ${TAX_ID_LABEL[region.country] ?? "tax ID"}, bank details and signature only when a document needs them.`,
       });
-      trackEvent("onboarding_step_completed", { step: 3 });
       // A demo deal waiting to be finished wins over the goal: it is work the person already started.
-      // The destination first, then the release: the app renders once, already at the right page.
       setLocation(restoring ? postAuthDestination() : destinationFor(goal));
       endOnboardingFinish();
     } catch (error: any) {
       endOnboardingFinish();
-      toast({
-        title: "Couldn't save your details",
-        description: parseApiError(error).error || "Check your internet connection and try again.",
-        variant: "destructive",
-      });
+      toast({ title: "Couldn't save your details", description: parseApiError(error).error || "Check your internet connection and try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const spring = reduceMotion ? { duration: 0 } : { type: "spring" as const, stiffness: 520, damping: 26 };
-
-  const errorText = (id: string, msg?: string) =>
-    msg ? (
-      <motion.p
-        id={id}
-        role="alert"
-        initial={reduceMotion ? false : { opacity: 0, y: -4 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-xs font-medium text-destructive"
-      >
-        {msg}
-      </motion.p>
-    ) : null;
-
+  const motionProps = reduceMotion ? {} : { variants: itemVariants };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-background to-muted">
-      {/* Two soft lights behind the card. Decoration only: fixed, behind everything, still for reduced motion. */}
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* Soft brand light behind the card: decoration only, still for reduced motion. */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute inset-x-0 -top-40 h-[520px] bg-[radial-gradient(800px_380px_at_50%_0%,rgb(16_185_129/0.16),transparent)]" />
         <motion.div
-          className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl sm:h-96 sm:w-96"
-          animate={reduceMotion ? undefined : { x: [0, 28, 0], y: [0, 18, 0] }}
-          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-teal-400/10 blur-3xl sm:h-[26rem] sm:w-[26rem]"
+          className="absolute -right-32 bottom-0 h-80 w-80 rounded-full bg-teal-400/10 blur-3xl sm:h-[28rem] sm:w-[28rem]"
           animate={reduceMotion ? undefined : { x: [0, -24, 0], y: [0, -20, 0] }}
           transition={{ duration: 19, repeat: Infinity, ease: "easeInOut" }}
         />
       </div>
 
-      {/* Header: brand and where you are. */}
       <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <DealinsecLogo size="md" withText />
-
-          <motion.span
-            key={step}
-            initial={reduceMotion ? false : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
-            data-testid="onboarding-step-counter"
-          >
-            {stepCounter(step, STEPS.length)}
-          </motion.span>
-        </div>
-        {/* One thin line under the header, on every screen: the whole setup at a glance. */}
-        <div className="h-0.5 bg-border/60" aria-hidden>
-          <motion.div
-            className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300"
-            initial={false}
-            animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-            transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 170, damping: 26 }}
-          />
+          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300" data-testid="onboarding-step-counter">
+            About 20 seconds
+          </span>
         </div>
       </header>
 
-      <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:py-12">
-        <div className="w-full max-w-[520px]">
-          <OnboardingStepper steps={STEPS} current={step} savedAt={SAVED_AT} onGo={go} busy={isLoading} reduceMotion={reduceMotion} />
+      <main className="relative flex flex-1 items-start justify-center px-4 py-8 sm:py-12">
+        <motion.form
+          onSubmit={submit}
+          noValidate
+          initial={reduceMotion ? false : "hidden"}
+          animate="show"
+          variants={listVariants}
+          className="w-full max-w-[560px]"
+          data-testid="onboarding-form"
+        >
+          <motion.div {...motionProps} className="text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-lg shadow-emerald-600/30" aria-hidden>
+              {firstName ? firstName[0]!.toUpperCase() : <Sparkles className="h-6 w-6" />}
+            </span>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-balance text-3xl font-bold tracking-tight outline-none">
+              {firstName ? `Welcome, ${firstName}` : "Welcome to DealInSec"}
+            </h1>
+            <p className="mt-2 text-muted-foreground">One quick screen, then DealInSec gets to work for you.</p>
+          </motion.div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/95 p-6 shadow-2xl shadow-emerald-950/20 ring-1 ring-emerald-500/10 backdrop-blur sm:p-8">
-            {/* A hairline of light along the top edge of the card. */}
-            <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
-            <AnimatePresence mode="wait" custom={dir} initial={false}>
-              {step === 0 && (
-                <motion.form
-                  key="role"
-                  custom={dir}
-                  variants={stepVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-                  onSubmit={next}
-                  noValidate
-                  className="space-y-6"
-                >
-                  <motion.div variants={itemVariants} className="text-center">
-                    <h1 id="first-goal-heading" ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
-                      {DEAL_SUITE_HIDDEN ? "Let's find your first clients" : "What would you like to do first?"}
-                    </h1>
-                    <p id="first-goal-hint" className="mt-1.5 text-sm text-muted-foreground">
-                      {DEAL_SUITE_HIDDEN ? "Tell DealInSec where to look and what kind of work you do." : "This helps DealInSec show you the right tools from day one. You can change it later."}
-                    </p>
-                  </motion.div>
+          <div className="relative mt-7 overflow-hidden rounded-3xl border border-border/70 bg-card/95 p-6 shadow-2xl shadow-emerald-950/10 ring-1 ring-emerald-500/10 backdrop-blur sm:p-7">
+            <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
+            <div className="space-y-6">
+              <motion.div {...motionProps} className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="fullName" className="flex h-5 items-center">Your name</Label>
+                  <Input id="fullName" type="text" autoComplete="name" placeholder="Your full name" value={fullName}
+                    onChange={(e) => { setFullName(e.target.value); if (nameError) setNameError(null); }}
+                    aria-invalid={!!nameError} aria-describedby={nameError ? "name-error" : undefined} className="h-11" data-testid="input-fullname" />
+                  {nameError && <p id="name-error" role="alert" className="text-xs font-medium text-destructive">{nameError}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="businessName" className="flex h-5 items-center justify-between">Business name <span className="text-[11px] font-medium text-muted-foreground">Optional</span></Label>
+                  <Input id="businessName" type="text" autoComplete="organization" maxLength={80} placeholder="e.g. Northwind Digital" value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)} className="h-11" data-testid="input-business-name" />
+                </div>
+              </motion.div>
 
-                  {/* One product, one goal while the deal suite is hidden (shared/flags.ts). */}
-                  {!DEAL_SUITE_HIDDEN && (
-                    <motion.div variants={itemVariants}>
-                      <FirstGoalPicker value={goal} onChange={setGoal} labelledBy="first-goal-heading" describedBy="first-goal-hint" idPrefix="onboarding-goal" />
-                    </motion.div>
-                  )}
-
-                  <motion.div variants={itemVariants} className="space-y-1.5">
-                    <label htmlFor="onboarding-target-market" className="text-base font-semibold tracking-tight">Where do you want to find clients?</label>
-                    <p className="text-xs text-muted-foreground">Optional. Client Radar can search any of these, wherever your own business is; you can change it on every search.</p>
-                    <select id="onboarding-target-market" value={market} onChange={(e) => setMarket(e.target.value as TargetMarket | "")}
-                      className="h-10 w-full rounded-md border bg-background px-3 text-sm" data-testid="onboarding-target-market">
-                      <option value="">Decide later</option>
-                      {TARGET_MARKETS.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
-                    </select>
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <div>
-                      <h2 className="text-base font-semibold tracking-tight">What kind of work do you do?</h2>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {DEAL_SUITE_HIDDEN
-                          ? "This sets the wording across the app. You can change it any time in Settings."
-                          : "This sets the wording across the app and which kind of deal is offered first. You can change it any time in Settings."}
-                      </p>
-                    </div>
-                    <AudiencePicker value={audience} onChange={(a) => { setAudience(a); setErrors({}); }} idPrefix="onboarding-audience" />
-                    {errorText("audience-error", errors.audience)}
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <div className="flex items-baseline justify-between">
-                      <Label>What best describes you?</Label>
-                      <span className="text-[11px] font-medium text-muted-foreground">Optional</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="What best describes you?">
-                      {DESCRIBES_YOU.map((label) => {
-                        const on = describes === label;
-                        return (
-                          <motion.button
-                            key={label}
-                            type="button"
-                            aria-pressed={on}
-                            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-                            onClick={() => setDescribes(on ? null : label)}
-                            className={cn(
-                              "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
-                              on
-                                ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
-                                : "border-border bg-background text-muted-foreground hover:border-emerald-300",
-                            )}
-                          >
-                            {label}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-
-                  <motion.div variants={itemVariants}>
-                    <Button type="submit" className="gradient-btn h-11 w-full text-white" data-testid="button-onboarding-next">
-                      Continue <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-                    </Button>
-                  </motion.div>
-                </motion.form>
+              {!DEAL_SUITE_HIDDEN && (
+                <motion.div {...motionProps} className="space-y-2">
+                  <h2 id="first-goal-heading" className="text-base font-semibold tracking-tight">What would you like to do first?</h2>
+                  <p id="first-goal-hint" className="sr-only">This decides where you start. You can do all three later.</p>
+                  <FirstGoalPicker value={goal} onChange={setGoal} labelledBy="first-goal-heading" describedBy="first-goal-hint" idPrefix="onboarding-goal" />
+                </motion.div>
               )}
 
-              {step === 1 && (
-                <motion.form
-                  key="personal"
-                  custom={dir}
-                  variants={stepVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-                  onSubmit={next}
-                  noValidate
-                  className="space-y-5"
-                >
-                  <motion.div variants={itemVariants} className="text-center">
-                    <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
-                      Let&apos;s set up your workspace
-                    </h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">These details appear on your quotations, agreements and invoices.</p>
-                  </motion.div>
+              <motion.div {...motionProps} className="space-y-2">
+                <p className="flex items-baseline justify-between text-sm font-semibold">I'm a… <span className="text-[11px] font-medium text-muted-foreground">Optional</span></p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="What describes you">
+                  {DESCRIBES_YOU.map((label) => {
+                    const on = describes === label;
+                    return (
+                      <motion.button key={label} type="button" aria-pressed={on} whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+                        onClick={() => setDescribes(on ? null : label)}
+                        className={cn("inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                          on ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "border-border bg-background text-muted-foreground hover:border-emerald-300 hover:text-foreground")}
+                        data-testid={`onboarding-describes-${label.toLowerCase()}`}>
+                        {on && <Check className="h-3.5 w-3.5" aria-hidden />}{label}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </motion.div>
 
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <Label htmlFor="fullName">Your name *</Label>
-                    <Input
-                      id="fullName"
-                      type="text"
-                      autoComplete="name"
-                      placeholder="Your full name"
-                      value={fullName}
-                      onChange={(e) => { setFullName(e.target.value); if (errors.name) setErrors((x) => ({ ...x, name: undefined })); }}
-                      aria-invalid={!!errors.name}
-                      aria-describedby={errors.name ? "name-error" : undefined}
-                      className="h-11"
-                      data-testid="input-fullname"
-                      autoFocus
-                    />
-                    {errorText("name-error", errors.name)}
-                  </motion.div>
+              <motion.div {...motionProps} className="rounded-2xl border bg-muted/30 px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="flex min-w-0 items-center gap-2 text-sm">
+                    <Globe className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+                    <span className="truncate"><span className="font-semibold">{countryName(region.country)}</span> · {region.currency}</span>
+                    <span className="hidden text-xs text-muted-foreground sm:inline">for your quotes and invoices</span>
+                  </p>
+                  <button type="button" onClick={() => setRegionOpen((v) => !v)} className="shrink-0 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300" aria-expanded={regionOpen} data-testid="onboarding-region-change">
+                    {regionOpen ? "Done" : "Change"}
+                  </button>
+                </div>
+                {regionOpen && <div className="mt-3"><RegionFields value={region} onChange={setRegion} idPrefix="onboarding-region" /></div>}
+              </motion.div>
 
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <div className="flex items-baseline justify-between">
-                      <Label htmlFor="phone">Phone number</Label>
-                      <span className="text-[11px] font-medium text-muted-foreground">Optional</span>
-                    </div>
-                    <div className="relative">
-                      {dialCode && (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium tabular-nums text-muted-foreground"
-                        >
-                          {dialCode}
-                        </span>
-                      )}
-                      <Input
-                        id="phone"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel-national"
-                        placeholder={rules.phonePlaceholder}
-                        value={phone}
-                        onChange={(e) => { setPhone(e.target.value); if (errors.phone) setErrors((x) => ({ ...x, phone: undefined })); }}
-                        maxLength={rules.phoneMaxLength}
-                        aria-invalid={!!errors.phone}
-                        aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
-                        className="h-11"
-                        data-testid="input-phone"
-                        style={dialCode ? { paddingLeft: `${2.1 + dialCode.length * 0.52}rem` } : undefined}
-                      />
-                    </div>
-                    {errorText("phone-error", errors.phone)}
-                    {!errors.phone && (
-                      <p id="phone-hint" className="text-xs text-muted-foreground">
-                        Using the {countryName(region.country)} number format. You choose your country on the next step.
-                      </p>
-                    )}
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <div className="flex items-baseline justify-between">
-                      <Label htmlFor="businessName">Business name</Label>
-                      <span className="text-[11px] font-medium text-muted-foreground">Optional</span>
-                    </div>
-                    <Input
-                      id="businessName"
-                      type="text"
-                      autoComplete="organization"
-                      maxLength={80}
-                      placeholder="e.g. Northwind Digital or Doe Consulting"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      className="h-11"
-                      data-testid="input-business-name"
-                    />
-                    <p className="text-xs text-muted-foreground">Names your workspace. Leave it blank to use your own name.</p>
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="rounded-xl border border-primary/15 bg-primary/5 p-3.5 text-xs leading-relaxed text-muted-foreground">
-                    If you add a phone number, it appears on the quotations, agreements and invoices you send. You can add or change it any time in your profile.
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="flex items-center justify-between gap-3">
-                    <Button type="button" variant="outline" className="h-11" onClick={() => go(0)} data-testid="button-onboarding-back">
-                      <ArrowLeft className="mr-2 h-4 w-4" aria-hidden /> Back
-                    </Button>
-                    <Button type="submit" className="gradient-btn h-11 px-6 text-white" data-testid="button-onboarding-next">
-                      Continue <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-                    </Button>
-                  </motion.div>
-                </motion.form>
-              )}
-
-              {step === 2 && (
-                <motion.form
-                  key="regional"
-                  custom={dir}
-                  variants={stepVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-                  onSubmit={submit}
-                  noValidate
-                  className="space-y-5"
-                >
-                  <motion.div variants={itemVariants} className="text-center">
-                    <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
-                      Country, currency and billing
-                    </h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
-                      Set your country and currency. Your documents follow its money, dates and tax.
-                    </p>
-                  </motion.div>
-
-                  <motion.div variants={itemVariants}>
-                    <RegionFields value={region} onChange={setRegion} idPrefix="onboarding-region" />
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="space-y-2">
-                    <div className="flex items-baseline justify-between">
-                      <Label htmlFor="billingAddress">Billing address</Label>
-                      <span className="text-[11px] font-medium text-muted-foreground">Optional · for invoices</span>
-                    </div>
-                    <Textarea
-                      id="billingAddress"
-                      placeholder={rules.addressPlaceholder}
-                      value={billingAddress}
-                      onChange={(e) => setBillingAddress(e.target.value)}
-                      rows={3}
-                      data-testid="input-billing-address"
-                    />
-                  </motion.div>
-
-                  <motion.div variants={itemVariants} className="flex gap-2.5 rounded-xl border border-primary/15 bg-primary/5 p-3.5">
-                    <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      <span className="font-semibold text-foreground">Billing address, {rules.taxIdLabel} &amp; signature</span> are collected right before your first agreement.{" "}
-                      <span className="font-semibold text-foreground">Bank details</span> are collected right before your first invoice. No mid-flow surprises.
-                    </p>
-                  </motion.div>
-
-                  {/* Phone: the long primary button gets the full width, Back sits under it. */}
-                  <motion.div variants={itemVariants} className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-                    <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" disabled={isLoading} onClick={() => go(1)} data-testid="button-onboarding-back">
-                      <ArrowLeft className="mr-2 h-4 w-4" aria-hidden /> Back
-                    </Button>
-                    <Button type="submit" className="gradient-btn h-11 w-full text-white sm:flex-1" disabled={isLoading} data-testid="button-complete-profile">
-                      {isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving" />
-                      ) : (
-                        <>Complete setup <Rocket className="ml-2 h-4 w-4" aria-hidden /></>
-                      )}
-                    </Button>
-                  </motion.div>
-                </motion.form>
-              )}
-
-            </AnimatePresence>
+              <motion.div {...motionProps}>
+                <Button type="submit" disabled={isLoading} className="gradient-btn dis-cta-shine relative h-12 w-full overflow-hidden text-base font-bold text-white shadow-lg shadow-emerald-600/25" data-testid="button-complete-profile">
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Saving" /> : <>{destination === "find_clients" && <Radar className="mr-2 h-5 w-5" aria-hidden />}{GO_LABEL[destination]}<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></>}
+                </Button>
+              </motion.div>
+            </div>
           </div>
-        </div>
+
+          <motion.ul {...motionProps} className="mt-5 grid gap-2 text-xs text-muted-foreground sm:grid-cols-3">
+            {[
+              [ShieldCheck, "Nothing is ever sent without you"],
+              [Sparkles, `Your first ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads are free`],
+              [Check, "Phone, tax ID and bank only when a document needs them"],
+            ].map(([Icon, text]) => {
+              const I = Icon as typeof Check;
+              return <li key={text as string} className="flex items-start gap-1.5"><I className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />{text as string}</li>;
+            })}
+          </motion.ul>
+        </motion.form>
       </main>
 
       <footer className="border-t border-border/60 py-5 text-center text-xs text-muted-foreground">
