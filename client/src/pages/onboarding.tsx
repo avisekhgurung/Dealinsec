@@ -25,6 +25,8 @@ import { trackEvent } from "@/lib/analytics";
 import { clearSignupIntent, setFirstGoal, signupIntent } from "@/lib/first-goal";
 import { destinationFor, type FirstGoal } from "@shared/getting-started";
 import { beginOnboardingFinish, endOnboardingFinish } from "@/lib/onboarding-finish";
+import { Mascot } from "@/components/ai-league/mascot";
+import { SHOWN_BOTS } from "@shared/ai-league";
 
 /**
  * Onboarding: ONE screen (21 Nov 2026, founder's call), so a new person reaches their first search in seconds.
@@ -185,6 +187,7 @@ export default function OnboardingPage() {
       </header>
 
       <main className="relative flex flex-1 items-start justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-[560px] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-10">
         <motion.form
           onSubmit={submit}
           noValidate
@@ -195,7 +198,9 @@ export default function OnboardingPage() {
           data-testid="onboarding-form"
         >
           <motion.div {...motionProps} className="text-center">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-lg shadow-emerald-600/30" aria-hidden>
+            {/* Phones: the two helpers greet them (the laptop shows them in the panel beside the form instead). */}
+            <span className="mx-auto flex w-fit -space-x-3 lg:hidden" aria-hidden>{SHOWN_BOTS.map((b) => <Mascot key={b} bot={b} size={60} className="rounded-full ring-4 ring-background" eager />)}</span>
+            <span className="mx-auto hidden h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-lg shadow-emerald-600/30 lg:flex" aria-hidden>
               {firstName ? firstName[0]!.toUpperCase() : <Sparkles className="h-6 w-6" />}
             </span>
             <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-balance text-3xl font-bold tracking-tight outline-none">
@@ -281,11 +286,86 @@ export default function OnboardingPage() {
             })}
           </motion.ul>
         </motion.form>
+        <WhatYouGet />
+        </div>
       </main>
 
       <footer className="border-t border-border/60 py-5 text-center text-xs text-muted-foreground">
         Questions? <a href="mailto:support@dealinsec.com" className="font-medium text-foreground hover:underline">support@dealinsec.com</a>
       </footer>
     </div>
+  );
+}
+
+/** A score ring for the example card (the same reading as Client Radar's ScoreBadge: points out of 100). */
+function ExampleRing({ value }: { value: number }) {
+  const r = 20, c = 2 * Math.PI * r;
+  return (
+    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center" aria-hidden>
+      <svg viewBox="0 0 48 48" className="h-12 w-12 -rotate-90">
+        <circle cx="24" cy="24" r={r} fill="none" strokeWidth="4.5" className="stroke-neutral-200 dark:stroke-neutral-700" />
+        <circle cx="24" cy="24" r={r} fill="none" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} className="stroke-emerald-500" />
+      </svg>
+      <span className="absolute text-sm font-extrabold tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+/**
+ * Beside the form on a laptop: what the next minutes give them, so the one screen reads as a promise, not a form.
+ * The lead card is a labelled EXAMPLE (never presented as theirs); phones skip the panel to keep onboarding short.
+ */
+function WhatYouGet() {
+  return (
+    <aside aria-label="What DealInSec does for you" className="hidden lg:sticky lg:top-24 lg:block" data-testid="onboarding-preview">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-900/25">
+        <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-teal-300/10 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <span className="flex shrink-0 -space-x-3" aria-hidden>{SHOWN_BOTS.map((b) => <Mascot key={b} bot={b} size={48} className="rounded-full ring-2 ring-white/30" />)}</span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold">Nibo and Mika are ready</p>
+            <p className="text-xs text-emerald-50/80">This is the kind of lead you'll get</p>
+          </div>
+        </div>
+
+        <div className="relative mt-5 rounded-2xl bg-white p-4 text-neutral-900 shadow-xl dark:bg-neutral-900 dark:text-neutral-50">
+          <span className="absolute right-3 top-3 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">Example</span>
+          <div className="flex items-center gap-3 pr-16">
+            <ExampleRing value={82} />
+            <div className="min-w-0">
+              <p className="truncate font-bold">Smile Dental Studio</p>
+              <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">Pune · Dental clinic · 5–20 people</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800"><Check className="h-3 w-3" aria-hidden />Ready</span>
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800">Strong timing</span>
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">Owner named</span>
+          </div>
+          <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 dark:bg-amber-950/30">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Why now · new branch</p>
+            <p className="mt-0.5 text-sm">Opening a second clinic in Baner, says their own website</p>
+          </div>
+          <div className="mt-2.5 rounded-xl bg-rose-50/70 px-3 py-2 dark:bg-rose-950/30">
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-rose-700 dark:text-rose-300"><Mascot bot="mika" size={18} />Mika's first line</p>
+            <p className="mt-0.5 text-sm italic text-neutral-700 dark:text-neutral-300">"Congratulations on the new Baner clinic. New patients will look it up online before their first visit…"</p>
+          </div>
+        </div>
+
+        <ol className="relative mt-5 space-y-3 text-sm">
+          {[
+            "Say who you want as clients, in your own words",
+            "Nibo researches each company and keeps only what it can back with evidence",
+            "Mika drafts the first message. You read it and send it yourself",
+          ].map((t, i) => (
+            <li key={t} className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-emerald-800">{i + 1}</span>
+              <span className="text-emerald-50/90">{t}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </aside>
   );
 }
