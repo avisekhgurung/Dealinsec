@@ -28,6 +28,8 @@ const REMOVED_PROFESSIONS = [
 
 export const LEGACY_REDIRECTS: Record<string, string> = {
   "/interior-design-software": "/freelancer-invoice-software",
+  // Client work only (21 Nov 2026): the creator / brand-collaboration page goes to the closest surviving audience page.
+  "/for-creators": "/for-freelancers",
   "/blog/ra-bill-format": "/blog",
   ...Object.fromEntries(
     REMOVED_PROFESSIONS.map((slug) => [

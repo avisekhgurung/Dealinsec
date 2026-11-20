@@ -12,7 +12,7 @@ import { POSTS } from "./blog";
 import { COMPARISON_PAGES } from "./comparison-pages";
 import { PAGES } from "./category-pages";
 import { TOOLS } from "./tools";
-import { AUDIENCE_LINE, CAPABILITIES, EASE_OF_USE, MARKETS, ONE_LINER, OUT_OF_DATE_CLAIMS, PRICING, PRICING_LINES, SECONDARY_AUDIENCE, SUMMARY, SUPPORT_EMAIL, TAGLINE, WORKFLOW } from "@shared/product-facts";
+import { AUDIENCE_LINE, CAPABILITIES, EASE_OF_USE, MARKETS, ONE_LINER, OUT_OF_DATE_CLAIMS, PRICING, PRICING_LINES, SUMMARY, SUPPORT_EMAIL, TAGLINE, WORKFLOW } from "@shared/product-facts";
 
 /**
  * One factual line per free tool, keyed by slug: what it takes in and what it
@@ -65,8 +65,6 @@ export const AUDIENCE_DESCRIPTIONS: Record<string, string> = {
     "a simple CRM for freelancers in India: a lead pipeline with stages, next steps and follow-up dates, deals from won leads, a list of what needs attention today, and quotations, agreements and invoices from the same deal; it does not send messages for you",
   "/for-freelancers":
     "how a client deal runs from request to payment for freelancers and independent professionals: scope, quotation, agreement, invoice and payment tracking, with a Protection Check of the terms",
-  "/for-creators":
-    "how a brand deal runs from offer to payment for creators, UGC creators and influencers: deliverables, usage rights, exclusivity, quotation, agreement, invoice and payment tracking, with a Protection Check of the terms",
   "/for-web-developers":
     "how freelance web developers find clients: AI research of businesses that fit a written client profile, dated signals with sources, local businesses in a city from Google Maps, and outreach drafts the developer approves and sends from their own email",
   "/for-seo-freelancers":
@@ -102,7 +100,7 @@ export function llmsTxt(origin: string): string {
 
 - Maker: DealInSec is a sole proprietorship of Avisekh Gurung, based in Darjeeling, India.
 - Contact: ${SUPPORT_EMAIL}
-- Who it is for: ${AUDIENCE_LINE}. ${MARKETS} Also used by ${SECONDARY_AUDIENCE.join(" and ")}.
+- Who it is for: ${AUDIENCE_LINE}. ${MARKETS} It is not a tool for creators or brand deals.
 - How it is used: ${EASE_OF_USE}
 - The connected workflow: ${WORKFLOW.join(" → ")}. Client Radar is where new clients start; a won lead becomes a deal that carries through to payment tracking.
 - Available now:

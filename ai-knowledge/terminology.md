@@ -6,9 +6,9 @@
 - Do-not-contact list: addresses and domains DealInSec will never let you message.
 - Deal: one client engagement (client, engagement model, service, value, dates, deliverables).
 - Engagement model: how a deal is billed — retainer, fixed price, hourly, milestones, subscription and so on.
-- Brand deal: a Brand Collaboration deal — a creator's paid work for a brand (a secondary use).
-- Work type: the account setting (Settings → Work type) that chooses client or
-  brand wording; it does not change existing deals or documents.
+- Work type: every workspace does client work. A few older workspaces set to brand
+  collaborations see Settings → Work type → Switch to client work; nothing else
+  changes for them, and existing deals and documents are not affected.
 - Quotation/Quote: the priced proposal document generated from a deal.
 - Agreement (also "contract" in URLs): the electronic agreement created from a
   deal; one per deal; Signed once the client signs online or a signed copy is uploaded.

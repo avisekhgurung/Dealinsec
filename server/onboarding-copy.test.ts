@@ -48,3 +48,15 @@ describe("client work only, beyond onboarding (21 Nov 2026)", () => {
     expect(faq).not.toMatch(/I work with brands|brand collaborations|creators/i);
   });
 });
+
+describe("what AI answer engines and the assistant read says client work only", () => {
+  it("llms.txt and the product facts name no creator audience and no creator page", async () => {
+    const { llmsTxt } = await import("./llms");
+    const { productFactsMarkdown } = await import("@shared/product-facts");
+    const llms = llmsTxt("https://www.dealinsec.com");
+    expect(llms).not.toContain("/for-creators");
+    expect(llms).not.toMatch(/Also used by|creators who do paid brand collaborations/);
+    expect(llms).toMatch(/not a tool for creators or brand deals/);
+    expect(productFactsMarkdown()).not.toMatch(/Secondary|creators who do paid brand collaborations/);
+  });
+});

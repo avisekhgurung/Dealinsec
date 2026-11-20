@@ -15,6 +15,7 @@ import { GA_MEASUREMENT_ID, esc, gaSnippet } from "./tools/layout";
 import { consentBanner, consentScript } from "@shared/consent-script";
 import { COPY_SCRIPT, POSTS, blogSitemapPaths, guidesHtml, registerBlogPages, relatedSlugs, tpl } from "./blog";
 import { PAGES, registerCategoryPages } from "./category-pages";
+import { LEGACY_REDIRECTS } from "./legacy-redirects";
 import { COMPARISON_PAGES, VENDORS, registerComparisonPages, comparisonSitemapPaths } from "./comparison-pages";
 import { TOOLS, registerToolPages, toolSitemapPaths } from "./tools";
 import { CORE_JS as DUE_DATE_CORE_JS, EXAMPLE_INVOICE_DATE, FAQ as DUE_DATE_FAQ } from "./tools/invoice-due-date";
@@ -584,7 +585,7 @@ describe("deal risk checker page", () => {
   });
 
   it("is linked in context from the guides about scope, revisions and contracts", () => {
-    for (const from of ["/blog/scope-creep", "/blog/revision-limits", "/blog/freelance-contract-terms", "/for-freelancers", "/for-creators"]) {
+    for (const from of ["/blog/scope-creep", "/blog/revision-limits", "/blog/freelance-contract-terms", "/for-freelancers"]) {
       const main = (pages.get(from) ?? "").match(/<main>([\s\S]*?)<\/main>|<article[\s\S]*?<\/article>/)?.[0] ?? "";
       expect(main, from).toContain(`href="${PATH}"`);
     }
@@ -598,8 +599,8 @@ describe("deal risk checker page", () => {
   });
 });
 
-describe("audience pages: /for-freelancers and /for-creators", () => {
-  const PATHS = ["/for-freelancers", "/for-creators"];
+describe("audience pages: /for-freelancers (the creator page 301s here since 21 Nov 2026: client work only)", () => {
+  const PATHS = ["/for-freelancers"];
   const mainOf = (p: string) => (pages.get(p) ?? "").match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "";
   const textOf = (p: string) => stripJsonLd(mainOf(p)).replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").toLowerCase();
 
@@ -625,27 +626,17 @@ describe("audience pages: /for-freelancers and /for-creators", () => {
     }
   });
 
-  it("are not near-duplicates: genuinely different content for each audience", () => {
-    const shingles = (t: string) => {
-      const w = t.split(" ");
-      const set = new Set<string>();
-      for (let i = 0; i + 4 <= w.length; i++) set.add(w.slice(i, i + 4).join(" "));
-      return set;
-    };
-    const a = shingles(textOf("/for-freelancers"));
-    const b = shingles(textOf("/for-creators"));
-    const shared = [...a].filter((x) => b.has(x)).length;
-    const jaccard = shared / (a.size + b.size - shared);
-    // The shared thread section and the site chrome account for the overlap.
-    expect(jaccard).toBeLessThan(0.3);
+  it("the creator page is gone: not registered, not in the sitemap, and permanently redirected to /for-freelancers", () => {
+    expect(pages.has("/for-creators")).toBe(false);
+    expect(categorySitemapPaths()).not.toContain("/for-creators");
+    expect(PAGES.find((x) => x.path === "/for-creators")).toBeUndefined();
+    expect(LEGACY_REDIRECTS["/for-creators"]).toBe("/for-freelancers");
   });
 
-  it("each speaks to its own audience and to what the other one lacks", () => {
-    const creators = textOf("/for-creators");
+  it("speaks to client work, and offers nothing for brand deals", () => {
     const freelancers = textOf("/for-freelancers");
-    for (const term of ["usage rights", "exclusivity", "brand", "ugc", "reels"]) expect(creators, term).toContain(term);
     for (const term of ["scope", "deposit", "revision", "milestone"]) expect(freelancers, term).toContain(term);
-    expect(freelancers).not.toContain("usage rights");
+    expect(freelancers).not.toMatch(/usage rights|brand collaboration|for creators/);
   });
 
   it("say what DealInSec does not do, that it is not legal advice, and that unknowns stay unspecified", () => {
@@ -656,7 +647,6 @@ describe("audience pages: /for-freelancers and /for-creators", () => {
       expect(t, p).toContain("not specified");
       expect(t, p).toMatch(/free plan/);
     }
-    expect(textOf("/for-creators")).toMatch(/isn.t a marketplace|not a marketplace/);
   });
 
   it("make no legal, guarantee or payment promise and quote no price", () => {
@@ -671,8 +661,7 @@ describe("audience pages: /for-freelancers and /for-creators", () => {
   });
 
   it("link to the checker, each other, the pillar and real tools, and never to an India page", () => {
-    expect(mainOf("/for-freelancers")).toContain('href="/for-creators"');
-    expect(mainOf("/for-creators")).toContain('href="/for-freelancers"');
+    expect(mainOf("/for-freelancers")).not.toContain('href="/for-creators"');
     for (const p of PATHS) {
       const m = mainOf(p);
       expect(m, p).toContain('href="/tools/deal-risk-checker"');

@@ -4,8 +4,8 @@
 people — digital marketing, SEO, growth, AI automation, web and software
 development, content and lead-generation agencies, and independent B2B
 consultants — in the United States, other international markets and India.
-Freelancers use it the same way, and creators use it for paid brand
-collaborations.
+Freelancers use it the same way. It is not a tool for creators or brand
+deals.
 **How can it help my SEO (or marketing, or AI automation) agency find
 clients?** Client Radar researches companies that match the clients you want
 — for example "US SaaS companies with 20–200 employees that need SEO" — and

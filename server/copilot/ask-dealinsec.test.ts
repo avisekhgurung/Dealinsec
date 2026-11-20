@@ -98,10 +98,12 @@ describe("the product knowledge files", () => {
     for (const f of files) expect(f.text, f.name).not.toMatch(/₹\s?\d/);
   });
 
-  it("lead with freelancers, consultants and small agencies, keep creators secondary, and promise no outcomes", () => {
+  it("lead with freelancers, consultants and small agencies, say it is not a creator tool, and promise no outcomes", () => {
     const product = files.find((f) => f.name === "product.md")!.text;
     expect(product.slice(0, 400)).toMatch(/client-acquisition and deal-to-payment workspace for\s+freelancers, consultants and small B2B service agencies/);
-    expect(product).toMatch(/not the main\s+audience/);
+    // Client work only (21 Nov 2026): no file presents creators or brand deals as an audience.
+    expect(product).toMatch(/not a tool for creators/);
+    for (const f of files) expect(f.text, f.name).not.toMatch(/creators (use|can use) it|creator's paid work|a secondary use/i);
     expect(product).toMatch(/does not guarantee clients/);
   });
 });

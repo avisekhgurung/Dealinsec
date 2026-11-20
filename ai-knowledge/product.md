@@ -9,8 +9,8 @@ Who it is for: freelancers, solo consultants and small B2B service agencies of
 about 1 to 10 people, including web development and software services,
 digital marketing, SEO, growth, AI automation, content and lead-generation
 businesses. It is launching first in India, and Indian businesses can find
-clients in India and abroad. Creators can use it for paid brand
-collaborations, but they are not the main audience.
+clients in India and abroad. It is not a tool for creators, influencers or
+brand deals.
 
 What it does not do: it does not guarantee clients, replies, meetings or
 sales; it is not a verified contact database (contact details are not always

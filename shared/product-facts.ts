@@ -57,8 +57,7 @@ export const PRIMARY_AUDIENCE = [
 ] as const;
 export const AUDIENCE_LINE =
   "freelancers, solo consultants and small B2B service agencies of about 1 to 10 people, including web development and software services, digital marketing, SEO, growth, AI automation, content and lead-generation businesses";
-/** Kept, but never the headline: older pages and tools for these still exist. */
-export const SECONDARY_AUDIENCE = ["creators who do paid brand collaborations"] as const;
+/** Client work only (21 Nov 2026, founder): DealInSec is not for creators or brand deals. No secondary audience. */
 
 export const MARKETS =
   "Launching first in India: plans are priced and paid in rupees, and onboarding, support and billing are set up for Indian agencies. Indian agencies can find clients in India and abroad: Client Radar searches the United States, the United Kingdom, Canada, Australia, the UAE, India and other countries, whichever you choose, wherever your own business is, and can list local businesses in a city (Siliguri, Pune, Austin or anywhere else) from Google Maps. Workspaces in other countries can use the free plan; documents follow each workspace's country and currency (50 currencies are supported).";
@@ -224,9 +223,9 @@ export const OUT_OF_DATE_CLAIMS: readonly { wrong: string; correct: string }[] =
     correct: `Pro is ${rupees(inr.monthly!.amount)} a month in India, paid once a month with no auto-renewal. There is no pay-per-contract or pay-per-deal credit model; optional credit packs only add extra Client Radar searches or AI drafts.`,
   },
   {
-    wrong: "that DealInSec is built for creators and brand collaborations first",
+    wrong: "that DealInSec is a tool for creators, influencers or brand collaborations",
     correct:
-      "freelancers, consultants and small B2B service agencies are the primary audience. Creators doing paid brand collaborations are a secondary audience the product still supports.",
+      "DealInSec is for freelancers, consultants and small B2B service agencies that sell services to clients. It is not a creator or brand-deal tool, and new workspaces are set up for client work only.",
   },
   {
     wrong: "any user count, customer total, rating or named customer",
@@ -255,7 +254,7 @@ ${ONE_LINER} ${TAGLINE}
 ${SUMMARY}
 
 ## Who it is for
-Primary: ${AUDIENCE_LINE}. Secondary (older pages and tools still exist): ${SECONDARY_AUDIENCE.join(" and ")}.
+${AUDIENCE_LINE}. Not a creator or brand-deal tool.
 ${MARKETS}
 
 ## The connected workflow

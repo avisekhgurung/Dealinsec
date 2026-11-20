@@ -195,7 +195,6 @@ function footer(region: "IN" | "global"): string {
       <a href="/freelance-business-management-software">Freelance Business Management</a>
       <a href="/crm-for-freelancers">CRM for Freelancers</a>
       <a href="/for-freelancers">For Freelancers</a>
-      <a href="/for-creators">For Creators</a>
       <a href="/find-local-clients">Find Local Clients</a>
       <a href="/ai-coworkers">AI Helpers</a>
       <a href="/tools/deal-risk-checker">Deal Risk Checker</a>
@@ -1047,7 +1046,7 @@ export const PAGES: CategoryPage[] = [
     <a class="rel-card" href="/blog/revision-limits">Revision limits<span>Setting a number and pricing the rest.</span></a>
     <a class="rel-card" href="/blog/freelance-payment-terms">Payment terms<span>Deposits, milestones and due dates.</span></a>
   </div>
-  <p class="muted" style="font-size:14px;margin-top:12px">Working with brands instead? See <a href="/for-creators">DealInSec for creators</a>. Comparing tools? See the <a href="/freelance-business-management-software">freelance business management software guide</a> and <a href="/bonsai-alternatives">Bonsai alternatives</a>.</p>
+  <p class="muted" style="font-size:14px;margin-top:12px">Comparing tools? See the <a href="/freelance-business-management-software">freelance business management software guide</a> and <a href="/bonsai-alternatives">Bonsai alternatives</a>.</p>
 </div></section>`,
     faq: [
       {
@@ -1077,123 +1076,6 @@ export const PAGES: CategoryPage[] = [
       {
         q: "Is the client's signature legally valid?",
         a: "The client accepts the agreement electronically and DealInSec records who accepted it, when and with which signature. It is not a certificate-based digital signature. Whether an agreement is enforceable depends on its terms and the law that applies, and this is not legal advice, so have a lawyer review anything high-value or unusual.",
-      },
-    ],
-  },
-
-  /* ── /for-creators — brand collaborations, any country ───────────────── */
-  {
-    path: "/for-creators",
-    region: "global",
-    updated: "2026-09-30",
-    metaTitle: "Brand Deal Agreements, Quotes and Invoices for Creators",
-    description:
-      "Turn a brand's offer into clear deliverables, usage rights and exclusivity terms, then send a quote, get it signed, invoice the brand and track payment. For creators and UGC creators.",
-    h1: "Turn brand offers into clear terms, signed agreements and paid invoices",
-    sub: "Paste the brand's message, see which terms are missing — usage rights, exclusivity, approval, payment timing — then send a quote, get the agreement signed, invoice the brand and track payment. For creators, UGC creators and influencers.",
-    chips: ["Usage rights and exclusivity", "Protection Check before you say yes", "Brand quote → agreement → invoice", "Free plan in every country", "Not legal advice"],
-    shortLabel: "For Creators",
-    sections: `
-<section><div class="wrap">
-  <h2>The problem with a brand offer in a DM</h2>
-  <p class="sec-sub">Brand deals usually start as a short message: “We'd love 2 Instagram Reels and 3 stories for $800. We'd also like to use the content for ads.” That is a real offer, and it leaves most of the deal open: how long the brand can use your content, whether ad use is included in the fee, whether you can work with competing brands, how many rounds of changes you owe and when you are paid.</p>
-  <div class="feat">
-    <div class="ft"><b>The deliverables are loose</b><p>“A few posts” or “some stories” can grow. A count, a format and a platform for each piece keep the brief from expanding after you agree.</p></div>
-    <div class="ft"><b>The usage is open</b><p>Posting content yourself is different from a brand running it as an ad. Without a stated channel and period, “use the content” has no end date.</p></div>
-    <div class="ft"><b>The exclusivity is assumed</b><p>Whether you can work with a competitor during or after the campaign should be a stated term, with a category and a length, not something both sides assume differently.</p></div>
-    <div class="ft"><b>The payment has no date</b><p>“We'll pay after posting” can become weeks. A deposit and a due date written down before you start are what make the fee arrive on a schedule.</p></div>
-  </div>
-</div></section>
-<section><div class="wrap">
-  <h2>Deal analysis: paste the message</h2>
-  <p class="sec-sub">Paste the brand's email or DM and DealInSec reads it into a brand deal: the brand, campaign, deliverables, platform, fee, deadline, revisions and any usage, exclusivity or approval terms it states. Anything the message doesn't say is shown as “Not specified”, never guessed, and nothing is created until you confirm.</p>
-  <div class="callout honest"><b>Try it without an account</b><p>The free <a href="/tools/deal-risk-checker">Deal Risk Checker</a> reads a pasted brand offer in your browser and lists what it says, what it leaves out and the questions to ask. The optional AI reading is the only step that sends the message anywhere, and only when you press it.</p></div>
-</div></section>
-<section><div class="wrap">
-  <h2>What the Protection Check looks at for a brand deal</h2>
-  <p class="sec-sub">It checks the wording of the terms and tells you what is worth clarifying before you say yes. Each finding says why it matters and what to ask. It is not legal advice, and a deal with no findings is not a guarantee of anything.</p>
-  <div class="tbl-scroll"><table class="cmp">
-    <tr><th>Check</th><th>What it asks</th></tr>
-    <tr><td><b>Usage rights</b></td><td>Where can the brand use the content, and does that include paid advertising?</td></tr>
-    <tr><td><b>Usage duration</b></td><td>For how long? Usage with no end date can turn a one-off fee into a permanent licence.</td></tr>
-    <tr><td><b>Open-ended wording</b></td><td>Does it say “in perpetuity” or “all media”?</td></tr>
-    <tr><td><b>Exclusivity</b></td><td>Is a competitor category ruled out, and for how long?</td></tr>
-    <tr><td><b>Approval</b></td><td>Who approves the content, how quickly, and how many rounds of changes are included?</td></tr>
-    <tr><td><b>Deliverables and platform</b></td><td>How many pieces, in what format, on which platform?</td></tr>
-    <tr><td><b>Payment timing</b></td><td>Is there a deposit, and when is the rest due?</td></tr>
-    <tr><td><b>Cancellation and ownership</b></td><td>What is owed if the campaign is cancelled, and who owns the content?</td></tr>
-  </table></div>
-</div></section>
-<section><div class="wrap">
-  <h2>Deliverables, usage rights and exclusivity, in plain terms</h2>
-  <h3>Deliverables</h3>
-  <p>A deliverable is one piece of content the brand is paying for: for example a Reel, a set of stories, a TikTok or a YouTube integration. Listing each with its platform and quantity is the cleanest way to say what the fee covers.</p>
-  <h3>Usage rights</h3>
-  <p>Usage rights describe what the brand may do with your content after it is made: post it on its own channels, run it as a paid ad, put it on its website, and for how long. Practice varies between brands and countries, so the useful habit is to ask and write the answer down. The Brand Collaboration deal type has fields for the usage rights and the usage duration, and whatever you enter is written into the quotation and the agreement.</p>
-  <h3>Exclusivity</h3>
-  <p>Exclusivity limits who else you can work with, usually a competing category for a set period. It matters because it can turn away other paid work. If a brand wants it, the category and the length are worth stating, and whether it changes the fee is worth asking.</p>
-  <p class="muted" style="font-size:14px">What you leave blank stays blank: nothing is filled in for you, and an agreement only states the terms the deal actually carries.</p>
-</div></section>
-<section><div class="wrap">
-  <h2>Quotation, agreement, invoice and payment record for a brand deal</h2>
-  <div class="feat">
-    <div class="ft"><b>Quotation</b><p>Brand, campaign, deliverables, platforms, usage, exclusivity, fee and payment terms in one document the brand can open from a link and accept, with no account.</p></div>
-    <div class="ft"><b>Agreement</b><p>Written from the deal's own terms, so the usage, exclusivity and approval you agreed are what the document says. The brand signs online, and the record shows who signed, when and with which signature.</p></div>
-    <div class="ft"><b>Invoice</b><p>An invoice raised from the agreement: deposit, balance or the full amount, in your currency, and never more than the agreement is worth.</p></div>
-    <div class="ft"><b>Payment tracking</b><p>See which brand payments are pending, due soon, overdue or paid. When one is late, DealInSec drafts a follow-up for you to review and send.</p></div>
-  </div>
-</div></section>
-<section><div class="wrap">
-  <h2>Example: one brand offer, before and after</h2>
-  <p class="sec-sub">An illustrative offer, not a real brand or customer.</p>
-  <div class="tbl-scroll"><table class="cmp">
-    <tr><th>The offer says</th><th>It doesn't say</th><th>What Protection Check would ask</th></tr>
-    <tr><td>2 Instagram Reels and 3 stories for $800</td><td>The deadline, or when payment is due</td><td>Confirm the posting dates and when the fee is paid.</td></tr>
-    <tr><td>“We'd also like to use the content for ads”</td><td>Which ad channels, for how long, and whether ads are in the fee</td><td>Ask which channels, how long, and whether ad use is included or charged separately.</td></tr>
-    <tr><td>—</td><td>Exclusivity, approval and revisions</td><td>Ask whether competitors are ruled out and for how long, who approves the content and how many rounds of changes are included.</td></tr>
-  </table></div>
-  <div class="callout honest"><b>What DealInSec doesn't do</b><p>It isn't a marketplace: it doesn't find you brand deals or connect you with brands. It doesn't collect payment; brands pay you directly and DealInSec records the status. It can't make a brand pay, has no time tracking, client portal or accounting, and doesn't send reminders by itself. It gives you clear terms in writing before you agree, documents that agree with each other and a dated record of what was accepted.</p></div>
-</div></section>
-<section><div class="wrap">
-  <h2>Free tools and guides for brand deals</h2>
-  <div class="rel-grid">
-    <a class="rel-card" href="/tools/deal-risk-checker">Deal Risk Checker<span>Paste a brand's message and see what's missing.</span></a>
-    <a class="rel-card" href="/tools/quotation-maker">Quotation maker<span>A professional quote as a PDF, in your currency.</span></a>
-    <a class="rel-card" href="/tools/bill-generator">Invoice generator<span>An invoice with your logo and details.</span></a>
-    <a class="rel-card" href="/tools/payment-reminder-email-generator">Payment reminder generator<span>A polite follow-up for a late payment.</span></a>
-    <a class="rel-card" href="/blog/freelance-payment-terms">Payment terms<span>Deposits, milestones and due dates.</span></a>
-    <a class="rel-card" href="/blog/freelance-contract-terms">Contract terms<span>What a contract should say.</span></a>
-  </div>
-  <p class="muted" style="font-size:14px;margin-top:12px">Doing client projects as well? See <a href="/for-freelancers">DealInSec for freelancers</a>.</p>
-</div></section>`,
-    faq: [
-      {
-        q: "Is DealInSec for creators and influencers?",
-        a: "Yes. When you sign up, choose “I work with brands” and the app uses brand wording, offers the Brand Collaboration deal type first and adds optional fields for campaign, usage rights, usage duration, exclusivity and approval. It is the same workflow and the same pricing as for client work, and you can change the setting any time.",
-      },
-      {
-        q: "What are usage rights in a brand deal?",
-        a: "Usage rights describe what the brand may do with your content after it is made, such as posting it on its own channels, running it as a paid ad or using it on its website, and for how long. Practice varies, so it is worth asking and writing the answer into the agreement.",
-      },
-      {
-        q: "What is exclusivity in an influencer agreement?",
-        a: "Exclusivity limits who else you can work with, usually a competing category for a set period. If a brand asks for it, the category and the length are worth stating, and whether it changes the fee is worth asking.",
-      },
-      {
-        q: "Do I need a written agreement for a brand collaboration?",
-        a: "Writing the terms down makes clear to both sides what was agreed: the deliverables, the fee and when it is paid, how the content may be used and for how long. Whether a particular document is enforceable depends on its terms and where you are, so this is not legal advice; for a high-value or unusual deal, have a lawyer review it.",
-      },
-      {
-        q: "Does DealInSec find brand deals or collect payment from brands?",
-        a: "No. It is not a marketplace and does not find deals. Brands pay you directly, and DealInSec records the status of each invoice. It can draft a payment reminder for you to review and send yourself.",
-      },
-      {
-        q: "Can I use DealInSec outside India?",
-        a: "Yes. The free plan, which covers deals, quotations, agreements, invoices and payment tracking with no monthly cap and needs no card, is open in every country, in 50 currencies. Paid plans can currently be bought in India only.",
-      },
-      {
-        q: "Is the brand's signature legally valid?",
-        a: "The brand accepts the agreement electronically and DealInSec records who accepted it, when and with which signature. It is not a certificate-based digital signature. Whether an agreement is enforceable depends on its terms and the law that applies, and this is not legal advice.",
       },
     ],
   },
