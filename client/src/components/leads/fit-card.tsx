@@ -1,7 +1,7 @@
 /** How well a lead matches the ideal client, with the reason for every signal. Renders nothing where the profile feature is off. */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, CircleHelp, X } from "lucide-react";
+import { Check, CircleHelp, X, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { IdealClientDialog } from "@/components/leads/ideal-client-dialog";
@@ -29,12 +29,12 @@ export function FitCard({ leadId }: { leadId: number }) {
   const f = data.fit;
 
   return (
-    <Card className="glass-card" data-testid="fit-card">
-      <CardContent className="space-y-2.5 p-4">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="fit-card">
+      <CardContent className="space-y-2.5 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Fit with your ideal client</p>
-            <p className="mt-0.5 break-words text-sm font-medium">{f.headline}</p>
+            <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Target className="h-4 w-4" /></span>Fit with your ideal client</p>
+            <p className="mt-2 break-words text-sm font-medium">{f.headline}</p>
           </div>
           <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", VERDICT_STYLE[f.verdict])} data-testid={`fit-${f.verdict}`}>{VERDICT_LABEL[f.verdict]}</span>
         </div>

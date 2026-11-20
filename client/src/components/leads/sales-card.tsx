@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { CircleHelp, Lightbulb, Loader2, Search } from "lucide-react";
+import { CircleHelp, Lightbulb, Loader2, Search, Globe, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -58,12 +58,12 @@ function ResearchPanel({ leadId, hasWebsite }: { leadId: number; hasWebsite: boo
   const dropped = r?.summary ? Object.values(r.summary.rejected).reduce((n, v) => n + v, 0) : 0;
 
   return (
-    <Card className="glass-card" data-testid="research-panel">
-      <CardContent className="space-y-2.5 p-4">
+    <Card className="rounded-3xl border bg-card shadow-sm" data-testid="research-panel">
+      <CardContent className="space-y-2.5 p-5">
         {/* On a phone the words go above the button, not into the narrow column beside it. */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Research</p>
+            <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight mb-1"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Globe className="h-4 w-4" /></span>Research</p>
             {!r && <p className="text-sm text-muted-foreground" data-testid="research-none">{hasWebsite ? "Not researched yet. I read the company's own website and record what it says, with the exact words as evidence." : "Add the company's website to this lead to research it."}</p>}
             {wasRunning && <p className="flex items-center gap-2 text-sm" data-testid="research-running"><Loader2 className="h-3.5 w-3.5 animate-spin" />Reading the company's website…</p>}
             {r?.status === "done" && r.summary && (
@@ -101,12 +101,12 @@ function useFinishedRefresh(runId: number | null) {
 export function SalesCard({ leadId, hasWebsite = true, showNextAction = true }: { leadId: number; hasWebsite?: boolean; showNextAction?: boolean }) {
   const score = useQuery<{ score: LeadScore }>({ queryKey: [scoreUrl(leadId)], retry: false });
   const next = useQuery<{ next: NextAction }>({ queryKey: [nextActionUrl(leadId)], retry: false });
-  if (score.isLoading || next.isLoading) return <Card className="glass-card" data-testid="sales-card-loading"><CardContent className="p-4"><div className="h-4 w-1/3 animate-pulse rounded bg-muted" /></CardContent></Card>;
+  if (score.isLoading || next.isLoading) return <Card className="rounded-3xl border bg-card shadow-sm" data-testid="sales-card-loading"><CardContent className="p-4"><div className="h-4 w-1/3 animate-pulse rounded bg-muted" /></CardContent></Card>;
   // The score failing must not take research and outreach down with it: those panels stand on their own.
   if (score.error || next.error || !score.data || !next.data) {
     return (
       <div className="space-y-3" data-testid="sales-card">
-        <Card className="glass-card" data-testid="score-error">
+        <Card className="rounded-3xl border bg-card shadow-sm" data-testid="score-error">
           <CardContent className="flex items-center justify-between gap-3 p-4">
             <p className="text-sm text-muted-foreground">The lead score couldn't be loaded.</p>
             <Button variant="outline" size="sm" onClick={() => { void score.refetch(); void next.refetch(); }}>Try again</Button>
@@ -133,12 +133,12 @@ export function SalesCard({ leadId, hasWebsite = true, showNextAction = true }: 
         </Card>
       )}
 
-      <Card className="glass-card" data-testid="score-card">
-        <CardContent className="space-y-3 p-4">
+      <Card className="rounded-3xl border bg-card shadow-sm" data-testid="score-card">
+        <CardContent className="space-y-3 p-5">
           <div className="flex items-baseline justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Lead score</p>
-              <p className="text-2xl font-bold tabular-nums" data-testid="score-total">{s.total}<span className="text-sm font-medium text-muted-foreground"> / 100</span></p>
+              <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight mb-1"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Gauge className="h-4 w-4" /></span>Lead score</p>
+              <p className="text-3xl font-extrabold tabular-nums tracking-tight" data-testid="score-total">{s.total}<span className="text-sm font-medium text-muted-foreground"> / 100</span></p>
             </div>
             <div className="text-right text-xs text-muted-foreground">
               <p data-testid="score-confidence">{CONFIDENCE[s.confidence]}</p>

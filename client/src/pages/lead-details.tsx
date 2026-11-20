@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
-import { AlertTriangle, ArrowLeft, ArrowRight, RotateCcw, Trash2, Check, CircleHelp, ExternalLink, Handshake, Lightbulb, Pencil, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, RotateCcw, Trash2, Check, CircleHelp, ExternalLink, Handshake, Lightbulb, Pencil, Sparkles, Building2, ShieldOff, ListPlus, CalendarClock, FilePlus2, StickyNote } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { DetailSkeleton, DetailUnavailable } from "@/components/document/detail-states";
 import { FitCard } from "@/components/leads/fit-card";
@@ -68,7 +68,7 @@ const ACTION_TARGET: Partial<Record<ActionKey, { label: string; to: "outreach" |
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 rounded-2xl bg-muted/40 px-3.5 py-2.5">
       <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className="break-words text-sm font-medium">{children}</p>
     </div>
@@ -350,7 +350,8 @@ export default function LeadDetailsPage() {
           <TabsContent value="overview" className="mt-4 space-y-3">
             <SalesCard leadId={lead.id} hasWebsite={!!lead.website} showNextAction={false} />
             <FitCard leadId={lead.id} />
-            <Card className="glass-card"><CardContent className="grid gap-x-4 gap-y-3 p-4 sm:grid-cols-2">
+            <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="grid gap-2.5 p-5 sm:grid-cols-2">
+              <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight sm:col-span-2"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><Building2 className="h-4 w-4" /></span>Company details</p>
               <Fact label="Website">{lead.website ? <a className="inline-flex items-center gap-1 text-primary hover:underline" href={safeHref(lead.website) ?? `https://${lead.website}`} target="_blank" rel="noopener noreferrer">{lead.website}<ExternalLink className="h-3 w-3" /></a> : "—"}</Fact>
               <Fact label="Estimated value">{value ?? "—"}</Fact>
               <Fact label="Industry">{lead.industry || "—"}</Fact>
@@ -364,13 +365,16 @@ export default function LeadDetailsPage() {
               {lead.lostReason && <div className="sm:col-span-2"><Fact label="Lost because">{lead.lostReason}</Fact></div>}
             </CardContent></Card>
             {/* Where to look for the owner: their own profiles, or public searches the person opens (shared/social-paths.ts). */}
-            {!lead.doNotContact && !lead.archivedAt && <Card className="glass-card"><CardContent className="p-4"><LeadSocialCard leadId={lead.id} company={lead.companyName} location={lead.location} lead={lead} canWrite={memberCan(user as any, "outreach.send")} /></CardContent></Card>}
-            <Card className="glass-card"><CardContent className="flex items-start justify-between gap-4 p-4" data-testid="contact-permission">
-              <div className="min-w-0">
-                <Label htmlFor="lead-do-not-contact" className="text-sm font-semibold">Do not contact</Label>
+            {!lead.doNotContact && !lead.archivedAt && <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="p-5"><LeadSocialCard leadId={lead.id} company={lead.companyName} location={lead.location} lead={lead} canWrite={memberCan(user as any, "outreach.send")} /></CardContent></Card>}
+            <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="flex items-start justify-between gap-4 p-5" data-testid="contact-permission">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-700 ring-1 ring-rose-500/20 dark:text-rose-300" aria-hidden><ShieldOff className="h-4 w-4" /></span>
+                <div className="min-w-0">
+                <Label htmlFor="lead-do-not-contact" className="text-sm font-bold tracking-tight">Do not contact</Label>
                 <p id="lead-do-not-contact-help" className="mt-0.5 text-xs text-muted-foreground">
                   {lead.doNotContact ? "On: nothing can be drafted, approved, opened or recorded as sent to this lead." : "Off. Switch on when the company or contact asks not to be contacted: unsent messages to it are discarded."}
                 </p>
+                </div>
               </div>
               {canEdit && !lead.archivedAt ? (
                 <Switch id="lead-do-not-contact" aria-describedby="lead-do-not-contact-help" checked={!!lead.doNotContact} disabled={contactPermission.isPending} data-testid="switch-do-not-contact"
@@ -392,7 +396,8 @@ export default function LeadDetailsPage() {
 
           <TabsContent value="tickets" className="mt-4 space-y-3">
             {canEdit && open && (
-              <Card className="glass-card"><CardContent className="space-y-3 p-4">
+              <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="space-y-3 p-5">
+                <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><ListPlus className="h-4 w-4" /></span>Add a next step</p>
                 <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (ticket.title.trim()) addTicket.mutate(); }}>
                   <div className="space-y-1.5"><Label htmlFor="ticket-title" className="text-xs">Next step</Label>
                     <Input id="ticket-title" placeholder="Send intro email" value={ticket.title} maxLength={200} onChange={(e) => setTicket({ ...ticket, title: e.target.value })} data-testid="input-ticket-title" /></div>
@@ -403,39 +408,42 @@ export default function LeadDetailsPage() {
                     <div className="space-y-1.5"><Label htmlFor="ticket-due" className="text-xs">Due</Label>
                       <Input id="ticket-due" type="date" value={ticket.dueAt} onChange={(e) => setTicket({ ...ticket, dueAt: e.target.value })} data-testid="input-ticket-due" /></div>
                   </div>
-                  <Button type="submit" size="sm" disabled={!ticket.title.trim() || addTicket.isPending} data-testid="button-add-ticket">Add step</Button>
+                  <Button type="submit" size="sm" className="gradient-btn text-white" disabled={!ticket.title.trim() || addTicket.isPending} data-testid="button-add-ticket">Add step</Button>
                 </form>
               </CardContent></Card>
             )}
-            {openTickets.length === 0 && <p className="px-1 text-sm text-muted-foreground">No open steps.{open ? " Add the next thing you plan to do for this lead." : ""}</p>}
+            {openTickets.length === 0 && <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">No open steps.{open ? " Add the next thing you plan to do for this lead." : ""}</p>}
             <ul className="space-y-2">
               {openTickets.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background p-3" data-testid={`ticket-${t.id}`}>
+                <li key={t.id} className={cn("flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-sm", isOverdue(t.dueAt) && "border-rose-300/70 dark:border-rose-900/60")} data-testid={`ticket-${t.id}`}>
+                  <div className="flex min-w-0 items-start gap-3">
+                  <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", isOverdue(t.dueAt) ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300")} aria-hidden><CalendarClock className="h-3.5 w-3.5" /></span>
                   <div className="min-w-0">
                     <p className="break-words text-sm font-medium">{t.title}</p>
                     <p className={cn("text-xs", isOverdue(t.dueAt) ? "font-semibold text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
                       {t.kind.replace("_", " ")}{t.dueAt ? ` · ${isOverdue(t.dueAt) ? "overdue, was due" : "due"} ${dateLabel(t.dueAt, locale)}` : ""}
                     </p>
                   </div>
+                  </div>
                   {canEdit && <Button size="sm" variant="outline" onClick={() => closeTicket.mutate({ tid: t.id, status: "done" })} disabled={closeTicket.isPending} data-testid={`done-ticket-${t.id}`}><Check className="mr-1 h-3.5 w-3.5" />Done</Button>}
                 </li>
               ))}
             </ul>
             {closedTickets.length > 0 && (
-              <div><p className="mb-1 mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Closed</p>
-                <ul className="space-y-1">{closedTickets.map((t) => <li key={t.id} className="text-sm text-muted-foreground line-through decoration-muted-foreground/50">{t.title}</li>)}</ul></div>
+              <div className="rounded-2xl bg-muted/30 px-4 py-3"><p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Closed</p>
+                <ul className="space-y-1">{closedTickets.map((t) => <li key={t.id} className="flex items-center gap-2 text-sm text-muted-foreground"><Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden /><span className="line-through decoration-muted-foreground/50">{t.title}</span></li>)}</ul></div>
             )}
           </TabsContent>
 
           <TabsContent value="evidence" className="mt-4 space-y-3">
-            <p className="px-1 text-xs text-muted-foreground">What we believe about this company, and how we know. A fact is only <b>confirmed</b> with the page it came from and the words on it; anything else is labelled as a reading or unknown.</p>
-            {data.claims.length === 0 && <p className="px-1 text-sm text-muted-foreground">Nothing recorded yet.{lead.website ? " Research the company from the Overview tab, or record a fact below." : ""}</p>}
+            <p className="rounded-2xl border border-sky-200/70 bg-sky-50/50 px-4 py-3 text-xs text-muted-foreground dark:border-sky-900/50 dark:bg-sky-950/20">What we believe about this company, and how we know. A fact is only <b>confirmed</b> with the page it came from and the words on it; anything else is labelled as a reading or unknown.</p>
+            {data.claims.length === 0 && <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">Nothing recorded yet.{lead.website ? " Research the company from the Overview tab, or record a fact below." : ""}</p>}
             <ul className="space-y-2">
               {data.claims.map((c) => {
                 const prov = claimProvenance(c);
                 const Icon = CLAIM_ICON[c.status] ?? CircleHelp;
                 return (
-                  <li key={c.id} className="rounded-xl border bg-background p-3" data-testid={`claim-${c.id}`}>
+                  <li key={c.id} className="rounded-2xl border bg-card p-4 shadow-sm" data-testid={`claim-${c.id}`}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{c.field.replace(/_/g, " ")}</p><p className="break-words text-sm font-medium">{c.value}</p></div>
                       <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", CLAIM_STYLE[c.status])} title={CLAIM_STATUS_HINT[c.status]} data-testid={`claim-status-${c.status}`}>
@@ -460,7 +468,8 @@ export default function LeadDetailsPage() {
               })}
             </ul>
             {canEdit && !lead.archivedAt && (
-              <Card className="glass-card"><CardContent className="p-4">
+              <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="space-y-3 p-5">
+                <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><FilePlus2 className="h-4 w-4" /></span>Record a fact</p>
                 <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setClaimError(null); addClaim.mutate(); }}>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5"><Label htmlFor="claim-field" className="text-xs">About</Label><Input id="claim-field" placeholder="headcount, hiring…" value={claim.field} maxLength={60} onChange={(e) => setClaim({ ...claim, field: e.target.value })} data-testid="input-claim-field" /></div>
@@ -476,7 +485,7 @@ export default function LeadDetailsPage() {
                     </div>
                   )}
                   {claimError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400" data-testid="claim-error">{claimError}</p>}
-                  <Button type="submit" size="sm" disabled={!claim.field.trim() || !claim.value.trim() || addClaim.isPending} data-testid="button-add-claim">Record fact</Button>
+                  <Button type="submit" size="sm" className="gradient-btn text-white" disabled={!claim.field.trim() || !claim.value.trim() || addClaim.isPending} data-testid="button-add-claim">Record fact</Button>
                 </form>
               </CardContent></Card>
             )}
@@ -484,22 +493,24 @@ export default function LeadDetailsPage() {
 
           <TabsContent value="timeline" className="mt-4 space-y-3">
             {canEdit && !lead.archivedAt && (
-              <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote.mutate(); }}>
+              <form className="space-y-3 rounded-3xl border bg-card shadow-sm p-5" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote.mutate(); }}>
+                <p className="flex items-center gap-2.5 text-sm font-bold tracking-tight"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300" aria-hidden><StickyNote className="h-4 w-4" /></span>Add a note</p>
                 <Textarea placeholder="Add a note: what was said, decided or learned" rows={2} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} data-testid="input-note" />
-                <Button type="submit" size="sm" disabled={!note.trim() || addNote.isPending} data-testid="button-add-note">Add note</Button>
+                <Button type="submit" size="sm" className="gradient-btn text-white" disabled={!note.trim() || addNote.isPending} data-testid="button-add-note">Add note</Button>
               </form>
             )}
-            <ol className="space-y-3 border-l border-border pl-4">
+            <div className="rounded-3xl border bg-card p-5 shadow-sm">
+            <ol className="ml-1.5 space-y-4 border-l-2 border-emerald-500/20 pl-5">
               {data.events.map((e) => {
                 const d = (e.data ?? {}) as Record<string, any>;
                 const detail = activityDetail(e.kind, d, (s) => stageLabel(s as LeadStatus));
                 const thread = activityThreadId(d);
                 return (
                   <li key={e.id} className="relative" data-testid={`event-${e.kind}`}>
-                    <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-border" />
+                    <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 ring-4 ring-emerald-500/15" />
                     <p className="text-sm font-medium">{EVENT_LABEL[e.kind] ?? e.kind.replace(/_/g, " ")}</p>
                     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
-                    {e.kind === "note" && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{String(d.text ?? "")}</p>}
+                    {e.kind === "note" && <p className="mt-1 whitespace-pre-wrap break-words rounded-2xl bg-muted/40 px-3 py-2 text-sm text-muted-foreground">{String(d.text ?? "")}</p>}
                     <p className="text-[11px] text-muted-foreground">
                       {activityActor(e)} · {dateLabel(e.createdAt, locale)}
                       {thread && <> · <Link href={conversationHref(thread)} className="text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400">View conversation</Link></>}
@@ -509,6 +520,7 @@ export default function LeadDetailsPage() {
                 );
               })}
             </ol>
+            </div>
           </TabsContent>
         </Tabs>
       </main>
