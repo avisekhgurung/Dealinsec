@@ -14,7 +14,7 @@ import { QUOTED_BLOCK, STAFF_BLOCK } from "@shared/staff";
 import { composePageText, datedItemsBlock, pageDatesLine, type PageDates, type PageParts } from "@shared/page-dates";
 import { pageDatesFromHtml } from "./page-dates";
 import { emailsInHtml, emailsInText } from "@shared/site-emails";
-import { contactMarkup, type SiteMarkupView } from "@shared/site-signals";
+import { contactMarkup, pageMarkup, type SiteMarkupView } from "@shared/site-signals";
 import { fetchPublicPage, realPageIO, validatePublicUrl } from "../knowledge/net-guard";
 import { callJson, str } from "../discovery/http";
 import { DiscoveryError } from "../discovery/types";
@@ -73,7 +73,7 @@ export function siteMarkup(html: string, now: Date): SiteMarkup {
     const y = Number(m[1]);
     if (y >= 1995 && y <= thisYear + 1 && (copyrightYear === null || y > copyrightYear)) { copyrightYear = y; copyrightText = m[0].replace(/&copy;|&#169;/gi, "©").replace(/&ndash;/gi, "–").replace(/\s+/g, " ").trim().slice(0, 60); }
   }
-  return { viewport, copyrightYear, copyrightText, ...contactMarkup(html) };
+  return { viewport, copyrightYear, copyrightText, ...contactMarkup(html), ...pageMarkup(html) };
 }
 
 /** One fetched HTML page as the built-in reader returns it (no network here: fixtures run through exactly this). */

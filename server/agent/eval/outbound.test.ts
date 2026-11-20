@@ -31,6 +31,7 @@ import { join } from "node:path";
 import { addToLeads, cancelRun, findContacts, generateAngle, getProspect, getRun, listRuns, parseIcp, prospectCard, researchProspect, setProspectFeedback, startRun } from "../../outbound/service";
 import { LeaseLost, MAX_TOKENS, clearPageCache, enrichOne, pipelineDeps, researchOne, stepRun, type PipelineDeps } from "../../outbound/pipeline";
 import { outboundWorkflow } from "../../outbound/runner";
+import { SITE_SIGNAL_KINDS } from "@shared/site-signals";
 import { angleSystemPrompt, angleUserMessage } from "../../outbound/prompts";
 import { failureReport } from "../../outbound/diagnostics";
 import { parseIcpFallback } from "@shared/icp";
@@ -272,7 +273,7 @@ describe("the definition-of-done run", () => {
     // Every confirmed claim from page text carries its quote and source. A site observation (deterministic, from the markup,
     // no model) may be an absence with nothing to quote; it still carries its source and what was checked.
     expect(fs.filter((f) => f.status === "confirmed" && f.type !== "site_signal").every((f) => f.quote && f.sourceUrl)).toBe(true);
-    expect(fs.filter((f) => f.type === "site_signal").every((f) => f.sourceUrl && f.batch === "site_check" && ["no_viewport", "old_copyright"].includes(f.meta?.signal))).toBe(true);
+    expect(fs.filter((f) => f.type === "site_signal").every((f) => f.sourceUrl && f.batch === "site_check" && (SITE_SIGNAL_KINDS as readonly string[]).includes(f.meta?.signal))).toBe(true);
   });
   it("a stale signal is no reason to reach out: the 2023 job post doesn't make Acme ready or score timing", async () => {
     const id = await start(); await drive(id);
@@ -1519,12 +1520,17 @@ describe("website observations, contact status and feedback", () => {
     const id = await start(); await drive(id);
     const nw = world().outbound.prospects.find((p) => p.domain === "northwind.com")!;
     const obs = world().outbound.findings.filter((f) => f.prospectId === nw.id && f.type === "site_signal");
-    expect(obs.map((f) => f.meta.signal)).toEqual(["old_copyright"]);                     // it has a viewport tag
+    // It has a viewport tag; the fixture's head carries no meta description and no tracking code (the 20 Nov checks).
+    expect(obs.map((f) => f.meta.signal)).toEqual(["old_copyright", "weak_search_listing", "no_analytics"]);
     expect(obs[0]).toMatchObject({ kind: "fact", sourceUrl: "https://northwind.com/", sourceType: "website", batch: "site_check", quote: "© 2019" });
     const acme = world().outbound.prospects.find((p) => p.domain === "acmegrowth.io")!;
-    expect(world().outbound.findings.filter((f) => f.prospectId === acme.id && f.type === "site_signal").map((f) => f.meta.signal)).toEqual(["no_viewport"]);
+    expect(world().outbound.findings.filter((f) => f.prospectId === acme.id && f.type === "site_signal").map((f) => f.meta.signal)).toEqual(["no_viewport", "weak_search_listing", "no_analytics"]);
     const brief = await getProspect(user(), nw.id, deps()) as any;
-    expect(brief.brief.prospect.siteSignals).toEqual(["The home page's copyright notice reads 2019"]);
+    expect(brief.brief.prospect.siteSignals).toEqual([
+      "The home page's copyright notice reads 2019",
+      "The home page has no meta description (the text Google shows under the link)",
+      "No analytics or ad-tracking code was found in the home page's HTML",
+    ]);
     // An observation never makes a prospect ready or adds a reason to reach out.
     expect(brief.brief.prospect.blockers).not.toContain("site_signal");
     // …nor the reason an angle gives (live review, Oct 20: an angle built on a copyright line): the model never sees it.
