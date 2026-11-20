@@ -64,6 +64,31 @@ export function progressState(stage: string, status: string): ("done" | "current
   return FIRST_RUN_PROGRESS.map((p, i) => (finished || at > i ? "done" : at === i ? "current" : "todo"));
 }
 
+/**
+ * The live numbers on the first-run screen while a search works (21 Nov 2026: the wait is the moment a new person
+ * decides whether this is worth anything, so it shows real work, not a spinner). Straight from the run's own counters;
+ * a number the run hasn't reported yet is 0, never a guess.
+ */
+export function liveStats(c: Partial<Record<"discovered" | "verified" | "icpMatch" | "researched", number>> | null | undefined): { key: string; label: string; value: number }[] {
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+  return [
+    { key: "found", label: "Companies found", value: n(c?.discovered) },
+    { key: "read", label: "Websites read", value: n(c?.verified) },
+    { key: "fit", label: "Fit your client", value: n(c?.icpMatch) },
+    { key: "researched", label: "Researched in depth", value: n(c?.researched) },
+  ];
+}
+
+/** The websites being worked on right now, newest first, for the "reading…" line: only real domains the run holds. */
+export function readingNow(cards: { domain: string; status: string; researched?: boolean }[], max = 3): string[] {
+  return cards.filter((c) => c.status !== "rejected" && !c.researched && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(c.domain)).slice(-max).reverse().map((c) => c.domain);
+}
+
+/** What one researched lead costs on a plan, rounded to whole rupees (₹999 for 50 is about ₹20). Null when it can't be said. */
+export function perLeadRupees(monthlyPrice: number, monthlyLeads: number): number | null {
+  return Number.isFinite(monthlyPrice) && Number.isFinite(monthlyLeads) && monthlyPrice > 0 && monthlyLeads > 0 ? Math.round(monthlyPrice / monthlyLeads) : null;
+}
+
 /** The grade of a Client Radar card (the same rule as the prospect table, from the card's own fields). */
 export function cardGrade(c: { status: string; fit: { verdict: string } | null; classification?: string; contact?: string }): { grade: Grade; reason: string } {
   const v = c.fit?.verdict;

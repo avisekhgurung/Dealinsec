@@ -53,3 +53,26 @@ describe("best leads first", () => {
     expect(out.map((c: any) => c.id)).toEqual([3, 2, 1]);
   });
 });
+
+describe("the live first-run screen (21 Nov 2026)", () => {
+  it("shows the run's own counters, and 0 for anything not reported yet", async () => {
+    const { liveStats } = await import("./first-run");
+    expect(liveStats({ discovered: 24, verified: 11, icpMatch: 6 }).map((s) => s.value)).toEqual([24, 11, 6, 0]);
+    expect(liveStats(null).map((s) => s.value)).toEqual([0, 0, 0, 0]);
+    expect(liveStats({ discovered: -3, verified: Number.NaN, icpMatch: 2.7 } as any).map((s) => s.value)).toEqual([0, 0, 2, 0]);
+  });
+  it("names only real domains being worked on, newest first", async () => {
+    const { readingNow } = await import("./first-run");
+    const cards = [
+      { domain: "a.in", status: "verified" }, { domain: "b.com", status: "rejected" }, { domain: "c.co.in", status: "candidate" },
+      { domain: "d.io", status: "verified", researched: true }, { domain: "not a domain", status: "candidate" }, { domain: "e.org", status: "candidate" },
+    ];
+    expect(readingNow(cards)).toEqual(["e.org", "c.co.in", "a.in"]);
+  });
+  it("prices a researched lead honestly from the plan, or says nothing", async () => {
+    const { perLeadRupees } = await import("./first-run");
+    expect(perLeadRupees(999, 50)).toBe(20);
+    expect(perLeadRupees(2999, 200)).toBe(15);
+    expect(perLeadRupees(999, 0)).toBeNull();
+  });
+});

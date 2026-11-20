@@ -1240,3 +1240,20 @@ button:not(:disabled):active,
    The banner sits 5.5rem up on phones/tablets and 1.25rem up on desktop, roughly 9rem tall. */
 html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 16rem; }
 @media (min-width: 1024px) { html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 11rem; } }
+
+/* ── First run (/start): the live search screen (21 Nov 2026) ─────────────────────────────────────────────── */
+.dis-radar { position: relative; border-radius: 9999px; background:
+  radial-gradient(circle, transparent 0 31%, rgb(16 185 129 / 0.16) 31.5% 32.5%, transparent 33% 64%, rgb(16 185 129 / 0.16) 64.5% 65.5%, transparent 66%),
+  radial-gradient(circle at center, rgb(16 185 129 / 0.10), transparent 70%); }
+.dis-radar::before { content: ""; position: absolute; inset: 0; border-radius: 9999px;
+  background: conic-gradient(from 0deg, rgb(16 185 129 / 0.55), rgb(16 185 129 / 0) 70deg, transparent 360deg);
+  animation: dis-orb-spin 2.6s linear infinite; }
+.dis-radar::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: 9999px; background: rgb(16 185 129); box-shadow: 0 0 0 6px rgb(16 185 129 / 0.18); }
+.dis-blip { position: absolute; width: 8px; height: 8px; border-radius: 9999px; background: rgb(20 184 166);
+  box-shadow: 0 0 10px rgb(20 184 166 / 0.8); animation: dis-blip 2.6s ease-out infinite; }
+@keyframes dis-blip { 0% { opacity: 0; transform: scale(0.4); } 15% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.8); } }
+.dis-rise { animation: dis-rise 0.5s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .dis-radar::before, .dis-blip, .dis-rise { animation: none; }
+}
