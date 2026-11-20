@@ -31,7 +31,7 @@ describe("followUpState", () => {
 
   it("a recorded reply wins over everything", () => {
     const s = followUpState(sent(2, 5), [sent(1, 2, "2026-11-06T09:00:00.000Z"), sent(2, 5)], { state: "due_later", label: "", dueAt: null, waiting: false });
-    expect(s).toEqual({ kind: "replied", repliedAt: "2026-11-06T09:00:00.000Z" });
+    expect(s).toEqual({ kind: "replied", repliedAt: "2026-11-06T09:00:00.000Z", lastSentId: 2 });
   });
 
   it("after both follow-ups: over, all sent; stopped early: over, not all sent", () => {

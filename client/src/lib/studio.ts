@@ -59,6 +59,8 @@ export interface EmailMessage {
   id: number; status: "variant" | "draft" | "approved" | "sending" | "sent" | "cancelled"; subject: string; body: string; bodyHash: string;
   to: string | null; toSource: "lead" | "site" | null; edited: boolean; createdBy: string; createdAt: string; approvedAt: string | null; sentAt: string | null;
   strategy?: string | null; variantGroup?: string | null; byAi?: boolean;
+  /** The first email, a written follow-up, or an answer to their reply. Older servers omit it. */
+  kind?: "first" | "follow_up" | "reply";
 }
 export interface EmailMessages { messages: EmailMessage[]; /** What comes next after a sent email (server/sales/followups.ts). Older servers omit it. */ followUp?: FollowUpView | null; gap?: "address" | "facts" | null; hasWebsite?: boolean; /** The saved ideal client's verdict on this lead, and what writing to it will do. Older servers omit both. */ fit?: FitGate | null; fitStale?: boolean }
 
@@ -106,7 +108,7 @@ export function fromEmail(m: EmailMessage, events: LeadEventView[]): StudioMessa
   const stateLabel = repliedAt ? "Reply recorded" : m.status === "sent" ? (sentBy === "dealinsec" ? "Sent from your email" : "You marked it sent")
     : ({ variant: "Version to choose from", draft: "Draft", approved: "Approved, not sent", sending: "Sending from your email…", cancelled: "Discarded" } as const)[m.status];
   return {
-    source: "email", id: m.id, channel: "email", kind: "email", kindLabel: "First email", status: m.status, stateLabel, subject: m.subject, body: m.body,
+    source: "email", id: m.id, channel: "email", kind: "email", kindLabel: m.kind === "reply" ? "Answer to their reply" : m.kind === "follow_up" ? "Follow-up" : "First email", status: m.status, stateLabel, subject: m.subject, body: m.body,
     bodyHash: m.bodyHash, to: m.to, byAi: m.byAi !== false, edited: m.edited, createdAt: m.createdAt, sentAt: m.sentAt,
     sentBy, repliedAt, strategy: m.strategy ?? null,
   };
@@ -235,4 +237,15 @@ export function suggestedDestinations(c: LeadIntelligence["contact"] | undefined
   if (s?.x) out.x = { to: s.x, from: "the X link on their website" };
   if (s?.facebook) out.messenger = { to: s.facebook, from: "the Facebook link on their website" };
   return out;
+}
+
+/* ── "Paste their reply" (shared/reply-intent.ts; server/sales/outreach.ts readReply, answerReply) ── */
+export const replyReadUrl = (leadId: number) => `/api/sales/leads/${leadId}/reply/read`;
+export const replyAnswerUrl = (leadId: number) => `/api/sales/leads/${leadId}/reply/answer`;
+export interface ReplyAnswerResult {
+  intent: string;
+  recorded: "replied" | "opted_out" | "none";
+  movedTo: string | null;
+  message: EmailMessage | null;
+  draftProblem: { code: string; message: string; topUp?: string } | null;
 }

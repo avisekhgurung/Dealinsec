@@ -10,6 +10,7 @@ import { versionFor } from "../sales/outreach-prompt";
 import { CHANNEL_PROMPT_VERSION } from "../channels/prompt";
 import { RESEARCH_PROMPT_VERSION } from "../sales/research-prompt";
 import { PROMPT_VERSIONS } from "../outbound/prompts";
+import { REPLY_ANSWER_VERSION } from "../sales/reply-prompt";
 import { OUTREACH_STRATEGIES } from "@shared/outreach-strategy";
 
 describe("prompt versions fit llm_calls.prompt_version", () => {
@@ -21,7 +22,7 @@ describe("prompt versions fit llm_calls.prompt_version", () => {
       ...REWRITE_ACTIONS.map(rewriteVersion), TWEAK_VERSION,
       ...OUTREACH_STRATEGIES.map((s) => versionFor(s)),
       CHANNEL_PROMPT_VERSION, RESEARCH_PROMPT_VERSION, "followup-t1", ...Object.values(PROMPT_VERSIONS),
-      "zee-brief-v1", "team-summary-v1",
+      "zee-brief-v1", "team-summary-v1", REPLY_ANSWER_VERSION,
     ];
     const tooLong = all.filter((v) => v.length > PROMPT_VERSION_MAX);
     expect(tooLong).toEqual([]);
@@ -30,6 +31,9 @@ describe("prompt versions fit llm_calls.prompt_version", () => {
     for (const a of REWRITE_ACTIONS) expect(rewriteVersion(a).startsWith("draft-")).toBe(false);
     expect(TWEAK_VERSION.startsWith("draft-")).toBe(false);
     expect(TWEAK_VERSION.startsWith("rw-")).toBe(true);
+  });
+  it("an answer to a pasted reply IS counted as an AI draft", () => {
+    expect(REPLY_ANSWER_VERSION.startsWith("draft-")).toBe(true);
   });
 });
 

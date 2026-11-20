@@ -22,7 +22,7 @@ import { agentLog } from "../agent/log";
 import { leadsTablesReady } from "../leads/store";
 import * as sales from "../services/sales";
 import { getResearch, startResearch } from "./research";
-import { addSuppression, approveMessage, cancelMessage, chooseVariant, draftOutreach, draftOutreachVariants, editDraft, listMessages, listOutreachQueue, listSuppressions, markSent, openApproved, recordOutcome, removeSuppression, rewriteDraft, tweakDraft, writeOwnMessage } from "./outreach";
+import { addSuppression, answerReply, approveMessage, cancelMessage, chooseVariant, draftOutreach, draftOutreachVariants, editDraft, listMessages, listOutreachQueue, listSuppressions, readReply, markSent, openApproved, recordOutcome, removeSuppression, rewriteDraft, tweakDraft, writeOwnMessage } from "./outreach";
 import { messagesTablesReady } from "./message-store";
 import { strategyStats } from "./strategy-stats";
 import { salesTablesReady } from "./research-store";
@@ -130,6 +130,9 @@ export function registerSalesRoutes(app: Express) {
     if (req.body?.variants === true) return reply(res, await draftOutreachVariants(req.user, id, opts), (r) => ({ variants: r.variants, retried: r.retried, fit: r.fit }), 201);
     return reply(res, await draftOutreach(req.user, id, opts), (r) => ({ message: r.message, retried: r.retried, fit: r.fit }), 201);
   }));
+  // "Paste their reply": read it by fixed rules (nothing stored, no model), then record it and, if asked, draft the answer.
+  app.post("/api/sales/leads/:id/reply/read", isAuthenticated, gate, messagesGate, guarded("sales_reply_read", async (req, res, id) => { res.setHeader("Cache-Control", "no-store"); return reply(res, await readReply(req.user, id, req.body), (r) => ({ intent: r.intent })); }));
+  app.post("/api/sales/leads/:id/reply/answer", isAuthenticated, gate, messagesGate, guarded("sales_reply_answer", async (req, res, id) => reply(res, await answerReply(req.user, id, req.body), (r) => ({ intent: r.intent, recorded: r.recorded, movedTo: r.movedTo, message: r.message, draftProblem: r.draftProblem }))));
   app.post("/api/sales/messages/:id/choose", isAuthenticated, gate, messagesGate, guarded("sales_message_choose", async (req, res, id) => reply(res, await chooseVariant(req.user, id, req.body?.bodyHash), (r) => ({ message: r.message, already: r.already }))));
   app.patch("/api/sales/messages/:id", isAuthenticated, gate, messagesGate, guarded("sales_message_edit", async (req, res, id) => reply(res, await editDraft(req.user, id, req.body), (r) => ({ message: r.message }))));
   app.post("/api/sales/messages/:id/approve", isAuthenticated, gate, messagesGate, guarded("sales_message_approve", async (req, res, id) => reply(res, await approveMessage(req.user, id, req.body?.bodyHash), (r) => ({ message: r.message, already: r.already }))));

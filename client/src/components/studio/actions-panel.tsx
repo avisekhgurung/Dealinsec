@@ -31,6 +31,7 @@ import { useSendFromGmail } from "@/lib/gmail";
 import type { FollowUpView } from "@shared/campaign";
 import { followUpCopy, followUpState } from "@/lib/follow-up-state";
 import { FOLLOW_UP_SUMMARY } from "@shared/email-connect-guide";
+import { ReplyPasteDialog } from "./reply-paste";
 
 export interface ActionsPanelProps {
   leadId: number;
@@ -231,11 +232,6 @@ export function ActionsPanel(p: ActionsPanelProps) {
   const fState = simple && isEmail ? followUpState(m, p.emails ?? [], p.followUp) : null;
   const fCopy = fState ? followUpCopy(fState, p.company) : null;
   const openFollowUpTicket = followUps[0] ?? null;
-  const theyReplied = useMutation({
-    mutationFn: (sentId: number) => leadCall("POST", messageUrl(sentId, "outcome"), { outcome: "replied" }),
-    onSuccess: () => { toast({ title: "Recorded: they replied", description: `No more follow-ups go to ${p.company}.` }); void refreshLeads(); p.refresh(); },
-    onError: fail("Couldn't record it"),
-  });
   const stopFollowUps = useMutation({
     // Closing the follow-up reminder stops the whole sequence on the server (a draft waiting is discarded with it);
     // with no reminder left, the waiting draft itself is discarded, which ends the sequence just the same.
@@ -253,16 +249,15 @@ export function ActionsPanel(p: ActionsPanelProps) {
     if (fState?.kind === "ready") return "If they still don't reply, one last follow-up is written for you in 5 working days.";
     return "If they don't reply, a short follow-up is written for you in 3 working days. Nothing goes out by itself.";
   };
-  const askReplied = async (sentId: number) => {
-    const ok = await confirm({ title: `Did ${p.company} reply?`, description: "Follow-ups to them stop, and the lead moves to Replied. Answer them from your own email.", confirmText: "Yes, they replied" });
-    if (ok) theyReplied.mutate(sentId);
-  };
+  /** "They replied" opens the paste box (reply-paste.tsx): what they wrote, what it is about, and Mika's answer. */
+  const [pasteFor, setPasteFor] = useState<{ sentId: number | null } | null>(null);
+  const askReplied = (sentId: number | null) => setPasteFor({ sentId });
   const askStop = async () => {
     const ok = await confirm({ title: fState?.kind === "ready" ? "Skip this follow-up?" : "Stop follow-ups?", description: `No more follow-ups to ${p.company} are written. Nothing was sent.`, confirmText: fState?.kind === "ready" ? "Skip it" : "Stop them" });
     if (ok) stopFollowUps.mutate();
   };
 
-  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing || sendingNow || theyReplied.isPending || stopFollowUps.isPending;
+  const busy = approve.isPending || markSent.isPending || discard.isPending || emailHandOut.isPending || saveTo.isPending || !!handing || sendingNow || stopFollowUps.isPending;
   const unsent = !!m && ["draft", "approved"].includes(m.status);
   const openHref = m && !isEmail ? openUrlFor({ channel: p.channel, to: m.to, subject: null, body: m.body }, p.company) : null;
   // Instagram's and Messenger's message links only open for someone already signed in to that app here; signed out
@@ -308,10 +303,17 @@ export function ActionsPanel(p: ActionsPanelProps) {
           <div className={cn("space-y-2 rounded-xl border p-3", fState.kind === "ready" ? "border-amber-300/70 bg-amber-50/70 dark:border-amber-500/40 dark:bg-amber-500/10" : "border-border/70")}>
             <p className="text-sm font-semibold" data-testid="studio-followup-title">{fCopy.title}</p>
             <p className="text-xs text-muted-foreground" data-testid="studio-followup-note">{fCopy.note}</p>
+            {p.canEdit && fState.kind === "replied" && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button size="sm" variant="outline" onClick={() => askReplied(fState.lastSentId)} disabled={busy} data-testid="studio-followup-replied-again">
+                  <MessageSquareReply className="mr-1.5 h-4 w-4" />Paste their reply
+                </Button>
+              </div>
+            )}
             {p.canEdit && fState.kind !== "replied" && (
               <div className="flex flex-wrap gap-2 pt-1">
-                <Button size="sm" variant="outline" onClick={() => void askReplied(fState.lastSentId)} disabled={busy} data-testid="studio-followup-replied">
-                  {theyReplied.isPending ? <Spin /> : <MessageSquareReply className="mr-1.5 h-4 w-4" />}They replied
+                <Button size="sm" variant="outline" onClick={() => askReplied(fState.lastSentId)} disabled={busy} data-testid="studio-followup-replied">
+                  <MessageSquareReply className="mr-1.5 h-4 w-4" />They replied
                 </Button>
                 {(fState.kind === "ready" || fState.kind === "planned") && (
                   <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void askStop()} disabled={busy} data-testid="studio-followup-stop">
@@ -365,6 +367,11 @@ export function ActionsPanel(p: ActionsPanelProps) {
               : <p className="text-xs text-muted-foreground">DealInSec never sends anything. It can't see whether you sent it or what they replied.</p>}
             {isEmail && !gmail.ready && (
               <p className="text-xs text-muted-foreground" data-testid="studio-connect-hint">Want to send emails from here? <Link href="/settings?tab=email" className="font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-300">Connect your email</Link> in Settings (takes 2 minutes).</p>
+            )}
+            {isEmail && m.status === "approved" && !fState && (
+              <Button variant="ghost" size="sm" className="self-start" onClick={() => askReplied(null)} disabled={busy || p.dirty} data-testid="studio-handover-replied">
+                <MessageSquareReply className="mr-1.5 h-4 w-4" />Sent it and they replied? Paste it here
+              </Button>
             )}
             <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => void discardIt()} disabled={busy} data-testid="studio-discard"><XIcon className="mr-1.5 h-4 w-4" />Discard draft</Button>
           </div>
@@ -472,6 +479,7 @@ export function ActionsPanel(p: ActionsPanelProps) {
       </Block>}
 
       {m && <ReplyDialog open={replyOpen} onOpenChange={setReplyOpen} leadId={p.leadId} channel={p.channel} message={m} refresh={p.refresh} />}
+      <ReplyPasteDialog open={!!pasteFor} onOpenChange={(v) => { if (!v) setPasteFor(null); }} leadId={p.leadId} company={p.company} sentId={pasteFor?.sentId ?? null} refresh={p.refresh} />
       <FollowUpDialog open={fuOpen} onOpenChange={setFuOpen} leadId={p.leadId} channel={p.channel} refresh={p.refresh} />
     </section>
   );

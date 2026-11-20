@@ -131,7 +131,7 @@ export const FOLLOW_UP_STEPS = [
   { title: "You send the first email", text: "Press Send on the message. It goes out from your own email address." },
   { title: "No reply in 3 working days?", text: "DealInSec writes a short follow-up for you. You read it, then press Send, or Skip." },
   { title: "Still no reply 5 working days later?", text: "One last follow-up, the same way. After that, no more emails go to them." },
-  { title: "They replied?", text: "Press \"They replied\" on the message page. DealInSec can't read your inbox, so this is how follow-ups stop." },
+  { title: "They replied?", text: "Press \"They replied\" on the message page and paste what they wrote. DealInSec can't read your inbox, so this is how follow-ups stop, and Mika can draft your answer." },
 ] as const;
 
 /** The same process in one line, for notes under a Send button. */

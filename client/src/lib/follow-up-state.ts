@@ -25,7 +25,7 @@ export type FollowUpState =
   /** Sent; the next follow-up will be written on `dueAt` unless they reply first. */
   | { kind: "planned"; step: number; of: number; dueAt: string | null; lastSentAt: string | null; lastSentId: number }
   /** They replied: no more follow-ups. */
-  | { kind: "replied"; repliedAt: string }
+  | { kind: "replied"; repliedAt: string; lastSentId: number }
   /** Sent and nothing more is planned: every follow-up went out, or the person stopped them. */
   | { kind: "over"; allSent: boolean; lastSentId: number };
 
@@ -41,7 +41,7 @@ export function followUpState(current: FollowUpEmail | null, emails: FollowUpEma
   if (!sent.length) return null;
   const last = sent[sent.length - 1];
   const replied = sent.map((m) => m.repliedAt).filter((x): x is string => !!x).sort((a, b) => time(b) - time(a))[0];
-  if (replied) return { kind: "replied", repliedAt: replied };
+  if (replied) return { kind: "replied", repliedAt: replied, lastSentId: last.id };
   const step = Math.min(sent.length, FOLLOW_UP_COUNT); // the first email, then follow-up 1, then 2
   const unsent = !!current && ["draft", "approved", "sending", "uncertain", "failed"].includes(current.status);
   if (unsent && followUp && (followUp.state === "to_review" || followUp.state === "approved")) {
@@ -79,7 +79,7 @@ export function followUpCopy(s: FollowUpState, company: string, now: Date = new 
       note: `If ${company} hasn't replied by then, a short follow-up is written here for you to read and send. Nothing goes out by itself. DealInSec can't see your inbox, so if they reply, press "They replied".`,
     };
   }
-  if (s.kind === "replied") return { title: "They replied", note: `No more follow-ups to ${company}. Carry on the conversation in your own email.` };
+  if (s.kind === "replied") return { title: "They replied", note: `No more follow-ups to ${company}. When they write again, paste it here and Mika can draft your answer.` };
   return s.allSent
     ? { title: "All follow-ups sent", note: `That's the last one. No more emails go to ${company} unless you write one.` }
     : { title: "No follow-up planned", note: `No more follow-ups to ${company} are planned.` };

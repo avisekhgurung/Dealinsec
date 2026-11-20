@@ -31,7 +31,7 @@ import { basisOf, buildDraftEvidence, distinctLeads, type DraftEvidence, type Ev
 import { MAX_VARIANTS, selectStrategies, type OutreachStrategy, type StrategyChoice } from "@shared/outreach-strategy";
 import { scoreDraft, type Scorecard } from "@shared/draft-scorecard";
 import { hashDraft } from "@shared/outreach-hash";
-import { FOLLOW_UP_DAYS, OUTCOMES, SUPPRESSION_REASON_LABEL, isRemovable, parseSuppressionInput, pathToContacted, suppressionKeys, type Outcome, type SuppressionReason } from "@shared/outreach-safety";
+import { FOLLOW_UP_DAYS, OUTCOMES, SUPPRESSION_REASON_LABEL, isRemovable, normalEmail, parseSuppressionInput, pathToContacted, suppressionKeys, type Outcome, type SuppressionReason } from "@shared/outreach-safety";
 import { latestPerField, normField, type ScoreClaim } from "@shared/lead-score";
 import { dailyLimit, modelFor } from "@shared/llm-cost";
 import { canMove, type LeadStatus } from "@shared/leads";
@@ -52,6 +52,9 @@ import { relatedKnowledge } from "../services/knowledge";
 import { createTicket, fail, getLead, moveLead, readGate, updateLead, writeGate, type Result, type Who } from "../services/leads";
 import { storage } from "../storage";
 import { draftSystemPrompt, draftUserMessage, versionFor, type DraftInput } from "./outreach-prompt";
+import { REPLY_ANSWER_VERSION, replySubject, replySystemPrompt, replyUserMessage } from "./reply-prompt";
+import { REPLY_INTENTS, REPLY_NOTE_MAX, REPLY_TEXT_MAX, REPLY_TEXT_MIN, classifyIntent, intentEffect, type ReplyIntent } from "@shared/reply-intent";
+import { classifyReply } from "../mail/reply-rules";
 import type { DraftStyle } from "../profiles/style";
 import { profileStyleView, type ProfileStyleView } from "@shared/acquisition-profile";
 import { followUpView, type FollowUpView } from "@shared/campaign";
@@ -84,6 +87,8 @@ export interface MessageView {
   strategy: string | null; variantGroup: string | null;
   /** Written by a model (false: the person wrote it themselves). A follow-up's fixed text counts as written for them. */
   byAi: boolean;
+  /** What this message is in the conversation: the first email, a written follow-up, or an answer to their reply. */
+  kind: "first" | "follow_up" | "reply";
   /** The deterministic quality card (shared/draft-scorecard.ts), measured on read for versions and drafts. Never a prediction. */
   scorecard?: Scorecard;
 }
@@ -92,6 +97,7 @@ export const messageView = (m: LeadMessageRow): MessageView => ({
   id: m.id, leadId: m.leadId, status: m.status, subject: m.subject ?? "", body: m.body, bodyHash: m.bodyHash, to: m.toAddress, toSource: m.toSource,
   edited: m.edited, createdBy: m.createdBy, createdAt: iso(m.createdAt)!, approvedAt: iso(m.approvedAt), sentAt: iso(m.sentAt),
   strategy: m.strategy ?? null, variantGroup: m.variantGroup ?? null, byAi: !!m.promptVersion,
+  kind: m.promptVersion === REPLY_ANSWER_VERSION ? "reply" : m.promptVersion?.startsWith("followup-") ? "follow_up" : "first",
 });
 
 const NOT_SETUP = () => fail(503, "MESSAGES_NOT_SETUP", "Outreach drafts aren't set up on this server yet.");
@@ -1126,4 +1132,177 @@ export async function discardUnsentForLead(orgId: string, leadId: number, actorU
     if (done) { n++; await leadsStore.addEvent(orgId, leadId, { kind: "draft_cancelled", data: { messageId: m.id, why: "do_not_contact" }, actor: "user", actorUserId }); }
   }
   return n;
+}
+
+
+/* ── "Paste their reply" ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+const replyText = (raw: unknown): string | null => {
+  const t = typeof (raw as { text?: unknown })?.text === "string" ? (raw as { text: string }).text.replace(/\r\n/g, "\n").trim() : "";
+  return t.length >= REPLY_TEXT_MIN && t.length <= REPLY_TEXT_MAX ? t : null;
+};
+
+/**
+ * What a pasted reply is about, by fixed rules only (shared/reply-intent.ts over the mailbox classifier's safety
+ * rules). No model, nothing stored: a first guess the person sees and can change before they record anything.
+ */
+export async function readReply(user: Who, leadId: number, raw: unknown): Promise<Result<{ intent: ReplyIntent }>> {
+  const gate = writeGate(user);
+  if (gate) return gate;
+  const text = replyText(raw);
+  if (!text) return fail(400, "invalid", `Paste what they wrote, up to ${REPLY_TEXT_MAX} characters.`);
+  const got = await getLead(user, leadId);
+  if (!got.ok) return got;
+  return { ok: true, intent: classifyIntent(text, classifyReply({ kind: "reply", subject: null, text })) };
+}
+
+export interface ReplyAnswer {
+  intent: ReplyIntent;
+  /** What was recorded on the message they answered: a reply, an opt-out, or nothing (an auto-reply). */
+  recorded: "replied" | "opted_out" | "none";
+  movedTo: string | null;
+  /** The answer Mika drafted, when one was asked for and could be written. */
+  message: MessageView | null;
+  /** Why no answer was drafted although one was asked for. The reply itself is recorded either way. */
+  draftProblem: { code: string; message: string; topUp?: string } | null;
+}
+
+/**
+ * The person pasted a client's reply and confirmed what it is about. This records it on the message they answered
+ * (follow-ups stop and the lead moves on; an opt-out goes on the do-not-contact list; an auto-reply changes nothing),
+ * keeps the first REPLY_NOTE_MAX characters on the lead's timeline, and, when asked, has Mika draft an answer for
+ * the person to read and send themselves.
+ *
+ * A message handed over (copied, or opened in Gmail) but never marked sent is recorded as sent first: a reply to it
+ * is the person telling us it went out. With nothing sent or handed over there is nothing to have replied to.
+ *
+ * The answer is one bounded model call, counted as one AI draft of the plan, under the same daily and budget caps,
+ * and checked by the same content rules as any draft (no price, link, guarantee or instruction-like text; nothing
+ * about the sender beyond their own words). Two rules of a FIRST message don't apply to an answer and are not run:
+ * "talks as if you had already spoken" (they have) and "offers to prepare something" (a proposal they asked for).
+ * The pasted words are sent to the model only here, never by readReply, and are not stored beyond the note.
+ */
+export async function answerReply(user: Who, leadId: number, raw: unknown, d: Partial<OutreachDeps> = {}): Promise<Result<ReplyAnswer>> {
+  const deps = { ...defaults(), ...d };
+  const gate = writeGate(user);
+  if (gate) return gate;
+  if (!(await ready())) return NOT_SETUP();
+  const text = replyText(raw);
+  const intent = (raw as { intent?: unknown })?.intent;
+  const wantDraft = (raw as { draft?: unknown })?.draft === true;
+  if (!text) return fail(400, "invalid", `Paste what they wrote, up to ${REPLY_TEXT_MAX} characters.`);
+  if (typeof intent !== "string" || !(REPLY_INTENTS as readonly string[]).includes(intent)) return fail(400, "invalid", "Say what their reply is about.");
+  const what = intent as ReplyIntent, effect = intentEffect(what);
+  const got = await getLead(user, leadId);
+  if (!got.ok) return got;
+  const orgId = user.organizationId!;
+
+  // An auto-reply is not an answer: nothing is recorded and follow-ups stay planned.
+  if (effect.record === "none") return { ok: true, intent: what, recorded: "none", movedTo: null, message: null, draftProblem: null };
+
+  // The message they answered: the latest one sent. One handed over but never marked sent is recorded as sent now.
+  const latestSent = (rows: LeadMessageRow[]) => rows.filter((m) => m.status === "sent").sort((a, b) => new Date(b.sentAt ?? 0).getTime() - new Date(a.sentAt ?? 0).getTime() || b.id - a.id)[0] ?? null;
+  let rows = await deps.store.listForLead(orgId, leadId);
+  if (rows.some((m) => m.status === "sending")) return SENDING();
+  let sent = latestSent(rows);
+  if (!sent) {
+    const handed = rows.find((m) => m.status === "approved");
+    if (!handed) return fail(409, "nothing_sent", "There's no message to this lead here yet, so there's nothing they could have replied to. Write and send one first, or move the lead to Replied on its page.");
+    const marked = await markSent(user, handed.id, d);
+    if (!marked.ok) return marked;
+    rows = await deps.store.listForLead(orgId, leadId);
+    sent = latestSent(rows);
+    if (!sent) return fail(409, "nothing_sent", "That message couldn't be recorded as sent, so the reply wasn't recorded either. Try again.");
+  }
+
+  const outcome = await recordOutcome(user, sent.id, { outcome: effect.record }, d);
+  if (!outcome.ok) return outcome;
+  let movedTo = outcome.movedTo;
+  if (effect.record === "opted_out") return { ok: true, intent: what, recorded: "opted_out", movedTo, message: null, draftProblem: null };
+
+  // What it said, on the lead's timeline: the same "reply_recorded" entry the Studio's reply note writes
+  // (server/outreach-studio/service.ts recordReplyNote), with the first words only. "Wants to meet" moves the stage
+  // on, stepwise, as it does there. Best effort: the reply itself is already recorded.
+  if (effect.note) {
+    try {
+      await leadsStore.addEvent(orgId, leadId, { kind: "reply_recorded", data: { channel: "email", outcome: effect.note, note: text.replace(/\s+/g, " ").slice(0, REPLY_NOTE_MAX), messageId: sent.id, pasted: true }, actor: "user", actorUserId: user.id });
+      if (effect.note === "meeting") {
+        const m = await moveLead(user, leadId, "meeting", { actor: "user" }).catch(() => null);
+        if (m?.ok) movedTo = "meeting";
+      }
+    } catch (e) { agentLog("error", { errorType: (e as Error)?.name ?? "Error", where: "sales_reply_note" }); }
+  }
+  const done = (message: MessageView | null, draftProblem: ReplyAnswer["draftProblem"] = null): Result<ReplyAnswer> => ({ ok: true, intent: what, recorded: "replied", movedTo, message, draftProblem });
+  if (!wantDraft || !effect.answer) return done(null);
+  const problem = (r: { code: string; message: string; topUp?: unknown }) => done(null, { code: r.code, message: r.message, ...(typeof r.topUp === "string" ? { topUp: r.topUp } : {}) });
+
+  // ── the answer ──
+  const fresh = await getLead(user, leadId);
+  if (!fresh.ok) return problem(fresh);
+  const lead = fresh.detail.lead;
+  const stop = blocked(lead);
+  if (stop) return problem(stop);
+  const to = normalEmail(sent.toAddress);
+  if (!to) return problem({ code: "no_address", message: "The message they answered has no email address on it, so an answer can't be addressed. Write it in your own email." });
+  const listed = await suppressionBlock(orgId, to, deps);
+  if (listed) return problem(listed);
+  const waiting = await deps.store.unsent(orgId, leadId); // a waiting follow-up was cancelled with the reply; anything left is the person's own
+  if (waiting) return problem({ code: "draft_exists", message: "This lead already has a message waiting. Send or discard it, then ask for the answer again." });
+
+  const tier = await outboundTier(user);
+  const plan = outboundAllowance(tier);
+  const allowance = { since: new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * 86_400_000), max: plan.monthlyDrafts, prefix: AI_DRAFT_VERSION_PREFIX, credit: creditSpec("draft") };
+  const draftLimit = () => tier === "free"
+    ? { code: "NO_CREDITS", message: `You've used the free plan's ${plan.monthlyDrafts} AI drafts for this 30-day period. Their reply is recorded. Write your answer yourself, upgrade to Pro, or buy extra AI drafts.`, topUp: "draft" }
+    : { code: "draft_allowance", message: `You've used the ${plan.monthlyDrafts} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period. Their reply is recorded. Write your answer yourself, or buy extra AI drafts.`, topUp: "draft" };
+  if ((await deps.store.countAiDrafts(orgId, allowance.since, allowance.prefix)) >= allowance.max && !(await creditsCover(orgId, "draft", deps.now()))) return problem(draftLimit());
+  try { await assertWithinCap("draft", orgId); }
+  catch (e) { const cf = capFail(e); if (cf) return problem(cf); throw e; }
+
+  const [org, ideal] = await Promise.all([storage.getOrganization(orgId), getIdealClient(user)]);
+  const offer = ideal.ok ? { about: ideal.profile.about, services: ideal.profile.services } : { about: null, services: [] };
+  const subject = replySubject(sent.subject);
+  const ctx = { to, siteHost: siteHost(lead.domain || (() => { try { return new URL(lead.website ?? "").hostname; } catch { return ""; } })()) };
+  // What their own sent email already says (a link, a price they quoted) may be said again; nothing new may.
+  const person = personSupplied("", `${sent.subject ?? ""}\n${sent.body}`);
+  const scope = { sampleOffered: true, offer };
+  const kind = what as Exclude<ReplyIntent, "opt_out" | "out_of_office">;
+  const trace = { task: "draft" as const, orgId, userId: user.id, leadId, promptVersion: REPLY_ANSWER_VERSION };
+  const messages: ChatMessage[] = [
+    { role: "system", content: replySystemPrompt(kind) },
+    { role: "user", content: replyUserMessage({ sender: { name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || org?.name || "The team", business: org?.name ?? "" }, offer, company: lead.companyName, greetName: lead.contactName?.trim() || null, subject, sent: { subject: sent.subject ?? "", body: sent.body }, reply: text }) },
+  ];
+  let draft: { subject: string; body: string } | null = null, issues: Issue[] = [];
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const reply = await deps.chat(trace, messages, { maxTokens: 1500, model: modelFor("draft") });
+      const got2 = asDraft(reply.content);
+      draft = got2 ? { subject, body: got2.body } : null; // the subject is ours, whatever the model returned
+      issues = draft
+        ? [...checkDraft(draft, ctx, person).filter((i) => i.code !== "false_history"), ...scopeIssues(draft, scope)]
+        : [{ code: "body_length", message: "Reply with only the JSON object: {\"subject\":...,\"body\":...}." }];
+      if (!issues.length) break;
+      messages.push({ role: "assistant", content: reply.content ?? "" }, { role: "user", content: `That reply cannot be used. Fix these problems and return the JSON object again:\n${issuesForRetry(issues)}` });
+    }
+  } catch (e) {
+    const cf = capFail(e);
+    if (cf) return problem(cf);
+    agentLog("error", { errorType: (e as Error)?.name ?? "Error", where: "sales_reply_answer", code: e instanceof ProviderError ? e.code : "internal" }); // never the text
+    return problem({ code: "model_unavailable", message: "Mika couldn't write the answer just now. Their reply is recorded. Try again, or write the answer yourself." });
+  }
+  if (!draft || issues.length) return problem({ code: "draft_rejected", message: "Mika's answer didn't pass the safety checks, so it wasn't saved. Their reply is recorded. Write the answer yourself." });
+
+  let row: LeadMessageRow;
+  try {
+    row = await deps.store.create({
+      orgId, leadId, subject: draft.subject, body: draft.body, bodyHash: hashDraft(draft.subject, draft.body), toAddress: to, toSource: (sent.toSource as "lead" | "site") ?? "lead",
+      researchId: null, claimIds: [], promptVersion: REPLY_ANSWER_VERSION, by: "user", userId: user.id, now: deps.now(), allowance,
+    });
+  } catch (e) {
+    if (e instanceof DraftExists) return problem({ code: "draft_exists", message: "This lead already has a message waiting. Send or discard it, then ask for the answer again." });
+    if (e instanceof DraftAllowanceReached) return problem(draftLimit());
+    throw e;
+  }
+  await leadsStore.addEvent(orgId, leadId, { kind: "draft_created", data: { messageId: row.id, reply: true, intent: what }, actor: "user", actorUserId: user.id });
+  return done(messageView(row));
 }
