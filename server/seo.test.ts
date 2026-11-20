@@ -494,7 +494,7 @@ describe("invoice due date calculator page", () => {
 
   it("has one product CTA, tracked by the existing seo_cta_click rule, that says reminders are drafted not sent", () => {
     expect(visible).not.toContain('class="cta-band"');
-    expect(visible).toContain('href="/auth?mode=signup&ref=tool_due_date" data-cta');
+    expect(visible).toContain('href="/auth?mode=signup&ref=tool_due_date&intent=get_paid" data-cta');
     expect(visible).toMatch(/It only drafts: you review the reminder and send it yourself/);
   });
 });
@@ -916,5 +916,40 @@ describe("no trial is offered anywhere public", () => {
     }
     expect(llmsTxt("https://www.dealinsec.com")).not.toMatch(OFFER);
     expect(landingSeoBody()).not.toMatch(OFFER);
+  });
+});
+
+describe("the signup offer matches what the reader came for (21 Nov 2026)", () => {
+  const { pages: all } = renderAll();
+  const signups = (html: string) => Array.from(html.matchAll(/href="(\/auth\?[^"]+)"/g)).map((m) => m[1].replace(/&amp;/g, "&"));
+  it("a getting-paid post offers the invoices side, and every signup on it carries intent=get_paid", () => {
+    const html = all.get("/blog/reminder-email-templates")!;
+    expect(html).toContain("Know who owes you, without the spreadsheet");
+    expect(html).toContain("Start free: track your invoices");
+    const links = signups(html);
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) expect(l).toBe("/auth?mode=signup&ref=blog_paid&intent=get_paid");
+  });
+  it("a quotation or agreement post offers the paperwork side", () => {
+    const p = POSTS.find((x) => x.cluster === "client-workflow")!;
+    const html = all.get(`/blog/${p.slug}`)!;
+    expect(html).toContain("Quote, agree and invoice from one deal");
+    for (const l of signups(html)) expect(l).toBe("/auth?mode=signup&ref=blog_paperwork&intent=get_paid");
+  });
+  it("a finding-clients post keeps the client-finding offer, with no intent", () => {
+    const html = all.get("/blog/find-international-clients-from-india")!;
+    expect(html).not.toContain("Know who owes you");
+    for (const l of signups(html)) expect(l).toBe("/auth?mode=signup&ref=blog");
+  });
+  it("the invoice-format pages offer a free account to keep invoices, beside the free tool", () => {
+    const html = all.get("/tools/invoice-format/for-chartered-accountants")!;
+    expect(html).toContain('data-testid="invoice-format-signup"');
+    expect(signups(html)).toContain("/auth?mode=signup&ref=tool_invoice_format&intent=get_paid");
+    expect(html).toContain("Create a CA &amp; Accounting invoice free"); // the free tool stays the main button
+  });
+  it("the offers promise nothing DealInSec doesn't do: it drafts the reminder, the person sends it", () => {
+    const html = all.get("/blog/reminder-email-templates")!;
+    expect(html).toMatch(/drafted for you to send yourself/);
+    expect(html).not.toMatch(/DealInSec (sends|collects)/);
   });
 });

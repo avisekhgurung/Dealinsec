@@ -26,6 +26,11 @@ describe("homepage copy", () => {
     expect(sections).toContain("deal to invoice is free on every plan");
     expect(sections).toContain('"Get started free"');
     expect(sections).toContain("Watch the demo");
+    // Signing up is the hero's main action again (21 Nov 2026), with the demo beside it and a signup under the player.
+    expect(sections).toContain(`"Start free"`);
+    expect(sections).toContain("Start free: find your first clients"); // under the demo player
+    expect(sections).toContain('data-testid="demo-under-cta"');
+    expect(sections).toContain('data-testid="demo-end-cta"');
     expect(sections).toContain("No credit card required");
     expect(sections).toContain("you read it and send it yourself. Nothing is sent automatically.");
     // Sold in researched leads (20 Nov 2026): Free is a sample of researched leads, not "searches".

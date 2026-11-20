@@ -215,7 +215,34 @@ const STYLES = `<style>
   .seq-wrap .seq{margin:0;min-width:520px}
 </style>`;
 
-function header(): string {
+/**
+ * What the reader came for, by the post's cluster (21 Nov 2026). Most visitors from Google land on getting-paid posts
+ * (reminder templates, advance terms, overdue invoices): people chasing money, who were offered client-finding. They
+ * now get the part of DealInSec that answers their problem (invoices, who hasn't paid, a drafted reminder: free on
+ * every plan), and their signup carries that intent into onboarding (`intent=get_paid`, client/src/lib/first-goal.ts).
+ */
+type CtaIntent = "clients" | "paid" | "paperwork";
+const intentFor = (c: Cluster | undefined): CtaIntent => (c === "getting-paid" ? "paid" : c === "client-workflow" || c === "protection" ? "paperwork" : "clients");
+const SIGNUP_FOR: Record<CtaIntent, string> = {
+  clients: SIGNUP,
+  paid: "/auth?mode=signup&ref=blog_paid&intent=get_paid",
+  paperwork: "/auth?mode=signup&ref=blog_paperwork&intent=get_paid",
+};
+const BAND_FOR: Record<CtaIntent, { h: string; p: string; btn: string } | null> = {
+  clients: null,
+  paid: {
+    h: "Know who owes you, without the spreadsheet",
+    p: "Raise the invoice, see at a glance who hasn't paid and how late, and get the reminder drafted for you to send yourself. Invoices, quotations and agreements are free on every plan, with no monthly cap. And when you want new clients, Client Radar finds them.",
+    btn: "Start free: track your invoices →",
+  },
+  paperwork: {
+    h: "Quote, agree and invoice from one deal",
+    p: "Turn each deal into a quotation, an agreement your client signs online and invoices that always match. Free on every plan, with no monthly cap. And when you want new clients, Client Radar finds them.",
+    btn: "Start free: make your first quotation →",
+  },
+};
+
+function header(intent: CtaIntent = "clients"): string {
   return `<header class="site"><div class="wrap">
     <a class="brand" href="/" aria-label="DealInSec home">${LOGO_SVG}<span class="brand-text">Deal<span class="brand-accent">InSec</span></span></a>
     <nav class="nav">
@@ -225,7 +252,7 @@ function header(): string {
       <a href="/tools">Free Tools</a>
       <a href="mailto:support@dealinsec.com">Contact</a>
     </nav>
-    <a class="btn" href="${SIGNUP}" data-cta>Get started free →</a>
+    <a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>Get started free →</a>
   </div></header>`;
 }
 
@@ -248,7 +275,14 @@ function footer(): string {
 }
 
 /** Bottom-of-page conversion band — every blog page funnels into the app. */
-function ctaBand(): string {
+function ctaBand(intent: CtaIntent = "clients"): string {
+  const b = BAND_FOR[intent];
+  if (b) return `<div class="cta-band"><div class="wrap">
+    <h2>${esc(b.h)}</h2>
+    <p>${esc(b.p)}</p>
+    <a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>${esc(b.btn)}</a>
+    <span class="sub-note">No card required · Free plan in every country</span>
+  </div></div>`;
   return `<div class="cta-band"><div class="wrap">
     <h2>${TAGLINE}</h2>
     <p>DealInSec helps freelancers and small agencies find clients with Client Radar, get help from two AI helpers (Nibo and Mika), and turn each won deal into a quotation, an agreement signed online and invoices that always agree with each other — and shows who hasn't paid.</p>
@@ -265,6 +299,8 @@ function shell(o: {
   bodyHtml: string;
   ogType?: string;
   ogImage?: HeroImage;
+  /** What the reader came for (a post's cluster); the index and other pages keep the general offer. */
+  intent?: CtaIntent;
 }): string {
   const canonical = SITE_ORIGIN + o.canonicalPath;
   const ld = o.jsonLd
@@ -304,9 +340,9 @@ ${STYLES}
 ${ld}
 </head>
 <body>
-${header()}
+${header(o.intent)}
 ${o.bodyHtml}
-${ctaBand()}
+${ctaBand(o.intent)}
 ${footer()}
 ${o.bodyHtml.includes('class="tpl"') ? COPY_SCRIPT : ""}
 </body>
@@ -3337,8 +3373,15 @@ export function guidesHtml(): string {
   return `<ul>${groups.join("")}</ul>`;
 }
 
+/** A post's own signup links (written as SIGNUP, raw or escaped) carry the post's intent too. */
+function retargetSignup(html: string, intent: CtaIntent): string {
+  const to = SIGNUP_FOR[intent];
+  return html.split(`href="${SIGNUP}"`).join(`href="${to}"`).split(`href="${esc(SIGNUP)}"`).join(`href="${esc(to)}"`);
+}
+
 function postPage(p: BlogPost): string {
   const url = `${SITE_ORIGIN}/blog/${p.slug}`;
+  const intent = intentFor(p.cluster);
   const jsonLd: object[] = [
     {
       "@context": "https://schema.org",
@@ -3387,12 +3430,13 @@ function postPage(p: BlogPost): string {
   <h1>${esc(p.title)}</h1>
   <div class="post-meta">By the <a href="/about">DealInSec team</a> · Published <time datetime="${p.date}">${fmtDate(p.date)}</time>${p.updated && p.updated !== p.date ? ` · Updated <time datetime="${p.updated}">${fmtDate(p.updated)}</time>` : ""} · ${p.readMins} min read</div>
   <figure class="hero-img"><img src="${esc(p.hero.src)}" alt="${esc(p.hero.alt)}" width="${p.hero.w}" height="${p.hero.h}" fetchpriority="high" /></figure>
-  ${p.body}
+  ${intent === "clients" ? p.body : retargetSignup(p.body, intent)}
   ${faqHtml}
 </article>
 ${relatedPosts(p.slug)}`;
 
   return shell({
+    intent,
     title: `${p.metaTitle} | DealInSec Blog`,
     description: p.description,
     canonicalPath: `/blog/${p.slug}`,

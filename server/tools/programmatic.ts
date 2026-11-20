@@ -1219,6 +1219,16 @@ function professionInvoicePage(s: ProfessionSpec): string {
     </div>
   </div></section>
 
+  <section><div class="wrap">
+    <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px" data-testid="invoice-format-signup">
+      <div style="min-width:0;flex:1 1 320px">
+        <b>Invoice clients every month?</b>
+        <p class="muted" style="margin:6px 0 0">Keep every invoice in one place, see at a glance who hasn't paid and how late, and get the reminder drafted for you to send yourself. Free on every plan, with no monthly cap and no card.</p>
+      </div>
+      <a class="btn" href="/auth?mode=signup&amp;ref=tool_invoice_format&amp;intent=get_paid" data-cta>Start free: track your invoices →</a>
+    </div>
+  </div></section>
+
   ${professionLinksSection(s.slug)}
 
   <section id="faq"><div class="wrap faq">

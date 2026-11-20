@@ -230,8 +230,9 @@ export default function LandingPage() {
   // future cleanup pass.
   // Which call to action a visitor used (the hero has its own event, hero_cta_click). A fixed location id only.
   const landingCta = (location: "pricing" | "final_banner" | "ask_dealinsec" | "deal_suite") => trackEvent("landing_cta_click", { location, signed_in: isAuthenticated });
-  const openAuth = (tab: "signup" | "login") => {
-    setLocation(tab === "login" ? "/auth?mode=signin" : "/auth?mode=signup");
+  // `ref` says which button it was, in the address only (the server's request log is how signups are traced to a button).
+  const openAuth = (tab: "signup" | "login", ref?: string) => {
+    setLocation(tab === "login" ? "/auth?mode=signin" : `/auth?mode=signup${ref ? `&ref=${ref}` : ""}`);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -293,8 +294,8 @@ export default function LandingPage() {
       />
 
       <main className="relative z-[1]">
-        <HeroSection isAuthenticated={isAuthenticated} onPrimary={() => (isAuthenticated ? setLocation("/dashboard") : openAuth("signup"))} />
-        <DemoVideoSection />
+        <HeroSection isAuthenticated={isAuthenticated} onPrimary={() => (isAuthenticated ? setLocation("/dashboard") : openAuth("signup", "hero"))} />
+        <DemoVideoSection isAuthenticated={isAuthenticated} onPrimary={() => (isAuthenticated ? setLocation("/dashboard") : openAuth("signup", "demo"))} />
         <WhatIsSection />
         <WorkflowWalkthrough />
         <AiTeamSection />

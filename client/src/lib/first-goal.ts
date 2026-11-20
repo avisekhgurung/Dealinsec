@@ -53,6 +53,36 @@ export function dismissGettingStarted(userId: string | null | undefined): void {
 }
 
 /**
+ * What a visitor came for, carried from the page they signed up from (a payments post's or invoice tool's button adds
+ * `intent=get_paid`) into onboarding, where it pre-selects the first goal. Kept before the account exists (Google
+ * sign-in drops the URL), per browser, for a day at most; onboarding clears it once used. Only ever a pre-selection:
+ * the person can pick another goal.
+ */
+const INTENT_KEY = "dis_signup_intent";
+const INTENT_TTL_MS = 24 * 60 * 60 * 1000;
+export function rememberSignupIntent(search: string): void {
+  try {
+    const v = new URLSearchParams(search).get("intent");
+    if (isFirstGoal(v)) localStorage.setItem(INTENT_KEY, JSON.stringify({ goal: v, at: Date.now() }));
+  } catch {
+    // Not kept: onboarding starts from its usual default.
+  }
+}
+export function signupIntent(): FirstGoal | null {
+  try {
+    const raw = localStorage.getItem(INTENT_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw) as { goal?: unknown; at?: unknown };
+    return isFirstGoal(o.goal) && typeof o.at === "number" && Date.now() - o.at < INTENT_TTL_MS ? o.goal : null;
+  } catch {
+    return null;
+  }
+}
+export function clearSignupIntent(): void {
+  try { localStorage.removeItem(INTENT_KEY); } catch { /* nothing to clear */ }
+}
+
+/**
  * Where the person wants to find clients (asked during onboarding): a country code from Client Radar's list, or "WW"
  * for worldwide. Only a starting suggestion: Client Radar shows it as a removable chip when a request names no place,
  * and it is never taken from the person's own account country.

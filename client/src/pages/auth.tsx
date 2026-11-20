@@ -28,6 +28,7 @@ import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
 import { postAuthDestination } from "@/lib/deal-prefill";
 import { authErrorMessage } from "@/lib/auth-copy";
+import { rememberSignupIntent } from "@/lib/first-goal";
 
 /** The three things the product does, the same three the homepage hero shows, in the order they happen. */
 const JOURNEY = [
@@ -66,6 +67,8 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">(() => {
+    // What they came for (a payments page's button adds intent=get_paid): kept so onboarding can pre-select it.
+    rememberSignupIntent(window.location.search);
     try {
       return new URLSearchParams(window.location.search).get("mode") === "signin"
         ? "signin"

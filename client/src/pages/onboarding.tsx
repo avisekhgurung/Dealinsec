@@ -24,7 +24,7 @@ import { useLocation } from "wouter";
 import { postAuthDestination, hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { hasPendingOutboundPrefill } from "@/lib/outbound-prefill";
 import { trackEvent } from "@/lib/analytics";
-import { setFirstGoal, setTargetMarket, TARGET_MARKETS, type TargetMarket } from "@/lib/first-goal";
+import { clearSignupIntent, setFirstGoal, setTargetMarket, signupIntent, TARGET_MARKETS, type TargetMarket } from "@/lib/first-goal";
 import { destinationFor, type FirstGoal } from "@shared/getting-started";
 import { OnboardingStepper, type StepperStep } from "@/components/onboarding/stepper";
 import { beginOnboardingFinish, endOnboardingFinish } from "@/lib/onboarding-finish";
@@ -128,7 +128,8 @@ export default function OnboardingPage() {
   const [describes, setDescribes] = useState<string | null>(null);
   // Shapes where they land and the dashboard's "Get started" order. Finding clients is the product's promise, so it
   // starts selected; anyone here for the paperwork side picks their own.
-  const [goal, setGoal] = useState<FirstGoal | null>("find_clients");
+  // Someone who signed up from a payments page (intent=get_paid, lib/first-goal.ts) starts on that goal instead.
+  const [goal, setGoal] = useState<FirstGoal | null>(() => (DEAL_SUITE_HIDDEN ? null : signupIntent()) ?? "find_clients");
   const [market, setMarket] = useState<TargetMarket | "">("");
   // Signup already asked for the name: start from it rather than asking twice.
   const [fullName, setFullName] = useState(() => [user?.firstName, user?.lastName].filter(Boolean).join(" "));
@@ -280,6 +281,7 @@ export default function OnboardingPage() {
       trackEvent("onboarding_step_completed", { step: 3 });
       trackEvent("onboarding_completed", { goal: goal ?? "none" });
       setFirstGoal(user?.id, goal);
+      clearSignupIntent();
       setTargetMarket(user?.id, market || null);
       if (market) trackEvent("onboarding_target_market", { market });
       trackEvent("onboarding_goal_selected", { goal: goal ?? "none" });

@@ -27,7 +27,7 @@ const PATH = "/tools/invoice-due-date-calculator";
 const TITLE = "Invoice Due Date Calculator — Net 15, Net 30, Net 45 & Net 60 | DealInSec";
 const DESC =
   "Calculate an invoice due date from the invoice date and payment terms such as Net 15, Net 30, Net 45 and Net 60, with an option to move a weekend due date to the next business day.";
-const SIGNUP = "/auth?mode=signup&ref=tool_due_date";
+const SIGNUP = "/auth?mode=signup&ref=tool_due_date&intent=get_paid";
 
 /** The payment terms on offer, in days after the invoice date (0 = due on receipt). */
 export const TERMS: { days: number; label: string }[] = [

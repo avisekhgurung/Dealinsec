@@ -160,23 +160,25 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
           <p style={{ animationDelay: "0.21s" }} className="dis-hero-in mt-5 max-w-[66ch] text-base font-normal leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-lg">
             DealInSec finds clients for Indian freelancers, consultants and small agencies. It shows the proof behind every company, writes the first message for you to approve, and makes your quotation, agreement and invoice when you win. You pay only for finding clients; deal to invoice is free on every plan.
           </p>
-          {/* One hero CTA: watch the demo ("Get started" lives in the nav). Clicking scrolls to the
-              player and starts the right cut for this screen (see DemoVideoSection). */}
-          <div style={{ animationDelay: "0.29s" }} className="dis-hero-in mt-7">
+          {/* Signing up is the main action (21 Nov 2026: the demo-only hero from 16 Nov drew plays, and signups stopped).
+              Watch the demo stays beside it as the second choice; it scrolls to the player and starts the right cut. */}
+          <div style={{ animationDelay: "0.29s" }} className="dis-hero-in mt-7 flex flex-wrap items-center gap-3">
             <button type="button" data-testid="button-hero-cta"
-              onClick={() => { trackEvent("hero_cta_click", { label: "watch_demo" }); window.dispatchEvent(new CustomEvent(PLAY_DEMO_EVENT)); }}
-              className="dis-cta-shine dis-cta-glow group relative inline-flex h-14 items-center justify-center gap-3 overflow-hidden whitespace-nowrap rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 pl-4 pr-6 text-white transition duration-300 hover:scale-[1.03]">
-              <span className="relative flex h-9 w-9 items-center justify-center">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-25 motion-reduce:hidden" />
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/40">
-                  <Play className="h-4 w-4 translate-x-px fill-current" />
-                </span>
-              </span>
+              onClick={() => { trackEvent("hero_cta_click", { label: isAuthenticated ? "dashboard" : "start_free" }); onPrimary(); }}
+              className="dis-cta-shine dis-cta-glow group relative inline-flex h-14 shrink-0 items-center justify-center gap-3 overflow-hidden whitespace-nowrap rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-white shadow-lg shadow-emerald-600/25 transition duration-300 hover:scale-[1.03] max-sm:w-full">
               <span className="text-left leading-tight">
-                <span className="block text-[15px] font-bold">Watch the demo</span>
-                <span className="block text-[11.5px] font-medium text-emerald-100">1:40 · with sound · real screens</span>
+                <span className="block text-[16px] font-bold">{isAuthenticated ? "Open your dashboard" : "Start free"}</span>
+                {!isAuthenticated && <span className="block text-[11.5px] font-medium text-emerald-100">Your first {OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads · no card</span>}
               </span>
-              <ArrowRight className="ml-1 h-4 w-4 opacity-80 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+            <button type="button" data-testid="button-hero-demo"
+              onClick={() => { trackEvent("hero_cta_click", { label: "watch_demo" }); window.dispatchEvent(new CustomEvent(PLAY_DEMO_EVENT)); }}
+              className="group inline-flex h-14 shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-neutral-300 bg-white/80 px-5 text-[15px] font-semibold max-sm:w-full text-neutral-800 backdrop-blur transition hover:border-emerald-500 hover:text-emerald-700 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-100">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 transition group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800">
+                <Play className="h-3.5 w-3.5 translate-x-px fill-current" />
+              </span>
+              Watch the demo <span className="text-xs font-medium text-neutral-500">1:27</span>
             </button>
           </div>
           <p style={{ animationDelay: "0.33s" }} className="dis-hero-in mt-4 flex items-start gap-2 text-sm font-medium text-neutral-800 dark:text-neutral-200" data-testid="hero-approval">
@@ -208,9 +210,13 @@ const isPortraitPhone = () =>
 /** Fired by the hero's "Watch the demo" button; the section scrolls itself into view and plays. */
 export const PLAY_DEMO_EVENT = "dealinsec:play-demo";
 
-export function DemoVideoSection() {
+export function DemoVideoSection({ isAuthenticated = false, onPrimary }: { isAuthenticated?: boolean; onPrimary?: () => void } = {}) {
   const [cut, setCut] = useState<"landscape" | "portrait" | null>(null);
   const [lang, setLang] = useState<"en" | "hi">("en");
+  // Whoever just watched is the warmest visitor on the page: the next step is right under the player, and again on top
+  // of it once the video ends, so nobody has to scroll back up to find it.
+  const [ended, setEnded] = useState(false);
+  const signup = (where: "under_video" | "video_end") => { trackEvent("landing_cta_click", { location: `demo_${where}`, signed_in: isAuthenticated }); onPrimary?.(); };
   const play = () => {
     const variant = isPortraitPhone() ? "portrait" : "landscape";
     trackEvent("demo_video_play", { variant, lang });
@@ -268,7 +274,8 @@ export function DemoVideoSection() {
                 controls
                 autoPlay
                 playsInline
-                onEnded={() => trackEvent("demo_video_ended", { variant: cut, lang })}
+                onPlay={() => setEnded(false)}
+                onEnded={() => { trackEvent("demo_video_ended", { variant: cut, lang }); setEnded(true); }}
               />
             ) : (
               <button
@@ -304,8 +311,26 @@ export function DemoVideoSection() {
                 </span>
               </button>
             )}
+            {cut && ended && onPrimary && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 rounded-2xl bg-black/75 p-6 text-center backdrop-blur-sm" data-testid="demo-end-cta">
+                <p className="text-balance text-xl font-bold text-white sm:text-2xl">{isAuthenticated ? "Now try it on your own clients" : "Now see it with your own clients"}</p>
+                <p className="max-w-md text-sm text-neutral-300">Tell DealInSec what you sell and where. Your first researched leads appear in about two minutes.</p>
+                <button type="button" onClick={() => signup("video_end")} className="dis-cta-shine group relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-6 font-bold text-white shadow-lg shadow-emerald-600/40 transition hover:scale-[1.03]">
+                  {isAuthenticated ? "Open your dashboard" : "Start free: find your first clients"}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </button>
+                <button type="button" onClick={() => setEnded(false)} className="text-xs font-medium text-neutral-400 underline-offset-2 hover:underline">Close</button>
+              </div>
+            )}
           </div>
         </Reveal>
+        {onPrimary && (
+          <div className="mt-8 flex flex-col items-center gap-2 text-center" data-testid="demo-under-cta">
+            <button type="button" onClick={() => signup("under_video")} className="dis-cta-shine group relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:scale-[1.03]">
+              {isAuthenticated ? "Open your dashboard" : "Start free: find your first clients"}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+            {!isAuthenticated && <p className="text-xs text-neutral-500">No card · {OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads free · you approve every message</p>}
+          </div>
+        )}
       </div>
     </section>
   );
