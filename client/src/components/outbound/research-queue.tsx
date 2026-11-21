@@ -126,8 +126,9 @@ export function ResearchQueueBar({ queue, candidates, canEdit }: { queue: Resear
           <div className="flex items-center gap-2 text-sm">
             {running ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-600" aria-hidden /> : <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />}
             <span className="min-w-0 flex-1">
+              {/* The company on its own line, cut to one line: a long clinic name must not push the Stop button around. */}
               {running
-                ? <>Researching {Math.min(progress.done + progress.failed + 1, progress.total)} of {progress.total}{name(progress.current) ? <>: <span className="font-medium">{name(progress.current)}</span></> : null}…</>
+                ? <>Researching {Math.min(progress.done + progress.failed + 1, progress.total)} of {progress.total}…{name(progress.current) ? <span className="block truncate font-medium" data-testid="queue-current">{name(progress.current)}</span> : null}</>
                 : <>Researched {progress.done} of {progress.total}{progress.failed ? ` · ${progress.failed} couldn't be researched` : ""}.</>}
             </span>
             {running
