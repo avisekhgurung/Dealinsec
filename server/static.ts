@@ -120,6 +120,9 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
     // The same for any other file that isn't there (a picture, a video, /.well-known/…): a 200 page in its place is a
     // "soft 404" to a search engine and a broken image to a browser.
     if (missingFile(url)) { res.setHeader("X-Robots-Tag", "noindex, nofollow"); return res.status(404).type("text").send("Not found"); }
+    // An API address the server doesn't have (retired endpoints Google still remembers, typos) is a JSON 404 like
+    // every other API answer, never the app's page with a 200.
+    if (url === "/api" || url.startsWith("/api/")) { res.setHeader("X-Robots-Tag", "noindex, nofollow"); return res.status(404).json({ message: "Not found" }); }
     const { shell, landingHtml, pageHtml } = pages();
     // Everything else here is the app (dashboards, settings, auth), a client's private document link (/q/…, signing
     // links) or a mistyped URL: all of them get the homepage's shell, so they are kept out of search rather than

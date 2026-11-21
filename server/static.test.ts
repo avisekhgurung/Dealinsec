@@ -95,6 +95,16 @@ describe("the page and its scripts always belong to the same build", () => {
     for (const p of ["/dashboard", "/leads/12", "/index.html", "/d/abc.def", "/s/tok.en", "/invite/a.b"]) expect([p, (await s.get(p)).status]).toEqual([p, 200]);
   });
 
+  it("an API address the server doesn't have is a JSON 404, never the app's page with a 200", async () => {
+    const s = await serve(build());
+    for (const p of ["/api/documents", "/api/ai/invoice", "/api", "/api/nope?x=1"]) {
+      const r = await s.get(p);
+      expect([p, r.status, r.type.includes("json"), r.robots, r.text]).toEqual([p, 404, true, "noindex, nofollow", '{"message":"Not found"}']);
+    }
+    // An app screen whose name merely starts with "api" is still the app.
+    expect((await s.get("/apis-guide")).status).toBe(200);
+  });
+
   it("a guide or tool address the server doesn't have says 404, and shows the app's not-found screen", async () => {
     const s = await serve(build());
     for (const p of ["/blog/not-a-real-post", "/tools/not-a-real-tool"]) {
