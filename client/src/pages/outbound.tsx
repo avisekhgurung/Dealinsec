@@ -16,6 +16,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { FlowSteps, flowState } from "@/components/outbound/flow-steps";
 import { ProspectBrief } from "@/components/outbound/prospect-brief";
 import { ProspectCard, ProspectCardSkeleton } from "@/components/outbound/prospect-card";
+import { PickBox, ResearchQueueBar, useResearchQueue } from "@/components/outbound/research-queue";
 import { ProspectWorkspace } from "@/components/outbound/prospect-workspace";
 import { OutreachQueue, outreachQueueKey, type QueueItem } from "@/components/outbound/outreach-queue";
 import { OutreachOverview } from "@/components/studio/outreach-overview";
@@ -161,6 +162,8 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   // A search started from a saved client profile: show only the companies that have everything the profile asks for.
   const [onlyMatches, setOnlyMatches] = useState(false);
   const calm = useCalmMotion();
+  // A bulk list's research queue: the companies the person picks, researched one by one (research-queue.tsx).
+  const queue = useResearchQueue(id);
   // How long the search has been working (hooks before the early returns below).
   const elapsed = useElapsed(q.data?.run.createdAt, q.data?.run.status === "running");
   const cancel = useMutation({ mutationFn: () => leadCall("POST", `${runUrl(id)}/cancel`, {}), onSuccess: () => void queryClient.invalidateQueries({ queryKey: [runUrl(id)] }) });
@@ -203,6 +206,9 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   const hasRequirements = (run.icp.requirements?.length ?? 0) > 0;
   const matching = hasRequirements ? good.filter((p) => matchOf(p)?.meetsAll) : good;
   const shown = hasRequirements && onlyMatches ? matching : good;
+  // Not researched yet and not in Leads: what the queue can take, in the order the cards are shown.
+  const unresearched = running ? [] : shown.filter((p) => p.classification === "not_researched" && !p.rejectReason);
+  const inQueue = (p: Card_) => !!queue.states[p.id] && queue.states[p.id] !== "done";
   return (
     <div className="min-w-0 space-y-4" data-testid="run-panel">
       <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="space-y-4 p-5">
@@ -265,7 +271,8 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
           </div>
         )}
         {!running && <Funnel run={run} />}
-        {!running && readyN === 0 && good.length > 0 && <WhyNotReady cards={good} />}
+        {/* Only companies that were researched: a bulk list's untouched ones "lack" everything, which says nothing. */}
+        {!running && readyN === 0 && good.some((p) => p.classification !== "not_researched") && <WhyNotReady cards={good.filter((p) => p.classification !== "not_researched")} />}
         {youRejected > 0 && (
           // The person's own Reject at work: said out loud, so a shorter list is never a mystery.
           <p className="text-xs text-muted-foreground" data-testid="run-you-rejected">
@@ -309,11 +316,13 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
         </div>
       )}
       {good.length > 0 && shown.length === 0 && <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground" data-testid="run-no-matches">No company has everything your profile asks for yet. Untick "Show only those" to see what was found, and research a company to look for what is missing.</p>}
+      <ResearchQueueBar queue={queue} candidates={unresearched} canEdit={canEdit} />
       {shown.length > 0 && (
         <motion.div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" variants={stagger} initial={calm ? false : "hidden"} animate="visible" data-testid="prospect-grid">
           {shown.map((p, i) => (
             <motion.div key={p.id} className="min-w-0" variants={staggerItem(i)} initial={firstIds.current?.has(p.id) ? undefined : false}>
-              <ProspectCard p={p} canEdit={canEdit} adding={adding === p.id} onOpen={() => onOpen(p)} onEvidence={() => onOpen(p, "evidence")} onAdd={() => add.mutate(p.id)} match={matchOf(p)} />
+              <ProspectCard p={p} canEdit={canEdit} adding={adding === p.id} onOpen={() => onOpen(p)} onEvidence={() => onOpen(p, "evidence")} onAdd={() => add.mutate(p.id)} match={matchOf(p)}
+                pick={canEdit && (unresearched.includes(p) || inQueue(p)) ? <PickBox id={p.id} name={p.name} queue={queue} /> : undefined} />
             </motion.div>
           ))}
         </motion.div>

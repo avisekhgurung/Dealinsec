@@ -7,6 +7,7 @@
 import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { WriteMessageButton } from "@/components/outbound/write-message-button";
 import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 import { BadgeCheck, Check, CheckCircle2, CircleDashed, CircleHelp, Compass, ExternalLink, Flame, Lightbulb, Link2, UserCheck, UserRound, X, XCircle } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { ProspectVerdict } from "./prospect-verdict";
 import { SITE_SIGNAL_NOTE } from "@shared/site-signals";
 import type { ProfileMatch } from "@shared/acquisition-profile";
 import { SIGNAL_LABEL } from "@shared/prospect";
+import { prospectCompleteness } from "@shared/prospect-completeness";
 
 export function ScoreBadge({ score, size = "md" }: { score: Card["score"]; size?: "md" | "lg" }) {
   const dim = size === "lg" ? "h-16 w-16" : "h-12 w-12";
@@ -74,7 +76,7 @@ export function qualificationOf(p: Card): { key: QualKey; label: string; reason:
   return null;
 }
 
-export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, match }: { p: Card; onOpen: () => void; /** Opens the brief at its evidence. */ onEvidence?: () => void; onAdd: () => void; adding: boolean; canEdit: boolean; /** This company against the saved profile its search started from; absent for every other search. */ match?: ProfileMatch | null }) {
+export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, match, pick }: { p: Card; onOpen: () => void; /** Opens the brief at its evidence. */ onEvidence?: () => void; onAdd: () => void; adding: boolean; canEdit: boolean; /** This company against the saved profile its search started from; absent for every other search. */ match?: ProfileMatch | null; /** A bulk list's "Pick to research" tick (research-queue.tsx). */ pick?: ReactNode }) {
   const where = [p.profile.location, countryName(p.profile.country)].filter(Boolean).join(", ");
   const meta = [where, p.profile.industry, p.profile.employees].filter(Boolean);
   const fits = (p.fit?.signals ?? []).filter((s) => s.status === "match").slice(0, 3);
@@ -102,15 +104,19 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
         </div>
       </div>
 
+      {pick && <div className="-my-1 border-y border-dashed py-1 sm:py-1.5">{pick}</div>}
+
       {qual && Q && (
         <div className="space-y-0.5" data-testid="prospect-qualification" data-state={qual.key}>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold", Q.tone)} data-testid="prospect-class"><Q.Icon className="h-3 w-3" aria-hidden />{qual.label}</span>
             {p.timing === "strong" && <span className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-800 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300" title="A concrete event from the last 90 days"><Flame className="h-3 w-3" aria-hidden />Strong timing</span>}
           </div>
-          {qual.reason && <p className="break-words text-xs text-muted-foreground" data-testid="prospect-class-reason">{qual.reason}</p>}
+          {/* Set aside / not a fit: the reason. Everything else: what is known, and the one next step. */}
+          {qual.reason && (qual.key === "aside" || qual.key === "not_a_fit") && <p className="break-words text-xs text-muted-foreground" data-testid="prospect-class-reason">{qual.reason}</p>}
         </div>
       )}
+      {qual && qual.key !== "aside" && qual.key !== "not_a_fit" && <Completeness p={p} />}
 
       {/* How it can be reached, kept apart from whether it fits; the person's own verdict; what their home page shows. */}
       <div className="flex flex-wrap items-center gap-1.5" data-testid="prospect-status-chips">
@@ -182,6 +188,31 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
         {/* One press from a company to its message (shared/flags.ts): saved to Leads on the way if it isn't yet. */}
         {OUTREACH_SUITE_HIDDEN && canEdit && !p.rejectReason && <WriteMessageButton prospectId={p.id} leadId={p.leadId} />}
       </div>
+    </div>
+  );
+}
+
+/** Five things a person needs before writing (shared/prospect-completeness.ts), as a meter, and the one next step. */
+function Completeness({ p }: { p: Card }) {
+  const c = prospectCompleteness({
+    classification: p.classification, fitVerdict: p.fit?.verdict ?? null, timing: p.timing, contact: p.contact,
+    hasDecisionMaker: !!p.decisionMaker, gaps: p.siteSignals?.length ?? 0, setAside: !!p.rejectReason,
+  });
+  const known = c.items.filter((x) => x.have).map((x) => x.label);
+  const missing = c.items.filter((x) => !x.have).map((x) => x.label);
+  return (
+    <div className="space-y-1 rounded-xl bg-muted/40 px-3 py-2" data-testid="prospect-completeness" data-have={c.have}>
+      <div className="flex items-center gap-2">
+        <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">Known {c.have} of {c.total}</span>
+        <span className="flex flex-1 gap-0.5" aria-hidden>
+          {c.items.map((x) => <span key={x.key} title={`${x.label}: ${x.have ? "known" : "not yet"}`} className={cn("h-1.5 flex-1 rounded-full", x.have ? "bg-emerald-500" : "bg-muted-foreground/20")} />)}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {known.length > 0 && <><span className="text-foreground">Known:</span> {known.join(", ").toLowerCase()}. </>}
+        {missing.length > 0 && <><span className="text-foreground">Not yet:</span> {missing.join(", ").toLowerCase()}.</>}
+      </p>
+      {c.next && <p className="text-xs font-medium" data-testid="prospect-next-step"><span className="text-emerald-700 dark:text-emerald-400">Next:</span> {c.next}</p>}
     </div>
   );
 }
