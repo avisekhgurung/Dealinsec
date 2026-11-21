@@ -38,6 +38,13 @@ export function freshFromFile<T>(file: string, build: (text: string) => T, opts:
   };
 }
 
+/** The prerendered fragment for a path ("/terms" → <dir>/terms.html), or null when there is none. */
+function readPrerendered(dir: string, urlPath: string): string | null {
+  const name = urlPath.replace(/^\//, "");
+  if (!/^[a-z-]+$/.test(name)) return null;
+  try { const t = fs.readFileSync(path.join(dir, `${name}.html`), "utf-8"); return t.trim() ? t : null; } catch { return null; }
+}
+
 /** Files with names that last across builds: fonts, pictures, icons, videos, documents. */
 const STATIC_MEDIA = /\.(woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico|mp4|webm|pdf)$/i;
 /** Sections the server renders in full: an address under them that reached the app is one that doesn't exist. */
@@ -56,7 +63,17 @@ export function missingFile(url: string): boolean {
   return /\.[a-z0-9]{2,5}$/i.test(last);
 }
 
-export function serveStatic(app: Express, distPath: string = path.resolve(__dirname, "public")) {
+/**
+ * A page's crawlable text inside the shell's #root (React replaces it on mount), for the app pages that have one: the
+ * legal pages, prerendered at build time (script/prerender-legal.tsx → dist/prerender/<name>.html). Without the file
+ * (a dev server, an older build) the page is the shell as before.
+ */
+export function withPrerendered(html: string, fragment: string | null): string {
+  const marker = '<div id="root"></div>';
+  return fragment && html.includes(marker) ? html.replace(marker, `<div id="root"><div id="seo-fallback">${fragment}</div></div>`) : html;
+}
+
+export function serveStatic(app: Express, distPath: string = path.resolve(__dirname, "public"), prerenderDir: string = path.resolve(distPath, "..", "prerender")) {
   if (!fs.existsSync(distPath)) {
     throw new Error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`,
@@ -90,7 +107,7 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
   const pages = freshFromFile(indexPath, (shell) => ({
     shell,
     landingHtml: injectLandingSeo(withHomeHead(shell)),
-    pageHtml: new Map(Object.entries(SPA_PAGE_HEADS).map(([p, head]) => [p, withPageHead(shell, p, head)])),
+    pageHtml: new Map(Object.entries(SPA_PAGE_HEADS).map(([p, head]) => [p, withPrerendered(withPageHead(shell, p, head), readPrerendered(prerenderDir, p))])),
   }));
   const CRAWLABLE = new Set(["/", "/index.html"]);
 

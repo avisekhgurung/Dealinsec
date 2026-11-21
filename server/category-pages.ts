@@ -74,6 +74,8 @@ export interface CategoryPage {
   shortLabel: string;
   /** Page-specific sections (HTML), rendered between the thread and the FAQ. */
   sections: string;
+  /** The page's own sections come straight after the hero, before the shared thread and helpers (e.g. /pricing). */
+  sectionsFirst?: boolean;
   faq: Faq[];
 }
 
@@ -179,7 +181,7 @@ function header(): string {
       <a href="/crm-for-freelancers">CRM</a>
       <a href="/tools">Free Tools</a>
       <a href="/blog">Blog</a>
-      <a href="/#pricing">Pricing</a>
+      <a href="/pricing">Pricing</a>
     </nav>
     <a class="btn" href="${SIGNUP}">Get started free →</a>
   </div></header>`;
@@ -1558,9 +1560,10 @@ export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): st
   </div>
   <div class="chips">${chips}</div>
 </div></div>
+${p.sectionsFirst ? p.sections : ""}
 ${threadSection(THREAD_HIGHLIGHT[p.path] ?? "none")}
 ${p.path === "/ai-coworkers" ? "" : aiTeamSection()}
-${p.sections}
+${p.sectionsFirst ? "" : p.sections}
 <section><div class="wrap faq">
   <h2>Frequently asked questions</h2>
   ${faqHtml}

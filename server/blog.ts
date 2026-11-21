@@ -64,6 +64,8 @@ export interface BlogPost {
   updated?: string;
   /** Slugs shown first under "Keep reading". */
   related?: string[];
+  /** Kept online for anyone with the link, but out of search, the sitemap, the blog's lists and llms.txt. */
+  noindex?: boolean;
   /** On-page H1. */
   title: string;
   /** <title> tag (keep under ~60 chars before the site name). */
@@ -469,6 +471,8 @@ function shell(o: {
   ogImage?: HeroImage;
   /** What the reader came for (a post's cluster); the index and other pages keep the general offer. */
   intent?: CtaIntent;
+  /** A page kept out of search (its links still count). */
+  noindex?: boolean;
 }): string {
   const canonical = SITE_ORIGIN + o.canonicalPath;
   const ld = o.jsonLd
@@ -484,7 +488,7 @@ function shell(o: {
 <title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.description)}" />
 <link rel="canonical" href="${canonical}" />
-<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta name="robots" content="${o.noindex ? "noindex,follow" : "index,follow,max-image-preview:large"}" />
 <meta property="og:type" content="${o.ogType || "website"}" />
 <meta property="og:title" content="${esc(o.title)}" />
 <meta property="og:description" content="${esc(o.description)}" />
@@ -593,7 +597,10 @@ const SAMPLE_QUOTE = `<div class="sample-doc" role="img" aria-label="Sample quot
 
 /* ── Posts ─────────────────────────────────────────────────────────────── */
 
-export const POSTS: BlogPost[] = [
+const GTA_KEPT_IN_SEARCH = new Set(["gta-6-delays-lesson-in-shipping-quality", "gta-6-price-lesson-in-value-pricing"]);
+
+/** Every post, including the ones kept out of search (their pages still answer). */
+export const ALL_POSTS: BlogPost[] = [
   /* ── 1. Quotation format ─────────────────────────────────────────────── */
   {
     slug: "quotation-format",
@@ -3484,12 +3491,21 @@ __CTA__
   // 21 Nov 2026: "how much does SEO cost" and "can I do SEO myself", from the "how to rank my website" questions.
   ...seoQuestionPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
   ...newsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
-  ...gta6Posts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }).reverse(),
+  // SEO audit, 21 Nov 2026: twelve posts about one game were a fifth of the blog and mostly off its subject. The two
+  // that teach a freelancing lesson with substance stay in search; the others stay online but are kept out of it.
+  ...gta6Posts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") })
+    .map((p) => (GTA_KEPT_IN_SEARCH.has(p.slug) ? p : { ...p, noindex: true }))
+    .reverse(),
   // 21 Nov 2026: time-sensitive posts (core update, Black Friday, 15 Dec advance tax, year-end budgets).
   ...trendingPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →"), tpl }),
   // 21 Nov 2026: PPC vs SEO, the 80/20 rule and SEO scores (the rest of the "how to rank my website" question map).
   ...seoBasicsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
 ];
+
+const LISTED_SLUGS = new Set(ALL_POSTS.filter((p) => !p.noindex).map((p) => p.slug));
+/** The posts that are listed and indexed: the blog's lists, the sitemap, related posts and llms.txt read this. Their
+ *  "Keep reading" picks never point at a post kept out of search. */
+export const POSTS: BlogPost[] = ALL_POSTS.filter((p) => !p.noindex).map((p) => (p.related ? { ...p, related: p.related.filter((s) => LISTED_SLUGS.has(s)) } : p));
 
 /* ── Rendering ─────────────────────────────────────────────────────────── */
 
@@ -3498,7 +3514,7 @@ __CTA__
 const RELATED_MAX = 6;
 
 export function relatedSlugs(current: string): string[] {
-  const self = POSTS.find((p) => p.slug === current);
+  const self = ALL_POSTS.find((p) => p.slug === current);
   if (!self) return [];
   const bySlug = new Map(POSTS.map((p) => [p.slug, p]));
   const ordered = [
@@ -3714,7 +3730,9 @@ function listingPage(o: { cluster?: Cluster; page: number }): string {
   const base = o.cluster ? catPath(o.cluster) : "/blog";
   const showFeatured = !o.cluster && o.page === 1;
   const featuredPosts = showFeatured ? all.slice(0, 5) : [];
-  const pool = all.slice(featuredPosts.length);
+  // The blog's own pages always count after the five featured posts, on page 1 or not, so every page agrees on how
+  // many pages there are (listingRoutes registers them the same way). It only lined up before by luck of the count.
+  const pool = o.cluster ? all : all.slice(5);
   const pages = Math.max(1, Math.ceil(pool.length / PER_PAGE));
   const items = pool.slice((o.page - 1) * PER_PAGE, o.page * PER_PAGE);
   const label = o.cluster ? CLUSTER_LABEL[o.cluster] : "";
@@ -3917,6 +3935,7 @@ ${side}
     bodyHtml: body,
     ogType: "article",
     ogImage: p.hero,
+    noindex: p.noindex,
   });
 }
 
@@ -3955,7 +3974,7 @@ export function registerBlogPages(app: Express) {
   for (const r of listingRoutes()) {
     app.get(r.path, (_req, res) => res.type("html").send(listingPage({ cluster: r.cluster, page: r.page })));
   }
-  for (const p of POSTS) {
+  for (const p of ALL_POSTS) {
     app.get(`/blog/${p.slug}`, (_req, res) => res.type("html").send(postPage(p)));
   }
 }

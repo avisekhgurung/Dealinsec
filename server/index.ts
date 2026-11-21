@@ -13,6 +13,7 @@ import { registerToolPages, toolSitemapPaths } from './tools';
 import { registerBlogPages, blogSitemapPaths } from './blog';
 import { registerCategoryPages, categorySitemapPaths } from './category-pages';
 import { registerComparisonPages, comparisonSitemapPaths } from './comparison-pages';
+import { registerPricingPage } from './pricing-page';
 import { llmsTxt } from './llms';
 import { indexableSpaPaths } from './site-head';
 import { PRICING } from '@shared/product-facts';
@@ -148,6 +149,7 @@ process.on("uncaughtException", (e) => {
     // signal that tells a crawler holding an older copy to come back.
     const entries: (string | { loc: string; lastmod?: string })[] = [
       ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: PRICING.pricesFrom } : p)),
+      { loc: "/pricing", lastmod: PRICING.pricesFrom },
       ...categorySitemapPaths(), ...comparisonSitemapPaths(), ...toolSitemapPaths(), ...blogSitemapPaths(),
     ];
     const urls = entries
@@ -455,6 +457,7 @@ process.on("uncaughtException", (e) => {
   registerBlogPages(app);
   registerCategoryPages(app);
   registerComparisonPages(app);
+  registerPricingPage(app);
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

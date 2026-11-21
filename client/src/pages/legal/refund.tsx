@@ -15,7 +15,7 @@ export default function RefundPolicy() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 12 November 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: 21 November 2026</p>
 
         <p>
           This Refund Policy applies to all purchases made on DealInSec ("Platform"),
@@ -28,7 +28,9 @@ export default function RefundPolicy() {
           of purchase):
         </p>
         <ul>
-          <li><strong>DealInSec Pro (₹999 a month)</strong>: Client Radar with the Pro research allowance, the Pro outreach-draft allowance and team members, for 1 month. The deal-to-invoice flow is free on every plan and is not part of what Pro charges for.</li>
+          <li><strong>DealInSec Pro (₹999 a month)</strong>: Client Radar with the Pro allowance of researched client leads, the Pro AI-draft allowance and up to 3 team members, for 1 month. The deal-to-invoice flow is free on every plan and is not part of what Pro charges for.</li>
+          <li><strong>DealInSec Agency (₹2,999 a month)</strong>: the larger Agency allowance of researched client leads and AI drafts and up to 10 team members, for 1 month.</li>
+          <li><strong>Top-up packs</strong>: one-time packs of extra Client Radar searches or AI drafts, with the size and price shown before you pay.</li>
           <li><strong>Extra team seats (₹99 per seat a month)</strong>: an add-on for Pro.</li>
           <li>Pro Annual purchased before October 2026 remains valid for its paid term; it is no longer sold.</li>
         </ul>
@@ -44,15 +46,15 @@ export default function RefundPolicy() {
           </thead>
           <tbody>
             <tr>
-              <td>Plan purchased but the paid features have NOT been used (no agreement or invoice generated during the term)</td>
+              <td>Plan or pack purchased but none of what it adds has been used (no researched leads or AI drafts beyond the free plan's during the term)</td>
               <td><strong>Full refund</strong> — request within 7 days of purchase</td>
             </tr>
             <tr>
-              <td>Plan purchased and paid features have been used</td>
+              <td>Plan or pack purchased and what it adds has been used</td>
               <td><strong>No refund</strong> — the service has been consumed</td>
             </tr>
             <tr>
-              <td>A document generated with a paid feature contains an error caused by a platform bug</td>
+              <td>A paid search or AI draft failed or was wrong because of a platform bug</td>
               <td><strong>Term extension or replacement</strong> granted after verification</td>
             </tr>
           </tbody>
@@ -74,8 +76,9 @@ export default function RefundPolicy() {
 
         <h2>3. Free Plan Allowance</h2>
         <p>
-          The free plan's monthly allowance of 4 deals is granted at no charge, is
-          non-refundable, has no monetary value, and cannot be exchanged for cash.
+          The free plan's monthly sample of Client Radar research and AI drafts is granted at no charge, is
+          non-refundable, has no monetary value, and cannot be exchanged for cash. Deals, quotations,
+          agreements and invoices are free on every plan.
           Unused monthly allowance does not roll over.
         </p>
         <p>

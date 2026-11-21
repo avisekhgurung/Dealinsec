@@ -15,7 +15,7 @@ export default function TermsOfService() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 12 November 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: 21 November 2026</p>
 
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -47,10 +47,12 @@ export default function TermsOfService() {
         </ul>
 
         <h2>4. Platform Services</h2>
-        <p>DealInSec provides deal management tools including:</p>
+        <p>DealInSec provides tools to find clients and to run the work you win, including:</p>
         <ul>
-          <li><strong>Deal Management</strong> — Create and track client deals (free plan: 4 Deal Credits per month; 1 credit = 1 deal + its quotation).</li>
-          <li><strong>Quotation Generation</strong> — Generate professional quotations (included with the deal's credit).</li>
+          <li><strong>Client Radar</strong> — AI research of companies that may need your services, with sources, limited per plan (see Section 7).</li>
+          <li><strong>AI drafts</strong> — First messages and answers written for you to read, edit and send yourself, limited per plan. Nothing is sent without your action.</li>
+          <li><strong>Deal Management</strong> — Create and track client deals, on every plan, with no monthly cap.</li>
+          <li><strong>Quotation Generation</strong> — Generate professional quotations, on every plan.</li>
           <li><strong>Agreement Generation</strong> — Create professionally formatted agreement documents from your deal data, on every plan. See Section 5 for what our electronic acceptance does and does not mean.</li>
           <li><strong>Invoice Generation &amp; Payment Tracking</strong> — Generate professional invoices and track payments (included on every plan).</li>
         </ul>
@@ -117,8 +119,10 @@ export default function TermsOfService() {
         <h2>7. Plans, Credits &amp; Payments</h2>
         <ul>
           <li><strong>No free trial</strong> — new accounts start on the free plan; DealInSec no longer offers a trial of DealInSec Pro. A trial granted before 18 October 2026 continues until its original end date: it has no monetary value, is non-transferable and ends automatically, and nothing is charged for it. Accounts created to obtain further trials could have that trial revoked or the account suspended.</li>
-          <li>The free plan includes 4 Deal Credits each month. Unused monthly credits do not roll over.</li>
+          <li>The free plan includes a small monthly sample of Client Radar research and AI drafts; the current amounts are shown on the pricing page and in the app. Unused allowance does not roll over.</li>
           <li><strong>DealInSec Pro</strong> (₹999/month) raises Client Radar to the Pro research allowance, adds AI outreach drafts and team members for the paid term. Deals, quotations, agreements, invoices and payment tracking are included on every plan, free of charge. Client Radar research is limited per plan and per day; no plan includes unlimited research or sending.</li>
+          <li><strong>DealInSec Agency</strong> (₹2,999/month) raises the research and drafting allowances further and includes up to 10 team members, for the paid term, on the same terms as Pro.</li>
+          <li><strong>Top-up packs</strong> are one-time purchases of extra Client Radar searches or AI drafts. They never renew, are used only after your plan's own allowance, and stay yours if your plan ends.</li>
           <li>All plans are one-time payments for a fixed term processed via our integrated Razorpay payment gateway — nothing auto-renews.</li>
           <li>Plans and credits are non-transferable and tied to your account.</li>
           <li>All prices are listed in Indian Rupees (INR) and inclusive of applicable taxes.</li>

@@ -136,7 +136,7 @@ ${guidesHtml()}
 <h2 id="faq">Frequently asked questions</h2>
 ${faqs}
 
-<p><a href="/auth?mode=signup">Get started free</a> · <a href="/#pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+<p><a href="/auth?mode=signup">Get started free</a> · <a href="/pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
 </div>`;
 }
 

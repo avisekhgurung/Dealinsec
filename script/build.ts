@@ -1,7 +1,8 @@
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
-import { rm, readFile, readdir, cp } from "fs/promises";
+import { rm, readFile, readdir, cp, mkdir, writeFile } from "fs/promises";
 import { existsSync } from "fs";
+import { createRequire } from "module";
 import { precompressDir } from "../server/precompressed";
 
 // server deps to bundle to reduce openat(2) syscalls
@@ -39,6 +40,26 @@ async function buildAll() {
 
   console.log("building client...");
   await viteBuild();
+
+  // The legal pages as plain HTML for crawlers (script/prerender-legal.tsx, served by server/static.ts). Bundled with
+  // the same JSX setting and "@/" paths as the app; a page that renders without its text fails the build.
+  console.log("prerendering legal pages...");
+  await esbuild({
+    entryPoints: ["script/prerender-legal.tsx"],
+    platform: "node",
+    bundle: true,
+    format: "cjs",
+    jsx: "automatic",
+    outfile: "dist/.prerender-legal.cjs",
+    packages: "external",
+    logLevel: "warning",
+  });
+  const { renderLegalPages } = createRequire(import.meta.url)(`${process.cwd()}/dist/.prerender-legal.cjs`);
+  const legal: Record<string, string> = renderLegalPages();
+  await mkdir("dist/prerender", { recursive: true });
+  for (const [name, html] of Object.entries(legal)) await writeFile(`dist/prerender/${name}.html`, html);
+  await rm("dist/.prerender-legal.cjs", { force: true });
+  console.log(`prerendered ${Object.keys(legal).length} legal pages`);
 
   console.log("building server...");
   const pkg = JSON.parse(await readFile("package.json", "utf-8"));

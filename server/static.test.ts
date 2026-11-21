@@ -103,6 +103,24 @@ describe("the page and its scripts always belong to the same build", () => {
     }
   });
 
+  it("a legal page carries its prerendered text for crawlers, inside #root; without the file it is the shell", async () => {
+    const dir = build();
+    const pre = fs.mkdtempSync(path.join(os.tmpdir(), "dis-prerender-")); dirs.push(pre);
+    fs.writeFileSync(path.join(pre, "terms.html"), "<h1>Terms of Service</h1><main><p>Refunds within 7 days.</p></main>");
+    const app = express();
+    serveStatic(app, dir, pre);
+    const server = app.listen(0); servers.push(server);
+    await new Promise((r) => server.once("listening", r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const terms = await (await fetch(base + "/terms")).text();
+    expect(terms).toContain('<div id="root"><div id="seo-fallback"><h1>Terms of Service</h1><main><p>Refunds within 7 days.</p></main></div></div>');
+    expect(terms).toContain("<title>Terms of Service | DealInSec</title>");
+    // No file for /privacy here: the shell as before. The script tag stays, so the app still loads.
+    const privacy = await (await fetch(base + "/privacy")).text();
+    expect(privacy).toContain('<div id="root"></div>');
+    expect(terms).toMatch(/<script type="module" src="\/assets\/index-OLD\.js">/);
+  });
+
   it("fonts, pictures and videos are cached for a day; hashed files forever; the page never", async () => {
     const dir = build();
     fs.mkdirSync(path.join(dir, "fonts")); fs.writeFileSync(path.join(dir, "fonts", "sans.woff2"), "font");

@@ -13,7 +13,8 @@ import path from "path";
 import { SSR_PATH_PATTERN, swNavigationMatcher } from "@shared/ssr-paths";
 import { GA_MEASUREMENT_ID, esc, gaSnippet } from "./tools/layout";
 import { consentBanner, consentScript } from "@shared/consent-script";
-import { COPY_SCRIPT, POSTS, blogSitemapPaths, guidesHtml, registerBlogPages, relatedSlugs, tpl } from "./blog";
+import { ALL_POSTS, COPY_SCRIPT, POSTS, blogSitemapPaths, guidesHtml, registerBlogPages, relatedSlugs, tpl } from "./blog";
+import { PRICING_PAGE, registerPricingPage } from "./pricing-page";
 import { PAGES, registerCategoryPages } from "./category-pages";
 import { LEGACY_REDIRECTS } from "./legacy-redirects";
 import { COMPARISON_PAGES, VENDORS, registerComparisonPages, comparisonSitemapPaths } from "./comparison-pages";
@@ -40,6 +41,7 @@ function renderAll() {
   registerBlogPages(app);
   registerCategoryPages(app);
   registerComparisonPages(app);
+  registerPricingPage(app);
   registerToolPages(app);
 
   const pages = new Map<string, string>();
@@ -745,9 +747,8 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
     expect(body).not.toMatch(/GST-ready|automatically sends|unified inbox|syncs your inbox|collects? (client )?payments/i);
   });
 
-  it("links pricing where a logged-out visitor can see it", () => {
-    expect(body).not.toContain('href="/pricing"');
-    expect(body).toContain('href="/#pricing"');
+  it("links the public pricing page (server-rendered for signed-out visitors since 21 Nov 2026)", () => {
+    expect(body).toContain('href="/pricing"');
   });
 });
 
@@ -786,6 +787,43 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
       if (ld["@type"] !== "SoftwareApplication" || ld.name !== "DealInSec") continue;
       expect([path, ld["@id"], ld.url, ld.description]).toEqual([path, "https://www.dealinsec.com/#software", "https://www.dealinsec.com/", ONE_LINER]);
     }
+  });
+  it("/pricing is a real page for signed-out visitors: all three prices, the homepage's own plan FAQ, indexable", async () => {
+    const { PRICING } = await import("@shared/product-facts");
+    const { LANDING_FAQS } = await import("@shared/landing-faqs");
+    const html = pages.get("/pricing") ?? "";
+    const text = visible(html);
+    for (const price of ["₹0", `₹${PRICING.proMonthlyInr}`, `₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}`]) expect(text, price).toContain(price);
+    expect(html).toContain('<link rel="canonical" href="https://www.dealinsec.com/pricing"');
+    expect(html).not.toMatch(/name="robots" content="noindex/);
+    for (const f of PRICING_PAGE.faq) expect(LANDING_FAQS.some((x) => x.q === f.q && x.a === f.a), f.q).toBe(true);
+    expect(SSR_PATH_PATTERN.test("/pricing")).toBe(true);
+  });
+  it("/pricing steps aside for a signed-in person, so the app's own pricing page answers", () => {
+    let route: any = null;
+    registerPricingPage({ get: (p: string, h: unknown) => { if (p === "/pricing") route = h; } } as any);
+    const run = (req: unknown) => { let nextCalled = false, sent = false; route(req, { type: () => ({ send: () => { sent = true; } }) }, () => { nextCalled = true; }); return [nextCalled, sent]; };
+    expect(run({ session: { userId: "u1" } })).toEqual([true, false]);
+    expect(run({ session: {} })).toEqual([false, true]);
+  });
+  it("GTA posts: two stay in search; the other ten stay online but out of the sitemap, the lists and llms.txt", async () => {
+    const gta = ALL_POSTS.filter((p) => p.slug.includes("gta-6"));
+    const kept = gta.filter((p) => !p.noindex).map((p) => p.slug).sort();
+    expect(kept).toEqual(["gta-6-delays-lesson-in-shipping-quality", "gta-6-price-lesson-in-value-pricing"]);
+    const hidden = gta.filter((p) => p.noindex);
+    expect(hidden.length).toBe(gta.length - 2);
+    const sitemap = blogSitemapPaths().map((e) => e.loc);
+    const { llmsTxt } = await import("./llms");
+    const llms = llmsTxt("https://www.dealinsec.com");
+    for (const p of hidden) {
+      const page = pages.get(`/blog/${p.slug}`) ?? "";
+      expect(page, p.slug).toContain('<meta name="robots" content="noindex,follow" />');
+      expect(sitemap, p.slug).not.toContain(`/blog/${p.slug}`);
+      expect(POSTS.some((x) => x.slug === p.slug), p.slug).toBe(false);
+      expect(llms, p.slug).not.toContain(`/blog/${p.slug})`);
+      expect((pages.get("/blog") ?? "").includes(`href="/blog/${p.slug}"`), p.slug).toBe(false);
+    }
+    for (const slug of kept) expect(pages.get(`/blog/${slug}`), slug).toContain('content="index,follow,max-image-preview:large"');
   });
   it("the Agency plan is named wherever an agency reads the price", () => {
     for (const path of ["/for-digital-marketing-agencies", "/for-web-development-agencies", "/for-software-agencies", "/ai-coworkers"]) {
