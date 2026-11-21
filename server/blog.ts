@@ -31,6 +31,8 @@ import { marketingPosts } from "./blog-posts-marketing";
 import { seoQuestionPosts } from "./blog-posts-seo-questions";
 import { newsPosts } from "./blog-posts-news";
 import { trendingPosts } from "./blog-posts-trending";
+import { seoBasicsPosts } from "./blog-posts-seo-basics";
+import { TOOLS } from "./tools";
 
 // ?ref=, not utm_*: an internal UTM would overwrite the organic session source in GA4.
 const SIGNUP = "/auth?mode=signup&ref=blog";
@@ -215,6 +217,166 @@ const STYLES = `<style>
   .seq td{padding:9px 10px;border:1px solid var(--card-line);vertical-align:top}
   .seq-wrap{overflow-x:auto;margin:0 0 18px}
   .seq-wrap .seq{margin:0;min-width:520px}
+  /* ── Blog layout v2 (21 Nov 2026): listing, sidebar, pagination, contents ── */
+  .mnav{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .mnav::-webkit-scrollbar{display:none}
+  .mnav a{flex:none;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--muted);border:1px solid var(--line)}
+  .mnav a.active{color:var(--accent-fg);background:var(--accent-bg);border-color:var(--accent-line)}
+  .mnav a:hover{text-decoration:none}
+  @media(min-width:820px){.mnav{display:none}}
+  @media(max-width:819px){header.site{position:static}}
+  @media(max-width:480px){header.site .btn{padding:8px 12px;font-size:13px}.brand{font-size:17px}}
+  .cat{display:inline-block;position:relative;z-index:2;font-family:${FONT_STACK_SANS};font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-fg);background:var(--accent-bg);padding:3px 8px;border-radius:6px;line-height:1.5}
+  .cat:hover{text-decoration:none;filter:brightness(.97)}
+  .bl-top{padding:6px 0 0}
+  .bl-top .crumbs{padding-top:14px}
+  .bl-top h1{font-size:clamp(26px,3.8vw,34px);font-weight:700;letter-spacing:-.02em;margin:8px 0 4px;line-height:1.2}
+  .bl-top h1 small{font-size:.5em;color:var(--muted);font-weight:600;letter-spacing:0}
+  .bl-top p{margin:0;color:var(--muted);font-size:15.5px;max-width:720px}
+  .bl-search{position:relative;margin:16px 0 0;max-width:560px}
+  .bl-search .ic{position:absolute;left:13px;top:13px;color:var(--muted);display:flex}
+  .bl-search input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px 0 40px;font:500 15px ${FONT_STACK_SANS};-webkit-appearance:none;appearance:none}
+  .bl-search input:focus{outline:2px solid var(--green);outline-offset:1px;border-color:transparent}
+  .bl-results{position:absolute;z-index:40;left:0;right:0;top:52px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.16);max-height:380px;overflow:auto;display:none}
+  .bl-results a{display:block;padding:10px 14px;color:var(--ink);font-size:14.5px;font-weight:600;line-height:1.35;border-bottom:1px solid var(--line)}
+  .bl-results a:hover,.bl-results a:focus{background:var(--accent-bg);text-decoration:none}
+  .bl-results a span{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
+  .bl-results .none{padding:12px 14px;color:var(--muted);font-size:14px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--ink);background:var(--card)}
+  .chip b{color:var(--muted);font-weight:600;font-size:12.5px}
+  .chip:hover{border-color:var(--green);text-decoration:none}
+  .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+  .chip.on b{color:#DCFCE7}
+  .bl-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding:18px 0 10px}
+  @media(min-width:1000px){.bl-layout{grid-template-columns:minmax(0,1fr) 300px}}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 0 12px}
+  .sec-h h2{margin:0;font-size:19px;font-weight:700}
+  .sec-h .muted{font-size:13.5px;flex:none}
+  .bl-main > .sec-h:first-child{margin-top:4px}
+  .feat{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
+  @media(min-width:760px){.feat{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+  .feat-main{position:relative;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--card-line);transition:border-color .15s,box-shadow .15s}
+  .feat-main:hover{border-color:var(--green);box-shadow:0 8px 24px rgba(16,24,40,.10)}
+  .feat-main img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
+  .feat-main .fm-body{padding:16px 18px 18px}
+  .feat-main h2{font-size:clamp(20px,2.4vw,25px);margin:8px 0 6px;line-height:1.22;font-weight:700}
+  .feat-main h2 a{color:var(--ink)}
+  .feat-main h2 a::after,.card h3 a::after,.mini h3 a::after{content:"";position:absolute;inset:0;z-index:1}
+  .feat-main h2 a:hover,.card h3 a:hover,.mini h3 a:hover{text-decoration:none;color:var(--green)}
+  .feat-main p{margin:0 0 8px;color:var(--muted);font-size:15px;line-height:1.55}
+  .meta{font-size:12.5px;color:var(--muted)}
+  .feat-list{display:flex;flex-direction:column;gap:10px}
+  .mini{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--card-line);border-radius:12px;padding:8px 12px 8px 8px;transition:border-color .15s,transform .15s}
+  .mini:hover{border-color:var(--green);transform:translateX(2px)}
+  .mini img{width:96px;height:64px;object-fit:cover;border-radius:8px;display:block}
+  .mini h3{margin:4px 0 2px;font-size:14.5px;line-height:1.3;font-weight:700}
+  .mini h3 a{color:var(--ink)}
+  .mini small{color:var(--muted);font-size:12px}
+  .mini .cat{font-size:10.5px;padding:2px 6px}
+  .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .card{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--card-line);border-radius:14px;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+  .card:hover{transform:translateY(-3px);border-color:var(--green);box-shadow:0 10px 24px rgba(16,24,40,.10)}
+  .card img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
+  .card .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .card .cat{align-self:flex-start}
+  .card h3{margin:0;font-size:16px;line-height:1.32;font-weight:700}
+  .card h3 a{color:var(--ink)}
+  .card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .meta{margin-top:auto;padding-top:2px}
+  .pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:28px 0 6px;font-family:${FONT_STACK_SANS}}
+  .pager a,.pager span{min-width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14.5px;color:var(--ink);background:var(--card)}
+  .pager a:hover{border-color:var(--green);color:var(--green);text-decoration:none}
+  .pager [aria-current]{background:var(--green);border-color:var(--green);color:#fff}
+  .pager .gap{border:0;background:none;min-width:18px;padding:0}
+  .pager .dis{opacity:.4}
+  .quick{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .qcol{background:var(--card);border:1px solid var(--card-line);border-radius:14px;padding:14px 16px}
+  .qcol h3{margin:0 0 8px;font-size:15px}
+  .qcol ul{margin:0;padding:0;list-style:none}
+  .qcol li{padding:6px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+  .qcol li:first-child{border-top:0}
+  .qcol li a{color:var(--ink)}
+  .qcol li a:hover{color:var(--green)}
+  .side{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .side-sticky{display:flex;flex-direction:column;gap:16px}
+  .wrap.bl-wide,header.site .wrap{max-width:1240px}
+  @media(min-width:1080px){.side-sticky{position:sticky;top:84px}}
+  .sbox{background:var(--card);border:1px solid var(--card-line);border-radius:14px;padding:16px;font-family:${FONT_STACK_SANS}}
+  .sbox h3{margin:0 0 10px;font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+  .slist{list-style:none;margin:0;padding:0;counter-reset:s}
+  .slist li{margin:0;padding:9px 0;border-top:1px solid var(--line);line-height:1.35}
+  .slist li:first-child{border-top:0;padding-top:0}
+  .slist a{color:var(--ink);font-weight:600;font-size:14.5px}
+  .slist a:hover{color:var(--green);text-decoration:none}
+  .slist small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .slist.num li{position:relative;padding-left:30px}
+  .slist.num li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:6px;background:var(--accent-bg);color:var(--accent-fg);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .slist.num li:first-child::before{top:0}
+  .scats,.stools{list-style:none;margin:0;padding:0}
+  .scats li a{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;margin:0 -8px;border-radius:8px;color:var(--ink);font-weight:600;font-size:14.5px}
+  .scats li a b{color:var(--muted);font-weight:600;font-size:13px}
+  .scats li a:hover,.scats li a.on{background:var(--accent-bg);color:var(--accent-fg);text-decoration:none}
+  .stools li{padding:6px 0;font-size:14.5px;line-height:1.35}
+  .stools li a{color:var(--ink);font-weight:600}
+  .stools li a::before{content:"→ ";color:var(--green)}
+  .stools li a:hover{color:var(--green);text-decoration:none}
+  .sbox .more{display:inline-block;margin-top:8px;font-weight:700;font-size:14px}
+  .sbox.scta{background:linear-gradient(135deg,var(--green),#0a6e46);border:0}
+  .sbox.scta h3{color:#A7F3D0}
+  .sbox.scta .scta-h{color:#fff;font-weight:700;font-size:17px;line-height:1.3;margin:0 0 6px}
+  .sbox.scta p{color:#DCFCE7;font-size:14px;line-height:1.5;margin:0 0 12px}
+  .sbox.scta .btn{background:#fff;color:var(--green-d);width:100%;justify-content:center}
+  .post-layout{max-width:1120px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+  @media(min-width:1080px){.post-layout{grid-template-columns:minmax(0,740px) 300px;justify-content:center;gap:40px}}
+  .post-main{min-width:0;max-width:760px;width:100%;margin:0 auto}
+  .post-layout .side{padding-top:22px}
+  @media(max-width:1079px){.post-layout .side{padding-top:0;padding-bottom:10px}}
+  .post-layout article{max-width:none;margin:0;padding:12px 0 24px}
+  .post-layout article > .cat{margin-top:6px}
+  .post-layout .related{max-width:none;padding:0 0 10px}
+  article h2[id]{scroll-margin-top:84px}
+  .toc ol{margin:0;padding-left:18px}
+  .toc li{font-family:${FONT_STACK_SANS};font-size:14px;margin:0 0 7px;line-height:1.4}
+  .toc a{color:var(--ink)}
+  .toc a:hover,.toc a.on{color:var(--green);font-weight:700;text-decoration:none}
+  .toc-d{max-height:calc(100vh - 300px);overflow:auto}
+  details.toc-m{margin:0 0 22px}
+  details.toc-m summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--ink);list-style-position:inside}
+  details.toc-m[open] summary{margin-bottom:10px}
+  @media(min-width:1080px){details.toc-m{display:none}}
+  @media(max-width:1079px){.toc-d{display:none}}
+  .pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:30px 0 0}
+  .pn a{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font:600 14.5px/1.35 ${FONT_STACK_SANS};background:var(--card)}
+  .pn a:hover{border-color:var(--green);text-decoration:none}
+  .pn a small{display:block;color:var(--green);font-weight:700;font-size:12.5px;margin-bottom:4px}
+  .pn .next{text-align:right}
+  @media(max-width:560px){.pn{grid-template-columns:1fr}.pn .next{text-align:left}}
+  .progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#22D892,var(--green));z-index:60;transition:width .1s linear}
+  .rel-card.t{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:10px;font-size:14.5px}
+  .rel-card.t img{width:84px;height:56px;object-fit:cover;border-radius:8px;display:block}
+  .rel-card.t .rt{display:block;margin:0;color:var(--ink);font-weight:700;font-size:14.5px}
+  @media(max-width:640px){
+    article p,article li{font-size:16.5px;line-height:1.75}
+    .lead{font-size:18px}
+    article table.cmp,article table.seq{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .tbl-scroll table.cmp,.seq-wrap .seq{display:table}
+    .cta-inline{padding:16px}
+    .cta-inline .btn{width:100%;justify-content:center}
+    .callout,.answer{padding:12px 14px}
+    .cards{grid-template-columns:1fr}
+    .card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:0;padding:10px}
+    .card img{width:104px;height:72px;aspect-ratio:auto;border-radius:8px}
+    .card .cb{padding:0 0 0 12px;gap:4px}
+    .card .cat{font-size:10.5px;padding:2px 6px}
+    .card .meta{padding-top:0}
+    .feat-main .fm-body{padding:12px 14px 14px}
+    .card h3{font-size:15px}
+    .card p{display:none}
+  }
+  article img,article svg,article video,article iframe{max-width:100%}
+  article pre{overflow-x:auto}
 </style>`;
 
 /**
@@ -255,7 +417,9 @@ function header(intent: CtaIntent = "clients"): string {
       <a href="mailto:support@dealinsec.com">Contact</a>
     </nav>
     <a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>Get started free →</a>
-  </div></header>`;
+  </div>
+  <nav class="mnav" aria-label="Site"><a href="/blog" class="active">Blog</a><a href="/">Product</a><a href="/tools">Free Tools</a><a href="/ai-coworkers">AI Helpers</a><a href="/about">About</a></nav>
+  </header>`;
 }
 
 function footer(): string {
@@ -3325,6 +3489,8 @@ __CTA__
   ...gta6Posts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }).reverse(),
   // 21 Nov 2026: time-sensitive posts (core update, Black Friday, 15 Dec advance tax, year-end budgets).
   ...trendingPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →"), tpl }),
+  // 21 Nov 2026: PPC vs SEO, the 80/20 rule and SEO scores (the rest of the "how to rank my website" question map).
+  ...seoBasicsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
 ];
 
 /* ── Rendering ─────────────────────────────────────────────────────────── */
@@ -3349,7 +3515,8 @@ function relatedPosts(current: string): string {
   const cards = relatedSlugs(current)
     .map((slug) => POSTS.find((p) => p.slug === slug)!)
     .map(
-      (p) => `<a class="rel-card" href="/blog/${esc(p.slug)}">${esc(p.title)}<span>${p.readMins} min read</span></a>`,
+      (p) =>
+        `<a class="rel-card t" href="/blog/${esc(p.slug)}"><img src="${esc(p.hero.src)}" alt="" width="84" height="56" loading="lazy" /><span class="rt">${esc(p.title)}<span>${esc(CLUSTER_LABEL[p.cluster])} · ${p.readMins} min read</span></span></a>`,
     )
     .join("");
   return `<section class="related"><h2>Keep reading</h2><div class="rel-grid">${cards}</div></section>`;
@@ -3362,6 +3529,16 @@ const CLUSTER_LABEL: Record<Cluster, string> = {
   protection: "Protecting your work",
   business: "Running the business",
   marketing: "Marketing, SEO and GEO",
+};
+
+/** One line under each category's heading on /blog/category/<cluster>. */
+const CLUSTER_BLURB: Record<Cluster, string> = {
+  "finding-clients": "Where clients come from, how to research a company before you write, and outreach that gets replies.",
+  "getting-paid": "Reminder emails, overdue invoices, advance payments and what to do when a client doesn't pay.",
+  "client-workflow": "Quotations, proposals and running a deal from the first quote to the final invoice.",
+  protection: "Scope creep, revision limits, contract terms and keeping client work safe.",
+  business: "Pricing, tax dates, offers and the habits that keep a freelance business healthy.",
+  marketing: "SEO, GEO and AI answers, content and the marketing numbers worth tracking.",
 };
 
 /** Grouped link list for the homepage's crawler fallback (server/landing-seo.ts),
@@ -3386,6 +3563,262 @@ function retargetSignup(html: string, intent: CtaIntent): string {
   return html.split(`href="${SIGNUP}"`).join(`href="${to}"`).split(`href="${esc(SIGNUP)}"`).join(`href="${esc(to)}"`);
 }
 
+/* ── Blog navigation: order, categories, sidebar (21 Nov 2026 redesign) ─── */
+
+const PER_PAGE = 12;
+const CLUSTERS = Object.keys(CLUSTER_LABEL) as Cluster[];
+
+/** Newest first; on the same day the post added last (further down the array) comes first. */
+const ORDERED: BlogPost[] = POSTS.map((p, i) => ({ p, i }))
+  .sort((a, b) => b.p.date.localeCompare(a.p.date) || b.i - a.i)
+  .map(({ p }) => p);
+
+/** Hand-picked evergreen guides people search for most; shown in every sidebar. */
+const POPULAR = [
+  "reminder-email-templates",
+  "payment-reminder-email",
+  "how-to-find-clients-as-a-freelancer-in-india",
+  "cold-email-templates-for-freelancers",
+  "overdue-invoice-email",
+  "quotation-format",
+  "how-much-to-charge-as-a-freelancer-in-india",
+  "how-to-follow-up-on-unpaid-invoice",
+  "freelance-contract-terms",
+  "scope-creep",
+];
+
+/** A page written for everyone links only to other global guides (outside "Keep reading"); an India page links to both. */
+const fits = (reader: BlogPost | null, p: BlogPost) => !reader || !!reader.region || !p.region;
+
+const catPath = (c: Cluster) => `/blog/category/${c}`;
+const pagePath = (base: string, n: number) => (n <= 1 ? base : `${base === "/blog" ? "/blog" : base}/page/${n}`);
+
+const SEARCH_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+
+function sideList(title: string, posts: BlogPost[], numbered = false): string {
+  if (!posts.length) return "";
+  const items = posts
+    .map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a><small>${esc(CLUSTER_LABEL[p.cluster])} · ${p.readMins} min</small></li>`)
+    .join("");
+  return `<div class="sbox"><h3>${esc(title)}</h3><ol class="slist${numbered ? " num" : ""}">${items}</ol></div>`;
+}
+
+function sideCategories(active?: Cluster): string {
+  const rows = CLUSTERS.map((c) => {
+    const n = POSTS.filter((p) => p.cluster === c).length;
+    return `<li><a href="${catPath(c)}"${c === active ? ' class="on"' : ""}>${esc(CLUSTER_LABEL[c])}<b>${n}</b></a></li>`;
+  }).join("");
+  return `<div class="sbox"><h3>Categories</h3><ul class="scats">${rows}</ul></div>`;
+}
+
+function sideTools(globalOnly: boolean): string {
+  const tools = TOOLS.filter((t) => !globalOnly || !t.country).slice(0, 7);
+  const rows = tools.map((t) => `<li><a href="${esc(t.path)}">${esc(t.title)}</a></li>`).join("");
+  return `<div class="sbox"><h3>Free tools, no sign-up</h3><ul class="stools">${rows}</ul><a class="more" href="/tools">All free tools →</a></div>`;
+}
+
+function sideCta(intent: CtaIntent): string {
+  const b = BAND_FOR[intent];
+  const h = b ? b.h : "Find clients who fit you";
+  const p = b
+    ? "Free on every plan, with no monthly cap. No card needed."
+    : "Client Radar researches real companies with sources shown. You send every message yourself. Free plan, no card.";
+  return `<div class="sbox scta"><h3>DealInSec</h3><p class="scta-h">${esc(h)}</p><p>${esc(p)}</p><a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>Start free →</a></div>`;
+}
+
+function popularFor(reader: BlogPost | null, n: number): BlogPost[] {
+  const bySlug = new Map(POSTS.map((p) => [p.slug, p]));
+  const picks = POPULAR.map((s) => bySlug.get(s)).filter((p): p is BlogPost => !!p && fits(reader, p) && p.slug !== reader?.slug);
+  return picks.slice(0, n);
+}
+
+/** Search box data: title, slug, category. Built once. */
+const SEARCH_DATA = JSON.stringify(ORDERED.map((p) => [p.title, p.slug, CLUSTER_LABEL[p.cluster], p.excerpt])).replace(/</g, "\\u003c");
+
+// String.raw keeps the regex backslashes intact (a plain template literal would drop them).
+const SEARCH_JS = String.raw`(function(){var d=window.__BLOG_INDEX||[];var i=document.getElementById('bl-q'),r=document.getElementById('bl-r');if(!i||!r)return;
+function e(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function hide(){r.style.display='none'}
+i.addEventListener('input',function(){var q=i.value.trim().toLowerCase();if(q.length<2){hide();r.innerHTML='';return}
+var w=q.split(/\s+/);function has(t){t=t.toLowerCase();return w.every(function(x){return t.indexOf(x)>-1})}
+var m=d.filter(function(p){return has(p[0]+' '+p[2])}).concat(d.filter(function(p){return !has(p[0]+' '+p[2])&&has(p[0]+' '+p[2]+' '+(p[3]||''))})).slice(0,8);
+r.innerHTML=m.length?m.map(function(p){var u='/blog/'+p[1];return '<a href="'+u+'">'+e(p[0])+'<span>'+e(p[2])+'</span></a>'}).join(''):'<div class="none">No guides match that. Try a shorter word.</div>';r.style.display='block'});
+i.addEventListener('keydown',function(ev){if(ev.key==='Escape'){hide();i.blur()}if(ev.key==='Enter'){var a=r.querySelector('a');if(a){window.location.href=a.getAttribute('href')}}});
+document.addEventListener('click',function(ev){if(!r.contains(ev.target)&&ev.target!==i)hide()})})();`;
+
+const READ_JS = String.raw`(function(){var b=document.getElementById('rp');var hs=[].slice.call(document.querySelectorAll('article h2[id]'));var ls=[].slice.call(document.querySelectorAll('.toc-d a'));var t=false;
+function f(){t=false;var h=document.documentElement;var max=h.scrollHeight-h.clientHeight;if(b)b.style.width=(max>0?Math.min(100,(window.pageYOffset||h.scrollTop)/max*100):0)+'%';var cur='';for(var i=0;i<hs.length;i++){if(hs[i].getBoundingClientRect().top<130)cur=hs[i].id}for(var j=0;j<ls.length;j++){ls[j].className=ls[j].getAttribute('href')==='#'+cur?'on':''}}
+window.addEventListener('scroll',function(){if(!t){t=true;window.requestAnimationFrame(f)}},{passive:true});f()})();`;
+
+function searchBox(): string {
+  return `<div class="bl-search"><span class="ic">${SEARCH_ICON}</span><input id="bl-q" type="search" placeholder="Search ${POSTS.length} guides…" aria-label="Search the blog" autocomplete="off" /><div id="bl-r" class="bl-results" role="listbox"></div></div>
+<script>window.__BLOG_INDEX=${SEARCH_DATA};</script><script>${SEARCH_JS}</script>`;
+}
+
+function chips(active?: Cluster): string {
+  const all = `<a class="chip${active ? "" : " on"}" href="/blog">All<b>${POSTS.length}</b></a>`;
+  const rest = CLUSTERS.map((c) => {
+    const n = POSTS.filter((p) => p.cluster === c).length;
+    return `<a class="chip${c === active ? " on" : ""}" href="${catPath(c)}">${esc(CLUSTER_LABEL[c])}<b>${n}</b></a>`;
+  }).join("");
+  return `<nav class="chips" aria-label="Blog categories">${all}${rest}</nav>`;
+}
+
+function card(p: BlogPost, eager = false): string {
+  return `<div class="card">
+  <img src="${esc(p.hero.src)}" alt="${esc(p.hero.alt)}" width="${p.hero.w}" height="${p.hero.h}"${eager ? "" : ' loading="lazy"'} />
+  <div class="cb">
+    <a class="cat" href="${catPath(p.cluster)}">${esc(CLUSTER_LABEL[p.cluster])}</a>
+    <h3><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h3>
+    <p>${esc(p.excerpt)}</p>
+    <div class="meta">${fmtDate(p.date)} · ${p.readMins} min read${p.region === "IN" ? " · India" : ""}</div>
+  </div>
+</div>`;
+}
+
+function mini(p: BlogPost): string {
+  return `<div class="mini"><img src="${esc(p.hero.src)}" alt="" width="96" height="64" loading="lazy" /><div><a class="cat" href="${catPath(p.cluster)}">${esc(CLUSTER_LABEL[p.cluster])}</a><h3><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h3><small>${p.readMins} min read</small></div></div>`;
+}
+
+function featured(posts: BlogPost[]): string {
+  const [lead, ...rest] = posts;
+  return `<section class="feat" aria-label="Latest">
+  <div class="feat-main">
+    <img src="${esc(lead.hero.src)}" alt="${esc(lead.hero.alt)}" width="${lead.hero.w}" height="${lead.hero.h}" fetchpriority="high" />
+    <div class="fm-body">
+      <a class="cat" href="${catPath(lead.cluster)}">${esc(CLUSTER_LABEL[lead.cluster])}</a>
+      <h2><a href="/blog/${esc(lead.slug)}">${esc(lead.title)}</a></h2>
+      <p>${esc(lead.excerpt)}</p>
+      <div class="meta">${fmtDate(lead.date)} · ${lead.readMins} min read</div>
+    </div>
+  </div>
+  <div class="feat-list">${rest.map(mini).join("")}</div>
+</section>`;
+}
+
+/** Numbered pages with ellipses: 1 … 4 5 6 … 12. Every link is a real, registered path. */
+function pager(base: string, page: number, pages: number): string {
+  if (pages <= 1) return "";
+  const nums = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages));
+  const sorted = Array.from(nums).sort((a, b) => a - b);
+  const parts: string[] = [];
+  parts.push(page > 1 ? `<a href="${pagePath(base, page - 1)}" rel="prev">← Prev</a>` : `<span class="dis">← Prev</span>`);
+  sorted.forEach((n, idx) => {
+    if (idx > 0 && n - sorted[idx - 1] > 1) parts.push(`<span class="gap">…</span>`);
+    parts.push(n === page ? `<span aria-current="page">${n}</span>` : `<a href="${pagePath(base, n)}">${n}</a>`);
+  });
+  parts.push(page < pages ? `<a href="${pagePath(base, page + 1)}" rel="next">Next →</a>` : `<span class="dis">Next →</span>`);
+  return `<nav class="pager" aria-label="Pages">${parts.join("")}</nav>`;
+}
+
+function listingPage(o: { cluster?: Cluster; page: number }): string {
+  const all = o.cluster ? ORDERED.filter((p) => p.cluster === o.cluster) : ORDERED;
+  const base = o.cluster ? catPath(o.cluster) : "/blog";
+  const showFeatured = !o.cluster && o.page === 1;
+  const featuredPosts = showFeatured ? all.slice(0, 5) : [];
+  const pool = all.slice(featuredPosts.length);
+  const pages = Math.max(1, Math.ceil(pool.length / PER_PAGE));
+  const items = pool.slice((o.page - 1) * PER_PAGE, o.page * PER_PAGE);
+  const label = o.cluster ? CLUSTER_LABEL[o.cluster] : "";
+  const pageNote = o.page > 1 ? ` (page ${o.page} of ${pages})` : "";
+
+  const top = `<div class="bl-top"><div class="wrap bl-wide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › ${o.cluster ? `<a href="/blog">Blog</a> › ${esc(label)}` : "Blog"}</nav>
+  <h1>${o.cluster ? esc(label) : `The DealInSec <span style="color:var(--green)">Blog</span>`}${o.page > 1 ? ` <small>page ${o.page}</small>` : ""}</h1>
+  <p>${o.cluster ? esc(CLUSTER_BLURB[o.cluster]) : "Guides on finding clients, outreach that gets replies, quotations, invoices and getting paid, for freelancers and small agencies. Guides written for one country say so."}</p>
+  ${searchBox()}
+  ${chips(o.cluster)}
+</div></div>`;
+
+  const quick = !o.cluster && o.page === 1
+    ? CLUSTERS.map((c) => {
+        const ps = ORDERED.filter((p) => p.cluster === c).slice(0, 3);
+        return `<div class="qcol"><h3><a href="${catPath(c)}">${esc(CLUSTER_LABEL[c])} →</a></h3><ul>${ps.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></li>`).join("")}</ul></div>`;
+      }).join("")
+    : "";
+
+  const main = `<div class="bl-main">
+  ${showFeatured ? featured(featuredPosts) : ""}
+  <div class="sec-h"><h2>${o.cluster ? `All ${esc(label.toLowerCase())} guides` : showFeatured ? "More guides" : "All guides"}${pageNote}</h2><span class="muted">${all.length} guides</span></div>
+  <div class="cards">${items.map((p, i) => card(p, !showFeatured && i < 3)).join("")}</div>
+  ${pager(base, o.page, pages)}
+  ${quick ? `<div class="sec-h"><h2>Browse by topic</h2></div><div class="quick">${quick}</div>` : ""}
+</div>`;
+
+  const side = `<aside class="side" aria-label="More from the blog">
+  ${sideCta("clients")}
+  ${sideList("Most read guides", popularFor(null, 7), true)}
+  ${sideCategories(o.cluster)}
+  ${sideTools(false)}
+</aside>`;
+
+  const body = `${top}<div class="wrap bl-wide"><div class="bl-layout">${main}${side}</div></div>`;
+  const path = pagePath(base, o.page);
+  const title = o.cluster
+    ? `${label}: Guides for Freelancers${o.page > 1 ? ` (Page ${o.page})` : ""} | DealInSec Blog`
+    : o.page > 1
+      ? `Blog, Page ${o.page}: Guides for Freelancers | DealInSec`
+      : "Blog: Find Clients, Quotations & Getting Paid | DealInSec";
+  const description = o.cluster
+    ? `${CLUSTER_BLURB[o.cluster]} ${all.length} guides for freelancers and small agencies.${o.page > 1 ? ` Page ${o.page}.` : ""}`
+    : `Practical guides for freelancers and small agencies: finding clients, cold email, quotations, invoices and getting paid.${o.page > 1 ? ` Page ${o.page} of ${pages}.` : ""}`;
+
+  const listed = showFeatured ? [...featuredPosts, ...items] : items;
+  return shell({
+    title,
+    description,
+    canonicalPath: path,
+    jsonLd: [
+      o.cluster || o.page > 1
+        ? {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: title,
+            url: SITE_ORIGIN + path,
+            isPartOf: { "@type": "Blog", name: "DealInSec Blog", url: SITE_ORIGIN + "/blog" },
+            hasPart: listed.map((p) => ({ "@type": "BlogPosting", headline: p.title, url: `${SITE_ORIGIN}/blog/${p.slug}`, datePublished: p.date })),
+          }
+        : {
+            "@context": "https://schema.org",
+            "@type": "Blog",
+            name: "DealInSec Blog",
+            url: SITE_ORIGIN + "/blog",
+            description: "Guides on finding clients, quotations, agreements, invoicing and getting paid, for freelancers.",
+            blogPost: POSTS.map((p) => ({ "@type": "BlogPosting", headline: p.title, url: `${SITE_ORIGIN}/blog/${p.slug}`, datePublished: p.date })),
+          },
+      ...(o.cluster
+        ? [
+            {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Home", item: SITE_ORIGIN + "/" },
+                { "@type": "ListItem", position: 2, name: "Blog", item: SITE_ORIGIN + "/blog" },
+                { "@type": "ListItem", position: 3, name: label, item: SITE_ORIGIN + catPath(o.cluster) },
+              ],
+            },
+          ]
+        : []),
+    ],
+    bodyHtml: body,
+  });
+}
+
+/** Gives every plain <h2> an id (for the contents list) and returns the headings. */
+function withHeadingIds(html: string): { html: string; toc: { id: string; text: string }[] } {
+  const toc: { id: string; text: string }[] = [];
+  const used = new Set<string>();
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_m, inner: string) => {
+    const text = inner.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/gi, " ").trim();
+    let id = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "section";
+    while (used.has(id)) id += "-2";
+    used.add(id);
+    toc.push({ id, text });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: out, toc };
+}
+
 function postPage(p: BlogPost): string {
   const url = `${SITE_ORIGIN}/blog/${p.slug}`;
   const intent = intentFor(p.cluster);
@@ -3400,6 +3833,7 @@ function postPage(p: BlogPost): string {
       mainEntityOfPage: { "@type": "WebPage", "@id": url },
       url,
       image: [SITE_ORIGIN + p.hero.src],
+      articleSection: CLUSTER_LABEL[p.cluster],
       author: { "@type": "Organization", name: "DealInSec", url: SITE_ORIGIN },
       publisher: { "@type": "Organization", name: "DealInSec", url: SITE_ORIGIN },
     },
@@ -3409,7 +3843,8 @@ function postPage(p: BlogPost): string {
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE_ORIGIN + "/" },
         { "@type": "ListItem", position: 2, name: "Blog", item: SITE_ORIGIN + "/blog" },
-        { "@type": "ListItem", position: 3, name: p.title, item: url },
+        { "@type": "ListItem", position: 3, name: CLUSTER_LABEL[p.cluster], item: SITE_ORIGIN + catPath(p.cluster) },
+        { "@type": "ListItem", position: 4, name: p.title, item: url },
       ],
     },
   ];
@@ -3431,16 +3866,48 @@ function postPage(p: BlogPost): string {
         .join("")}</div>`
     : "";
 
-  const body = `
-<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/blog">Blog</a> › ${esc(p.title)}</nav></div>
+  const { html: articleHtml, toc } = withHeadingIds(`${intent === "clients" ? p.body : retargetSignup(p.body, intent)}\n${faqHtml}`);
+  const tocList = toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join("");
+
+  // Previous / next in the reader's own stream (a global page never steps into an India-only guide).
+  const stream = ORDERED.filter((x) => fits(p, x));
+  const at = stream.findIndex((x) => x.slug === p.slug);
+  const newer = at > 0 ? stream[at - 1] : null;
+  const older = at >= 0 && at < stream.length - 1 ? stream[at + 1] : null;
+  const pn =
+    newer || older
+      ? `<nav class="pn" aria-label="More guides">${older ? `<a href="/blog/${esc(older.slug)}"><small>← Previous guide</small>${esc(older.title)}</a>` : "<span></span>"}${newer ? `<a class="next" href="/blog/${esc(newer.slug)}"><small>Next guide →</small>${esc(newer.title)}</a>` : ""}</nav>`
+      : "";
+
+  const sameCat = ORDERED.filter((x) => x.cluster === p.cluster && x.slug !== p.slug && fits(p, x)).slice(0, 5);
+  const side = `<aside class="side" aria-label="More from the blog">
+  ${sideList(`More in ${CLUSTER_LABEL[p.cluster]}`, sameCat)}
+  ${sideList("Most read guides", popularFor(p, 5), true)}
+  ${sideTools(!p.region)}
+  <div class="side-sticky">
+    ${toc.length > 2 ? `<div class="sbox toc toc-d"><h3>On this page</h3><ol>${tocList}</ol></div>` : ""}
+    ${sideCta(intent)}
+  </div>
+</aside>`;
+
+  const body = `<div id="rp" class="progress" aria-hidden="true"></div>
+<div class="post-layout">
+<div class="post-main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/blog">Blog</a> › <a href="${catPath(p.cluster)}">${esc(CLUSTER_LABEL[p.cluster])}</a></nav>
 <article>
+  <a class="cat" href="${catPath(p.cluster)}">${esc(CLUSTER_LABEL[p.cluster])}</a>
   <h1>${esc(p.title)}</h1>
   <div class="post-meta">By the <a href="/about">DealInSec team</a> · Published <time datetime="${p.date}">${fmtDate(p.date)}</time>${p.updated && p.updated !== p.date ? ` · Updated <time datetime="${p.updated}">${fmtDate(p.updated)}</time>` : ""} · ${p.readMins} min read</div>
   <figure class="hero-img"><img src="${esc(p.hero.src)}" alt="${esc(p.hero.alt)}" width="${p.hero.w}" height="${p.hero.h}" fetchpriority="high" /></figure>
-  ${intent === "clients" ? p.body : retargetSignup(p.body, intent)}
-  ${faqHtml}
+  ${toc.length > 2 ? `<details class="sbox toc toc-m"><summary>On this page (${toc.length} sections)</summary><ol>${tocList}</ol></details>` : ""}
+  ${articleHtml}
+  ${pn}
 </article>
-${relatedPosts(p.slug)}`;
+${relatedPosts(p.slug)}
+</div>
+${side}
+</div>
+<script>${READ_JS}</script>`;
 
   return shell({
     intent,
@@ -3454,69 +3921,41 @@ ${relatedPosts(p.slug)}`;
   });
 }
 
-function indexPage(): string {
-  // Newest first; on the same day the post added last (further down the array) comes first.
-  const cards = POSTS.map((p, i) => ({ p, i }))
-    .sort((a, b) => b.p.date.localeCompare(a.p.date) || b.i - a.i)
-    .map(({ p }) => p)
-    .map(
-    (p) => `<a class="post-card" href="/blog/${esc(p.slug)}">
-      <img src="${esc(p.hero.src)}" alt="${esc(p.hero.alt)}" width="${p.hero.w}" height="${p.hero.h}" loading="lazy" />
-      <div class="pc-body">
-        <h2>${esc(p.title)}</h2>
-        <p>${esc(p.excerpt)}</p>
-        <div class="pc-meta">${fmtDate(p.date)} · ${p.readMins} min read</div>
-        <span class="go">Read article →</span>
-      </div>
-    </a>`,
-  ).join("\n");
-
-  const body = `
-<div class="hero"><div class="wrap">
-  <h1>The DealInSec <span style="color:var(--green)">Blog</span></h1>
-  <p class="sub">Practical guides on finding clients, outreach that gets replies, quotations, agreements, invoicing and getting paid, for freelancers, consultants and small agencies. Articles written for one country say so in the title.</p>
-</div></div>
-<section><div class="wrap"><div class="post-grid">${cards}</div></div></section>
-<section><div class="wrap" style="text-align:center;padding-bottom:20px">
-  <p class="muted">Prefer doing to reading? Try the <a href="/tools">free tools</a> — quotation maker, GST invoice generator, agreement template and more. No sign-up.</p>
-</div></section>`;
-
-  return shell({
-    title: "Blog — Quotations, Agreements & Getting Paid | DealInSec",
-    description:
-      "Practical guides for freelancers: reminder and payment-chasing emails, quotation formats, agreements, invoicing and getting paid on time — with India-specific guides labelled.",
-    canonicalPath: "/blog",
-    jsonLd: [
-      {
-        "@context": "https://schema.org",
-        "@type": "Blog",
-        name: "DealInSec Blog",
-        url: SITE_ORIGIN + "/blog",
-        description: "Guides on quotations, agreements, invoicing and getting paid, for freelancers.",
-        blogPost: POSTS.map((p) => ({
-          "@type": "BlogPosting",
-          headline: p.title,
-          url: `${SITE_ORIGIN}/blog/${p.slug}`,
-          datePublished: p.date,
-        })),
-      },
-    ],
-    bodyHtml: body,
-  });
-}
-
 /* ── Public wiring ─────────────────────────────────────────────────────── */
+
+/** Every listing path: /blog, /blog/page/N, /blog/category/<c>, /blog/category/<c>/page/N. */
+function listingRoutes(): { path: string; cluster?: Cluster; page: number }[] {
+  const out: { path: string; cluster?: Cluster; page: number }[] = [];
+  const homePool = Math.max(0, ORDERED.length - 5);
+  const homePages = Math.max(1, Math.ceil(homePool / PER_PAGE));
+  for (let n = 1; n <= homePages; n++) out.push({ path: pagePath("/blog", n), page: n });
+  for (const c of CLUSTERS) {
+    const count = POSTS.filter((p) => p.cluster === c).length;
+    if (!count) continue;
+    const pages = Math.max(1, Math.ceil(count / PER_PAGE));
+    for (let n = 1; n <= pages; n++) out.push({ path: pagePath(catPath(c), n), cluster: c, page: n });
+  }
+  return out;
+}
 
 export function blogSitemapPaths(): { loc: string; lastmod?: string }[] {
   const newest = POSTS.map((p) => p.updated ?? p.date).sort().pop();
+  const catNewest = (c: Cluster) =>
+    POSTS.filter((p) => p.cluster === c)
+      .map((p) => p.updated ?? p.date)
+      .sort()
+      .pop();
   return [
     { loc: "/blog", lastmod: newest },
+    ...CLUSTERS.filter((c) => POSTS.some((p) => p.cluster === c)).map((c) => ({ loc: catPath(c), lastmod: catNewest(c) })),
     ...POSTS.map((p) => ({ loc: `/blog/${p.slug}`, lastmod: p.updated ?? p.date })),
   ];
 }
 
 export function registerBlogPages(app: Express) {
-  app.get("/blog", (_req, res) => res.type("html").send(indexPage()));
+  for (const r of listingRoutes()) {
+    app.get(r.path, (_req, res) => res.type("html").send(listingPage({ cluster: r.cluster, page: r.page })));
+  }
   for (const p of POSTS) {
     app.get(`/blog/${p.slug}`, (_req, res) => res.type("html").send(postPage(p)));
   }
