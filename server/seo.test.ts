@@ -777,6 +777,14 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
     const offenders = htmlPages.filter(([, html]) => retired.test(visible(html))).map(([p, html]) => `${p}: ${visible(html).match(retired)?.[0]}`);
     expect(offenders).toEqual([]);
   });
+  it("the legal pages name no retired feature: no Deal Credits, voice calls, Zee or Agent mode", () => {
+    const dir = path.resolve(__dirname, "../client/src/pages/legal");
+    const retired = /Deal Credits?|voice calls?|\bZee\b|Agent mode/i;
+    const offenders = fs.readdirSync(dir).filter((f) => f.endsWith(".tsx"))
+      .map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8").match(retired)?.[0]] as const)
+      .filter(([, hit]) => hit).map(([f, hit]) => `${f}: ${hit}`);
+    expect(offenders).toEqual([]);
+  });
   it("every page has a social image, 1200 wide where it is the site's card", () => {
     const missing = htmlPages.filter(([, html]) => !/<meta property="og:image" content="https:\/\/www\.dealinsec\.com\//.test(html) || !/<meta name="twitter:image"/.test(html)).map(([p]) => p);
     expect(missing).toEqual([]);

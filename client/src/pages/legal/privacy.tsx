@@ -85,8 +85,8 @@ export default function PrivacyPolicy() {
             <tr><td>Google (Fonts)</td><td>Web fonts</td><td>IP address and browser details when a page loads its fonts</td></tr>
             <tr><td>Your own email provider (for example Google, Zoho or your web host)</td><td>Delivering an email you send from DealInSec, only if you connect your email</td><td>The email you approved and its recipient, sent from your own address through your provider's mail server. See Section 6.</td></tr>
             <tr><td>DeepSeek</td><td>AI model powering DealInSec Copilot</td><td>Your prompt plus the specific deal, invoice and payment records needed to answer it — sent only when you use the Copilot. See Section 5.</td></tr>
-            <tr><td>Sarvam AI (India)</td><td>Turning replies into speech: a reply you choose to have read aloud</td><td>The text of the sentence being spoken, only during a voice call or when you press Read aloud on a reply. Not your records.</td></tr>
-            <tr><td>Sarvam AI (India)</td><td>Understanding what you say (speech to text) when you dictate a message with the microphone button</td><td>A short recording of what you just said, only while a voice call is listening to you or while you dictate, so it can be turned into words. DealInSec doesn't keep the recording; the words become your message, like typing it.</td></tr>
+            <tr><td>Sarvam AI (India)</td><td>Turning replies into speech: a reply you choose to have read aloud</td><td>The text of the sentence being spoken, only when you press Read aloud on a reply. Not your records.</td></tr>
+            <tr><td>Sarvam AI (India)</td><td>Understanding what you say (speech to text) when you dictate a message with the microphone button</td><td>A short recording of what you just said, only while you dictate, so it can be turned into words. DealInSec doesn't keep the recording; the words become your message, like typing it.</td></tr>
             <tr><td>OpenAI</td><td>Backup voice when Sarvam AI can't make a sentence</td><td>The same: only the text of the sentence being spoken.</td></tr>
           </tbody>
         </table>
