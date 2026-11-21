@@ -80,7 +80,7 @@ ${sources(SRC.geoPaper, SRC.aiFeatures, SRC.helpful)}`.replace("__CTA__", cta),
       slug: "seo-for-freelancers-in-india-beginners-guide",
       cluster,
       region: "IN",
-      related: ["free-keyword-research-for-freelancers", "google-business-profile-for-freelancers-india", "geo-generative-engine-optimization-for-freelancers"],
+      related: ["can-i-do-seo-myself", "free-keyword-research-for-freelancers", "how-much-does-seo-cost", "google-business-profile-for-freelancers-india", "geo-generative-engine-optimization-for-freelancers"],
       title: "SEO for Freelancers in India: A Beginner's Guide for Your Own Website",
       metaTitle: "SEO for Freelancers in India: Beginner's Guide",
       description:
@@ -119,9 +119,11 @@ ${sources(SRC.geoPaper, SRC.aiFeatures, SRC.helpful)}`.replace("__CTA__", cta),
 
 <h2>Step 4: get a few real mentions</h2>
 <p>Links from other sites are votes of trust. Skip anyone selling "500 backlinks". Instead: a Google Business Profile (<a href="/blog/google-business-profile-for-freelancers-india">set it up here</a>), your client's "website by" credit, a listing in a directory for your niche, and a guest article for a local business group.</p>
+<p>If you would rather pay someone for this part, check first <a href="/blog/how-much-does-seo-cost">how much SEO costs</a>: what freelancers and agencies normally charge, and the one promise, a guaranteed ranking, that should end the conversation.</p>
 
 <h2>Step 5: one helpful article a month</h2>
 <p>Write the answers to questions clients ask you on calls. "How much does a clinic website cost in India?" is an article. Google's own guidance is to write for people first, from real experience. Thin articles written only for search engines can hurt a site.</p>
+<p>Want these five steps as a schedule? Follow <a href="/blog/can-i-do-seo-myself">the three-month plan for doing SEO yourself</a>, which spreads them over twelve weeks at three to four hours a week.</p>
 
 <h2>What not to do</h2>
 <ul>
