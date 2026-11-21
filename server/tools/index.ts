@@ -92,11 +92,11 @@ const ICONS: Record<string, string> = {
 };
 
 const INDEX_FAQ: { q: string; a: string }[] = [
-  { q: "Are these tools really free?", a: "Yes — every tool is free to use with no sign-up. You can check a client or brand message, and create and download unlimited invoices, quotations and agreements as PDFs." },
-  { q: "Who are the tools for?", a: "Anyone who quotes and bills client work: freelancers, consultants and small agencies, and creators who do paid brand collaborations. The deal risk checker and the documents work for client deals and brand deals alike; the deal risk checker asks which kind of deal you are looking at." },
+  { q: "Are these tools really free?", a: "Yes — every tool is free to use with no sign-up. You can check a client's message, and create and download unlimited invoices, quotations and agreements as PDFs." },
+  { q: "Who are the tools for?", a: "Anyone who quotes and bills client work: freelancers, consultants and small agencies. The deal risk checker reads a client's request before you say yes, and the documents cover the work once you do." },
   { q: "Do the tools work outside India?", a: "Yes. The deal risk checker, quotation maker, invoice and bill generator, payment reminder email generator, invoice due date calculator, service agreement, proforma invoice and purchase order work in any country: pick your country and currency, and the document follows it — the currency, the date format, the name of your tax (GST, VAT or sales tax) and the tax number your clients expect. A few tools are built on one country's rules and say so: the GST invoice generator and GST calculator for India, and the late-payment calculator for the UK." },
   { q: "Is my data safe?", a: "Everything runs in your browser. What you type is saved only on your own device and is never sent to or stored on our servers." },
-  { q: "What do I get if I create an account?", a: `DealInSec is a workspace to find clients, close deals and get paid: Client Radar researches prospects with evidence, and each won deal carries its quotation, agreement, invoices and payment tracking instead of scattering them across email and your downloads folder. The free plan covers all of it — deals, quotations, agreements signed online, invoices and payment tracking, with no monthly cap — plus Client Radar research within daily limits, and no card. Pro adds more Client Radar searches and payment tracking: in India it is ₹${PRICING.proMonthlyInr} a month. Outside India the free plan is open today; paid plans can't be bought from other countries yet.` },
+  { q: "What do I get if I create an account?", a: `DealInSec is a workspace to find clients, close deals and get paid: Client Radar researches prospects with evidence, and each won deal carries its quotation, agreement, invoices and payment tracking instead of scattering them across email and your downloads folder. The free plan covers all of it — deals, quotations, agreements signed online, invoices and payment tracking, with no monthly cap — plus Client Radar research within daily limits, and no card. Pro adds more researched client leads and AI drafts: in India it is ₹${PRICING.proMonthlyInr} a month, and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month) adds more again with room for a bigger team. Payment tracking is free on every plan. Outside India the free plan is open today; paid plans can't be bought from other countries yet.` },
 ];
 
 function toolCard(t: ToolDef): string {
@@ -123,7 +123,7 @@ function toolsIndexPage(): string {
   <div class="hero"><div class="wrap">
     <span class="badge">🎁 100% Free · No sign-up · Instant download</span>
     <h1>Free tools for<br /><span class="accent">freelancers, agencies &amp; consultants</span></h1>
-    <p class="sub">Check a client or brand message before you say yes, then create the quotation, agreement and invoice — in your own currency, done in your browser, no sign-up.</p>
+    <p class="sub">Check a client's message before you say yes, then create the quotation, agreement and invoice — in your own currency, done in your browser, no sign-up.</p>
   </div></div>
 
   <section><div class="wrap">
@@ -159,9 +159,9 @@ function toolsIndexPage(): string {
   </div></section>`;
 
   return renderToolPage({
-    title: "Free Deal, Invoice, Quotation & Agreement Tools for Freelancers and Agencies | DealInSec",
+    title: "Free Invoice, Quotation & Agreement Tools | DealInSec",
     description:
-      "Free, no-sign-up tools for freelancers, agencies and consultants in any country — a deal risk checker for client and brand messages, quotation maker, invoice generator, payment reminder email generator, service agreement, proforma invoice and purchase order in your own currency, plus GST tools for India and a UK late-payment calculator.",
+      "Free, no-sign-up tools for freelancers, agencies and consultants in any country — a deal risk checker for client messages, quotation maker, invoice generator, payment reminder email generator, service agreement, proforma invoice and purchase order in your own currency, plus GST tools for India and a UK late-payment calculator.",
     canonicalPath: "/tools",
     bodyHtml: body,
     jsonLd: [

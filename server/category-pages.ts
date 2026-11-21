@@ -33,12 +33,13 @@
  * non-payment disorganisation causes and leaves a record, nothing more.
  */
 import type { Express } from "express";
-import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS } from "./tools/layout";
+import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS, DEFAULT_OG_IMAGE, ogImageTags } from "./tools/layout";
 import { FONT_HEAD, FONT_STACK_SANS } from "./fonts";
 import { THEME_BOOT, THEME_VARS_CSS } from "./theme-css";
 import { consentBanner } from "@shared/consent-script";
-import { EXTRA_SEAT_PRICE_INR, PRICING, TAGLINE } from "@shared/product-facts";
-import { PRO_INCLUDED_SEATS } from "@shared/permissions";
+import { EXTRA_SEAT_PRICE_INR, ONE_LINER, PRICING, TAGLINE } from "@shared/product-facts";
+import { SOFTWARE_ID } from "./site-head";
+import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { LEAGUE_LIMITS } from "@shared/ai-league";
 import { leagueAllowance, LEAGUE_WINDOW_DAYS } from "./ai-league/limits";
@@ -187,8 +188,8 @@ function header(): string {
 function footer(region: "IN" | "global"): string {
   const tagline =
     region === "IN"
-      ? "find clients, win deals and get paid. For freelancers, consultants and small agencies in India: Client Radar to find clients, AI Team, then quotation, agreement signed online, invoice and payment follow-up."
-      : "find clients, win deals and get paid. For freelancers, consultants and small agencies wherever they bill from: Client Radar to find clients, AI Team, then quotation, agreement signed online, invoice and payment follow-up.";
+      ? "find clients, win deals and get paid. For freelancers, consultants and small agencies in India: Client Radar to find clients, two AI helpers (Nibo and Mika), then quotation, agreement signed online, invoice and payment follow-up."
+      : "find clients, win deals and get paid. For freelancers, consultants and small agencies wherever they bill from: Client Radar to find clients, two AI helpers (Nibo and Mika), then quotation, agreement signed online, invoice and payment follow-up.";
   return `<footer class="site"><div class="wrap">
     <div class="links">
       <a href="/">Product</a>
@@ -209,6 +210,7 @@ function footer(region: "IN" | "global"): string {
       <a href="/about">About</a>
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
+      <a href="/refund">Refund</a>
       ${COOKIE_FOOTER_LINKS}
     </div>
     ${consentBanner()}
@@ -219,8 +221,8 @@ function footer(region: "IN" | "global"): string {
 function ctaBand(region: "IN" | "global"): string {
   const sub =
     region === "IN"
-      ? "Client Radar finds potential clients with evidence, your AI Team helps with research, drafts and briefings, and every deal runs from quotation to an agreement signed online, invoices and payment follow-up. For freelancers, consultants and small agencies in India."
-      : "Client Radar finds potential clients with evidence, your AI Team helps with research, drafts and briefings, and every deal runs from quotation to an agreement signed online, invoices and payment follow-up. For freelancers, consultants and small agencies, wherever you bill from.";
+      ? "Client Radar finds potential clients with evidence, Nibo and Mika research them and write the first message, and every won deal runs from quotation to an agreement signed online, invoices and payment follow-up. For freelancers, consultants and small agencies in India."
+      : "Client Radar finds potential clients with evidence, Nibo and Mika research them and write the first message, and every won deal runs from quotation to an agreement signed online, invoices and payment follow-up. For freelancers, consultants and small agencies, wherever you bill from.";
   const note =
     region === "IN"
       ? `No card required · Free plan · Pro ₹${PRICING.proMonthlyInr}/month`
@@ -780,7 +782,7 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>A lead you save from a listing</b></td><td>Keeps the name you give it and a link back to the listing.</td></tr>
     <tr><td><b>“No website listed”</b></td><td>Means only that the listing shows none. The business may still have one, and it doesn't mean they need one: check before you pitch.</td></tr>
   </table></div>
-  <div class="callout honest"><b>What it doesn't do</b><p>DealInSec doesn't guarantee clients, replies or meetings, and it isn't a contact database: phone numbers and emails are only what a listing or a website publishes, and they aren't verified. It doesn't send messages for you. Searching is limited: the free plan includes ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days and Pro (₹${PRICING.proMonthlyInr} a month in India) includes ${OB.pro.monthlySearches}, with researched websites counted separately.</p></div>
+  <div class="callout honest"><b>What it doesn't do</b><p>DealInSec doesn't guarantee clients, replies or meetings, and it isn't a contact database: phone numbers and emails are only what a listing or a website publishes, and they aren't verified. Nothing is sent on its own: you press Send from your own connected email, or copy the message. Searching is limited: the free plan includes ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days and Pro (₹${PRICING.proMonthlyInr} a month in India) includes ${OB.pro.monthlySearches}, with researched websites counted separately.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>After the first yes</h2>
@@ -916,7 +918,7 @@ export const PAGES: CategoryPage[] = [
   <p class="sec-sub">Each one does real work through the same features you use yourself, as you, with your permissions. Their names are for you; the rules they follow are the product's.</p>
   <div class="feat">
     <div class="ft"><b>Nibo 🔎, Lead Finder: finds companies that fit</b><p>Describe who you want to work with. Nibo runs a Client Radar search, checks each company's own website, scores it against your ideal client and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies to your leads, each with the evidence and the page it came from. Research always asks before it starts, because it uses one of your searches.</p></div>
-    <div class="ft"><b>Mika 💌, Message Writer: writes the first message</b><p>For leads you pick, or your newest researched leads, Mika writes one short first email from what was verified about each company. Nothing is sent: you read it, edit it, then copy it or open it in Gmail or WhatsApp and send it yourself. Leads marked do-not-contact are skipped.</p></div>
+    <div class="ft"><b>Mika 💌, Message Writer: writes the first message</b><p>For leads you pick, or your newest researched leads, Mika writes one short first email from what was verified about each company. Nothing goes out by itself: you read it, edit it, then press Send from your own connected email, or copy it or open it in Gmail or WhatsApp. Leads marked do-not-contact are skipped.</p></div>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -924,18 +926,19 @@ export const PAGES: CategoryPage[] = [
   <div class="feat">
     <div class="ft"><b>Ask, or start a task</b><p>Ask Nibo or Mika in their own chat, or start a task from their page in the app. A task runs on the server, so it keeps going if you close the page, and reports back with what it did and links to the records.</p></div>
     <div class="ft"><b>You stay in charge</b><p>Anything that spends your allowance waits for your yes, and nothing is sent, paid or signed by a helper. Nibo can hand the companies he found to Mika for first messages, and that asks you first too.</p></div>
-    <div class="ft"><b>Kept simple on purpose</b><p>There are no voice calls, team huddles, scheduled tasks or follow-up reminders. You ask for leads, you get leads, you copy the message and send it.</p></div>
+    <div class="ft"><b>Kept simple on purpose</b><p>There are no voice calls, team huddles or scheduled tasks. You ask for leads, you get leads, you read the message and send it. After an email you sent, a short follow-up is written for you, and it waits for you to send it.</p></div>
   </div>
 </div></section>
 <section><div class="wrap">
   <h2>What each plan includes</h2>
   <div class="tbl-scroll"><table class="cmp">
-    <tr><th></th><th>Free</th><th>Pro (₹${PRICING.proMonthlyInr} a month)</th></tr>
-    <tr><td><b>AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyDrafts}</td><td>${OB.pro.monthlyDrafts}</td></tr>
-    <tr><td><b>Helper tasks every ${LEAGUE_WINDOW_DAYS} days</b></td><td>${leagueAllowance("free").monthlyRuns}</td><td>${leagueAllowance("pro").monthlyRuns}</td></tr>
-    <tr><td><b>Tasks working at once</b></td><td>${leagueAllowance("free").concurrent}</td><td>${leagueAllowance("pro").concurrent}</td></tr>
+    <tr><th></th><th>Free</th><th>Pro (₹${PRICING.proMonthlyInr} a month)</th><th>Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month)</th></tr>
+    <tr><td><b>Researched client leads every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyProspects}</td><td>${OB.pro.monthlyProspects}</td><td>${OB.agency.monthlyProspects}</td></tr>
+    <tr><td><b>AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyDrafts}</td><td>${OB.pro.monthlyDrafts}</td><td>${OB.agency.monthlyDrafts}</td></tr>
+    <tr><td><b>Helper tasks every ${LEAGUE_WINDOW_DAYS} days</b></td><td>${leagueAllowance("free").monthlyRuns}</td><td>${leagueAllowance("pro").monthlyRuns}</td><td>${leagueAllowance("agency").monthlyRuns}</td></tr>
+    <tr><td><b>Tasks working at once</b></td><td>${leagueAllowance("free").concurrent}</td><td>${leagueAllowance("pro").concurrent}</td><td>${leagueAllowance("agency").concurrent}</td></tr>
   </table></div>
-  <div class="callout honest"><b>What they don't do</b><p>They don't guarantee clients, replies or payments, and they don't send messages for you. A task also uses the allowance of the feature it runs: Nibo's research uses Client Radar searches (the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}) and Mika's messages use your plan's AI drafts. AI can be wrong, so every report links to the records and sources it used.</p></div>
+  <div class="callout honest"><b>What they don't do</b><p>They don't guarantee clients, replies or payments, and they never send a message on their own. A task also uses the allowance of the feature it runs: Nibo's research uses Client Radar searches (the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}) and Mika's messages use your plan's AI drafts. AI can be wrong, so every report links to the records and sources it used.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Where the work goes next</h2>
@@ -974,10 +977,10 @@ export const PAGES: CategoryPage[] = [
     path: "/for-freelancers",
     region: "global",
     updated: "2026-09-30",
-    metaTitle: "Client Deals for Freelancers: Scope, Quote, Agreement, Invoice",
+    metaTitle: "For Freelancers: Find Clients, Quote, Get Paid",
     description:
       "Turn a client's request into a clear scope, a professional quote, a signed agreement and an invoice, then track payment. For freelancers and independent professionals.",
-    h1: "Turn client requests into clear scope, signed agreements and paid invoices",
+    h1: "Find clients, then turn each request into a signed agreement and a paid invoice",
     sub: "Paste what the client asked for, see which terms are missing, send a professional quote, get the agreement signed, invoice the client and track payment — one workflow, for freelancers and independent professionals in any country.",
     chips: ["Scope, revisions and deposits", "Protection Check before you send", "Quote → agreement → invoice", "Free plan in every country", "Not legal advice"],
     shortLabel: "For Freelancers",
@@ -1112,7 +1115,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>It names decision makers where public</b><p>Founders and directors named on the site or publicly listed are surfaced. Contact details aren't always available, and DealInSec never invents them — unknowns are shown as unknowns.</p></div>
     <div class="ft"><b>Local mode for your city</b><p>For local work — clinics, gyms, CA firms — it can list businesses in any city from Google Maps and research the listed websites you pick. A listing without a website link says only that; DealInSec won't claim a business “has no website”. See <a href="/find-local-clients">finding local clients</a>.</p></div>
   </div>
-  <div class="callout honest"><b>What it honestly can't do</b><p>No tool can guarantee you clients, replies or projects, and research is never unlimited: the free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} each). What it replaces is the hours of searching and reading — the judgement and the sending stay yours.</p></div>
+  <div class="callout honest"><b>What it honestly can't do</b><p>No tool can guarantee you clients, replies or projects, and research is never unlimited: the free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, Pro up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, Agency up to ${OB.agency.monthlyProspects}. What it replaces is the hours of searching and reading — the judgement and the sending stay yours.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach a developer can stand behind</h2>
@@ -1142,7 +1145,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost for a freelance developer?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
       },
       {
         q: "Is this a freelance marketplace or a contact database?",
@@ -1212,7 +1215,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan is permanent: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), ${OB.free.monthlyDrafts} AI drafts, the pipeline and the AI coworkers, no card. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances and team seats, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers, no card. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },
@@ -1243,7 +1246,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Prospecting that spots businesses already buying growth</h2>
   <p class="sec-sub">Describe the clients your agency wants — industry, size, geography, the problem you solve — and Client Radar researches companies against that profile: it reads each company's own website, scores the fit with reasons, and surfaces dated buying signals with sources. For a marketing agency those signals are the pitch: hiring a first sales lead, launching a product, opening a city, visible marketing under-investment next to same-size competitors. Local-business agencies can start from <a href="/find-local-clients">Google Maps listings in any city</a>; agencies hunting nationally or abroad choose the countries per search.</p>
-  <div class="callout honest"><b>Research, not a contact database</b><p>Companies are researched fresh against your profile, with sources shown; inferences are labelled and unknowns stay unknowns. Contact details aren't always available, and nothing here guarantees replies or retainers — it makes the researched conversation affordable at agency volume. Free: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days; Pro: ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each).</p></div>
+  <div class="callout honest"><b>Research, not a contact database</b><p>Companies are researched fresh against your profile, with sources shown; inferences are labelled and unknowns stay unknowns. Contact details aren't always available, and nothing here guarantees replies or retainers — it makes the researched conversation affordable at agency volume. Free: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full; Pro: up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days; Agency: up to ${OB.agency.monthlyProspects}.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>The founder approves; the team and the AI do the legwork</h2>
@@ -1276,7 +1279,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost an agency?",
-        a: `Start free, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts and the pipeline. Pro is ₹${PRICING.proMonthlyInr} a month in India — larger allowances, unlimited deals and ${PRO_INCLUDED_SEATS} seats — paid monthly with no auto-renewal, so a quiet month costs nothing further.`,
+        a: `Start free, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts and the pipeline. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats. For a bigger team, Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. Both are paid monthly with no auto-renewal, so a quiet month costs nothing further, and deals stay unlimited on every plan.`,
       },
     ],
   },
@@ -1307,7 +1310,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Research aimed at project-sized problems</h2>
   <p class="sec-sub">Describe the clients you build for — <i>“funded startups and SMEs, 10–200 people, in India, the US or the UK, investing in product or expansion”</i> — and Client Radar reads each company's own website against that profile, scores the fit with reasons, and surfaces the dated signals that precede development budgets: new funding or products, hiring engineers or product roles, second locations, a site visibly behind the business. Each finding carries its source and date, decision makers are named where public, and thin markets are said plainly. Searches target whichever countries you choose per run — prospect Pune and Portland from the same workspace.</p>
-  <div class="callout honest"><b>Limits, stated upfront</b><p>Research is never unlimited (${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days free, ${OB.pro.monthlySearches} on Pro, up to ${OB.pro.maxCompanies} companies each), contact details aren't always findable, and no tool can promise projects. It makes researched targeting affordable; winning the work stays your job.</p></div>
+  <div class="callout honest"><b>Limits, stated upfront</b><p>Research is never unlimited (${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full free, up to ${OB.pro.monthlyProspects} researched client leads on Pro, ${OB.agency.monthlyProspects} on Agency, every ${OUTBOUND_WINDOW_DAYS} days), contact details aren't always findable, and no tool can promise projects. It makes researched targeting affordable; winning the work stays your job.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach with an engineer's respect for facts</h2>
@@ -1320,7 +1323,7 @@ export const PAGES: CategoryPage[] = [
     faq: [
       {
         q: "How does DealInSec keep a dev agency's pipeline full?",
-        a: "By making researched outbound a weekly rhythm instead of a bench-time emergency: Client Radar researches businesses matching your profile with dated evidence, Nibo can run those searches on a schedule, Mika drafts outreach from the verified facts, and your team approves and sends every message. Leads, owners and follow-up dates live on one shared pipeline.",
+        a: "By making researched outbound a weekly rhythm instead of a bench-time emergency: Client Radar researches businesses matching your profile with dated evidence, Nibo runs a fresh search whenever you ask, Mika drafts outreach from the verified facts, and your team approves and sends every message. Leads, owners and follow-up dates live on one shared pipeline.",
       },
       {
         q: "Can we target US, UK or Gulf clients?",
@@ -1340,7 +1343,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `Free to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with the pipeline and AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India: ${OB.pro.monthlySearches} searches every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} drafts, unlimited deals and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
+        a: `Free to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, with the pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats; Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. Both are paid monthly with no auto-renewal, and deals stay unlimited on every plan.`,
       },
     ],
   },
@@ -1371,7 +1374,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Company research built for a software pitch</h2>
   <p class="sec-sub">Describe your ideal client — <i>“SMEs and startups, 20–500 people, in India or the US, running operations-heavy businesses: logistics, healthcare, education, D2C”</i> — and Client Radar reads each company's own website against it: what they do, how big they are, what they're hiring for, what changed recently. Each finding is dated and carries its source; what the AI infers (“a growing support team may mean repetitive tickets worth automating”) is labelled as inference, never dressed as fact. Decision makers publicly named are surfaced with the page they came from. Searches run across whichever countries you choose, so a Bengaluru team can prospect Mumbai and Boston in the same week.</p>
-  <div class="callout honest"><b>What stays yours</b><p>Scoping, estimating and closing stay your craft; DealInSec doesn't promise projects, replies or contacts for every company. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies}). Research is never unlimited.</p></div>
+  <div class="callout honest"><b>What stays yours</b><p>Scoping, estimating and closing stay your craft; DealInSec doesn't promise projects, replies or contacts for every company. The free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full; Pro up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days. Research is never unlimited.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>First messages a technical founder would send</h2>
@@ -1404,7 +1407,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts, pipeline and coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, unlimited deals and ${PRO_INCLUDED_SEATS} seats — paid monthly, no auto-renewal.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats; Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. Both are paid monthly, with no auto-renewal, and deals stay unlimited on every plan.`,
       },
     ],
   },
@@ -1435,7 +1438,7 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>Research that respects the line between fact and inference</h2>
   <p class="sec-sub">Describe who you automate for — <i>“operations-heavy SMEs in India, 10–200 people: clinics, logistics, coaching institutes, D2C brands”</i> — and Client Radar reads each company's own site against it. The facts come dated and sourced: hiring three support executives, opening a second branch, a catalogue that doubled. The automation-shaped reading — “a growing support team may be handling repetitive status questions” — is shown as a <b>labelled inference</b>, kept apart from evidence, because that distinction is exactly what keeps your outreach credible in a hype-soaked inbox.</p>
-  <div class="callout honest"><b>Built-in honesty, because your pitch needs it</b><p>Sources on every finding, unknowns shown as unknowns, no invented contacts, and no promise of clients or replies. Free: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each); Pro: ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies}). Research is never unlimited.</p></div>
+  <div class="callout honest"><b>Built-in honesty, because your pitch needs it</b><p>Sources on every finding, unknowns shown as unknowns, no invented contacts, and no promise of clients or replies. Free: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full; Pro: up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days. Research is never unlimited.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Outreach that sounds like a consultant, not a gold rush</h2>
@@ -1468,7 +1471,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `Free forever to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI drafts, pipeline and AI coworkers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
+        a: `Free forever to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },
@@ -1500,7 +1503,8 @@ export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): st
   const offers =
     p.region === "IN"
       ? [
-          { "@type": "Offer", name: "DealInSec Pro", price: String(PRICING.proMonthlyInr), priceCurrency: "INR", description: `Pro plan ₹${PRICING.proMonthlyInr}/month; free plan available` },
+          { "@type": "Offer", name: "DealInSec Pro", price: String(PRICING.proMonthlyInr), priceCurrency: "INR", description: `Pro plan ₹${PRICING.proMonthlyInr}/month: up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days; free plan available` },
+          { "@type": "Offer", name: "DealInSec Agency", price: String(PRICING.agencyMonthlyInr), priceCurrency: "INR", description: `Agency plan ₹${PRICING.agencyMonthlyInr}/month: up to ${OB.agency.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days and ${AGENCY_INCLUDED_SEATS} team members` },
         ]
       : // Never advertise a price that cannot be bought from where the reader is. The description leads with client
         // research, because this is the entity description answer engines read off /about and the global pages.
@@ -1509,11 +1513,14 @@ export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): st
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
+      // ONE product entity across the site: the same @id, URL and description as the homepage (server/site-head.ts),
+      // so answer engines don't read 11 different "DealInSec" products, each described by a page's own pitch.
+      "@id": SOFTWARE_ID,
       name: "DealInSec",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      description: p.description,
-      url,
+      description: ONE_LINER,
+      url: SITE_ORIGIN + "/",
       offers,
     },
     {
@@ -1536,13 +1543,8 @@ export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): st
     ...(p.extraJsonLd ?? []),
   ];
 
-  const ogImg = p.ogImage
-    ? `<meta property="og:image" content="${SITE_ORIGIN}${esc(p.ogImage.src)}" />
-<meta property="og:image:width" content="${p.ogImage.w}" />
-<meta property="og:image:height" content="${p.ogImage.h}" />
-<meta property="og:image:alt" content="${esc(p.ogImage.alt)}" />
-<meta name="twitter:image" content="${SITE_ORIGIN}${esc(p.ogImage.src)}" />`
-    : "";
+  // The page's own picture, or the site's social card.
+  const ogImg = ogImageTags(p.ogImage ?? DEFAULT_OG_IMAGE);
   const chips = p.chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("");
   const faqHtml = p.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("");
 
@@ -1579,7 +1581,7 @@ ${relatedSection(p.path, siblings)}`;
 <meta property="og:description" content="${esc(p.description)}" />
 <meta property="og:url" content="${url}" />
 <meta property="og:site_name" content="DealInSec" />
-<meta name="twitter:card" content="${p.ogImage ? "summary_large_image" : "summary"}" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(p.metaTitle)} | DealInSec" />
 <meta name="twitter:description" content="${esc(p.description)}" />
 ${ogImg}

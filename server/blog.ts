@@ -19,7 +19,8 @@
  * country, `region: "IN"`; posts with no region are global.
  */
 import type { Express } from "express";
-import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS } from "./tools/layout";
+import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS, DEFAULT_OG_IMAGE, ogImageTags } from "./tools/layout";
+import { ORGANIZATION_ID } from "./site-head";
 import { FONT_HEAD, FONT_STACK_SANS } from "./fonts";
 import { THEME_BOOT, THEME_VARS_CSS } from "./theme-css";
 import { consentBanner } from "@shared/consent-script";
@@ -433,10 +434,11 @@ function footer(): string {
       <a href="/about">About</a>
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
+      <a href="/refund">Refund</a>
       ${COOKIE_FOOTER_LINKS}
     </div>
     ${consentBanner()}
-    <div class="muted">© 2026 DealInSec — Client Radar, two AI helpers, leads, quotations, agreements signed online and invoices for freelancers, consultants, small agencies and creators. Articles are general information, not legal or tax advice.</div>
+    <div class="muted">© 2026 DealInSec — Client Radar, two AI helpers, leads, quotations, agreements signed online and invoices for freelancers, consultants and small agencies. Articles are general information, not legal or tax advice.</div>
   </div></footer>`;
 }
 
@@ -472,13 +474,8 @@ function shell(o: {
   const ld = o.jsonLd
     .map((b) => `<script type="application/ld+json">${JSON.stringify(b).replace(/</g, "\\u003c")}</script>`)
     .join("\n");
-  const ogImg = o.ogImage
-    ? `<meta property="og:image" content="${SITE_ORIGIN}${esc(o.ogImage.src)}" />
-<meta property="og:image:width" content="${o.ogImage.w}" />
-<meta property="og:image:height" content="${o.ogImage.h}" />
-<meta property="og:image:alt" content="${esc(o.ogImage.alt)}" />
-<meta name="twitter:image" content="${SITE_ORIGIN}${esc(o.ogImage.src)}" />`
-    : "";
+  // A post's own picture, or the site's social card for the index and any page without one.
+  const ogImg = ogImageTags(o.ogImage ?? DEFAULT_OG_IMAGE);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2424,7 +2421,7 @@ __CTA__`.replace(
 <p>The best marketing prospect isn't the business with the worst marketing — it's the one that is <i>moving</i>: hiring its first sales lead, opening a second city, launching on a marketplace, running ads that start and stop. Movement means budget and urgency. These signals are public and dated: careers pages, announcements, new store pages. Doing this scan manually across a city or an industry is a day's work per week — which is why it usually doesn't happen. <a href="/">Client Radar</a> runs it from a written ideal-client profile: it searches, reads each company's own site, scores fit against your profile and shows each signal with its source and date, and your team picks who deserves a message. For agencies serving local businesses, <a href="/find-local-clients">the local mode</a> starts from Google Maps listings in a chosen city.</p>
 
 <h2>Outreach the founder doesn't carry alone</h2>
-<p>Founder-signed messages convert best; founder-written-everything doesn't scale past month two. The division that works at 2–10 people: a teammate (or an AI helper) assembles the research and the draft; the founder edits for voice, approves and sends. In DealInSec that's the shape of <a href="/ai-coworkers">AI Team</a> — Nibo researches companies against the profile and saves qualified ones with evidence, Mika drafts the first message from verified facts only, and a person always approves and sends from the agency's own email or WhatsApp. The message structure itself — observation, relevance, proof, small ask — is in <a href="/blog/personalized-cold-email">the personalised cold email guide</a>, and it matters doubly for an agency: your outreach <i>is</i> your portfolio.</p>
+<p>Founder-signed messages convert best; founder-written-everything doesn't scale past month two. The division that works at 2–10 people: a teammate (or an AI helper) assembles the research and the draft; the founder edits for voice, approves and sends. In DealInSec that's what the two <a href="/ai-coworkers">AI helpers</a> do — Nibo researches companies against the profile and saves qualified ones with evidence, Mika drafts the first message from verified facts only, and a person always approves and sends from the agency's own email or WhatsApp. The message structure itself — observation, relevance, proof, small ask — is in <a href="/blog/personalized-cold-email">the personalised cold email guide</a>, and it matters doubly for an agency: your outreach <i>is</i> your portfolio.</p>
 
 <h2>Content supports outreach; it doesn't replace it</h2>
 <p>A small agency's content works best as armour for its outreach: the case study your message links to, the teardown that makes a prospect trust the audit call, the LinkedIn presence that makes the founder's name searchable. Posting into the void and waiting is a strategy for year three, not quarter one. Pair every content piece with the question "which prospect conversation does this help?"</p>
@@ -2892,7 +2889,7 @@ __CTA__
     faq: [
       {
         q: "Do I need a credit card to start using DealInSec?",
-        a: "No. The free plan is permanent and needs no card. It includes a few Client Radar searches and AI drafts every 30 days, the lead pipeline, and the whole deal-to-invoice flow with no monthly cap.",
+        a: "No. The free plan is permanent and needs no card. It includes 1 Client Radar search, 3 companies researched in full and 3 AI drafts every 30 days, the lead pipeline, and the whole deal-to-invoice flow with no monthly cap.",
       },
       {
         q: "How long does it take to get the first result?",
@@ -2900,7 +2897,7 @@ __CTA__
       },
       {
         q: "Does DealInSec send the messages for me?",
-        a: "No. It drafts, you approve, and you send from your own email, WhatsApp, LinkedIn or other channel, then mark it sent. Where Gmail is connected, the email can go from your Gmail account; nothing is ever sent without your approval.",
+        a: "No. It drafts, you read it, and you send it. Once you connect your own email with an app password in Settings, an email goes out from your own address when you press Send; WhatsApp, LinkedIn and the other channels you send from those apps yourself. Nothing is ever sent without you.",
       },
       {
         q: "Is DealInSec only for freelancers in India?",
@@ -2909,7 +2906,7 @@ __CTA__
     ],
     body: `<p class="lead">If you have never used a client-finding tool before, DealInSec is built so the first hour makes sense without a manual. This guide walks the whole loop once, with the real screens: sign up, describe who you want, review what Client Radar finds, approve a message, send it yourself, and turn a yes into a deal.</p>
 
-<div class="answer"><p><b>Quick answer:</b> create a free account, type who you want as clients in plain words, run one Client Radar search, save the companies whose evidence convinces you as leads, approve the first message your AI team drafts, send it from your own email, and mark it sent. From there the Leads page tells you what to do next, every day.</p></div>
+<div class="answer"><p><b>Quick answer:</b> create a free account, type who you want as clients in plain words, run one Client Radar search, save the companies whose evidence convinces you as leads, read the first message Mika drafts, and send it from your own email. From there the Leads page tells you what to do next, every day.</p></div>
 
 <h2>Step 1: Create a free account (2 minutes)</h2>
 <p>Go to the sign-up page and use Google or an email address. There is no card step, no trial clock and nothing to cancel later: the free plan is permanent.</p>
@@ -2923,7 +2920,7 @@ ${"__SHOT_HOME__"}
 
 <h2>Step 3: Describe who you want as clients</h2>
 <p>Open <b>Client Radar</b> and type it the way you would say it to a friend: <i>dentists in Siliguri</i>, <i>SEO agencies in the US with 5 to 30 people</i>, <i>cafes in Pune without a website</i>. Local shops in a city are looked up on Google Maps; companies anywhere are found on the web. Before anything runs, DealInSec reads the profile back to you and you confirm it, so a search never starts on a misunderstanding.</p>
-<p>The line under the search box tells you what a search costs you: the free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, each researching up to ${OB.free.maxCompanies} companies. A search that stops before it searches the web is not counted. <a href="/blog/client-research-with-client-radar">How the research works</a> is its own guide.</p>
+<p>The line under the search box tells you what a search costs you: the free plan includes ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, with ${OB.free.monthlyProspects} companies researched in full. A search that stops before it searches the web is not counted. <a href="/blog/client-research-with-client-radar">How the research works</a> is its own guide.</p>
 
 <h2>Step 4: Review the prospects, not just the list</h2>
 <p>Every company a search found appears under Prospects with the evidence behind it: a fit score against your profile, dated reasons to reach out with their source, named decision makers where the company publishes them, and a readiness label. Nothing on this page contacts anyone.</p>
@@ -2950,7 +2947,7 @@ ${"__SHOT_DEALS__"}
 <li>Open Home and clear the Today list: follow-ups, approved messages, new leads.</li>
 <li>Run one or two searches with a slightly different wording and compare what comes back.</li>
 <li>Reject leads honestly so the pipeline stays real. A pipeline of 9 true leads beats 90 maybes.</li>
-<li>When the allowance runs out, either wait for it to free up, go Pro (₹${PRICING.proMonthlyInr} a month, ${OB.pro.monthlySearches} searches and ${OB.pro.monthlyDrafts} drafts every ${OUTBOUND_WINDOW_DAYS} days), or buy a one-time top-up pack for just the next few searches.</li>
+<li>When the allowance runs out, either wait for it to free up, go Pro (₹${PRICING.proMonthlyInr} a month, up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} drafts every ${OUTBOUND_WINDOW_DAYS} days), or buy a one-time top-up pack for just the next few searches.</li>
 </ol>
 
 __CTA__
@@ -3060,7 +3057,7 @@ __CTA__
       "__CTA__",
       ctaInline(
         "Run your first search",
-        `Describe who you want in one sentence. Free plan: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days, up to ${OB.free.maxCompanies} companies each, sources shown.`,
+        `Describe who you want in one sentence. Free plan: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, sources shown.`,
         SIGNUP,
         "Start free →",
       ),
@@ -3116,7 +3113,7 @@ ${"__SHOT_PIPELINE__"}
 <li><b>Researching.</b> You are reading the facts tab: what they do, who runs it, the dated signals and their sources.</li>
 <li><b>Qualified.</b> It fits, there is a reason to write now, and you know who to write to. This is the only stage from which a first message should go.</li>
 <li><b>Contacted.</b> Your message went out, from your own address, and you marked it sent. A follow-up reminder was created.</li>
-<li><b>Replied.</b> Any reply at all. Where Gmail is connected, a reply is matched to the lead and the stage moves by itself; otherwise you move it.</li>
+<li><b>Replied.</b> Any reply at all. DealInSec never reads your inbox: when they reply, press "They replied" or paste the reply on the message page, and the lead moves here.</li>
 <li><b>Meeting.</b> A call or a visit is agreed.</li>
 <li><b>Proposal.</b> You sent a quotation. In DealInSec that happens through <b>Mark won and create deal</b> or through a deal you start from the lead.</li>
 <li><b>Won.</b> They said yes. <b>Lost</b> is beside the stages for the no's; use it without shame, a clean Lost column is what makes the rest of the numbers true.</li>
@@ -3176,7 +3173,7 @@ __CTA__
     faq: [
       {
         q: "Which channels can I reach a lead on?",
-        a: "Email, WhatsApp, LinkedIn, Instagram, X and Messenger. Every channel gets its own draft in the right length and tone. Email can be sent from a connected Gmail account where that is switched on; the others you copy into the app you already use, then mark sent.",
+        a: "Email, WhatsApp, LinkedIn, Instagram, X and Messenger. Every channel gets its own draft in the right length and tone. Email can go out from your own address once you connect it with an app password; the others you copy into the app you already use.",
       },
       {
         q: "What does the AI use to write the message?",
@@ -3184,11 +3181,11 @@ __CTA__
       },
       {
         q: "Can DealInSec see whether my email was opened?",
-        a: "No. On channels you send from yourself, DealInSec can only count what you record. Where Gmail is connected, a reply is matched to the lead; opens and deliveries are not tracked.",
+        a: "No. DealInSec never reads your inbox or your other apps, so it only knows what you tell it: when they reply, press \"They replied\" or paste the reply on the message page. Opens and deliveries are not tracked.",
       },
       {
         q: "Is there an unsubscribe link?",
-        a: "Campaign emails sent from a connected mailbox carry a signed unsubscribe link and the standard one-click unsubscribe headers. A person who opts out goes on your do-not-contact list, which is checked before anything is drafted.",
+        a: "Emails you send with the Send button carry a signed unsubscribe link and the standard one-click unsubscribe headers. A person who opts out goes on your do-not-contact list, which is checked before anything is drafted.",
       },
     ],
     body: `<p class="lead">Cold outreach has a bad name because most of it is a template sprayed at a list by a tool. DealInSec is built the other way round: the research comes first, the draft is written from it, you approve the exact words, and the message leaves from your own account. This guide walks that flow.</p>
@@ -3209,7 +3206,7 @@ ${"__SHOT_CHANNELS__"}
 <h2>Sending from your own account</h2>
 ${"__SHOT_SEND__"}
 <p>For email, "Email app" opens your mail client with the address, subject and message filled in; you press send there. "Copy" puts the text on your clipboard for WhatsApp, LinkedIn or anything else. Then press <b>I sent it</b>, and the lead moves to Contacted with a follow-up reminder due in a few days.</p>
-<p>Where Gmail (or a Google Workspace address) is connected and switched on for your workspace, the email can go from DealInSec through your own Gmail account, and a reply is matched back to the lead. Even then, it is your address and your approval. Reply handling uses fixed rules, never an AI model reading your inbox.</p>
+<p>In Settings → Email you can connect your own address with an app password (Gmail, Zoho or a business mailbox). Then a message you have read gets a Send button and goes out from your address, one email per press. DealInSec never reads your inbox, so when someone replies you press "They replied" or paste the reply on the message page.</p>
 
 <h2>Why the extra click gets more replies</h2>
 <ul>
@@ -3219,7 +3216,7 @@ ${"__SHOT_SEND__"}
 </ul>
 
 <h2>Follow-ups and campaigns</h2>
-<p>Follow-ups are reminders with a due date, shown on the lead, on the Leads page and in your Today list. When one comes due you write it or ask for a draft that refers to the first message. For a batch of similar leads, Campaigns prepares a draft per lead from each one's own facts and lets you review them one after another; sending is still manual, one approved message at a time. Campaign emails sent from a connected mailbox carry an unsubscribe link, and anyone who opts out is never drafted to again.</p>
+<p>Follow-ups are written for you. After an email you sent with the Send button, a short follow-up is written after 3 working days and one more 5 working days later; each waits for you to read it and press Send or Skip, and "They replied" stops them. Anyone who opts out goes on your do-not-contact list and is never drafted to again.</p>
 
 <h2>The honest counts</h2>
 <p>Your outreach page counts leads ready, drafts ready, sent, replies, follow-ups due, interested and meetings. On channels you send from yourself, DealInSec can only count what you record, and the page says so. There are no open rates to chase, because there are no tracking pixels in your messages.</p>
@@ -3350,7 +3347,7 @@ __CTA__
     ],
     body: `<p class="lead">Every tool in this space claims to "find clients with AI". Before you pay for any of them, including this one, it helps to know what category each one is really in. Here is where DealInSec sits beside the four kinds of tool a freelancer in India usually compares it with, and where each of those is the better choice.</p>
 
-<div class="answer"><p><b>Quick answer:</b> DealInSec is research first, list second: it finds companies live against your profile, reads their websites, shows every fact with its source and date, drafts outreach only from verified facts for you to approve and send yourself, keeps the lead's history, and gives you the quotation, online-signed agreement and invoice free. It is for freelancers, consultants and agencies of one to five people, priced in rupees, with a permanent free plan and one-time top-up packs instead of a bigger tier.</p></div>
+<div class="answer"><p><b>Quick answer:</b> DealInSec is research first, list second: it finds companies live against your profile, reads their websites, shows every fact with its source and date, drafts outreach only from verified facts for you to approve and send yourself, keeps the lead's history, and gives you the quotation, online-signed agreement and invoice free. It is for freelancers, consultants and agencies of one to ten people, priced in rupees, with a permanent free plan, two paid plans and one-time top-up packs.</p></div>
 
 <h2>1. Against a contact database (Apollo, Lusha, Snov and the like)</h2>
 <p>A database sells you stored people: names, titles, emails, phone numbers, filtered by industry and size. It is fast and wide, and if your job is to send thousands of emails a month to a defined title, it is the right tool.</p>
@@ -3371,8 +3368,9 @@ __CTA__
 ${"__SHOT_PRICING__"}
 <ul>
 <li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar search and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} helper tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
-<li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> ${OB.pro.monthlySearches} searches, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} helper tasks, up to three team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
-<li><b>top-up packs:</b> one-time credits of extra searches or drafts for the month you need more. They never renew, they add capacity to the same features, and they unlock nothing else. Most tools answer "I need five more searches" with a bigger tier; a top-up answers it with a pack.</li>
+<li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> up to ${OB.pro.monthlyProspects} researched client leads, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} helper tasks, up to three team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
+<li><b>top-up packs:</b> one-time credits of extra searches or drafts for the month you need more. They never renew, they add capacity to the same features, and they unlock nothing else. A month that runs short does not force a bigger plan; a top-up covers it.</li>
+<li><b>Agency, ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month in India:</b> up to ${OB.agency.monthlyProspects} researched client leads, ${OB.agency.monthlyDrafts} drafts and up to ten team members, for teams that prospect every week.</li>
 </ul>
 ${"__SHOT_CREDITS__"}
 
@@ -3834,8 +3832,9 @@ function postPage(p: BlogPost): string {
       url,
       image: [SITE_ORIGIN + p.hero.src],
       articleSection: CLUSTER_LABEL[p.cluster],
-      author: { "@type": "Organization", name: "DealInSec", url: SITE_ORIGIN },
-      publisher: { "@type": "Organization", name: "DealInSec", url: SITE_ORIGIN },
+      author: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "DealInSec", url: SITE_ORIGIN },
+      // The same organization the homepage describes (server/site-head.ts), with the logo Google asks a publisher for.
+      publisher: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "DealInSec", url: SITE_ORIGIN, logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}/apple-touch-icon.png` } },
     },
     {
       "@context": "https://schema.org",

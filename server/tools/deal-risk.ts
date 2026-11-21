@@ -27,7 +27,7 @@ import { renderToolPage, esc, SITE_ORIGIN } from "./layout";
 import { findingTextTable } from "@shared/findingCopy";
 
 const PATH = "/tools/deal-risk-checker";
-const TITLE = "Deal Risk Checker — Check a Client or Brand Message Before You Say Yes | DealInSec";
+const TITLE = "Deal Risk Checker: Check a Client's Message | DealInSec";
 const DESC =
   "Paste a client request or a brand offer and see what's missing before you agree: unclear scope, usage rights, exclusivity, payment timing and more, with the questions to ask. Free, no sign-up.";
 const SIGNUP = "/auth?mode=signup&ref=tool_deal_risk";

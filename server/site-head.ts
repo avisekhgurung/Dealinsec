@@ -14,6 +14,8 @@ import { AUDIENCE_LINE, ONE_LINER, PRICING, PRODUCT_NAME, SUMMARY, SUPPORT_EMAIL
 
 export const SITE_ORIGIN = "https://www.dealinsec.com";
 export const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+/** The one product entity: every page that marks up DealInSec as software points at this id (server/category-pages.ts). */
+export const SOFTWARE_ID = `${SITE_ORIGIN}/#software`;
 
 /**
  * The other places on the web that are unambiguously this same organization (schema.org sameAs).
@@ -26,13 +28,13 @@ export const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
  *
  * Rule: every URL here must be a profile that EXISTS and that we control, checked before it is added. An invented or
  * dead profile is worse than none — it teaches the engines that this list is unreliable. Checked 13 Nov 2026:
- * Instagram and the GitHub repository both resolve. Deliberately absent: x.com/dealinsec (404 — the handle is not
+ * Instagram and the GitHub repository both resolved; on 21 Nov 2026 the repository answered 404 to a signed-out
+ * visitor (it is private), so it was taken out — add it back only if it is public again. Deliberately absent: x.com/dealinsec (404 — the handle is not
  * ours), and the LinkedIn company page (LinkedIn answers automated checks with 403, so it could not be confirmed;
  * add it here once it is verified by hand).
  */
 export const ORGANIZATION_SAME_AS: readonly string[] = [
   "https://www.instagram.com/dealinsec",
-  "https://github.com/avisekhgurung/Dealinsec",
 ];
 
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
@@ -48,13 +50,14 @@ export function homeSchemas(): string {
     json({
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
+      "@id": SOFTWARE_ID,
       name: PRODUCT_NAME,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: `${SITE_ORIGIN}/`,
       description: `${ONE_LINER} For ${AUDIENCE_LINE}. ${SUMMARY}`,
       offers: [
-        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", description: `${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), the leads pipeline, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Available in every country.` },
+        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", description: `${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, the leads pipeline, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Available in every country.` },
         { "@type": "Offer", name: "Pro Monthly", price: String(PRICING.proMonthlyInr), priceCurrency: "INR", eligibleRegion: india, description: `Up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} AI outreach drafts and ${PRO_INCLUDED_SEATS} team members. The deal-to-invoice flow is free on every plan. Paid monthly in India; it does not renew automatically.` },
         { "@type": "Offer", name: "Agency Monthly", price: String(PRICING.agencyMonthlyInr), priceCurrency: "INR", eligibleRegion: india, description: `Up to ${OB.agency.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.agency.monthlyDrafts} AI outreach drafts and 10 team members. Paid monthly in India; it does not renew automatically.` },
       ],
@@ -86,9 +89,9 @@ export const SPA_PAGE_HEADS: Readonly<Record<string, PageHead>> = {
     robots: "noindex, follow",
   },
   "/terms": { title: "Terms of Service | DealInSec", description: "The terms that govern your use of DealInSec, its plans and its free tools." },
-  "/privacy": { title: "Privacy Policy | DealInSec", description: "What DealInSec collects, why, who processes it, how long it is kept, and your choices — including connected Gmail accounts and analytics consent." },
+  "/privacy": { title: "Privacy Policy | DealInSec", description: "What DealInSec collects, why, who processes it, how long it is kept, and your choices, including the email address you connect for sending and analytics consent." },
   "/cookies": { title: "Cookie Policy | DealInSec", description: "The cookies DealInSec uses, which are optional, and how to change your choice." },
-  "/refund": { title: "Refund Policy | DealInSec", description: "When and how DealInSec refunds a paid plan." },
+  "/refund": { title: "Refund Policy | DealInSec", description: "When DealInSec refunds a Pro or Agency payment, how to ask within 7 days, and how long a refund takes to reach your account." },
 };
 
 /** The SPA pages that belong in sitemap.xml: "/" and every public page that isn't noindex. */

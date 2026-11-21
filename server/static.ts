@@ -38,6 +38,24 @@ export function freshFromFile<T>(file: string, build: (text: string) => T, opts:
   };
 }
 
+/** Files with names that last across builds: fonts, pictures, icons, videos, documents. */
+const STATIC_MEDIA = /\.(woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico|mp4|webm|pdf)$/i;
+/** Sections the server renders in full: an address under them that reached the app is one that doesn't exist. */
+const SERVER_ONLY_SECTION = /^\/(blog|tools)\/./;
+/** Prefixes whose last segment is a signed token from a link, never a file, whatever characters it holds. */
+const TOKEN_ROUTES = /^\/(d|s|q|invite|sample|unsubscribe)\//;
+
+/**
+ * An address that names a file (its last part has an extension, or it is under /.well-known/) and that no file
+ * answered: the build does not have it. App screens never have an extension; "/index.html" is the home page.
+ */
+export function missingFile(url: string): boolean {
+  if (url.startsWith("/.well-known/")) return true;
+  if (url === "/index.html" || TOKEN_ROUTES.test(url)) return false;
+  const last = url.slice(url.lastIndexOf("/") + 1);
+  return /\.[a-z0-9]{2,5}$/i.test(last);
+}
+
 export function serveStatic(app: Express, distPath: string = path.resolve(__dirname, "public")) {
   if (!fs.existsSync(distPath)) {
     throw new Error(
@@ -48,11 +66,16 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
   // Hashed assets cache forever; everything that DECIDES freshness (sw.js,
   // the manifest, index.html) must never be cached, or devices keep serving
   // yesterday's build no matter what we deploy.
+  // Fonts, pictures, icons and the demo videos keep their names across builds, so they can't be cached forever like
+  // the hashed files, but nor should every page view ask for each of them again (they were all max-age=0 until the
+  // 21 Nov 2026 SEO audit). A day fresh, then served from cache while the browser checks in the background.
   const cacheHeaders = (res: Response, filePath: string) => {
     if (filePath.includes(`${path.sep}assets${path.sep}`)) {
       res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     } else if (/\.(js|json|webmanifest|html)$/.test(filePath)) {
       res.setHeader("Cache-Control", "no-cache");
+    } else if (STATIC_MEDIA.test(filePath)) {
+      res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
     }
   };
   // The squeezed copy the build left beside a script or style file, for a browser that can read it (precompressed.ts);
@@ -77,11 +100,17 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
     // A build file that isn't there is "not found", never the page: a script tag handed HTML with a 200 fails
     // silently and leaves a blank screen, where a 404 is at least an honest answer the browser can act on.
     if (url === "/assets" || url.startsWith("/assets/")) { res.setHeader("X-Robots-Tag", "noindex, nofollow"); return res.status(404).type("text").send("Not found"); }
+    // The same for any other file that isn't there (a picture, a video, /.well-known/…): a 200 page in its place is a
+    // "soft 404" to a search engine and a broken image to a browser.
+    if (missingFile(url)) { res.setHeader("X-Robots-Tag", "noindex, nofollow"); return res.status(404).type("text").send("Not found"); }
     const { shell, landingHtml, pageHtml } = pages();
     // Everything else here is the app (dashboards, settings, auth), a client's private document link (/q/…, signing
     // links) or a mistyped URL: all of them get the homepage's shell, so they are kept out of search rather than
     // indexed as copies of the homepage. Public marketing pages are server-rendered elsewhere with their own head.
     if (!CRAWLABLE.has(url) && !pageHtml.has(url)) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    // A guide or a tool address the server doesn't have is a page that doesn't exist (the app has none under these),
+    // so it says 404 while still showing the app's own "not found" screen.
+    if (SERVER_ONLY_SECTION.test(url)) res.status(404);
     res.type("html").send(CRAWLABLE.has(url) ? landingHtml : pageHtml.get(url) ?? shell);
   });
 }

@@ -22,6 +22,7 @@ import { guidesHtml } from "./blog";
 import { EASE_OF_USE, ONE_LINER, PRICING, SUPPORTING_LINE, TAGLINE, WORKFLOW } from "@shared/product-facts";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
+import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
 
 const FAQS = LANDING_FAQS;
 
@@ -119,7 +120,7 @@ export function landingSeoBody(): string {
 </ul>
 
 <h2>Free tools, no sign-up</h2>
-<p>Check a client request or brand offer with the <a href="/tools/deal-risk-checker">Deal Risk Checker</a>, or create a <a href="/tools/quotation-maker">quotation</a>, a <a href="/tools/bill-generator">bill</a>, a <a href="/tools/payment-reminder-email-generator">payment reminder email</a>, a <a href="/tools/purchase-order-generator">purchase order</a>, a <a href="/tools/service-agreement-template">service agreement</a> or a
+<p>Check a client's request with the <a href="/tools/deal-risk-checker">Deal Risk Checker</a>, or create a <a href="/tools/quotation-maker">quotation</a>, a <a href="/tools/bill-generator">bill</a>, a <a href="/tools/payment-reminder-email-generator">payment reminder email</a>, a <a href="/tools/purchase-order-generator">purchase order</a>, a <a href="/tools/service-agreement-template">service agreement</a> or a
 <a href="/tools/proforma-invoice-generator">proforma invoice</a> — free in your browser, no account needed. There is also an <a href="/tools/invoice-format/for-freelancers">invoice format for freelancers</a>. Country tools: a <a href="/tools/gst-invoice-generator">GST invoice</a> with CGST, SGST and IGST computed and a <a href="/tools/gst-calculator">GST calculator</a> for India, and a <a href="/tools/uk-late-payment-calculator">UK late payment calculator</a> that works out the statutory interest and compensation you can claim when a UK client pays late.</p>
 
 <h2>What DealInSec covers</h2>
@@ -129,10 +130,10 @@ export function landingSeoBody(): string {
 <p>From the <a href="/blog">DealInSec blog</a>:</p>
 ${guidesHtml()}
 
-<h2>Start free. Upgrade when you need more.</h2>
-<p>The free plan is permanent: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.free.maxCompanies} companies each), the leads pipeline, and the whole deal-to-invoice flow with no monthly cap. It needs no card, in every country. Pro is ₹${PRICING.proMonthlyInr} a month in India and includes ${OB.pro.monthlySearches} AI searches every ${OUTBOUND_WINDOW_DAYS} days (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyDrafts} AI outreach drafts and up to 3 team members; the deal-to-invoice flow is free on every plan, so Pro buys more client finding, not a different product. Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day; when you reach the limit, more become available as earlier searches pass ${OUTBOUND_WINDOW_DAYS} days, or a one-time top-up pack of extra searches or drafts, bought in the app under Credits &amp; usage, covers the next ones right away. Top-up credits are spent only after the plan's own allowance, never renew and stay yours if the plan ends; nothing is unlimited. Pro is paid once a month with no auto-renewal: pay again to extend, or it returns to the free plan. In the United States and other countries the free plan is open; paid plans can't be bought from outside India yet. No platform fee on your deal value.</p>
+<h2 id="pricing">Start free. Upgrade when you need more.</h2>
+<p>The free plan is permanent: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the leads pipeline, and the whole deal-to-invoice flow with no monthly cap. It needs no card, in every country. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${PRO_INCLUDED_SEATS} team members. Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and up to ${AGENCY_INCLUDED_SEATS} team members; the deal-to-invoice flow is free on every plan, so Pro buys more client finding, not a different product. Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day; when you reach the limit, more become available as earlier searches pass ${OUTBOUND_WINDOW_DAYS} days, or a one-time top-up pack of extra searches or drafts, bought in the app under Credits &amp; usage, covers the next ones right away. Top-up credits are spent only after the plan's own allowance, never renew and stay yours if the plan ends; nothing is unlimited. Paid plans are paid once a month with no auto-renewal: pay again to extend, or it returns to the free plan. In the United States and other countries the free plan is open; paid plans can't be bought from outside India yet. No platform fee on your deal value.</p>
 
-<h2>Frequently asked questions</h2>
+<h2 id="faq">Frequently asked questions</h2>
 ${faqs}
 
 <p><a href="/auth?mode=signup">Get started free</a> · <a href="/#pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>

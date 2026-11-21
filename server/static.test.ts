@@ -81,8 +81,36 @@ describe("the page and its scripts always belong to the same build", () => {
       expect(r.type).not.toMatch(/html/);
       expect(r.text).not.toContain("<div id=\"root\">");
     }
-    // Only build files: any other unknown address is still the app (it has its own "not found" screen).
+    // An unknown app address is still the app (it has its own "not found" screen).
     expect((await s.get("/some/unknown/page")).status).toBe(200);
+  });
+
+  it("any other missing file is a 404 too, never a 200 page (a soft 404 to search engines)", async () => {
+    const s = await serve(build());
+    for (const p of ["/videos/nope.mp4", "/nope-image.png", "/fonts/gone.woff2", "/sitemap_index.xml", "/llms-full.txt", "/readme.md", "/.well-known/security.txt", "/.well-known/anything"]) {
+      const r = await s.get(p);
+      expect([p, r.status, r.type.includes("html")]).toEqual([p, 404, false]);
+    }
+    // App screens and signed links are not files, whatever their last part looks like.
+    for (const p of ["/dashboard", "/leads/12", "/index.html", "/d/abc.def", "/s/tok.en", "/invite/a.b"]) expect([p, (await s.get(p)).status]).toEqual([p, 200]);
+  });
+
+  it("a guide or tool address the server doesn't have says 404, and shows the app's not-found screen", async () => {
+    const s = await serve(build());
+    for (const p of ["/blog/not-a-real-post", "/tools/not-a-real-tool"]) {
+      const r = await s.get(p);
+      expect([p, r.status, r.type.includes("html"), r.robots]).toEqual([p, 404, true, "noindex, nofollow"]);
+    }
+  });
+
+  it("fonts, pictures and videos are cached for a day; hashed files forever; the page never", async () => {
+    const dir = build();
+    fs.mkdirSync(path.join(dir, "fonts")); fs.writeFileSync(path.join(dir, "fonts", "sans.woff2"), "font");
+    fs.writeFileSync(path.join(dir, "favicon.png"), "png");
+    const s = await serve(dir);
+    for (const p of ["/fonts/sans.woff2", "/favicon.png"]) expect([p, (await s.get(p)).cache]).toEqual([p, "public, max-age=86400, stale-while-revalidate=604800"]);
+    expect((await s.get("/assets/index-OLD.js")).cache).toBe("public, max-age=31536000, immutable");
+    expect((await s.get("/")).cache).toBe("no-cache");
   });
 
   it("app routes are kept out of search; the home page is not", async () => {

@@ -33,6 +33,8 @@ import { esc } from "./tools/layout";
 import { AUDIENCE_LINE, ONE_LINER, PRICING } from "@shared/product-facts";
 import { renderCategoryPage, type CategoryPage } from "./category-pages";
 import { ORGANIZATION_SAME_AS } from "./site-head";
+import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
+import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 
 export const REVIEWED_ON = "2026-09-26";
 
@@ -178,7 +180,7 @@ function featureTable(cols: Col[]): string {
   <p class="muted" style="font-size:14px;margin-top:10px">"—" means the feature is not listed on that vendor's pricing page on the review date. It does not prove the product lacks it — check the vendor.</p>`;
 }
 
-const AVAILABILITY = `<div class="callout honest"><b>Where DealInSec's paid plan is available</b><p>The free plan — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — is open in every country, with no card. Paid plans can currently be bought in India only (₹999/month); we can't yet take payments from other countries, and we'll say so here as soon as that changes.</p></div>`;
+const AVAILABILITY = `<div class="callout honest"><b>Where DealInSec's paid plans are available</b><p>The free plan — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — is open in every country, with no card. Paid plans can currently be bought in India only (Pro ₹${PRICING.proMonthlyInr} a month, Agency ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month); we can't yet take payments from other countries, and we'll say so here as soon as that changes.</p></div>`;
 
 const METHODOLOGY = (vs: Vendor[]) => `<section><div class="wrap">
   <h2>How this comparison was made</h2>
@@ -334,7 +336,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
     <li><b>You track hours or bill by the hour:</b> pick a suite with time tracking (Bonsai, Moxie or Indy). DealInSec doesn't have it.</li>
     <li><b>You want clients to log in and see everything:</b> choose one with a client portal.</li>
     <li><b>You mostly sell scoped projects and lose money to scope creep or late payment:</b> the deal-to-paid workflow and the pre-send check are the point of DealInSec.</li>
-    <li><b>You want to start free:</b> Indy's and DealInSec's free plans cover different limits — three of each document a month versus four deals a month with quotations.</li>
+    <li><b>You want to start free:</b> Indy's free plan covers three of each document a month; DealInSec's free plan covers deals, quotations, agreements and invoices with no monthly cap.</li>
     <li><b>You need to take card payments through the tool:</b> Bonsai, Moxie and HoneyBook list it; DealInSec doesn't.</li>
   </ul>
   <p>For the head-to-head with the most-searched option, see <a href="/bonsai-vs-dealinsec">Bonsai vs DealInSec</a>; for the wider picture, <a href="/freelance-business-management-software">freelance business management software</a>.</p>
@@ -343,11 +345,11 @@ ${METHODOLOGY(VENDORS)}`,
     faq: [
       {
         q: "What is the best alternative to Bonsai?",
-        a: "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers who want each client deal — quotation, signed agreement, invoice, payment status — on one record. This page compares them without ranking them.",
+        a: "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers who need new clients as well as the paperwork: it researches companies to contact, then keeps each won deal on one record. This page compares them without ranking them.",
       },
       {
         q: "Is there a free alternative to Bonsai?",
-        a: "Indy lists a free plan with three proposals, contracts, invoices and clients a month, and DealInSec's free plan covers four deals a month with quotations. Bonsai offers a 7-day free trial rather than a free plan.",
+        a: "Indy lists a free plan with three proposals, contracts, invoices and clients a month, and DealInSec's free plan covers deals, quotations, agreements and invoices with no monthly cap. Bonsai offers a 7-day free trial rather than a free plan.",
       },
       {
         q: "How much does Bonsai cost?",
@@ -374,7 +376,7 @@ ${METHODOLOGY(VENDORS)}`,
     description:
       "Bonsai vs DealInSec, honestly: Bonsai's current pricing (reviewed 26 Sep 2026), what each includes, what DealInSec doesn't do, and who each is for.",
     h1: "Bonsai vs DealInSec: an honest comparison for freelancers",
-    sub: "Bonsai is a broad freelance suite priced per user. DealInSec is narrower: it runs each client deal from quotation to payment. They overlap on proposals, contracts and invoices, and differ on almost everything else.",
+    sub: "Bonsai is a broad freelance suite priced per user. DealInSec finds you clients first, with research and a first message you send yourself, then runs each won deal from quotation to payment at no cost. They overlap on proposals, contracts and invoices, and differ on almost everything else.",
     chips: ["Bonsai pricing, read from its own page", "What DealInSec doesn't do", "Reviewed 26 Sep 2026", "No 'best' claims"],
     shortLabel: "Bonsai vs DealInSec",
     sections: `
@@ -388,8 +390,9 @@ ${METHODOLOGY(VENDORS)}`,
   ${pricingTable([vendor("bonsai")])}
   <div class="tbl-scroll"><table class="cmp">
     <tr><th>Tool</th><th>Plan</th><th>Price</th><th>What you get</th></tr>
-    <tr><td rowspan="2"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country</td></tr>
-    <tr><td>Pro</td><td>₹999/month (India only)</td><td>More Client Radar searches, more AI outreach drafts and up to 3 team members; deals, agreements with a signing link, invoices and payment tracking are free on every plan</td></tr>
+    <tr><td rowspan="3"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country</td></tr>
+    <tr><td>Pro</td><td>₹${PRICING.proMonthlyInr}/month (India only)</td><td>Up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${PRO_INCLUDED_SEATS} team members; deals, agreements with a signing link, invoices and payment tracking are free on every plan</td></tr>
+    <tr><td>Agency</td><td>₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}/month (India only)</td><td>Up to ${OB.agency.monthlyProspects} researched client leads and ${OB.agency.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${AGENCY_INCLUDED_SEATS} team members</td></tr>
   </table></div>
   ${reviewedNote([vendor("bonsai")])}
   ${AVAILABILITY}
@@ -423,8 +426,8 @@ ${METHODOLOGY(VENDORS)}`,
   <h2>Who each is for</h2>
   <div class="tbl-scroll"><table class="cmp">
     <tr><th></th><th>Bonsai</th><th>DealInSec</th></tr>
-    <tr><td><b>Built around</b></td><td>The whole freelance business: projects, time, clients, money</td><td>The client deal, from quotation to payment</td></tr>
-    <tr><td><b>Pricing model</b></td><td>Per user, four plans</td><td>Free plan, then one Pro plan (India only today)</td></tr>
+    <tr><td><b>Built around</b></td><td>The whole freelance business: projects, time, clients, money</td><td>Finding clients, then each won deal from quotation to payment</td></tr>
+    <tr><td><b>Pricing model</b></td><td>Per user, four plans</td><td>Free plan, then Pro (₹${PRICING.proMonthlyInr}) and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}), bought in India only today</td></tr>
     <tr><td><b>Strongest when</b></td><td>You want one suite for delivery and admin</td><td>You want scoped deals signed, invoiced and followed up</td></tr>
     <tr><td><b>Weakest when</b></td><td>You only need quotes, contracts and invoices</td><td>You need time tracking, a portal or accounting</td></tr>
   </table></div>
@@ -460,10 +463,10 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     updated: REVIEWED_ON,
     metaTitle: "About DealInSec: Who Makes It and How We Write",
     description:
-      "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and an AI team. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
+      "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
     h1: "About DealInSec",
     sub: `${ONE_LINER} It helps freelancers, consultants and small agencies find clients, win deals and get paid — built and run by an independent founder.`,
-    chips: ["Independent founder", "Freelancers and small agencies", "Client Radar and an AI Team", "50 currencies", "Free plan, no card"],
+    chips: ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],
     shortLabel: "About DealInSec",
     extraJsonLd: [
       {
@@ -490,7 +493,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     sections: `
 <section><div class="wrap">
   <h2>What DealInSec is</h2>
-  <p class="sec-sub">${ONE_LINER} It is built for ${AUDIENCE_LINE}. Client Radar researches real prospects and shows the evidence for each; you approve the outreach and send it yourself; and each won deal carries one connected record: a quotation the client can accept online, an agreement they can sign online, invoices drawn from that agreement, and a clear view of what is paid, pending and overdue. Freelancers use it the same way, and creators can use it for paid brand collaborations. It works in 50 currencies, with the tax field, invoice numbering and date format of the country you work from.</p>
+  <p class="sec-sub">${ONE_LINER} It is built for ${AUDIENCE_LINE}. Client Radar researches real prospects and shows the evidence for each; you approve the outreach and send it yourself; and each won deal carries one connected record: a quotation the client can accept online, an agreement they can sign online, invoices drawn from that agreement, and a clear view of what is paid, pending and overdue. Freelancers use it the same way. It works in 50 currencies, with the tax field, invoice numbering and date format of the country you work from.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Who makes it</h2>
@@ -532,11 +535,11 @@ ${METHODOLOGY([vendor("bonsai")])}`,
       },
       {
         q: "Does DealInSec handle my clients' payments?",
-        a: "No. It tracks payment status. Your client or brand pays you directly, and you mark the invoice paid.",
+        a: "No. It tracks payment status. Your client pays you directly, and you mark the invoice paid.",
       },
       {
-        q: "Is DealInSec a marketplace for brand deals?",
-        a: "No. It does not find deals or connect creators with brands. It helps you turn a deal you already have, a client's request or a brand's offer, into clear terms, a quotation, an agreement and an invoice.",
+        q: "Is DealInSec a freelance marketplace?",
+        a: "No. It researches companies for you to contact; it does not hand you projects or take a cut. When you win the work, it turns the client's request into clear terms, a quotation, an agreement and an invoice.",
       },
       {
         q: "How do I report a mistake in a guide or comparison?",

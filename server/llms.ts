@@ -109,7 +109,7 @@ ${capability("live")}
 ${capability("limited")}
 - Not available:
 ${capability("not_available")}
-- Pricing (current since ${new Date(`${PRICING.pricesFrom}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; any other price for DealInSec Pro is out of date):
+- Pricing (current since ${new Date(`${PRICING.pricesFrom}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; any other price for DealInSec Pro or Agency is out of date):
 ${PRICING_LINES.map((l) => `  - ${l}`).join("\n")}
 - Free tools: browser-based document tools that need no account and do not store what is typed on DealInSec's servers.
 
@@ -128,7 +128,7 @@ ${link(pillar.shortLabel, pillar.path, "what freelance business management softw
 ## Who it is for
 
 ${link("DealInSec homepage", "/", "what it does, how the workflow runs from prospect research to payment tracking, and who it is for: freelancers, consultants and small B2B service agencies")}
-${link("Plans and pricing", "/#pricing", "Free and Pro side by side, with the AI research allowances and how checkout and renewal work")}
+${link("Plans and pricing", "/#pricing", "Free, Pro and Agency side by side, with the researched-lead allowances and how checkout and renewal work")}
 ${link("Frequently asked questions", "/#faq", "direct answers on plans, AI research, local business search, guarantees, agreements, invoices and billing")}
 ${audiencePages.map((p) => link(p.shortLabel, p.path, AUDIENCE_DESCRIPTIONS[p.path])).join("\n")}
 

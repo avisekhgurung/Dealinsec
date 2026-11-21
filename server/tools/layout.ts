@@ -27,6 +27,20 @@ export interface ToolPageOptions {
 }
 
 export const SITE_ORIGIN = "https://www.dealinsec.com";
+
+/**
+ * The site's default social card (1200x630, client/public/brand/og-default.jpg): shown when a link to a page that has
+ * no picture of its own is shared on WhatsApp, LinkedIn or X. Before the 21 Nov 2026 SEO audit 56 pages had none.
+ */
+export const DEFAULT_OG_IMAGE = { src: "/brand/og-default.jpg", w: 1200, h: 630, alt: "DealInSec: find clients, win deals, get paid. AI client finder for freelancers and small agencies in India." } as const;
+/** og:image and twitter:image tags for a picture on this site. */
+export function ogImageTags(img: { src: string; w: number; h: number; alt: string }): string {
+  return `<meta property="og:image" content="${SITE_ORIGIN}${esc(img.src)}" />
+<meta property="og:image:width" content="${img.w}" />
+<meta property="og:image:height" content="${img.h}" />
+<meta property="og:image:alt" content="${esc(img.alt)}" />
+<meta name="twitter:image" content="${SITE_ORIGIN}${esc(img.src)}" />`;
+}
 // Internal links use ?ref= (nothing reads it; the SPA already uses it for the
 // public-document footer). NOT utm_*: in GA4 an internal UTM starts a new
 // session attributed to that source, erasing the organic/search origin of the
@@ -592,7 +606,7 @@ function ctaBand(): string {
     <div class="cta-ico">${clock}</div>
     <div class="cta-copy">
       <h2>Find clients. Win deals. Get paid.</h2>
-      <p>For freelancers, consultants and small agencies, wherever you bill from: find clients with Client Radar, get help from your AI Team, then a quotation, an agreement signed online, the invoice and payment follow-up for each client, in your own currency, free on every plan with no monthly cap. No card, in every country. Pro (₹${PRICING.proMonthlyInr}/month, bought in India) adds more AI client research and drafts.</p>
+      <p>For freelancers, consultants and small agencies, wherever you bill from: find clients with Client Radar and two AI helpers (Nibo and Mika), then a quotation, an agreement signed online, the invoice and payment follow-up for each client, in your own currency, free on every plan with no monthly cap. No card, in every country. Pro (₹${PRICING.proMonthlyInr}/month, bought in India) adds more AI client research and drafts.</p>
     </div>
     <a class="btn" href="${APP_LINK}" data-cta>Get started free →</a>
   </div></div>`;
@@ -703,6 +717,7 @@ export function renderToolPage(o: ToolPageOptions): string {
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(o.title)}" />
 <meta name="twitter:description" content="${esc(o.description)}" />
+${ogImageTags(DEFAULT_OG_IMAGE)}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 ${FONT_HEAD}

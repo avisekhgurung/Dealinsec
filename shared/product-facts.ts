@@ -83,7 +83,7 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     key: "ai_coworkers", name: "AI helpers: Nibo (Lead Finder) and Mika (Message Writer)", status: "live", plan: "all",
-    text: `Two AI helpers inside DealInSec, who work through the product's own features, as the signed-in person. Nibo 🔎 (Lead Finder) runs a Client Radar search, checks each company's own website and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies a task to Leads with their evidence and sources; his research always asks first because it uses a search. Mika 💌 (Message Writer) writes one first email for each lead you pick, from verified facts; nothing is sent: you read it, copy it or open it in Gmail or WhatsApp, and send it yourself. Each has its own chat, and a task keeps running if you close the page. The free plan includes ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days and Pro ${LG.pro.monthlyRuns}; each task also uses the allowance of the feature it runs. They never send, pay or sign anything. There are no voice calls, team huddles, scheduled tasks or follow-up reminders.`,
+    text: `Two AI helpers inside DealInSec, who work through the product's own features, as the signed-in person. Nibo 🔎 (Lead Finder) runs a Client Radar search, checks each company's own website and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies a task to Leads with their evidence and sources; his research always asks first because it uses a search. Mika 💌 (Message Writer) writes one first email for each lead you pick, from verified facts; nothing goes out by itself: you read it, then press Send from your own connected email, or copy it or open it in Gmail or WhatsApp. Each has its own chat, and a task keeps running if you close the page. The free plan includes ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days and Pro ${LG.pro.monthlyRuns}; each task also uses the allowance of the feature it runs. They never send, pay or sign anything. There are no voice calls, team huddles or scheduled tasks; follow-ups after an email you sent are written for you and wait for you to send them.`,
   },
   {
     key: "outreach_drafts", name: "Outreach drafts with approval", status: "live", plan: "all",
@@ -118,12 +118,12 @@ export const CAPABILITIES: readonly Capability[] = [
     text: "Flags risky or missing terms in a deal (no advance, unlimited revisions, no payment timeline and similar) and suggests what to ask, before you send anything. It reads the wording only and is not legal advice.",
   },
   {
-    key: "assistant", name: "In-app AI assistant (Copilot and Agent mode)", status: "live", plan: "all",
-    text: "Ask in plain words to find records, start an Client Radar search, create a deal from a pasted brief, or prepare a quotation, agreement or invoice. It asks you to approve every change before it happens.",
+    key: "assistant", name: "In-app AI assistant", status: "live", plan: "all",
+    text: "Ask in plain words to find records, start a Client Radar search, create a deal from a pasted brief, or prepare a quotation, agreement or invoice. It asks you to approve every change before it happens.",
   },
   {
     key: "team", name: "Team members and roles", status: "live", plan: "pro",
-    text: `Invite teammates with roles and permissions and see an activity log. Pro includes ${PRO_INCLUDED_SEATS} members; the free plan has one.`,
+    text: `Invite teammates with roles and permissions and see an activity log. Pro includes ${PRO_INCLUDED_SEATS} members, Agency ${AGENCY_INCLUDED_SEATS}; the free plan has one.`,
   },
   {
     key: "gmail", name: "Sending from your own email", status: "live", plan: "all",
@@ -174,7 +174,7 @@ export const PRICING_LINES: readonly string[] = [
   `DealInSec Agency: for agencies that need more client opportunities — up to ${OB.agency.monthlyProspects} companies researched in depth every 30 days, ${OB.agency.monthlyDrafts} AI outreach drafts, ${OB.agency.monthlySearches} deep searches, ${LG.agency.monthlyRuns} AI helper tasks, and ${AGENCY_INCLUDED_SEATS} team members. ${rupees(PRICING.agencyMonthlyInr)} a month in India, paid once a month with no auto-renewal, like Pro.`,
   "Top-up packs: one-time credit packs for extra Client Radar searches or extra AI outreach drafts, for when a plan's allowance is used up before it frees up. They are bought in the app under Credits & usage (the prices, pack sizes and validity are listed there), never renew, are spent only after the plan's own allowance, and stay yours if the plan ends. They add capacity to the same features; they do not unlock anything else.",
   PRICING.checkout,
-  `Checkout charges exactly the listed price (${rupees(PRICING.proMonthlyInr)} for Pro); DealInSec adds no tax on top of it.`,
+  `Checkout charges exactly the listed price (${rupees(PRICING.proMonthlyInr)} for Pro, ${rupees(PRICING.agencyMonthlyInr)} for Agency); DealInSec adds no tax on top of it.`,
   "No platform fee or commission on your deal value.",
 ];
 

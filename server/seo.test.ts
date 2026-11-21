@@ -516,7 +516,7 @@ describe("deal risk checker page", () => {
   it("has one H1, its own canonical, title and description, and the tool markup", () => {
     expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
     expect(html).toContain(`<link rel="canonical" href="https://www.dealinsec.com${PATH}" />`);
-    expect(html).toMatch(/<title>Deal Risk Checker — Check a Client or Brand Message Before You Say Yes \| DealInSec<\/title>/);
+    expect(html).toMatch(/<title>Deal Risk Checker: Check a Client&#39;s Message \| DealInSec<\/title>|<title>Deal Risk Checker: Check a Client's Message \| DealInSec<\/title>/);
     expect(html).toMatch(/<meta name="description" content="Paste a client request or a brand offer/);
     for (const id of ["dr-text", "dr-run", "dr-result", "dr-summary", "dr-missing", "dr-findings", "dr-questions", "dr-copy", "dr-ai-run", "dr-cta"]) {
       expect(html, id).toContain(`id="${id}"`);
@@ -709,10 +709,13 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
 
   it("states the AI research allowances the server enforces, the price and the checkout terms", async () => {
     const { OUTBOUND_ALLOWANCE_DEFAULTS: OB } = await import("@shared/outbound-plans");
-    expect(body).toContain(`${OB.free.monthlySearches} Client Radar search every 30 days (up to ${OB.free.maxCompanies} companies each)`);
-    expect(body).toContain(`${OB.pro.monthlySearches} AI searches every 30 days (up to ${OB.pro.maxCompanies} companies each)`);
+    // Plans are sold in researched leads since 20 Nov 2026: the free search and its researched companies, then leads.
+    expect(body).toContain(`${OB.free.monthlySearches} Client Radar search every 30 days with ${OB.free.monthlyProspects} companies researched in full`);
+    expect(body).toContain(`up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every 30 days`);
+    expect(body).toContain(`up to ${OB.agency.monthlyProspects} researched leads`);
     const { PRICING } = await import("@shared/product-facts");
     expect(body).toContain(`₹${PRICING.proMonthlyInr} a month`);
+    expect(body).toContain(`₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month`);
     expect(body).toMatch(/at most 5 a day/);
     expect(body).toMatch(/no auto-debit|no auto-renewal/);
     // Superseded prices must never be printed, even to refute them (₹299 was Pro until 20 Nov 2026, ₹199 before 12 Nov).
@@ -766,15 +769,44 @@ describe("the tools hub", () => {
   });
 });
 
+describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shareable", () => {
+  const visible = (html: string) => stripJsonLd(html).replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ").replace(/\s+/g, " ");
+  it("no public page says AI Team, a deal cap, one Pro plan, scheduled searches or a connected-Gmail reply match", () => {
+    const retired = /\bAI Team\b|your AI team|AI coworkers\b|four deals a month|one Pro plan|run those searches on a schedule|Where Gmail is connected|small agencies and creators/i;
+    const offenders = htmlPages.filter(([, html]) => retired.test(visible(html))).map(([p, html]) => `${p}: ${visible(html).match(retired)?.[0]}`);
+    expect(offenders).toEqual([]);
+  });
+  it("every page has a social image, 1200 wide where it is the site's card", () => {
+    const missing = htmlPages.filter(([, html]) => !/<meta property="og:image" content="https:\/\/www\.dealinsec\.com\//.test(html) || !/<meta name="twitter:image"/.test(html)).map(([p]) => p);
+    expect(missing).toEqual([]);
+  });
+  it("DealInSec is ONE software entity: every page that marks it up uses the homepage's id, URL and description", async () => {
+    const { ONE_LINER } = await import("@shared/product-facts");
+    for (const [path, html] of htmlPages) for (const ld of jsonLdBlocks(html)) {
+      if (ld["@type"] !== "SoftwareApplication" || ld.name !== "DealInSec") continue;
+      expect([path, ld["@id"], ld.url, ld.description]).toEqual([path, "https://www.dealinsec.com/#software", "https://www.dealinsec.com/", ONE_LINER]);
+    }
+  });
+  it("the Agency plan is named wherever an agency reads the price", () => {
+    for (const path of ["/for-digital-marketing-agencies", "/for-web-development-agencies", "/for-software-agencies", "/ai-coworkers"]) {
+      expect(visible(pages.get(path) ?? ""), path).toMatch(/Agency(?: is| \()? ?₹2,999/);
+    }
+  });
+});
+
 describe("one subscription at one price, on every public page (India launch, Oct 2026)", () => {
-  it("every DealInSec plan price is Pro at the charged monthly price; no annual plan, no Deal Boost, no separate AI or CRM plan", async () => {
+  it("every DealInSec plan price is Pro or Agency at the charged monthly price; no annual plan, no Deal Boost, no separate AI or CRM plan", async () => {
     const { PRICING } = await import("@shared/product-facts");
     for (const [path, html] of htmlPages) {
       const text = html.replace(/<[^>]+>/g, " ");
-      for (const m of text.matchAll(/\bPro\b[^.₹]{0,40}₹\s?([\d,]+)/g)) expect(Number(m[1].replace(/,/g, "")), `${path}: ${m[0]}`).toBe(PRICING.proMonthlyInr);
+      // A "Pro … ₹N" is Pro's price, unless the sentence names Agency between them (then it is Agency's).
+      for (const m of text.matchAll(/\bPro\b([^.₹]{0,40})₹\s?([\d,]+)/g)) {
+        const price = Number(m[2].replace(/,/g, ""));
+        expect(price, `${path}: ${m[0]}`).toBe(/Agency/.test(m[1]) ? PRICING.agencyMonthlyInr : PRICING.proMonthlyInr);
+      }
       // ₹299 and ₹199 are superseded Pro prices (20 Nov 2026 repricing): never printed, even to refute them.
       expect(text, path).not.toMatch(/Pro Annual|₹\s?[12]99\b|Deal Boost|separate (Client Radar|CRM) (plan|subscription) (is|costs)/);
-      for (const ld of jsonLdBlocks(html)) for (const o of [ld.offers ?? []].flat()) if (o.priceCurrency === "INR" && Number(o.price) > 0) expect(Number(o.price), path).toBe(PRICING.proMonthlyInr);
+      for (const ld of jsonLdBlocks(html)) for (const o of [ld.offers ?? []].flat()) if (o.priceCurrency === "INR" && Number(o.price) > 0) expect([PRICING.proMonthlyInr, PRICING.agencyMonthlyInr], `${path}: ${o.name}`).toContain(Number(o.price));
     }
   });
 });
