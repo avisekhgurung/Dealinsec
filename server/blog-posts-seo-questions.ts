@@ -70,14 +70,14 @@ export function seoQuestionPosts(h: PostHelpers): BlogPost[] {
 
 <h2>What SEO costs in the US, UK and India</h2>
 <p>These figures come from one survey and from published price guides. They are a starting point for a conversation, not a price list.</p>
-<table>
+<div class="tbl-scroll"><table class="cmp">
 <thead><tr><th>Market</th><th>Freelancer</th><th>Small agency</th><th>Where the number comes from</th></tr></thead>
 <tbody>
 <tr><td><b>Global / US</b></td><td>Most common retainer $501–$1,000 a month; most common hourly rate $75–$100</td><td>More often above $1,000 a month: about 57% of agencies charged over $1,000, against about 32% of freelancers</td><td>Ahrefs survey of about 440 SEO providers</td></tr>
 <tr><td><b>UK</b></td><td>Roughly £500–£1,500 a month; often £40–£100 an hour</td><td>Roughly £1,000–£3,000 a month</td><td>UK agency price guides</td></tr>
 <tr><td><b>India</b></td><td>Roughly ₹10,000–₹25,000 a month</td><td>Roughly ₹25,000–₹60,000 a month</td><td>Indian price guides; in Ahrefs' survey about three in four India-based providers charged $1,000 a month or less</td></tr>
 </tbody>
-</table>
+</table></div>
 <p>Two cautions. Most UK and Indian figures are published by firms that sell SEO, so they may lean high or low to suit their own prices. And a monthly fee often leaves out content writing, which can be the biggest cost of all.</p>
 
 <h2>Why one quote is ten times another</h2>
@@ -133,7 +133,8 @@ ${sources(SRC.ahrefs, SRC.needSeo, SRC.ukGuide, SRC.inGuide)}`.replace("__CTA__"
 <div class="answer"><p><b>Quick answer:</b> Yes, you can do SEO yourself for a freelance or small business website. Google's free tools cover the essentials, and the work is mostly clear pages, fixed basics and earned reviews and mentions. In three months, a few hours a week, you can learn the basics and put them in place. Rankings can take longer: Google says improvements typically take four months to a year to show results.</p></div>
 
 <h2>What you can do yourself, and what is worth paying for</h2>
-<table>
+<p>For a website with a handful of pages, most SEO is work you can do yourself: it is writing and checking, not code. The jobs worth paying for are the technical ones where a mistake can wipe out the traffic you already have, and the very competitive searches where you are up against large companies with large budgets.</p>
+<div class="tbl-scroll"><table class="cmp">
 <thead><tr><th>Do it yourself</th><th>Worth paying for</th></tr></thead>
 <tbody>
 <tr><td>Choosing search phrases your clients use</td><td>Moving a website to a new domain or platform</td></tr>
@@ -142,10 +143,10 @@ ${sources(SRC.ahrefs, SRC.needSeo, SRC.ukGuide, SRC.inGuide)}`.replace("__CTA__"
 <tr><td>Google Business Profile and reviews</td><td>A large site with hundreds of pages</td></tr>
 <tr><td>Watching results in Search Console</td><td>When your time is worth more spent on paid client work</td></tr>
 </tbody>
-</table>
+</table></div>
 
 <h2>Can you learn SEO in three months?</h2>
-<p>The basics, yes. Google's own SEO starter guide is free and short, and everything in the plan below uses it. What three months will not give you is the judgement that comes from many sites and many mistakes. That is fine: your own website does not need an expert, it needs the basics done properly and kept up.</p>
+<p>Yes, you can learn the basics of SEO in three months, at three to four hours a week. That is about 40 to 50 hours: enough to understand how Google finds and ranks pages, choose search phrases, write and structure service pages, set up Search Console and a Google Business Profile, and read your own results. Google's SEO starter guide is free, short and written by the people who run the search engine, and everything in the plan below uses it. What three months will not give you is the judgement that comes from working on many sites, which is what an experienced SEO specialist is paid for. That is fine. A freelance or small business website does not need an expert; it needs the basics done properly and kept up month after month. Expect the learning to be finished before the results arrive, since Google says improvements typically take four months to a year to show.</p>
 
 <h2>The three-month plan</h2>
 <p>About three to four hours a week. Each month builds on the last.</p>
@@ -157,12 +158,14 @@ ${sources(SRC.ahrefs, SRC.needSeo, SRC.ukGuide, SRC.inGuide)}`.replace("__CTA__"
 <li><b>Week 4:</b> If you serve clients locally, set up a free <a href="/blog/google-business-profile-for-freelancers-india">Google Business Profile</a>.</li>
 </ul>
 <h3>Month 2: the pages</h3>
+<p>Month two is when you write the pages that can rank: one page for each service you sell, one case study, and links between them. Service pages matter most, because they are what a client lands on when they search for what you do.</p>
 <ul>
 <li><b>Weeks 5 and 6:</b> One page per service, each built around one phrase from your list, answering what a client asks before hiring you: what you do, for whom, how it works, what it costs or what affects the cost.</li>
 <li><b>Week 7:</b> Write one real case study: the problem, what you did, the result. See <a href="/blog/case-study-that-ranks-and-wins-clients">how to write a case study that ranks</a>.</li>
 <li><b>Week 8:</b> Link your pages to each other where it helps a reader, such as from the case study to the service page.</li>
 </ul>
 <h3>Month 3: trust, then measure</h3>
+<p>Month three is about trust and measurement: reviews and mentions tell Google that real people vouch for you, and Search Console shows which of your pages are close to page one and worth improving first.</p>
 <ul>
 <li><b>Weeks 9 and 10:</b> Ask three to five happy clients for a review, and get listed where your clients look, such as a professional body or a local directory you would actually use.</li>
 <li><b>Week 11:</b> Earn one or two real mentions: a guest article, a talk, a client who links to you from their "built by" line.</li>
