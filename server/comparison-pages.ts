@@ -33,6 +33,8 @@ import { esc } from "./tools/layout";
 import { AUDIENCE_LINE, ONE_LINER, PRICING } from "@shared/product-facts";
 import { renderCategoryPage, type CategoryPage } from "./category-pages";
 import { ORGANIZATION_SAME_AS } from "./site-head";
+import { GET_CLIENTS_SPECS } from "./tools/data/get-clients";
+import { getClientsGuide } from "./tools/data/get-clients-slugs";
 import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 
@@ -246,6 +248,10 @@ export const COMPARISON_PAGES: CategoryPage[] = [
     <div class="ft"><b>Who should look elsewhere</b><p>Anyone who needs hourly time tracking, a full client portal or built-in accounting. The <a href="/bonsai-alternatives">alternatives page</a> compares five options with prices read from their own sites.</p></div>
   </div>
   ${AVAILABILITY}
+</div></section>
+<section><div class="wrap">
+  <h2>Finding clients, by service</h2>
+  <p class="sec-sub">Who pays well, where to find them and the signs they need you, written for each kind of work: ${GET_CLIENTS_SPECS.map((s) => getClientsGuide(s.slug)!).map((g) => `<a href="/blog/${g.slug}">${esc(g.label.replace(/^How to get clients as an? /, ""))}</a>`).join(" · ")}. Each links to cold email templates for the same service.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Guides by stage</h2>

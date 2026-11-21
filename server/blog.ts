@@ -30,6 +30,7 @@ import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_WINDOW_DAYS } from "@shared/ai-
 import { gta6Posts } from "./blog-posts-gta6";
 import { marketingPosts } from "./blog-posts-marketing";
 import { seoQuestionPosts } from "./blog-posts-seo-questions";
+import { getClientsPosts } from "./blog-posts-get-clients";
 import { newsPosts } from "./blog-posts-news";
 import { trendingPosts } from "./blog-posts-trending";
 import { seoBasicsPosts } from "./blog-posts-seo-basics";
@@ -3490,6 +3491,8 @@ __CTA__
   ...marketingPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
   // 21 Nov 2026: "how much does SEO cost" and "can I do SEO myself", from the "how to rank my website" questions.
   ...seoQuestionPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
+  // 21 Nov 2026: "how to get clients as a ..." guides, one per service (server/tools/data/get-clients.ts).
+  ...getClientsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
   ...newsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
   // SEO audit, 21 Nov 2026: twelve posts about one game were a fifth of the blog and mostly off its subject. The two
   // that teach a freelancing lesson with substance stay in search; the others stay online but are kept out of it.

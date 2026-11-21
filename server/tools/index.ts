@@ -22,6 +22,7 @@ import { paymentReminderPage, paymentReminderMeta } from "./payment-reminder-ema
 import { invoiceDueDatePage, invoiceDueDateMeta } from "./invoice-due-date";
 import { dealRiskPage, dealRiskMeta } from "./deal-risk";
 import { registerProgrammaticPages, programmaticSitemapPaths } from "./programmatic";
+import { registerProgrammaticSets, programmaticSetPaths, COLD_EMAIL_HUB, QUOTATION_HUB } from "./programmatic-sets";
 import { PRICING } from "@shared/product-facts";
 
 // html-to-image UMD bundle (for PNG export), read once and served self-hosted
@@ -72,7 +73,7 @@ const COUNTRY_TAGS: Record<NonNullable<ToolDef["country"]>, string> = {
 
 /** Public paths for the sitemap (the /tools index + each tool). */
 export function toolSitemapPaths(): string[] {
-  return ["/tools", ...TOOLS.map((t) => t.path), ...programmaticSitemapPaths()];
+  return ["/tools", ...TOOLS.map((t) => t.path), ...programmaticSitemapPaths(), ...programmaticSetPaths()];
 }
 
 // Distinct line icons per tool (lucide-style), rendered inside the card badge.
@@ -139,6 +140,16 @@ function toolsIndexPage(): string {
   </div></section>
 
   <section><div class="wrap">
+    <h2>Templates by service and profession</h2>
+    <p class="muted" style="margin-top:-6px">Written for the work you do: what to send a new client, how to quote it, and how to bill it.</p>
+    <div class="rt-grid">
+      <a class="rt-card" href="${COLD_EMAIL_HUB}"><span class="rt-label">Cold email templates by service</span><span class="rt-go" aria-hidden="true">→</span></a>
+      <a class="rt-card" href="${QUOTATION_HUB}"><span class="rt-label">Quotation format by profession</span><span class="rt-go" aria-hidden="true">→</span></a>
+      <a class="rt-card" href="/tools/invoice-format/for-freelancers"><span class="rt-label">Invoice format by profession</span><span class="rt-go" aria-hidden="true">→</span></a>
+    </div>
+  </div></section>
+
+  <section><div class="wrap">
     <h2>Built on one country's rules</h2>
     <p class="muted" style="margin-top:-6px">Tools that apply a specific country's tax or payment law.</p>
     <div class="tool-grid">${local}</div>
@@ -194,4 +205,6 @@ export function registerToolPages(app: Express) {
   }
   // Programmatic "{Profession} Invoice Format" long-tail SEO pages.
   registerProgrammaticPages(app);
+  // Cold email templates by service and quotation formats by profession, each with a hub (21 Nov 2026).
+  registerProgrammaticSets(app);
 }
