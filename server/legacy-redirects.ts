@@ -30,7 +30,9 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/interior-design-software": "/freelancer-invoice-software",
   // Client work only (21 Nov 2026): the creator / brand-collaboration page goes to the closest surviving audience page.
   "/for-creators": "/for-freelancers",
-  "/blog/ra-bill-format": "/blog",
+  // A retired post about RA (running account) bills: the bill generator is the closest match for that search, and a
+  // redirect to an unrelated page such as the blog index can be treated by Google as a missing page.
+  "/blog/ra-bill-format": "/tools/bill-generator",
   ...Object.fromEntries(
     REMOVED_PROFESSIONS.map((slug) => [
       `/tools/invoice-format/for-${slug}`,
