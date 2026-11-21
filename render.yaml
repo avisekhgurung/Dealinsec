@@ -1,9 +1,21 @@
+# Both services run in Singapore, Render's closest region to India (there is no Indian region), and the Neon
+# project must be created in ap-southeast-1 so the database sits beside them: the app makes several queries per
+# request, so app-to-database distance costs more than the user's distance to the app. A service's region cannot
+# be changed after it is created — moving region means a new service and re-pointing the domain.
+#
+# This blueprint deliberately defines ONE paid service. BACKGROUND_WORKER is left unset, so this instance runs the
+# durable jobs itself (server/workflow/runner.ts) — correct and cheapest while traffic is light, since a Starter
+# instance does not sleep. Only when background work deserves its own process: uncomment the worker below AND set
+# BACKGROUND_WORKER=external on BOTH services. Setting it on the web service alone would leave jobs recorded and
+# never run.
 services:
   - type: web
     name: infludeal
     runtime: node
+    region: singapore
     buildCommand: npm install && npm run build
     startCommand: npm run start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
@@ -15,3 +27,19 @@ services:
         sync: false
       - key: PORT
         value: 10000
+
+  # The always-on process for AI League tasks and Client Radar runs (server/worker.ts). Jobs are Postgres rows held
+  # by a lease and checkpointed, so a deploy or restart resumes rather than repeats. Doubles the monthly bill.
+  # - type: worker
+  #   name: dealinsec-worker
+  #   runtime: node
+  #   region: singapore
+  #   buildCommand: npm install && npm run build
+  #   startCommand: npm run worker
+  #   envVars:
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: DATABASE_URL
+  #       sync: false
+  #     - key: BACKGROUND_WORKER
+  #       value: external
