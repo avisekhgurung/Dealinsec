@@ -777,9 +777,9 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
     const offenders = htmlPages.filter(([, html]) => retired.test(visible(html))).map(([p, html]) => `${p}: ${visible(html).match(retired)?.[0]}`);
     expect(offenders).toEqual([]);
   });
-  it("the legal pages name no retired feature: no Deal Credits, voice calls, Zee or Agent mode", () => {
+  it("the legal pages name no retired feature: no Deal Credits, voice calls, Zee, Agent mode or Copilot", () => {
     const dir = path.resolve(__dirname, "../client/src/pages/legal");
-    const retired = /Deal Credits?|voice calls?|\bZee\b|Agent mode/i;
+    const retired = /Deal Credits?|voice calls?|\bZee\b|Agent mode|Copilot/i;
     const offenders = fs.readdirSync(dir).filter((f) => f.endsWith(".tsx"))
       .map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8").match(retired)?.[0]] as const)
       .filter(([, hit]) => hit).map(([f, hit]) => `${f}: ${hit}`);

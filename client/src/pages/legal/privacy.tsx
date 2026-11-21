@@ -54,7 +54,7 @@ export default function PrivacyPolicy() {
             <tr><td>Displaying your profile data on documents</td><td>Consent</td></tr>
             <tr><td>Platform analytics and improvement (Google Analytics)</td><td>Consent, which you can withdraw at any time</td></tr>
             <tr><td>Communication (transactional emails)</td><td>Consent</td></tr>
-            <tr><td>Answering your questions and drafting text in DealInSec Copilot (AI)</td><td>Contract performance</td></tr>
+            <tr><td>Finding and researching clients (Nibo) and writing messages (Mika) with AI</td><td>Contract performance</td></tr>
           </tbody>
         </table>
 
@@ -84,7 +84,7 @@ export default function PrivacyPolicy() {
             <tr><td>Google (Analytics)</td><td>Usage analytics, only if you accept analytics cookies</td><td>Page addresses (without document links or record numbers), events such as "signed up" or "created a deal" without names or content, browser and device details, IP address</td></tr>
             <tr><td>Google (Fonts)</td><td>Web fonts</td><td>IP address and browser details when a page loads its fonts</td></tr>
             <tr><td>Your own email provider (for example Google, Zoho or your web host)</td><td>Delivering an email you send from DealInSec, only if you connect your email</td><td>The email you approved and its recipient, sent from your own address through your provider's mail server. See Section 6.</td></tr>
-            <tr><td>DeepSeek</td><td>AI model powering DealInSec Copilot</td><td>Your prompt plus the specific deal, invoice and payment records needed to answer it — sent only when you use the Copilot. See Section 5.</td></tr>
+            <tr><td>DeepSeek</td><td>The AI model behind the two AI helpers: Nibo (finding and researching clients) and Mika (writing messages)</td><td>What the task you started needs: your offer and ideal client, the businesses being researched and what their public websites say, your chat messages, and any client reply you paste. Sent only when you start one of these. See Section 5.</td></tr>
             <tr><td>Sarvam AI (India)</td><td>Turning replies into speech: a reply you choose to have read aloud</td><td>The text of the sentence being spoken, only when you press Read aloud on a reply. Not your records.</td></tr>
             <tr><td>Sarvam AI (India)</td><td>Understanding what you say (speech to text) when you dictate a message with the microphone button</td><td>A short recording of what you just said, only while you dictate, so it can be turned into words. DealInSec doesn't keep the recording; the words become your message, like typing it.</td></tr>
             <tr><td>OpenAI</td><td>Backup voice when Sarvam AI can't make a sentence</td><td>The same: only the text of the sentence being spoken.</td></tr>
@@ -92,16 +92,26 @@ export default function PrivacyPolicy() {
         </table>
         <p>We may also disclose data to law enforcement if required by Indian law or a court order.</p>
 
-        <h2>5. AI Features (DealInSec Copilot)</h2>
+        <h2>5. AI Features (Nibo and Mika)</h2>
         <ul>
           <li>
-            DealInSec Copilot is optional. Nothing is sent to our AI provider unless you open the
-            Copilot and send a message, or request an AI-generated draft.
+            The two AI helpers run only when you ask: when you start a client search, research a company,
+            ask Mika for a message, paste a client's reply, or chat with either helper. Nothing is sent to
+            our AI provider otherwise.
           </li>
           <li>
-            When you do, your message and the relevant records from your organisation are transmitted to
-            DeepSeek for processing and the reply is returned to you. We do not send data belonging to
-            other organisations, and the Copilot respects your role permissions.
+            When you do, what that task needs is sent to DeepSeek and the result comes back to you: your
+            offer and ideal client, the businesses being researched and what their public websites say,
+            your messages, and any client reply you paste. We do not send data belonging to other
+            organisations, and the helpers respect your role permissions.
+          </li>
+          <li>
+            A reply you paste contains your client's own words. Paste only what is needed for the answer,
+            and leave out anything sensitive.
+          </li>
+          <li>
+            DealInSec never sends a message for you. A message Mika writes goes out only when you send it
+            yourself.
           </li>
           <li>
             The assistant on our public website is knowledge-only: it has no connection to any account and
@@ -111,8 +121,8 @@ export default function PrivacyPolicy() {
             AI output may be inaccurate. It is informational, not legal, tax or financial advice.
           </li>
           <li>
-            To use DealInSec without any AI processing, simply do not use the Copilot; all other features
-            work normally.
+            To use DealInSec without any AI processing, don't start searches, research, messages or chats
+            with the helpers; the rest of DealInSec works as usual.
           </li>
         </ul>
 

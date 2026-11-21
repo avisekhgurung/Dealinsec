@@ -90,29 +90,30 @@ export default function TermsOfService() {
           </li>
         </ul>
 
-        <h2>6. DealInSec Copilot (AI Features)</h2>
+        <h2>6. AI Features (Nibo and Mika)</h2>
         <ul>
           <li>
-            DealInSec Copilot answers questions and drafts text using a third-party large language model.
-            To do this, the relevant parts of your prompt and the specific deal, invoice and payment
-            records needed to answer are transmitted to that provider for processing.
+            DealInSec's two AI helpers, Nibo (finds and researches clients) and Mika (writes messages), use
+            a third-party large language model. To do a task you start, what it needs is sent to that
+            provider for processing: your offer and ideal client, the businesses being researched and what
+            their public websites say, your messages, and any client reply you paste.
           </li>
           <li>
             AI output can be wrong, incomplete or out of date. It is a suggestion, never advice — legal,
-            tax, financial or otherwise. Review anything the Copilot drafts before you rely on it or send
-            it to a client.
+            tax, financial or otherwise. Check what the helpers find and write before you rely on it or
+            send it to anyone.
           </li>
           <li>
-            The Copilot does not send emails, messages or documents on your behalf without your explicit
-            confirmation of that specific action.
+            The helpers never send emails or messages on your behalf. A message goes out only when you
+            send it yourself.
           </li>
           <li>
-            The Copilot only ever sees data belonging to your organisation, subject to your own role
+            The helpers only ever see data belonging to your organisation, subject to your own role
             permissions. The public assistant on our website has no access to any customer data at all.
           </li>
           <li>
-            You must not enter another person's sensitive personal data into the Copilot without a lawful
-            basis for doing so.
+            You must not enter or paste another person's sensitive personal data without a lawful basis
+            for doing so.
           </li>
         </ul>
 
