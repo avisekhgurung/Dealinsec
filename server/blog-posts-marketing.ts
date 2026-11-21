@@ -36,9 +36,9 @@ export function marketingPosts(h: PostHelpers): BlogPost[] {
       region: "IN",
       related: ["seo-vs-geo-vs-aeo-explained", "how-to-get-cited-by-chatgpt-and-ai-overviews", "seo-for-freelancers-in-india-beginners-guide"],
       title: "GEO for Freelancers: How to Show Up When Clients Ask ChatGPT and Google's AI",
-      metaTitle: "GEO for Freelancers: Get Found in AI Answers",
+      metaTitle: "GEO (Generative Engine Optimization) for Freelancers",
       description:
-        "More clients now ask an AI assistant before they search. A plain-English guide to generative engine optimization (GEO) for freelancers and small agencies in India: what it is and seven things that help.",
+        "GEO (generative engine optimization) for freelancers: how to show up when clients ask ChatGPT or Google's AI who to hire, and seven honest steps that help.",
       date: D,
       readMins: 6,
       excerpt: "Clients are starting to ask AI 'who can build my clinic's website in Pune?'. What decides whether your name is in the answer, and seven honest steps that improve your chances.",
@@ -84,7 +84,7 @@ ${sources(SRC.geoPaper, SRC.aiFeatures, SRC.helpful)}`.replace("__CTA__", cta),
       title: "SEO for Freelancers in India: A Beginner's Guide for Your Own Website",
       metaTitle: "SEO for Freelancers in India: Beginner's Guide",
       description:
-        "A simple, honest SEO guide for Indian freelancers: pick the right search phrases, build five pages that matter, fix the basics and earn your first links. No tricks and no promised rankings.",
+        "SEO for freelancers in India, a beginner's guide: pick phrases you can win, build five pages that matter, fix the basics and earn first links. No tricks.",
       date: D,
       readMins: 6,
       excerpt: "You do not need to be an SEO expert to be found. Five pages, the right phrases and a few basics are enough to start getting enquiries from search.",
@@ -143,9 +143,9 @@ ${sources(SRC.starter, SRC.helpful, SRC.spam)}`.replace("__CTA__", cta),
       region: "IN",
       related: ["gta-6-marketing-strategy-lessons", "content-marketing-plan-for-freelancers", "seo-for-freelancers-in-india-beginners-guide"],
       title: "Newsjacking: How to Use a Trending Topic (Like GTA 6) in Your Marketing Without Looking Desperate",
-      metaTitle: "Newsjacking: Using Trending Topics the Right Way",
+      metaTitle: "Newsjacking: How to Use Trending Topics in Marketing",
       description:
-        "When something like GTA 6 is all over the internet, should your business post about it? A simple test, a method that works for small businesses, and the copyright and SEO mistakes to avoid.",
+        "Newsjacking for small business: should you post about a trending topic like GTA 6? A simple test, a method that works, and the mistakes to avoid.",
       date: D,
       readMins: 5,
       excerpt: "Everyone is talking about one thing this week. A three-question test for whether you should join in, and how to do it so it helps your business and breaks no rules.",
@@ -198,7 +198,7 @@ ${sources(SRC.spam, SRC.helpful)}`.replace("__CTA__", cta),
       title: "Google Business Profile for Freelancers in India: Free Local Clients in 30 Minutes",
       metaTitle: "Google Business Profile for Freelancers (India)",
       description:
-        "A free Google Business Profile can put a freelancer on Google Maps and in local search. Step-by-step setup for India, what to write, how to ask for reviews, and what Google says decides local ranking.",
+        "Google Business Profile for freelancers in India: set it up free, get on Google Maps, fill it in well, ask for reviews and learn what decides local ranking.",
       date: D,
       readMins: 5,
       excerpt: "When someone nearby searches for what you do, a free profile decides whether they see you. How to set it up properly and collect your first five reviews.",
@@ -211,7 +211,7 @@ ${sources(SRC.spam, SRC.helpful)}`.replace("__CTA__", cta),
 
 <div class="answer"><p><b>Quick answer:</b> Create a free Google Business Profile, choose the most exact category, list your services and areas, add real photos, and ask happy clients for reviews. Google says local results depend on relevance, distance and prominence, so a complete profile with genuine reviews is the part you control.</p></div>
 
-<h2>Set it up</h2>
+<h2>Set up your Google Business Profile</h2>
 <ol>
 <li><b>Go to Google Business Profile</b> and sign in with the Google account you will keep for years.</li>
 <li><b>Business name:</b> your real name or trade name. Do not add extra words like "Best Web Designer Pune". That breaks Google's rules and can get the profile suspended.</li>
@@ -252,7 +252,7 @@ ${sources(SRC.local, SRC.starter)}`.replace("__CTA__", cta),
       title: "A Content Marketing Plan for Freelancers: Two Hours a Week, One Idea, Four Places",
       metaTitle: "A Simple Content Marketing Plan for Freelancers",
       description:
-        "A realistic content plan for busy freelancers in India: one useful idea a week, turned into an article, a LinkedIn post, a short video and an email. What to write about and how to keep going.",
+        "A content marketing plan for freelancers: one useful idea a week turned into an article, a LinkedIn post, a short video and an email, in two hours a week.",
       date: D,
       readMins: 5,
       excerpt: "You do not need to post every day. One real idea a week, reused in four places, is enough to stay visible and bring in enquiries. Here is the full routine.",
@@ -315,20 +315,23 @@ ${sources(SRC.helpful)}`.replace("__CTA__", cta),
       title: "SEO vs GEO vs AEO: What Each One Means, in Simple Words",
       metaTitle: "SEO vs GEO vs AEO: The Difference, Simply Explained",
       description:
-        "SEO, AEO and GEO explained in plain English for freelancers and small business owners in India: what each one is, how they differ, what they share, and where to spend your first ten hours.",
+        "SEO vs GEO vs AEO explained simply: what each one means, how they differ, what they share, and where a freelancer should spend the first ten hours.",
       date: D,
+      updated: "2026-11-21",
       readMins: 4,
       excerpt: "Three short words that sound like three jobs. They are mostly one job with three finishing touches. A plain explanation, and what to do first.",
       hero: SEARCH("Original illustration showing search, answers and citations, for an article comparing SEO, GEO and AEO"),
       faq: [
         { q: "Is GEO replacing SEO?", a: "No. AI answer tools mostly rely on pages that are already easy to find and trust, which is what SEO builds. GEO adds to SEO. A site with weak basics will struggle with both." },
         { q: "What is the difference between AEO and GEO?", a: "AEO (answer engine optimization) is about giving a short, direct answer that can be shown or read aloud, such as a featured snippet or a voice reply. GEO is about being used and mentioned as a source when an AI writes a longer answer from several pages. In practice the work overlaps a lot." },
+        { q: "Is SEO dead in 2026?", a: "No, it is changing. People still search on Google every day, and AI answer tools mostly draw on pages that are already easy to find and trust. What has changed is that some questions are now answered on the results page or by an AI, so a page has to be clearer and more useful to earn the click or the mention." },
+        { q: "Is AI replacing SEO?", a: "AI is replacing some SEO tasks, not the need for SEO. It can draft outlines, suggest keywords and check pages quickly. It cannot earn your reviews, links and mentions, know your real clients, or decide what your business should be known for. Those are still the parts that decide whether you are found." },
       ],
       body: `<p class="lead">If you read marketing posts, you have seen the letters: SEO, AEO, GEO. Each comes with an expert saying the others are dead. None of them are dead, and they are far more alike than different.</p>
 
 <div class="answer"><p><b>Quick answer:</b> SEO helps your page appear in search results. AEO helps your page be picked as the direct answer to a question. GEO helps AI tools use and mention you when they write an answer. All three reward the same base: a clear, trustworthy page that answers a real question.</p></div>
 
-<h2>The three, side by side</h2>
+<h2>SEO vs GEO vs AEO, side by side</h2>
 <div class="tbl-scroll"><table class="cmp">
 <tr><th></th><th>SEO</th><th>AEO</th><th>GEO</th></tr>
 <tr><td><b>Full name</b></td><td>Search engine optimization</td><td>Answer engine optimization</td><td>Generative engine optimization</td></tr>
@@ -376,14 +379,16 @@ ${sources(SRC.starter, SRC.aiFeatures, SRC.geoPaper)}`.replace("__CTA__", cta),
       title: "How to Get Your Business Mentioned by ChatGPT and Google's AI Overviews: A Practical Checklist",
       metaTitle: "Get Mentioned by ChatGPT and AI Overviews: Checklist",
       description:
-        "A practical checklist for small businesses and freelancers: let AI crawlers in, make your facts consistent, add structured data, earn mentions, and what llms.txt can and cannot do.",
+        "How to get cited by ChatGPT and Google's AI Overviews: let AI crawlers in, keep your facts consistent, add structured data, earn mentions. A checklist.",
       date: D,
+      updated: "2026-11-21",
       readMins: 6,
       excerpt: "The hands-on version of GEO: what to check on your website this weekend, the honest truth about llms.txt, and how to fix it when an AI says something wrong about you.",
       hero: SEARCH("Original illustration of an AI answer card with source chips, for a checklist on getting cited by ChatGPT and AI Overviews"),
       faq: [
         { q: "Does llms.txt help me appear in AI answers?", a: "It is not proven. llms.txt is a proposed file that gives AI tools a tidy summary of your site. It is cheap to add and may help some tools, but the large AI companies have not confirmed that they use it for answers, and Google has said it does not need it." },
         { q: "How do I fix wrong information about my business in an AI answer?", a: "Find where the wrong fact comes from, which is often an old profile, directory listing or page on another site, and correct it there. Then make sure your own site states the right fact clearly. AI answers usually follow their sources over time." },
+        { q: "Can ChatGPT do SEO?", a: "It can help with parts of it: suggesting search phrases, drafting page titles and descriptions, outlining an article or checking a page against a list. It cannot see your real rankings or traffic, publish or fix your site, or earn links and reviews for you, and it can be confidently wrong. Use it as an assistant and check its work against Google Search Console." },
       ],
       body: `<p class="lead">You asked an AI assistant about your own business, and it either did not know you or got you wrong. Here is a checklist you can work through in a weekend. No promises of magic: these steps improve the odds, they do not buy a place.</p>
 
@@ -441,7 +446,7 @@ ${sources(SRC.aiFeatures, SRC.llms, SRC.geoPaper)}`.replace("__CTA__", cta),
       title: "Free Keyword Research for Freelancers: Find What Clients Search, Without Paid Tools",
       metaTitle: "Free Keyword Research for Freelancers (No Paid Tools)",
       description:
-        "How to find the phrases your clients type into Google using only free tools: autocomplete, People also ask, Google Trends, Search Console and your own inbox. A 45-minute method for freelancers in India.",
+        "Free keyword research for freelancers: find what clients type into Google with autocomplete, People also ask, Google Trends, Search Console and your inbox.",
       date: D,
       readMins: 5,
       excerpt: "You do not need a ₹8,000-a-month tool to learn what clients search for. Five free sources and a simple way to pick the phrases you can actually win.",
@@ -498,7 +503,7 @@ ${sources(SRC.starter, SRC.helpful)}`.replace("__CTA__", cta),
       title: "How to Write a Case Study That Ranks on Google, Gets Quoted by AI, and Wins Clients",
       metaTitle: "How to Write a Case Study That Wins Clients",
       description:
-        "A simple five-part case study format for freelancers and agencies in India, with a filled example. Why case studies work for SEO and AI answers, how to get client permission, and where to use them.",
+        "How to write a case study that ranks and wins clients: a five-part format with a filled example, why it works for SEO and AI answers, and getting permission.",
       date: D,
       readMins: 5,
       excerpt: "One good case study does more than a page of skills. A five-part format you can fill in an hour, with an example, and the permission message to send your client.",
@@ -511,7 +516,7 @@ ${sources(SRC.starter, SRC.helpful)}`.replace("__CTA__", cta),
 
 <div class="answer"><p><b>Quick answer:</b> Write each case study in five parts: the client, the problem, what you did, the result with a number, and a quote. Use real figures, ask permission, and give it a title that names the industry and the outcome. It then works in three places: search, AI answers and your outreach.</p></div>
 
-<h2>The five parts</h2>
+<h2>The five parts of a case study that wins clients</h2>
 <ol>
 <li><b>The client.</b> One or two lines. Who they are, where, how big.</li>
 <li><b>The problem.</b> What was going wrong, in their words if possible.</li>
@@ -562,7 +567,7 @@ ${sources(SRC.helpful)}`.replace("__CTA__", cta),
       title: "The 7 Marketing Numbers a Freelancer Should Track (and the Ones to Ignore)",
       metaTitle: "7 Marketing Numbers Freelancers Should Track",
       description:
-        "Likes and followers feel good and pay nothing. The seven numbers that tell a freelancer whether their marketing is working, a simple monthly sheet to track them, and what to change when one is low.",
+        "The 7 marketing numbers freelancers should track, and the ones to ignore: a simple monthly sheet, and what to change when one of the numbers is low.",
       date: D,
       readMins: 5,
       excerpt: "If you track only one thing, track conversations with possible clients. Seven numbers that matter, a one-page monthly sheet, and how to read it.",

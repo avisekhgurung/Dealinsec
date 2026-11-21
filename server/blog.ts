@@ -28,7 +28,9 @@ import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared
 import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_WINDOW_DAYS } from "@shared/ai-league";
 import { gta6Posts } from "./blog-posts-gta6";
 import { marketingPosts } from "./blog-posts-marketing";
+import { seoQuestionPosts } from "./blog-posts-seo-questions";
 import { newsPosts } from "./blog-posts-news";
+import { trendingPosts } from "./blog-posts-trending";
 
 // ?ref=, not utm_*: an internal UTM would overwrite the organic session source in GA4.
 const SIGNUP = "/auth?mode=signup&ref=blog";
@@ -439,7 +441,7 @@ export const POSTS: BlogPost[] = [
     title: "Quotation Format: What to Include, With a Free Sample (India)",
     metaTitle: "Quotation Format (India) — What to Include + Free Sample",
     description:
-      "The quotation format Indian freelancers actually use: the 9 fields every quote needs, a filled-in sample, GST treatment, and free templates you can download as PDF.",
+      "The quotation format Indian freelancers use: the 9 fields every quote needs, a filled-in sample, GST treatment and free templates to download as PDF.",
     date: "2026-08-13",
     readMins: 7,
     excerpt:
@@ -630,7 +632,7 @@ ${ctaInline("Make yours now — it's free", "Line items, GST split and amount-in
     title: "\u201CFake Quotation\u201D: When a Sample Quote Is Fine — and When It's Fraud",
     metaTitle: "Fake Quotation vs Sample Quotation — What's Legal (India)",
     description:
-      "Need a dummy or sample quotation? Here's what's perfectly legal (samples, mock-ups, practice documents), what counts as fraud in India, and how to spot a fake quotation someone sent you.",
+      "Need a fake or sample quotation? What's legal in India (samples, mock-ups, practice documents), what counts as fraud, and how to spot a fake quote.",
     date: "2026-08-13",
     readMins: 5,
     excerpt:
@@ -707,7 +709,7 @@ ${ctaInline("Need the real thing?", "Make a genuine, professional quotation in f
     title: "What Is Deal Management Software? A Plain-English Guide",
     metaTitle: "What Is Deal Management Software? (Plain-English Guide)",
     description:
-      "Deal management software runs a client deal after the 'yes' — quotation, agreement, invoice and payment on one thread. What it is, how it differs from a CRM, and who actually needs it.",
+      "What is deal management software? It runs a client deal after the yes: quotation, agreement, invoice and payment on one thread. How it differs from a CRM.",
     date: "2026-08-17",
     readMins: 7,
     excerpt:
@@ -786,7 +788,7 @@ ${ctaInline("See it on one real deal", "Create the deal, the quotation, the agre
     title: "Quotation Software vs Excel: An Honest Comparison",
     metaTitle: "Quotation Software vs Excel — An Honest Comparison",
     description:
-      "Excel can make a quotation; the question is what it costs you after: math errors, lost versions, no follow-up, retyping into contracts and invoices. An honest look at when Excel is fine and when software wins.",
+      "Quotation software vs Excel: when Excel is fine, and when it costs you in math errors, lost versions, missed follow-ups and retyping into invoices.",
     date: "2026-08-17",
     readMins: 6,
     excerpt:
@@ -835,7 +837,7 @@ ${ctaInline("See it on one real deal", "Create the deal, the quotation, the agre
   <li><b>The retype tax.</b> Every accepted quote is retyped into a contract, then into an invoice. Each retype is a chance for drift — and a quotation that says ₹1,35,000 while the agreement says ₹1,30,000 is a dispute waiting for a trigger. This is the deepest problem: it isn't fixable with a better template, only with <a href="/blog/what-is-deal-management-software">documents generated from one record</a>.</li>
 </ol>
 
-<h2>Side by side</h2>
+<h2>Quotation software vs Excel, side by side</h2>
 <div class="tbl-scroll"><table class="cmp">
   <tr><th></th><th>Excel / Word template</th><th>Quotation software</th></tr>
   <tr><td><b>Totals &amp; GST</b></td><td>Manual formulas — yours to break</td><td>Computed, Indian formatting</td></tr>
@@ -861,7 +863,7 @@ ${ctaInline("Replace the template first — it's free", "The free quotation make
     title: "Best Quotation Software for Small Businesses in India: A Buyer's Guide",
     metaTitle: "Best Quotation Software for Small Businesses in India (2026)",
     description:
-      "How to choose quotation software in India: the 7-point checklist (GST, numbering, PDF quality, what happens after acceptance), the honest landscape — Zoho, Refrens, Vyapar, DealInSec — and how to test for free.",
+      "Best quotation software in India for small businesses: a 7-point checklist (GST, numbering, PDF quality), plus Zoho, Refrens, Vyapar and DealInSec.",
     date: "2026-08-17",
     readMins: 8,
     excerpt:
@@ -895,7 +897,7 @@ ${ctaInline("Replace the template first — it's free", "The free quotation make
 
 <div class="answer"><p><b>Quick answer:</b> judge quotation software on the follow-through, not the PDF. Any tool makes a decent-looking quote; the money is in what happens after — recorded acceptance, an agreement and invoice that inherit the figures, and follow-up you don't have to remember. For India's freelancers, that thread is exactly what <a href="/quotation-software">DealInSec</a> is; for inventory billing or pure accounting, other tools fit better.</p></div>
 
-<h2>The 7-point checklist</h2>
+<h2>The 7-point checklist for choosing quotation software</h2>
 <ol>
   <li><b>Indian documents by default.</b> ₹1,35,000-style formatting, amount in words, GST shown correctly (CGST/SGST vs IGST), PAN and GSTIN on the letterhead. If the tool was built for US invoicing, you'll fight it forever.</li>
   <li><b>Real numbering.</b> Automatic series that don't restart or duplicate — the thing clients, accountants and courts use to refer to your documents.</li>
@@ -945,7 +947,7 @@ ${ctaInline("Test it on one real deal", "Start free, no card: create the deal, i
     title: "Quotation vs Proposal: What's the Difference, and When to Send Which",
     metaTitle: "Quotation vs Proposal — The Difference, With Examples",
     description:
-      "Quotation vs proposal explained for freelancers: what each contains, when clients expect which, how estimates fit in, and how one well-built document can serve as both.",
+      "Quotation vs proposal: what each contains, when clients expect which, how estimates fit in, and how one well-built document can do both jobs.",
     date: "2026-08-17",
     readMins: 5,
     excerpt:
@@ -979,7 +981,7 @@ ${ctaInline("Test it on one real deal", "Start free, no card: create the deal, i
 
 <div class="answer"><p><b>Quick answer:</b> quotation = itemised price + terms + validity (the offer). Proposal = the same offer wrapped in context — the problem, your approach, timeline, why you. If the client said "send a quote", lead with the number. If you're competing on approach, send the proposal — but end it with a real quotation section so there's something precise to accept.</p></div>
 
-<h2>Side by side</h2>
+<h2>Quotation vs proposal, side by side</h2>
 <div class="tbl-scroll"><table class="cmp">
   <tr><th></th><th>Quotation</th><th>Proposal</th></tr>
   <tr><td><b>Core job</b></td><td>State the price precisely</td><td>Sell the approach, then state the price</td></tr>
@@ -1008,7 +1010,7 @@ ${ctaInline("Send one document that does both", "Itemised scope with notes, term
     title: "How to Manage a Deal From Quotation to Invoice (Without Dropping It)",
     metaTitle: "Manage a Deal From Quotation to Invoice — Step by Step",
     description:
-      "The full lifecycle of a freelance service deal — quotation, follow-up, agreement, invoicing, payment — the three points where deals get dropped, and how to run the thread manually or with software.",
+      "How to manage a deal from quotation to invoice: the six steps, the three points where freelance deals get dropped, and how to run it by hand or in software.",
     date: "2026-08-17",
     readMins: 7,
     excerpt:
@@ -1042,7 +1044,7 @@ ${ctaInline("Send one document that does both", "Itemised scope with notes, term
 
 <div class="answer"><p><b>Quick answer:</b> record the deal → quotation with validity → follow up before expiry → convert acceptance into a signed agreement → invoice the advance on signing and the balance on delivery → track payment to closed. Guard the three gaps: after sending the quote, between "yes" and signature, and after delivery.</p></div>
 
-<h2>The six steps</h2>
+<h2>The six steps from quotation to invoice</h2>
 <ol>
   <li><b>Record the deal first.</b> Client, scope as deliverable line items, value, dates — one record that every document will be generated from. This is the step that makes consistency possible; skip it and you'll be retyping forever.</li>
   <li><b>Send the quotation — with a validity date.</b> Itemised, numbered, terms included (<a href="/blog/quotation-format">the full format</a>). Validity is your follow-up deadline, not decoration.</li>
@@ -1072,7 +1074,7 @@ ${ctaInline("Run the thread automatically", "DealInSec generates each document f
     region: "IN",
     title: "The MSME 45-Day Payment Rule and Samadhaan: How Delayed-Payment Claims Work",
     metaTitle: "MSME 45-Day Payment Rule & Samadhaan: A Practical Guide",
-    description: "How the MSME 45-day payment rule works for Indian freelancers, the compound interest on delayed payments, and how to file on MSME Samadhaan — with the documents a claim needs.",
+    description: "The MSME 45-day payment rule for Indian freelancers: compound interest on late payments, and how to file on MSME Samadhaan with the right documents.",
     date: "2026-08-27",
     readMins: 7,
     excerpt: "Clients sitting on your invoices? Here's how the 45-day rule, compound interest, and MSME Samadhaan work — and the paperwork a claim stands on.",
@@ -1140,7 +1142,7 @@ ${ctaInline("Run the thread automatically", "DealInSec generates each document f
     related: ["payment-reminder-email", "reminder-email-templates", "overdue-invoice-email", "client-not-paying"],
     title: "Payment Reminder Messages to Clients: 10 Templates That Work in India",
     metaTitle: "Payment Reminder Message to Client: India Templates",
-    description: "Copy-paste payment reminder messages for Indian freelancers — gentle day-1 nudges to firm final notices, with Hinglish and WhatsApp variants.",
+    description: "Payment reminder messages to send a client: 10 copy-paste templates for Indian freelancers, from gentle nudges to final notices, in Hinglish and on WhatsApp.",
     date: "2026-08-27",
     readMins: 7,
     excerpt: "10 copy-paste payment reminder templates in escalating tone — gentle, firm, final notice — plus Hinglish and WhatsApp versions, and the rules of good chasing.",
@@ -1207,7 +1209,7 @@ ${ctaInline("Run the thread automatically", "DealInSec generates each document f
     title: "Reminder Email Templates: 15+ Polite Payment & Follow-Up Examples",
     metaTitle: "Reminder Email Templates: 15+ Polite Examples to Copy",
     description:
-      "Copy-paste reminder email templates for freelancers: gentle nudges, professional follow-ups, payment and invoice reminders — with subject lines, timing and when to escalate.",
+      "Reminder email templates to copy: 15+ polite examples for freelancers, from gentle nudges and follow-ups to payment and invoice reminders, with subject lines.",
     date: "2026-09-26",
     readMins: 9,
     excerpt:
@@ -1341,7 +1343,7 @@ ${tpl(16, "Confirming a scope change in writing", "Subject: Confirming scope for
     title: "Payment Reminder Email Templates for Freelancers",
     metaTitle: "Payment Reminder Email Templates for Freelancers",
     description:
-      "Payment reminder email templates for freelancers — before the due date, first and second reminders and a final notice — with timing, tone and what to check before you send.",
+      "Payment reminder email templates for freelancers: before the due date, first and second reminders and a final notice, with timing, tone and subject lines.",
     date: "2026-09-26",
     readMins: 7,
     excerpt:
@@ -1436,7 +1438,7 @@ ${ctaInline("Generate one from your invoice details", "Enter the invoice number,
     title: "Overdue Invoice Email Templates: Polite Follow-Up Examples",
     metaTitle: "Overdue Invoice Email Templates: Polite Follow-Ups",
     description:
-      "Overdue invoice email templates by how late the payment is — from a week to 60+ days — plus what to attach, when late fees apply and what to do when emails stop working.",
+      "Overdue invoice email templates by how late the payment is, from 7 to 60+ days, plus what to attach, when late fees apply and what to do when emails fail.",
     date: "2026-09-26",
     readMins: 8,
     excerpt:
@@ -1575,7 +1577,7 @@ ${ctaInline("Don't rely on remembering", "DealInSec tracks each invoice from sen
     title: "Freelance Invoicing Guide: How to Invoice Clients and Get Paid",
     metaTitle: "Freelance Invoicing Guide: How to Invoice a Client",
     description:
-      "How to invoice a client as a freelancer: what to include, when to send, payment terms and due dates, deposits and milestones, and how to get paid on time.",
+      "Freelance invoice guide: how to invoice a client as a freelancer, what to include, when to send it, payment terms, deposits and how to get paid on time.",
     date: "2026-09-26",
     readMins: 8,
     excerpt: "What a freelance invoice must include, when to send it, how to set due dates and deposits, and the habits that get invoices paid on time.",
@@ -1586,7 +1588,7 @@ ${ctaInline("Don't rely on remembering", "DealInSec tracks each invoice from sen
       { q: "What payment terms should I put on a freelance invoice?", a: "State a due date, not just 'net 30'. Common choices are payment on receipt for small jobs, 7 to 14 days for projects, and 30 days for larger companies that insist on it. Match what your agreement says." },
       { q: "Do I need to charge tax on a freelance invoice?", a: "It depends on your country, your registration status and where your client is. This guide does not give tax advice: check your local rules or ask an accountant. Only add tax to an invoice if you know it applies." },
     ],
-    body: `<p class="lead">An invoice is the last document in a deal and the one that turns work into money. A clear one gets paid faster; a vague one gets questions. Here is what to put on it, when to send it, and how to set it up so you rarely have to chase.</p>
+    body: `<p class="lead">A freelance invoice is the last document in a deal and the one that turns work into money. A clear one gets paid faster; a vague one gets questions. Here is what to put on it, when to send it, and how to set it up so you rarely have to chase.</p>
 
 <div class="answer"><p><b>Quick answer:</b> Send an invoice with a unique number, both parties' details, a clear description of the work, the total in the agreed currency, an explicit due date and payment instructions — as soon as the invoiceable event happens. Tie it to the agreement so the amount is never a surprise, and follow up on the day after it falls due.</p></div>
 
@@ -1768,7 +1770,7 @@ ${ctaInline("Put the scope in writing first", "Generate a freelance agreement wi
     title: "Freelance Revision Limits: How Many Rounds to Include and How to Word It",
     metaTitle: "Freelance Revision Limits: Policy & Sample Wording",
     description:
-      "How to set a freelance revision policy: how many rounds to include, what counts as a revision, what to charge beyond the limit, and sample wording for your agreement.",
+      "Freelance revision limits: how many rounds to include, what counts as a revision, what to charge beyond the limit, and sample wording for your agreement.",
     date: "2026-09-26",
     readMins: 6,
     excerpt: "How many revision rounds to include, what counts as a round, what to charge for extras, and sample clauses for your agreement and quotation.",
@@ -1830,7 +1832,7 @@ ${ctaInline("Catch it before you send", "DealInSec's Protection Check reads your
 
 <div class="answer"><p><b>Quick answer:</b> A solid freelance contract names the parties, defines the scope and deliverables, sets the timeline and payment terms, limits revisions, says what happens on cancellation, addresses ownership and confidentiality, and states governing law, with signatures from both sides. This page explains each in plain English; it is general information, not legal advice.</p></div>
 
-<h2>The ten clauses</h2>
+<h2>The ten freelance contract terms</h2>
 <ol>
 <li><b>Parties and services.</b> Who is contracting with whom, and a specific description of the work and deliverables. The scope is your first defence against <a href="/blog/scope-creep">scope creep</a>.</li>
 <li><b>Timeline.</b> Start date, milestones and delivery date, and what happens if the client delays feedback or materials.</li>
@@ -1870,9 +1872,9 @@ ${ctaInline("Run the deal, not just the document", "Quotation, e-signed agreemen
     region: "IN",
     related: ["find-international-clients-from-india", "how-to-research-a-company-before-outreach", "personalized-cold-email"],
     title: "How to Find Clients as a Freelancer in India: A System, Not Luck",
-    metaTitle: "How to Find Clients as a Freelancer in India",
+    metaTitle: "How to Find Clients as a Freelancer in India (2026)",
     description:
-      "A practical client-finding system for Indian freelancers: define who you serve, build a weekly prospecting habit, research companies before you write, and send outreach worth replying to.",
+      "How to find clients as a freelancer in India: decide who you serve, prospect every week, research companies first, and send outreach worth a reply.",
     date: "2026-11-12",
     readMins: 8,
     excerpt:
@@ -1949,7 +1951,7 @@ __CTA__
     title: "How to Find International Clients From India (Without a Marketplace)",
     metaTitle: "Find International Clients From India: A Guide",
     description:
-      "How Indian freelancers and agencies find US, UK, Australian and Gulf clients directly: positioning, researched outreach, time zones, pricing in foreign currency and the proof that closes deals.",
+      "How to find international clients from India without a marketplace: US, UK, Australian and Gulf clients. Positioning, research, time zones and pricing.",
     date: "2026-11-12",
     readMins: 7,
     excerpt:
@@ -2018,7 +2020,7 @@ __CTA__`.replace(
     title: "How to Find Web Development Clients (Beyond Upwork and Referrals)",
     metaTitle: "How to Find Web Development Clients in India",
     description:
-      "Where web developers in India actually find clients: businesses with visible website problems, hiring and growth signals, local businesses, and researched outreach that names what you saw.",
+      "How to find web development clients in India: businesses with visible website problems, growth signals, local firms and outreach that names what you saw.",
     date: "2026-11-12",
     readMins: 7,
     excerpt:
@@ -2042,14 +2044,14 @@ __CTA__`.replace(
         a: "Hiring (especially sales, support or marketing roles), new funding, new locations, product launches and expanding service pages are all dated, public signals that a business is investing. None guarantees a project — they tell you who is moving, which is who is worth writing to first.",
       },
     ],
-    body: `<p class="lead">Web developers have an unfair advantage in prospecting that most never use: your prospect's problem is on public display. A restaurant's unreadable menu page, a growing exporter's 2019-era template, a clinic whose booking is a phone number — you can see the work from the street. The question is only how to turn what you can see into conversations, without racing to the bottom on a bidding platform.</p>
+    body: `<p class="lead">When you look for web development clients, you have an unfair advantage most developers never use: your prospect's problem is on public display. A restaurant's unreadable menu page, a growing exporter's 2019-era template, a clinic whose booking is a phone number — you can see the work from the street. The question is only how to turn what you can see into conversations, without racing to the bottom on a bidding platform.</p>
 
 <div class="answer"><p><b>Quick answer:</b> Decide which businesses you build for. Look where their web problems are visible: local businesses in your city, niche industries you understand, and companies showing growth signals like hiring or expansion. Research each one — the site, the business, one recent dated fact — then send a short message that names what you noticed and asks, rather than lectures. Keep every lead with a follow-up date.</p></div>
 
 <h2>Why marketplaces keep you poor</h2>
 <p>Upwork and Fiverr solve distribution and take the client relationship in exchange. You compete with the lowest global bid, the platform owns the history and the reviews, and a ranking change can empty next month. Fine as one channel for early work; corrosive as the whole business. The developers who escape the ₹15,000-website trap are the ones a client found directly — or who found the client directly.</p>
 
-<h2>Three places the work is visible</h2>
+<h2>Three places to find web development clients</h2>
 <h3>1. Local businesses in your city</h3>
 <p>Dentists, gyms, CA firms, boutique hotels, coaching centres — businesses that live on local customers and whose web presence often trails the business badly. Walk Google Maps for a category and an area and look at the listed websites: some don't match the size of the business, some are unusable on a phone. (A listing with no website link only means the listing shows none — say "I couldn't find it from your listing", never "you have no website".) <a href="/find-local-clients">DealInSec's local mode</a> lists businesses in a city from Google Maps and researches the listed websites you choose, with the same honesty rule built in.</p>
 <h3>2. A niche you understand</h3>
@@ -2084,7 +2086,7 @@ __CTA__`.replace(
     title: "How to Research a Company Before Outreach (in 15 Minutes or With AI)",
     metaTitle: "How to Research a Company Before Outreach",
     description:
-      "A repeatable pre-outreach research routine: what to read on a company's website, which recent signals matter, how to find the decision maker, and what AI research tools can and can't do.",
+      "How to research a company before outreach in 15 minutes: what to read on their site, which recent signals matter, who decides, and what AI can and can't do.",
     date: "2026-11-12",
     readMins: 6,
     excerpt:
@@ -2147,9 +2149,9 @@ __CTA__`.replace(
     region: "IN",
     related: ["how-to-research-a-company-before-outreach", "how-to-find-clients-as-a-freelancer-in-india", "find-international-clients-from-india"],
     title: "How to Write a Personalized Cold Email That Gets Replies",
-    metaTitle: "How to Write a Personalized Cold Email",
+    metaTitle: "How to Write a Personalized Cold Email (With Examples)",
     description:
-      "A working structure for cold email: an observed fact about the company, one clear connection to your service, a small ask — with examples for freelancers and agencies, and the mistakes that kill replies.",
+      "How to write a personalized cold email that gets replies: one observed fact, one link to your service and a small ask, with examples and mistakes to avoid.",
     date: "2026-11-12",
     readMins: 7,
     excerpt:
@@ -2177,7 +2179,7 @@ __CTA__`.replace(
 
 <div class="answer"><p><b>Quick answer:</b> Four parts, under 120 words. <b>Observation:</b> one dated, true fact about their business. <b>Relevance:</b> one sentence connecting it to a problem you solve. <b>Proof:</b> one line showing you've done it before. <b>Ask:</b> a small question, not a meeting demand. Send it from your own email, follow up twice with something new each time, and stop when asked.</p></div>
 
-<h2>The structure, line by line</h2>
+<h2>The personalized cold email structure, line by line</h2>
 <p><b>1. The observation.</b> The first sentence proves you looked: "Saw you're hiring three support executives for the Pune warehouse" or "Noticed your new Shopify store launched last week." It must be specific enough that the email could not be sent to anyone else. This is why <a href="/blog/how-to-research-a-company-before-outreach">research comes before writing</a> — without it there is nothing honest to say.</p>
 <p><b>2. The relevance.</b> One sentence from their fact to your service: "Teams at that stage usually start drowning in repeated status questions — that's the problem I automate." Frame inferences as possibilities, not diagnoses; "you probably struggle with X" lands as presumptuous when X is wrong.</p>
 <p><b>3. The proof.</b> One line, concrete: "I built this for two logistics firms last year — happy to share what changed." No logos you don't have, no numbers you can't back. If you're early and the honest proof is thin, a relevant idea can stand in: "two specific things I'd look at first".</p>
@@ -2221,9 +2223,9 @@ __CTA__`.replace(
     region: "IN",
     related: ["how-to-research-a-company-before-outreach", "personalized-cold-email", "how-to-find-clients-as-a-freelancer-in-india"],
     title: "How Small Digital Marketing Agencies Get Clients (When Referrals Slow Down)",
-    metaTitle: "How Digital Marketing Agencies Get Clients",
+    metaTitle: "How Digital Marketing Agencies Get Clients in India",
     description:
-      "A client-acquisition playbook for 2–10 person marketing agencies in India: niche positioning, spotting businesses that are investing, researched outreach at agency scale and a pipeline the whole team works.",
+      "How digital marketing agencies get clients when referrals slow down: niche positioning, businesses that invest, researched outreach and a team pipeline.",
     date: "2026-11-12",
     readMins: 7,
     excerpt:
@@ -2285,9 +2287,9 @@ __CTA__
     region: "IN",
     related: ["how-to-find-clients-as-a-freelancer-in-india", "find-international-clients-from-india", "how-to-find-web-development-clients"],
     title: "Best Freelancing Sites in India (2026) — and What None of Them Give You",
-    metaTitle: "Best Freelancing Sites in India (2026)",
+    metaTitle: "Best Freelancing Sites in India (2026): Honest Comparison",
     description:
-      "An honest comparison of the freelancing sites Indian freelancers actually use — Upwork, Fiverr, Freelancer, Truelancer, Toptal and more — who each one suits, and why no marketplace should be your only pipeline.",
+      "Best freelancing sites in India for 2026: Upwork, Fiverr, Freelancer, Truelancer and Toptal compared, who each suits, and why to build your own pipeline too.",
     date: "2026-11-16",
     readMins: 8,
     excerpt:
@@ -2315,7 +2317,7 @@ __CTA__
 
 <div class="answer"><p><b>Quick answer:</b> Start on one marketplace that fits your stage — gig-style sites for a fast first order, Upwork for bigger projects once you have reviews, vetted networks if you clear their bar. Treat the fees as a cost of early proof, not a permanent tax: from day one, also build direct channels (LinkedIn, referrals, researched outreach), because the platform owns every client it sends you.</p></div>
 
-<h2>The sites, honestly compared</h2>
+<h2>The best freelancing sites in India, honestly compared</h2>
 <div class="tbl-scroll"><table class="cmp">
 <tr><th>Site</th><th>Best for</th><th>The honest catch</th></tr>
 <tr><td><b>Upwork</b></td><td>Substantial projects and long-term contracts, strong for international clients</td><td>New profiles fight for visibility; bids cost connects; commission on everything you bill</td></tr>
@@ -2363,7 +2365,7 @@ __CTA__
     title: "How to Get Clients on LinkedIn: A Working System for Freelancers",
     metaTitle: "How to Get Clients on LinkedIn (Freelancer's System)",
     description:
-      "A practical LinkedIn system for freelancers and small agencies: a profile that says who you help, posts from real work, useful comments, and short researched DMs — with templates.",
+      "How to get clients on LinkedIn as a freelancer: a profile that says who you help, posts from real work, useful comments and short, researched DMs.",
     date: "2026-11-16",
     readMins: 7,
     excerpt:
@@ -2442,7 +2444,7 @@ __CTA__
     title: "5 Cold Email Templates for Freelancers (That Don't Sound Like Spam)",
     metaTitle: "Cold Email Templates for Freelancers (Copy-Ready)",
     description:
-      "Five copy-ready cold email templates for freelancers — first touch, follow-up, local business, re-engagement and referral ask — and the research rule that makes any template work.",
+      "5 cold email templates for freelancers: first touch, follow-up, local business, re-engagement and referral ask, plus the research rule that makes them work.",
     date: "2026-11-16",
     readMins: 7,
     excerpt:
@@ -2472,7 +2474,7 @@ __CTA__
 
 <figure class="hero-img"><img src="/blog/cold-email-anatomy.svg" alt="Anatomy of a cold email that gets replies: specific subject line, one true recent observation, believable proof, and a small ask instead of a call request" width="1200" height="675" loading="lazy" /></figure>
 
-<h2>The rule that makes any template work</h2>
+<h2>The rule that makes any cold email template work</h2>
 <p>Before each email, find <b>one true, recent, dated thing</b> about the company: a launch, a hiring post, a slow mobile site, a review pattern, an expansion. If you can't find one, don't write — move to the next company. The full method is in <a href="/blog/how-to-research-a-company-before-outreach">how to research a company before outreach</a>, and the craft behind every line below is in <a href="/blog/personalized-cold-email">the personalised cold email guide</a>.</p>
 ${tpl(
   1,
@@ -2578,7 +2580,7 @@ __CTA__
     title: "How Much to Charge as a Freelancer in India: A Pricing Method, Not a Magic Number",
     metaTitle: "How Much to Charge as a Freelancer in India",
     description:
-      "A pricing method for Indian freelancers: find your cost floor, read the market, price the project not the hours, and raise rates safely — with a worked example and scripts.",
+      "How much to charge as a freelancer in India: find your cost floor, read your market, price the project not the hours, and raise rates safely. Worked example.",
     date: "2026-11-16",
     readMins: 8,
     excerpt:
@@ -2641,9 +2643,9 @@ __CTA__
     region: "IN",
     related: ["how-to-find-clients-as-a-freelancer-in-india", "personalized-cold-email", "best-freelancing-sites-in-india"],
     title: "AI Tools for Freelancers in India: What Actually Saves Time in 2026",
-    metaTitle: "AI Tools for Freelancers in India (2026)",
+    metaTitle: "Best AI Tools for Freelancers in India (2026)",
     description:
-      "An honest guide to AI tools for Indian freelancers in 2026 — writing, design, meetings, admin and client-finding — what each category genuinely does, what it can't, and how to choose without subscribing to everything.",
+      "The best AI tools for freelancers in India in 2026, by job: writing, design, meetings, admin and finding clients. What each one really does and how to choose.",
     date: "2026-11-16",
     readMins: 7,
     excerpt:
@@ -2717,7 +2719,7 @@ __CTA__
     title: "How to Use DealInSec as a Beginner Freelancer: From Sign-Up to Your First Client",
     metaTitle: "How to Use DealInSec: Beginner's Guide (2026)",
     description:
-      "A step-by-step walkthrough of DealInSec for a new freelancer: sign up free, describe your ideal client, let Client Radar research companies, approve a first message, send it yourself, and track the lead to a signed deal.",
+      "How to use DealInSec as a beginner: sign up free, describe your ideal client, let Client Radar research companies, send your first message and track the lead.",
     date: "2026-11-16",
     readMins: 9,
     excerpt:
@@ -2817,7 +2819,7 @@ __CTA__
     title: "Client Research for Freelancers: How Client Radar Finds Companies That Need You",
     metaTitle: "Client Research With Client Radar: How It Works",
     description:
-      "What happens inside a Client Radar search: web search against your profile, each company's own website read, dated reasons to reach out with sources, named decision makers, guesses labelled as guesses. Plus local search on Google Maps and the limits.",
+      "Client research with Client Radar: how a search reads each company's own website, finds dated reasons to reach out with sources, and labels guesses plainly.",
     date: "2026-11-16",
     readMins: 8,
     excerpt:
@@ -2912,7 +2914,7 @@ __CTA__
     title: "Leads for Beginners: Turn Research Into a Pipeline You Actually Work",
     metaTitle: "Freelance Lead Pipeline for Beginners (DealInSec)",
     description:
-      "How the Leads page in DealInSec works for a first-time user: the eight stages, the next best action on every lead, the score out of 100, follow-up reminders, honest rejection, and the one rule that keeps a pipeline alive.",
+      "A freelance lead pipeline for beginners: the eight stages on DealInSec's Leads page, the next action on every lead, the lead score and follow-up dates.",
     date: "2026-11-16",
     readMins: 7,
     excerpt:
@@ -3001,7 +3003,7 @@ __CTA__
     title: "Outreach Without Spam: How DealInSec Drafts, You Approve, You Send",
     metaTitle: "Outreach in DealInSec: AI Drafts, You Approve and Send",
     description:
-      "How outreach works in DealInSec for a beginner: a draft written only from verified facts, six channels (email, WhatsApp, LinkedIn, Instagram, X, Messenger), approval before anything leaves, sending from your own account, follow-up reminders and the honest counts.",
+      "Outreach in DealInSec without spam: AI drafts from verified facts, you approve every word, and you send it yourself from your own email, WhatsApp or LinkedIn.",
     date: "2026-11-16",
     readMins: 8,
     excerpt:
@@ -3082,7 +3084,7 @@ __CTA__
     title: "Nibo and Mika: What DealInSec's Two AI Helpers Actually Do for a Freelancer",
     metaTitle: "Nibo and Mika in DealInSec: The Two AI Helpers Explained",
     description:
-      "A beginner's guide to DealInSec's two AI helpers: Nibo, the Lead Finder, finds and researches clients, and Mika, the Message Writer, writes a first message you send yourself. What they can do, what they ask first, and what they never do.",
+      "DealInSec's two AI helpers explained: Nibo, the Lead Finder, researches clients, and Mika, the Message Writer, drafts a first message that you send yourself.",
     date: "2026-11-16",
     readMins: 5,
     excerpt:
@@ -3158,7 +3160,7 @@ __CTA__
     title: "DealInSec vs Lead Databases, Marketplaces and Big CRMs: What Is Actually Different",
     metaTitle: "What Makes DealInSec Different From Other Tools",
     description:
-      "An honest comparison for freelancers and small agencies in India: how DealInSec differs from contact databases, freelance marketplaces, sales-team CRMs and a chatbot, and where each of those is the better choice. Pricing in rupees, free deal-to-invoice flow, top-up packs.",
+      "What makes DealInSec different from lead databases, freelance marketplaces, sales CRMs and chatbots, and when one of those is the better choice for you.",
     date: "2026-11-16",
     readMins: 8,
     excerpt:
@@ -3244,7 +3246,7 @@ __CTA__
     title: "Bulk Outreach and Automation Are Quietly Killing Freelancer Reputations",
     metaTitle: "How Bulk Outreach Kills a Freelancer's Reputation",
     description:
-      "Mass cold email, LinkedIn automation and AI-blasted proposals are burning the one asset a freelancer cannot buy back: their name. What mailbox providers, LinkedIn and clients now actually do about volume — and what works instead.",
+      "Bulk outreach and automation are hurting freelancer reputations: what mailbox providers, LinkedIn and clients now do about mass messages, and what works.",
     date: "2026-11-17",
     readMins: 9,
     excerpt:
@@ -3317,8 +3319,12 @@ __CTA__
   // 20 Nov 2026: the GTA VI launch posts and the marketing / SEO / GEO cluster live in their own files.
   // (Later in the array = shown first on /blog for the same date, so the launch posts lead.)
   ...marketingPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
+  // 21 Nov 2026: "how much does SEO cost" and "can I do SEO myself", from the "how to rank my website" questions.
+  ...seoQuestionPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
   ...newsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
   ...gta6Posts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }).reverse(),
+  // 21 Nov 2026: time-sensitive posts (core update, Black Friday, 15 Dec advance tax, year-end budgets).
+  ...trendingPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →"), tpl }),
 ];
 
 /* ── Rendering ─────────────────────────────────────────────────────────── */

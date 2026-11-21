@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="33" font-weight="700">When client budgets are spent</text>
+  <text x="600" y="101" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="18">Many US and UK companies plan on the calendar year. Indian companies close their books on 31 March.</text>
+
+  <g font-size="15" fill="hsl(215,15%,66%)" text-anchor="middle">
+    <text x="245" y="160">Oct</text><text x="335" y="160">Nov</text><text x="425" y="160">Dec</text><text x="515" y="160">Jan</text>
+    <text x="605" y="160">Feb</text><text x="695" y="160">Mar</text><text x="785" y="160">Apr</text><text x="875" y="160">May</text>
+  </g>
+
+  <text x="60" y="245" fill="hsl(210,25%,92%)" font-size="19" font-weight="700">US / UK</text>
+  <text x="60" y="268" fill="hsl(215,15%,62%)" font-size="15">calendar year</text>
+  <rect x="200" y="215" width="180" height="56" rx="10" fill="hsl(200,40%,22%)"/>
+  <text x="290" y="249" text-anchor="middle" fill="hsl(200,80%,80%)" font-size="16" font-weight="700">Plan next year</text>
+  <rect x="384" y="215" width="84" height="56" rx="10" fill="hsl(158,70%,40%)" stroke="hsl(158,80%,70%)" stroke-width="2"/>
+  <text x="426" y="241" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Spend</text>
+  <text x="426" y="260" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">leftover</text>
+  <rect x="472" y="215" width="400" height="56" rx="10" fill="hsl(222,36%,15%)" stroke="hsl(215,20%,30%)"/>
+  <text x="672" y="249" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">New budget from January: new projects start</text>
+
+  <text x="60" y="375" fill="hsl(210,25%,92%)" font-size="19" font-weight="700">India</text>
+  <text x="60" y="398" fill="hsl(215,15%,62%)" font-size="15">April to March</text>
+  <rect x="200" y="345" width="268" height="56" rx="10" fill="hsl(222,36%,15%)" stroke="hsl(215,20%,30%)"/>
+  <text x="334" y="379" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">Festive season, year runs on</text>
+  <rect x="472" y="345" width="264" height="56" rx="10" fill="hsl(158,70%,40%)" stroke="hsl(158,80%,70%)" stroke-width="2"/>
+  <text x="604" y="379" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Spend leftover before 31 March</text>
+  <rect x="740" y="345" width="132" height="56" rx="10" fill="hsl(200,40%,22%)"/>
+  <text x="806" y="379" text-anchor="middle" fill="hsl(200,80%,80%)" font-size="16" font-weight="700">New year</text>
+
+  <rect x="200" y="470" width="672" height="120" rx="16" fill="hsl(222,36%,12%)" stroke="hsl(158,40%,30%)"/>
+  <text x="536" y="512" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">Pitch before the money is decided, not after</text>
+  <text x="536" y="544" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="16">US / UK: first two weeks of December, before the holiday slowdown.</text>
+  <text x="536" y="568" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="16">India: January and February, before the March close.</text>
+
+  <text x="600" y="640" text-anchor="middle" fill="hsl(215,15%,55%)" font-size="14">Every company is different: some US and UK firms use other financial years. Ask when theirs ends.</text>
+</svg>

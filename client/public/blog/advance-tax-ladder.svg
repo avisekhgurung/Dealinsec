@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="33" font-weight="700">Advance tax, tax year 2026-27</text>
+  <text x="600" y="101" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="18">How much of the year's tax must be paid by each date (cumulative), as reported under the Income-tax Act, 2025</text>
+
+  <line x1="110" y1="560" x2="760" y2="560" stroke="hsl(215,20%,30%)" stroke-width="2"/>
+
+  <rect x="140" y="497" width="120" height="63" rx="10" fill="hsl(158,45%,30%)"/>
+  <text x="200" y="482" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="26" font-weight="700">15%</text>
+  <text x="200" y="592" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="17" font-weight="700">15 Jun 2026</text>
+
+  <rect x="290" y="371" width="120" height="189" rx="10" fill="hsl(158,50%,35%)"/>
+  <text x="350" y="356" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="26" font-weight="700">45%</text>
+  <text x="350" y="592" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="17" font-weight="700">15 Sep 2026</text>
+
+  <rect x="440" y="245" width="120" height="315" rx="10" fill="hsl(158,70%,45%)" stroke="hsl(158,80%,70%)" stroke-width="3"/>
+  <text x="500" y="230" text-anchor="middle" fill="hsl(158,80%,70%)" font-size="28" font-weight="700">75%</text>
+  <text x="500" y="592" text-anchor="middle" fill="hsl(158,80%,70%)" font-size="17" font-weight="700">15 Dec 2026</text>
+  <text x="500" y="616" text-anchor="middle" fill="hsl(158,60%,60%)" font-size="14">next due</text>
+
+  <rect x="590" y="140" width="120" height="420" rx="10" fill="hsl(158,50%,35%)"/>
+  <text x="650" y="128" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="26" font-weight="700">100%</text>
+  <text x="650" y="592" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="17" font-weight="700">15 Mar 2027</text>
+
+  <rect x="800" y="150" width="330" height="190" rx="16" fill="hsl(222,36%,12%)" stroke="hsl(38,60%,45%)"/>
+  <text x="965" y="190" text-anchor="middle" fill="hsl(38,90%,68%)" font-size="20" font-weight="700">On presumptive tax?</text>
+  <text x="965" y="222" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">Professionals using section 58</text>
+  <text x="965" y="245" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">(the old 44ADA) can pay the</text>
+  <text x="965" y="268" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">whole year's advance tax</text>
+  <text x="965" y="291" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">in one go by 15 March 2027.</text>
+
+  <rect x="800" y="370" width="330" height="190" rx="16" fill="hsl(222,36%,12%)" stroke="hsl(0,40%,40%)"/>
+  <text x="965" y="410" text-anchor="middle" fill="hsl(0,70%,74%)" font-size="20" font-weight="700">Paid less than due?</text>
+  <text x="965" y="442" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">Interest runs on the shortfall,</text>
+  <text x="965" y="465" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">about 1% a month. Only due if</text>
+  <text x="965" y="488" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">the year's tax after TDS is</text>
+  <text x="965" y="511" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="16">10,000 rupees or more.</text>
+
+  <text x="600" y="652" text-anchor="middle" fill="hsl(215,15%,55%)" font-size="14">General information, not tax advice. Check your own case with a chartered accountant.</text>
+</svg>

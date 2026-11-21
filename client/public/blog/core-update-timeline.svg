@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="70" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="33" font-weight="700">After a Google core update: when to look, when to act</text>
+  <text x="600" y="104" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="18">November 2026 core update. Dates from Google's Search Status Dashboard and public reports</text>
+
+  <line x1="120" y1="300" x2="1080" y2="300" stroke="hsl(215,20%,30%)" stroke-width="4" stroke-linecap="round"/>
+
+  <circle cx="160" cy="300" r="16" fill="hsl(158,70%,45%)"/>
+  <text x="160" y="250" text-anchor="middle" fill="hsl(158,70%,62%)" font-size="20" font-weight="700">10 Nov</text>
+  <text x="160" y="352" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="18" font-weight="700">Rollout starts</text>
+  <text x="160" y="378" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">Rankings move around.</text>
+  <text x="160" y="400" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">Don't change anything big.</text>
+
+  <circle cx="440" cy="300" r="16" fill="hsl(38,90%,60%)"/>
+  <text x="440" y="250" text-anchor="middle" fill="hsl(38,90%,68%)" font-size="20" font-weight="700">Up to ~24 Nov</text>
+  <text x="440" y="352" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="18" font-weight="700">Google says "complete"</text>
+  <text x="440" y="378" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">Google allowed up to two weeks.</text>
+  <text x="440" y="400" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">Past updates sometimes ran longer.</text>
+
+  <circle cx="740" cy="300" r="16" fill="hsl(200,80%,60%)"/>
+  <text x="740" y="250" text-anchor="middle" fill="hsl(200,80%,70%)" font-size="20" font-weight="700">+ 1 week</text>
+  <text x="740" y="352" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="18" font-weight="700">Compare in Search Console</text>
+  <text x="740" y="378" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">A full week after the end</text>
+  <text x="740" y="400" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">vs a week before 10 Nov.</text>
+
+  <circle cx="1040" cy="300" r="16" fill="hsl(280,60%,68%)"/>
+  <text x="1040" y="250" text-anchor="middle" fill="hsl(280,60%,76%)" font-size="20" font-weight="700">Then</text>
+  <text x="1040" y="352" text-anchor="middle" fill="hsl(210,25%,90%)" font-size="18" font-weight="700">Fix pages, not tricks</text>
+  <text x="1040" y="378" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">Improve the pages that</text>
+  <text x="1040" y="400" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="15">lost clicks. It takes months.</text>
+
+  <rect x="120" y="470" width="960" height="130" rx="16" fill="hsl(222,36%,12%)" stroke="hsl(158,40%,30%)"/>
+  <text x="600" y="515" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21" font-weight="700">A drop is not a penalty</text>
+  <text x="600" y="548" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="17">Core updates re-rank pages against each other. Google's advice is to judge the whole site</text>
+  <text x="600" y="574" text-anchor="middle" fill="hsl(215,15%,72%)" font-size="17">for helpful, reliable, people-first content, not to rush quick fixes during the rollout.</text>
+</svg>

@@ -23,7 +23,7 @@ export function newsPosts(h: PostHelpers): BlogPost[] {
       title: "Microsoft's Email Went Down for About a Day: 7 Things Freelancers Should Do Before the Next Outage",
       metaTitle: "Microsoft 365 Outage (Nov 2026): Lessons for Freelancers",
       description:
-        "On 12 November 2026, Outlook and other Microsoft 365 services went down for many businesses for around a day. What happened, what Microsoft said caused it, and seven simple steps so an outage never stops a freelancer's work.",
+        "The Microsoft 365 outage of November 2026 took Outlook down for about a day. What happened, the reported cause, and seven steps so an outage never stops you.",
       date: "2026-11-20",
       readMins: 6,
       excerpt: "One old bug and one shared gateway took email away from businesses around the world. What happened in plain words, and seven cheap habits that keep your work moving when a tool you depend on stops.",
