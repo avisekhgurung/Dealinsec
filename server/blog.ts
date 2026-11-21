@@ -1545,7 +1545,7 @@ ${ctaInline("Skip the blank page", "Choose friendly, firm or final and the free 
 <tr><td>~10–14 days overdue</td><td>Phone call, then confirm in writing</td><td>A spoken promise, made written</td></tr>
 <tr><td>~14–21 days overdue</td><td>Final notice stating next steps</td><td>Payment, or a documented decision to escalate</td></tr>
 </table></div>
-<p>These are common rhythms, not rules. Copy-ready wording for each stage is in <a href="/blog/payment-reminder-email">payment reminder email templates</a> and <a href="/blog/overdue-invoice-email">overdue invoice email templates</a>, or generate one with the <a href="/tools/payment-reminder-email-generator">payment reminder email generator</a>.</p>
+<p>These are common rhythms, not rules. Copy-ready wording for each stage is in <a href="/blog/payment-reminder-email">payment reminder email templates</a> and <a href="/blog/overdue-invoice-email">overdue invoice email templates</a>, or generate one with the <a href="/tools/payment-reminder-email-generator">payment reminder email generator</a>. If you need to chase something other than money — missing files, feedback, an unsigned agreement — the <a href="/blog/reminder-email-templates">polite reminder email</a> examples cover those too.</p>
 
 <h2>Keep the client while you chase</h2>
 <ul>
@@ -1630,7 +1630,7 @@ ${ctaInline("Invoices drawn from the agreement", "In DealInSec the invoice comes
 <li>Invoices that don't match the quotation, inviting a dispute.</li>
 <li>Missing payment instructions, so the client has to ask.</li>
 <li>Waiting weeks to send it after the work is done.</li>
-<li>Skipping the follow-up because it feels awkward. Reminders are routine: see <a href="/blog/payment-reminder-email">payment reminder email templates</a>.</li>
+<li>Skipping the follow-up because it feels awkward. Reminders are routine: see <a href="/blog/payment-reminder-email">payment reminder email templates</a>, and the <a href="/blog/reminder-email-templates">reminder email examples</a> for the five rules that keep a reminder polite but firm.</li>
 </ul>`,
   },
 
@@ -2199,6 +2199,7 @@ __CTA__`.replace(
 
 <h2>Follow-ups that aren't nagging</h2>
 <p>Most replies come from a follow-up, but "just bumping this to the top of your inbox" adds nothing. Each follow-up earns its place with new value: a relevant example, a short answer to a likely objection, a different angle on the same observation. Two or three, days apart, then a graceful close. Keep a do-not-contact list and honour it without exception — your sender reputation and your name outlast any single campaign.</p>
+<p>For the wording itself, including what to say when there has been no response at all, see <a href="/blog/reminder-email-templates">how to write a reminder email</a> that doesn't read as a nudge.</p>
 
 <h2>Where AI fits honestly</h2>
 <p>In DealInSec, <a href="/ai-coworkers">Mika drafts the first message</a> from the facts Client Radar verified about each company — the observation and relevance lines come from real sources, not imagination — and nothing sends until you've edited and approved the exact text and sent it from your own email or WhatsApp. The system around the sending — who to write to, and what happens after a reply — is in <a href="/blog/how-to-find-clients-as-a-freelancer-in-india">the client-finding system</a>.</p>
