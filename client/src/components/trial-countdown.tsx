@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TRIAL_DAYS } from "@shared/schema";
+import { TRIAL_DAYS } from "@shared/schema-values";
 import { useLocale } from "@/hooks/use-locale";
 import { formatDate } from "@/lib/money";
 

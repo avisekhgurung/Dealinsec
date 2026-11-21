@@ -26,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIssuer } from "@/hooks/useIssuer";
 import { ArrowLeft, Printer } from "lucide-react";
 import type { Contract, Deal, Quote } from "@shared/schema";
-import { STANDARD_TERMS, termsForPhase, recordNo } from "@shared/schema";
+import { STANDARD_TERMS, termsForPhase, recordNo } from "@shared/schema-values";
 import { getAgreementCopy, getDeliverableLabels } from "@shared/dealTypeTaxonomy";
 import { PagedDocument, type DocBlock } from "@/components/document/paged";
 import {

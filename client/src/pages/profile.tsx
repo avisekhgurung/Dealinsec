@@ -13,7 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useMoney } from "@/hooks/use-locale";
 import { useLocation, Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
-import { hasActiveTrial, getTrialDaysLeft } from "@shared/schema";
+import { hasActiveTrial, getTrialDaysLeft } from "@shared/schema-values";
 import { bankRoutingLabel, taxIdLabel } from "@shared/invoice-tax";
 import { DEAL_SUITE_HIDDEN } from "@shared/flags";
 import { cn } from "@/lib/utils";

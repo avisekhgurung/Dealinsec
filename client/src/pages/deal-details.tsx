@@ -24,7 +24,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { fadeUp, stagger, useCalmMotion } from "@/lib/motion";
 import { ArrowLeft, Calendar, FileCheck, CheckCircle, Loader2, FileText, ReceiptIndianRupee as Receipt, Pencil, Scissors, Check, AlertTriangle, ChevronRight, Briefcase, ScrollText, ListChecks, Copy, Zap, Sparkles } from "lucide-react";
-import { STANDARD_TERMS } from "@shared/schema";
+import { STANDARD_TERMS } from "@shared/schema-values";
 import { memberCan } from "@shared/permissions";
 import { isAgreementSigned } from "@shared/agreement-lifecycle";
 import { dealAudienceLabels } from "@shared/audience";

@@ -8,7 +8,7 @@
 import { useState, useCallback } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
-import { fromMinor } from "@shared/schema";
+import { fromMinor } from "@shared/schema-values";
 import { refreshCreditViews } from "@/lib/credit-keys";
 
 const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";

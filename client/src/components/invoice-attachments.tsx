@@ -15,11 +15,8 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { queryClient } from "@/lib/queryClient";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { parseApiError, isUpgradeError } from "@/lib/api-error";
-import {
-  invoiceDocumentCategories,
-  type InvoiceAttachment,
-  type InvoiceDocumentCategory,
-} from "@shared/schema";
+import { invoiceDocumentCategories } from "@shared/schema-values";
+import type { InvoiceAttachment, InvoiceDocumentCategory } from "@shared/schema";
 import {
   Paperclip,
   Upload,

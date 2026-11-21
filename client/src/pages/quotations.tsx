@@ -18,7 +18,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
 import { DataTable } from "@/components/data-table/data-table";
 import { LoadError } from "@/components/load-error";
-import { recordNo } from "@shared/schema";
+import { recordNo } from "@shared/schema-values";
 import { DateRangeFilter, ALL_TIME, inRange, type DateRange } from "@/components/date-range-filter";
 import { PickParentDialog } from "@/components/pick-parent-dialog";
 import { memberCan } from "@shared/permissions";

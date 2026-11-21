@@ -32,9 +32,7 @@ import {
   BarChart, Bar, Cell, PieChart, Pie, AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
-import {
-  hasActiveDealBoost, hasActiveTrial, minorUnitFactor,
-} from "@shared/schema";
+import { hasActiveDealBoost, hasActiveTrial, minorUnitFactor } from "@shared/schema-values";
 import { settingsPlan } from "@/lib/settings-plan";
 import { usePlanPrices, formatRupees, usePlanCheckoutAvailable } from "@/hooks/use-plan-prices";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";

@@ -22,10 +22,7 @@ import { PlatformIcon } from "@/components/platform-icon";
 import { BottomNav } from "@/components/bottom-nav";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, FileText, Pencil } from "lucide-react";
-import {
-  frequencyOptions,
-  STANDARD_TERMS,
-} from "@shared/schema";
+import { frequencyOptions, STANDARD_TERMS } from "@shared/schema-values";
 import type { Deal, Deliverable } from "@shared/schema";
 import {
   dealTypeOptions,

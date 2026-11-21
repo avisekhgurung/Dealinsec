@@ -10,7 +10,8 @@
  * to them on their own confirmation, not private data being exposed.
  */
 import { useMemo } from "react";
-import { DEFAULT_LOCALE_SETTINGS, type LocaleSettings } from "@shared/schema";
+import { DEFAULT_LOCALE_SETTINGS } from "@shared/schema-values";
+import type { LocaleSettings } from "@shared/schema";
 import { getAgreementCopy, getDeliverableLabels } from "@shared/dealTypeTaxonomy";
 import { buildAgreementClauses, executionRecordDisclosure } from "@shared/agreementClauses";
 import type { BrandTerms } from "@shared/audience";

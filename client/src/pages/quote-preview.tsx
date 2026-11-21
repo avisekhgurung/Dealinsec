@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { BottomNav } from "@/components/bottom-nav";
 import { ArrowLeft, Download, ArrowRight, CheckCircle2, AlertTriangle } from "lucide-react";
 import type { Deal, Quote } from "@shared/schema";
-import { STANDARD_TERMS, termsForPhase, recordNo } from "@shared/schema";
+import { STANDARD_TERMS, termsForPhase, recordNo } from "@shared/schema-values";
 import { getDeliverableLabels } from "@shared/dealTypeTaxonomy";
 import { brandTermRows, dealAudienceLabels } from "@shared/audience";
 import { PagedDocument, type DocBlock } from "@/components/document/paged";

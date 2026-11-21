@@ -20,7 +20,7 @@
  * Pure data and functions: read by the server, the client and the tests.
  */
 import { z } from "zod";
-import { brandDealTypeOptions, dealTypeOptions } from "./dealTypeTaxonomy";
+import { brandDealTypeOptions, dealTypeOptions } from "./deal-type-options";
 
 export const AUDIENCES = ["client_work", "brand_collaboration"] as const;
 export type Audience = (typeof AUDIENCES)[number];

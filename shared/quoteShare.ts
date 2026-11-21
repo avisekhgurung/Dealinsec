@@ -9,7 +9,8 @@
  * client's data. This is a quotation, not the invoice — the invoice is where
  * bank and tax fields belong, and it is never public.
  */
-import { STANDARD_TERMS, type Deal, type Deliverable, type LocaleSettings } from "./schema";
+import { STANDARD_TERMS } from "./schema-values";
+import type { Deal, Deliverable, LocaleSettings } from "./schema";
 import { formatMoney, formatDate } from "./money";
 import { brandTermsForDeal, type BrandTerms } from "./audience";
 

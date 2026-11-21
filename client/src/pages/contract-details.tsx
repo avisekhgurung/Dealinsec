@@ -26,7 +26,7 @@ import { Landmark } from "lucide-react";
 import type { Contract, Deal, BrandInvoice, Quote } from "@shared/schema";
 import { WorkflowStepper } from "@/components/workflow-stepper";
 import { AgreementSignPanel } from "@/components/agreement-sign-panel";
-import { recordNo } from "@shared/schema";
+import { recordNo } from "@shared/schema-values";
 import { executionRecordDisclosure } from "@shared/agreementClauses";
 import { dealAudienceLabels } from "@shared/audience";
 import { httpErrorKind } from "@shared/http-error-kind";

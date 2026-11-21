@@ -21,7 +21,7 @@ import { dealTypeOptions } from "@shared/dealTypeTaxonomy";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { parseApiError, isUpgradeError } from "@/lib/api-error";
 import { useMoney } from "@/hooks/use-locale";
-import { getCurrency } from "@shared/schema";
+import { getCurrency } from "@shared/schema-values";
 import {
   ArrowLeft, UploadCloud, Download, FileSpreadsheet, CheckCircle2,
   AlertTriangle, Loader2, ChevronRight, Plus, X,

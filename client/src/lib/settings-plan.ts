@@ -2,7 +2,7 @@
  * Which plan Settings shows for the workspace, from the billing owner's plan. Agency is its own tier (Pro gates open for
  * it too), and a paid plan whose date has passed is Free again: the badge must agree with what the gates allow.
  */
-import { hasActiveAgency, hasActivePro } from "@shared/schema";
+import { hasActiveAgency, hasActivePro } from "@shared/schema-values";
 
 export type SettingsPlanKind = "agency" | "pro" | "trial" | "free";
 

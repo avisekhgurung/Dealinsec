@@ -25,14 +25,8 @@
  * expression across the range: ₹0, ₹1, ₹999, ₹65,000, ₹12,34,567,
  * ₹10,00,00,000 — same grouping, same glyph, no space, no trailing decimals.
  */
-import {
-  DEFAULT_LOCALE_SETTINGS,
-  getCurrency,
-  resolveLocaleSettings,
-  type CurrencyCode,
-  type LocaleFields,
-  type LocaleSettings,
-} from "./schema";
+import { DEFAULT_LOCALE_SETTINGS, getCurrency, resolveLocaleSettings } from "./schema-values";
+import type { CurrencyCode, LocaleFields, LocaleSettings } from "./schema";
 
 /* ── Money ─────────────────────────────────────────────────────────────── */
 

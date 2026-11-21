@@ -27,14 +27,8 @@ import {
   moneyInputValue,
   type Formatters,
 } from "@/lib/format";
-import {
-  fromMinor,
-  getCurrency,
-  getLocaleSettings,
-  toMinor,
-  type LocaleFields,
-  type LocaleSettings,
-} from "@shared/schema";
+import { fromMinor, getCurrency, getLocaleSettings, toMinor } from "@shared/schema-values";
+import type { LocaleFields, LocaleSettings } from "@shared/schema";
 
 /** Moved to shared/money.ts, where it is a fixed table rather than Intl — see
  *  the comment there. Re-exported so existing imports keep working. */

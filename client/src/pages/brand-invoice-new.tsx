@@ -32,7 +32,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { parseApiError, isUpgradeError } from "@/lib/api-error";
 import { ArrowLeft, Plus, Trash2, Loader2, ReceiptIndianRupee as Receipt, Scissors, AlertTriangle, Lock, ReceiptText } from "lucide-react";
-import { toMinor, type BrandInvoice, type Contract, type Deal, type InvoiceLineItem } from "@shared/schema";
+import { toMinor } from "@shared/schema-values";
+import type { BrandInvoice, Contract, Deal, InvoiceLineItem } from "@shared/schema";
 import { splitMinor } from "@/lib/format";
 import { MoneyCurrencyPendingError, useMoney, type MoneyFormat } from "@/hooks/use-locale";
 import {

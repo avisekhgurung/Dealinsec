@@ -8,7 +8,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatMoney } from "@/lib/format";
 import { useLocale, useMoney } from "@/hooks/use-locale";
-import { toMinor } from "@shared/schema";
+import { toMinor } from "@shared/schema-values";
 import { globalYearlyPriceFor } from "@shared/globalPlans";
 
 export const PLAN_PRICE_DEFAULTS = {

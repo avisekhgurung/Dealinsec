@@ -19,7 +19,6 @@ import { useAudience } from "@/hooks/use-audience";
 import { useLocation } from "wouter";
 
 // Eagerly loaded — always needed for first render
-import LandingPage from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 import { CookieBanner } from "@/components/cookie-banner";
 import { RouteTransition } from "@/components/motion/route-transition";
@@ -27,6 +26,17 @@ import { MotionConfig } from "framer-motion";
 import { showsOnboarding, useFinishingOnboarding } from "@/lib/onboarding-finish";
 
 // Lazy-loaded — only fetched when the user navigates to that route
+// The marketing page (~130 KB with its demo) is its own chunk, so people working in the app never download it. On
+// "/" it starts loading at once, during the sign-in check, and once loaded renders with no loader in between.
+const loadLanding = () => import("@/pages/landing");
+let landingModule: Awaited<ReturnType<typeof loadLanding>> | null = null;
+const preloadLanding = () => loadLanding().then((m) => (landingModule = m));
+if (typeof window !== "undefined" && window.location.pathname === "/") void preloadLanding().catch(() => undefined);
+const LandingLazy = lazy(loadLanding);
+function LandingPage() {
+  const Loaded = landingModule?.default;
+  return Loaded ? <Loaded /> : <LandingLazy />;
+}
 const PublicQuotePage         = lazy(() => import("@/pages/public-quote"));
 const PublicSignPage          = lazy(() => import("@/pages/public-sign"));
 const OnboardingPage          = lazy(() => import("@/pages/onboarding"));

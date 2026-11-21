@@ -11,13 +11,8 @@
  * DEFAULT_LOCALE_SETTINGS field for field, and that equality is what keeps an
  * Indian signup identical to every account that predates this file.
  */
-import {
-  CURRENCIES,
-  DEFAULT_LOCALE_SETTINGS,
-  getCurrency,
-  type CurrencyCode,
-  type LocaleSettings,
-} from "./schema";
+import { CURRENCIES, DEFAULT_LOCALE_SETTINGS, getCurrency } from "./schema-values";
+import type { CurrencyCode, LocaleSettings } from "./schema";
 
 /**
  * Every inhabited ISO-3166-1 alpha-2 country with its IANA zones, space

@@ -21,10 +21,8 @@ import {
 import { cn } from "@/lib/utils";
 import { formatDate, formatMoney } from "@/lib/format";
 import { currencyProseName } from "@/hooks/use-locale";
-import {
-  CURRENCIES, currencyOptions, getCurrency, toMinor,
-  type CurrencyCode, type LocaleSettings,
-} from "@shared/schema";
+import { CURRENCIES, currencyOptions, getCurrency, toMinor } from "@shared/schema-values";
+import type { CurrencyCode, LocaleSettings } from "@shared/schema";
 import {
   COUNTRY_CODES, allTimeZones, countryName, currencyForCountry, flagEmoji, guessCountry,
   normalizeTimeZone, regionForCountry, timeZoneLabel, zonesForCountry,

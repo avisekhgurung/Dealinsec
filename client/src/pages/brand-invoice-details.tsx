@@ -28,7 +28,7 @@ import { validateDocData } from "@/components/document/checks";
 import { DocLocalePending } from "@/components/document/locale-pending";
 import { DetailSkeleton, DetailUnavailable } from "@/components/document/detail-states";
 import { httpErrorKind } from "@shared/http-error-kind";
-import { recordNo } from "@shared/schema";
+import { recordNo } from "@shared/schema-values";
 import {
   bankRoutingLabel, formatTaxRegistration, invoiceTaxProfile, invoiceTaxTotalMinor, readInvoiceTaxLines, taxLineLabel,
   taxRegistrations,

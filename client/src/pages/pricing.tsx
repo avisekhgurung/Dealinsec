@@ -13,13 +13,7 @@ import {
   Users,
   Globe,
 } from "lucide-react";
-import {
-  hasActivePro,
-  hasActiveDealBoost,
-  hasActiveTrial,
-  getTrialDaysLeft,
-  getSubscriptionType,
-} from "@shared/schema";
+import { hasActivePro, hasActiveDealBoost, hasActiveTrial, getTrialDaysLeft, getSubscriptionType } from "@shared/schema-values";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation, Link } from "wouter";

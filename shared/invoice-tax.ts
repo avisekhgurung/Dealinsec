@@ -24,7 +24,7 @@
  *     liability, not ours.
  */
 import { z } from "zod";
-import { amountMinorSchema, getLocaleSettings } from "./schema";
+import { amountMinorSchema, getLocaleSettings } from "./schema-values";
 
 /* ── 1. Per-country presentation ───────────────────────────────────────── */
 

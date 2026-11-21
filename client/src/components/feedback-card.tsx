@@ -15,7 +15,7 @@ import { Star, Loader2, MessageSquareHeart, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { parseApiError } from "@/lib/api-error";
-import { feedbackCategories } from "@shared/schema";
+import { feedbackCategories } from "@shared/schema-values";
 
 const CATEGORY_LABEL: Record<(typeof feedbackCategories)[number], string> = {
   suggestion: "💡 Suggestion",

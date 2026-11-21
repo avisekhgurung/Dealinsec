@@ -14,7 +14,7 @@ import { ArrowLeft, Shield, AlertTriangle, PenLine, Loader2, CreditCard, CheckCi
 import { useAuth } from "@/hooks/useAuth";
 import { CreditAnimationOverlay } from "@/components/credit-animation-overlay";
 import { trackEvent } from "@/lib/analytics";
-import { STANDARD_TERMS } from "@shared/schema";
+import { STANDARD_TERMS } from "@shared/schema-values";
 import type { Deal, Contract } from "@shared/schema";
 import { audienceForDealType, defaultExclusive } from "@shared/audience";
 import { useUpgradeModal } from "@/components/upgrade-modal";

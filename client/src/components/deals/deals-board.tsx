@@ -14,7 +14,8 @@
 import { Link } from "wouter";
 import { groupDealsByStatus } from "@shared/deal-view";
 import type { WorkflowPosition } from "@shared/deal-view";
-import { recordNo, type Deal } from "@shared/schema";
+import { recordNo } from "@shared/schema-values";
+import type { Deal } from "@shared/schema";
 import { StatusBadge } from "@/components/status-badge";
 import { WorkflowChip } from "@/components/deals/workflow-chip";
 import type { MoneyFormat } from "@/hooks/use-locale";

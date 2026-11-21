@@ -30,11 +30,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  hasActivePro,
-  hasActiveDealBoost,
-  getTrialDaysLeft,
-} from "@shared/schema";
+import { hasActivePro, hasActiveDealBoost, getTrialDaysLeft } from "@shared/schema-values";
 import { NAV_ICONS, desktopBarItems, desktopMoreActive, desktopMoreSections, navItem, type NavSection } from "@/lib/nav";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

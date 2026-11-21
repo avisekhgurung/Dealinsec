@@ -8,7 +8,8 @@
  * `termsForPhase(ids, "agreement")` filter the authenticated contract PDF
  * uses, not a re-derived approximation of it.
  */
-import { STANDARD_TERMS, termsForPhase, type Contract, type Deliverable, type LocaleSettings } from "./schema";
+import { STANDARD_TERMS, termsForPhase } from "./schema-values";
+import type { Contract, Deliverable, LocaleSettings } from "./schema";
 import { formatMoney } from "./money";
 import { brandTermsForDeal, type BrandTerms } from "./audience";
 
