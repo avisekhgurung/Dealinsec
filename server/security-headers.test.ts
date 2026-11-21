@@ -8,7 +8,7 @@ import path from "node:path";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
-import { FRAME_POLICY, HSTS, useSecurityHeaders } from "./security-headers";
+import { FRAME_POLICY, HSTS, REFERRER_POLICY, useSecurityHeaders } from "./security-headers";
 import { serveStatic } from "./static";
 
 const dirs: string[] = [];
@@ -26,6 +26,7 @@ async function serve(env: Record<string, string>) {
   app.get("/api/thing", (_req, res) => res.json({ ok: true }));
   app.get("/api/refused", (_req, res) => res.status(403).json({ error: "no" }));
   app.get("/api/boom", () => { throw new Error("boom"); });
+  app.get("/signed", (_req, res) => { res.setHeader("Referrer-Policy", "no-referrer"); res.redirect(302, "/x"); });
   app.get("/file-viewer", (_req, res) => res.set({ "Content-Security-Policy": "default-src 'none'; sandbox" }).send("x"));
   serveStatic(app, dir);
   app.use((_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => { res.status(500).json({ error: "Something went wrong" }); });
@@ -34,7 +35,7 @@ async function serve(env: Record<string, string>) {
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return async (p: string, proto: "https" | "http" | null = "https") => {
     const r = await fetch(base + p, { redirect: "manual", headers: proto ? { "x-forwarded-proto": proto } : {} });
-    return { status: r.status, sniff: r.headers.get("x-content-type-options"), frame: r.headers.get("x-frame-options"), csp: r.headers.get("content-security-policy"), hsts: r.headers.get("strict-transport-security"), powered: r.headers.get("x-powered-by") };
+    return { status: r.status, sniff: r.headers.get("x-content-type-options"), frame: r.headers.get("x-frame-options"), csp: r.headers.get("content-security-policy"), hsts: r.headers.get("strict-transport-security"), powered: r.headers.get("x-powered-by"), referrer: r.headers.get("referrer-policy") };
   };
 }
 const EVERYTHING = ["/", "/dashboard", "/assets/index-A.js", "/assets/missing.js", "/old", "/api/thing", "/api/refused", "/api/boom"];
@@ -46,7 +47,7 @@ describe("on the live site", () => {
     for (const p of EVERYTHING) {
       const r = await get(p);
       statuses.push(r.status);
-      expect([p, r.sniff, r.frame, r.csp, r.hsts, r.powered]).toEqual([p, "nosniff", "SAMEORIGIN", FRAME_POLICY, HSTS, null]);
+      expect([p, r.sniff, r.frame, r.csp, r.hsts, r.powered, r.referrer]).toEqual([p, "nosniff", "SAMEORIGIN", FRAME_POLICY, HSTS, null, REFERRER_POLICY]);
     }
     expect(statuses).toEqual([200, 200, 200, 404, 301, 200, 403, 500]);
   });
@@ -70,6 +71,12 @@ describe("on the live site", () => {
     const get = await serve({ NODE_ENV: "production" });
     const r = await get("/file-viewer");
     expect([r.csp, r.frame, r.sniff]).toEqual(["default-src 'none'; sandbox", "SAMEORIGIN", "nosniff"]);
+    // A signed link never leaks through Referer: its own "no-referrer" replaces the site-wide one.
+    expect((await get("/signed")).referrer).toBe("no-referrer");
+  });
+
+  it("other sites learn only the origin a visitor came from, never the full address", async () => {
+    expect(REFERRER_POLICY).toBe("strict-origin-when-cross-origin");
   });
 });
 
@@ -79,7 +86,7 @@ describe("on a local copy", () => {
       const get = await serve(env as Record<string, string>);
       for (const p of ["/", "/api/thing", "/assets/index-A.js"]) {
         const r = await get(p);
-        expect([p, r.sniff, r.frame, r.csp, r.hsts, r.powered]).toEqual([p, "nosniff", null, null, null, null]);
+        expect([p, r.sniff, r.frame, r.csp, r.hsts, r.powered, r.referrer]).toEqual([p, "nosniff", null, null, null, null, REFERRER_POLICY]);
       }
     }
   });
