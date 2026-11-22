@@ -185,8 +185,34 @@ describe("search strategies", () => {
     expect(qs).toContain("SaaS marketing agency clients case study");
     expect(qs).not.toContain("SaaS marketing agency for SaaS companies United States");
   });
-  it("no market stated: exactly the plain phrasings it built before", () => {
-    expect(searchStrategies(icp({ targetMarket: [], keywords: ["SEO agency", "growth marketing agency", "PPC agency"] }))).toEqual(NO_MARKET_BEFORE);
+  it("no market stated: exactly the plain phrasings it built before, then one owner-led search in a spare slot", () => {
+    expect(searchStrategies(icp({ targetMarket: [], keywords: ["SEO agency", "growth marketing agency", "PPC agency"] }))).toEqual([...NO_MARKET_BEFORE, "digital marketing agency United States founder"]);
+  });
+  it("owner-led: the first kind not searched yet, with the owner's title from the roles; one per plan, last", () => {
+    const base = { targetMarket: [], countries: ["IN"], locations: ["Siliguri"], industry: "interior design firm", employeeMin: null, employeeMax: null };
+    const keywords = ["interior design studio", "home interiors company", "modular kitchen company", "office interiors company", "turnkey interiors"];
+    const qs = searchStrategies(icp({ ...base, keywords, roles: ["Head of Marketing", "Assistant to the CEO", "Co-Founder & Principal Designer"] }));
+    expect(qs.at(-1)).toBe("office interiors company Siliguri co-founder"); // the model's 5th phrase, never searched before
+    expect(qs.filter((q) => /founder/.test(q))).toHaveLength(1);
+    expect(searchStrategies(icp({ ...base, keywords: [], roles: ["Head of Marketing"] })).at(-1)).toBe("interior design firm Siliguri founder");
+    for (const q of qs) { expect(sanitizeQuery(q)).toEqual({ ok: true, query: q }); expect(q).not.toMatch(/site:|linkedin|gmail|\bOR\b|"/i); }
+  });
+  it("owner-led: a full plan without services keeps all its searches; a search for companies of 50 or more has none", () => {
+    const full = searchStrategies(icp({ targetMarket: ["SaaS companies"], keywords: ["SEO agency", "growth marketing agency", "PPC agency"] }));
+    expect(full).toHaveLength(8);
+    expect(full.some((q) => /founder/.test(q))).toBe(false);
+    expect(searchStrategies(icp({ targetMarket: [], employeeMin: 50, employeeMax: 200 })).some((q) => /founder/.test(q))).toBe(false);
+  });
+  it("owner-led: with services the plan is usually full, so it takes the last slot and never adds a ninth search", () => {
+    const o = icp({ targetMarket: [], employeeMin: null, employeeMax: null, locations: ["Siliguri"], industry: "dental clinic", keywords: ["dentist", "dental care centre", "orthodontist"], services: ["web design", "SEO", "ads"] });
+    const extra = ["dental clinic Siliguri book appointment", "family dentist Siliguri", "dental implants centre Siliguri"];
+    for (const x of [[], extra]) {
+      const qs = searchStrategies(o, x);
+      expect(qs).toHaveLength(8);
+      expect(qs.at(-1)).toMatch(/Siliguri founder$/);
+      for (const e of x) expect(qs).toContain(e);
+    }
+    expect(searchStrategies(o, [], 3).some((q) => /founder/.test(q))).toBe(false); // a small cap is never spent on it
   });
   it("model phrasings keep up to 3 slots, but one that repeats a template in other words doesn't take one", () => {
     const base = icp({ targetMarket: ["SaaS companies"], keywords: ["SEO agency", "growth marketing agency", "PPC agency"] });
@@ -463,7 +489,7 @@ describe("3A: services and segment on the ICP", () => {
     expect(r.services).toEqual([]);
     expect(r.segment).toBeNull();
   });
-  it("backward compatible by construction: with no services, the plan is byte-for-byte what it was before 3A", () => {
+  it("backward compatible: with no services, the plan starts with exactly what it was before 3A, plus at most one owner-led search", () => {
     // Frozen from the pre-3A code (dumped on 4 Nov 2026, before this module changed): these exact arrays.
     const frozen: [Record<string, unknown>, string[]][] = [
       [{ industry: "digital marketing agency", keywords: ["SEO agency"], countries: ["US"], targetMarket: ["SaaS companies"], employeeMax: 30 },
@@ -477,7 +503,12 @@ describe("3A: services and segment on the ICP", () => {
       [{ industry: "boutique hotel", locations: ["Goa"], exclusions: ["hostel"] },
         ["boutique hotel Goa"]],
     ];
-    for (const [raw, expected] of frozen) expect(searchStrategies(icpSchema.parse(raw))).toEqual(expected);
+    for (const [raw, expected] of frozen) {
+      const qs = searchStrategies(icpSchema.parse(raw));
+      expect(qs.slice(0, expected.length)).toEqual(expected);
+      expect(qs.length).toBe(expected.length + 1);
+      expect(qs.at(-1)).toMatch(/ founder$/);
+    }
   });
   it("the saved ideal client's services carry into the search profile", () => {
     const r = icpFromIdealClient({ targetIndustries: ["dentists"], services: ["  web   development ", "AI automation", ""] })!;

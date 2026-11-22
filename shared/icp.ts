@@ -292,7 +292,30 @@ export function searchStrategies(i: Icp, extra: string[] = [], max = MAX_QUERIES
   const perPlace = searchPlaces(i).map((place) => alternate(phrasingsFor(i, place), opportunityPhrasings(i, place)));
   const t: string[] = [];
   for (let r = 0; perPlace.some((xs) => r < xs.length); r++) for (const xs of perPlace) if (r < xs.length) t.push(xs[r]);
-  return pickSearches(t, extra, max);
+  // One owner-led search ("interior design studio Siliguri founder") closes the plan. Plans without services keep every
+  // search they had and get it only in a spare slot; plans with services are usually full, so it takes their last one.
+  const reserve = (i.services ?? []).length && max >= 6 && OWNER_LED(i) ? 1 : 0;
+  const out = pickSearches(t, extra, max - reserve);
+  if (out.length >= max) return out;
+  const led = pickSearches([...out, ...ownerPhrasing(i, searchPlaces(i)[0], out)], [], max);
+  return reserve && led.length === out.length ? pickSearches(t, extra, max) : led; // nothing to add: the slot goes back
+}
+
+/** An owner decides at a small company; a search for companies of 50 or more people is better without one. */
+const OWNER_LED = (i: Icp) => (i.employeeMin ?? 0) < 50;
+
+/**
+ * One search for the person who owns such a company: the first kind of company the plan hasn't searched yet (the model
+ * names up to 8, the phrasings use 4), else the industry, with the owner's title. It is an ordinary web search for the
+ * company's own pages: no search operators, no social networks (shared/discovery.ts drops those results anyway).
+ */
+function ownerPhrasing(i: Icp, place: string, planned: string[]): string[] {
+  if (!OWNER_LED(i)) return [];
+  // The owner's word out of the title ("Founder & CEO" -> "founder"): a title like "Head of Marketing" is no owner's.
+  const title = i.roles.map((r) => r.toLowerCase()).filter((r) => !NOT_SENIOR.test(r)).map((r) => r.match(TOP)?.[0]).find(Boolean) ?? "founder";
+  const kind = [i.industry, ...i.keywords].find((k) => !planned.some((q) => names(q, k))) ?? i.industry;
+  const { led, at } = marketTerms(i.targetMarket[0] ?? "", place);
+  return [`${at(led(kind))} ${title}`];
 }
 
 /** a[0], b[0], a[1], b[1], …: with `b` empty this is exactly `a`, so an ICP without services plans the same searches as before. */
@@ -300,6 +323,22 @@ function alternate(a: string[], b: string[]): string[] {
   const out: string[] = [];
   for (let r = 0; r < a.length || r < b.length; r++) { if (r < a.length) out.push(a[r]); if (r < b.length) out.push(b[r]); }
   return out;
+}
+
+/** How a market and a place join a kind of company, each named once. With no market, `led` changes nothing. */
+function marketTerms(market: string, place: string) {
+  const lead = marketWord(market) || market;
+  // Each market word once: a kind that already says part of the market gets only the missing words
+  // ("B2B SaaS" + "SaaS marketing agency" -> "B2B SaaS marketing agency", not "B2B SaaS SaaS marketing agency").
+  const leadWords = lead.split(" ").filter((w) => normText(w));
+  const missing = (k: string) => leadWords.filter((w) => !names(k, w));
+  const overlaps = (k: string) => missing(k).length < leadWords.length;                  // says some of the market
+  const led = (k: string) => (missing(k).length ? `${missing(k).join(" ")} ${k}` : k);   // "SaaS marketing agency" already says it
+  // And the place once: a market that already names it ("US healthcare brands") doesn't get "United States" again.
+  const placeKey = queryKey(place).split(" ").filter(Boolean);
+  const marketKey = new Set(queryKey(market).split(" "));
+  const at = (q: string) => (placeKey.length && placeKey.every((w) => marketKey.has(w)) ? q : `${q} ${place}`.trim());
+  return { led, at, overlaps };
 }
 
 /** The search phrasings for one place ("" = worldwide). */
@@ -312,17 +351,7 @@ function phrasingsFor(i: Icp, place: string): string[] {
     // With a market, every phrasing names it, once. Measured on saved searches: phrasings without the market
     // ("SEO agency United States") returned about three times the directory and platform results and never a target
     // agency; market-led ones ("SaaS SEO agency United States") are the way such companies describe themselves.
-    const lead = marketWord(market) || market;
-    // Each market word once: a kind that already says part of the market gets only the missing words
-    // ("B2B SaaS" + "SaaS marketing agency" -> "B2B SaaS marketing agency", not "B2B SaaS SaaS marketing agency").
-    const leadWords = lead.split(" ").filter((w) => normText(w));
-    const missing = (k: string) => leadWords.filter((w) => !names(k, w));
-    const overlaps = (k: string) => missing(k).length < leadWords.length;                  // says some of the market
-    const led = (k: string) => (missing(k).length ? `${missing(k).join(" ")} ${k}` : k);   // "SaaS marketing agency" already says it
-    // And the place once: a market that already names it ("US healthcare brands") doesn't get "United States" again.
-    const placeKey = queryKey(place).split(" ").filter(Boolean);
-    const marketKey = new Set(queryKey(market).split(" "));
-    const at = (q: string) => (placeKey.length && placeKey.every((w) => marketKey.has(w)) ? q : `${q} ${place}`);
+    const { led, at, overlaps } = marketTerms(market, place);
     const forMarket = (k: string) => (overlaps(k) ? at(led(k)) : at(`${k} for ${market}`));
     for (const k of kinds.slice(0, 2)) {
       t.push(forMarket(k));                                                                 // A
