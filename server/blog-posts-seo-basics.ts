@@ -229,6 +229,7 @@ ${sources(SRC.pareto, SRC.gscPerf, SRC.starter)}
       description:
         "What is a good SEO score? 90 or more in Lighthouse means the basics are in place. But every tool scores differently, and Google uses none of these numbers.",
       date: D,
+      updated: "2026-11-22",
       readMins: 6,
       excerpt: "Your SEO checker says 64. A competitor's says 91. What does it mean? The main kinds of SEO score, what counts as good on each, and the numbers that actually matter.",
       hero: SEARCH("Original illustration of a search box and a score gauge, for a guide to what a good SEO score is"),
@@ -254,14 +255,14 @@ ${takeaways(
 <div class="tbl-scroll"><table class="cmp">
 <thead><tr><th>Kind of score</th><th>Examples</th><th>What it measures</th><th>What counts as good</th></tr></thead>
 <tbody>
-<tr><td><b>Page check</b></td><td>Lighthouse SEO score (free, by Google, in Chrome)</td><td>Technical basics on one page: title, description, can it be indexed, links, image text, mobile tap targets</td><td>90 to 100. A simple site can usually reach 100.</td></tr>
+<tr><td><b>Page check</b></td><td>Lighthouse SEO score (free, by Google, in Chrome)</td><td>Technical basics on one page: title, description, can it be indexed, links, image text</td><td>90 to 100. A simple site can usually reach 100.</td></tr>
 <tr><td><b>Site health</b></td><td>Site-audit scores in paid SEO tools</td><td>Errors across the whole site: broken links, missing titles, redirects, duplicate pages</td><td>Fewer errors each month. Each tool sets its own scale.</td></tr>
 <tr><td><b>Authority</b></td><td>Domain Authority (Moz), Domain Rating (Ahrefs)</td><td>An estimate of a site's link strength, made by that tool</td><td>Only useful against your direct competitors, never on its own</td></tr>
 </tbody>
 </table></div>
 
 <h2>What a good Lighthouse SEO score means</h2>
-<p>Lighthouse is built into Chrome (open the page, then Developer tools, then Lighthouse). Its SEO score is made of simple pass-or-fail checks, as explained on ${SRC.lighthouse}: does the page have a title and a description, can search engines index it, do links have readable text, do images have descriptions, is the text readable on a phone. Like Lighthouse's other scores, it shows 90 to 100 in green.</p>
+<p>Lighthouse is built into Chrome (open the page, then Developer tools, then Lighthouse). Its SEO score is made of simple pass-or-fail checks, as explained on ${SRC.lighthouse}: does the page have a title and a description, can search engines index it, do links have readable text, do images have descriptions. Older guides also list tap-target and font-size checks, but Google has since taken those out of the SEO score. Like Lighthouse's other scores, it shows 90 to 100 in green.</p>
 <p>Two things to know. First, it does <b>not</b> check whether your content is good, whether you use the words people search for, or whether anyone links to you. Second, a 100 only means the door is open. It does not mean anyone will walk in.</p>
 
 __CTA1__

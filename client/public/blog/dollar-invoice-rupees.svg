@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="78" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">The same $1,000 invoice, in rupees</text>
+  <text x="600" y="116" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">At three reported exchange rates in 2026, before any bank or provider charges</text>
+  <g>
+    <rect x="70" y="170" width="330" height="270" rx="18" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,32%)"/>
+    <text x="235" y="222" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="22">Late May 2026</text>
+    <text x="235" y="256" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="19">record low, 96.96</text>
+    <text x="235" y="344" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="52" font-weight="700">₹96,960</text>
+  </g>
+  <g>
+    <rect x="435" y="170" width="330" height="270" rx="18" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,32%)"/>
+    <text x="600" y="222" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="22">13 November 2026</text>
+    <text x="600" y="256" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="19">close, 94.19</text>
+    <text x="600" y="344" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="52" font-weight="700">₹94,190</text>
+    <text x="600" y="400" text-anchor="middle" fill="hsl(38,90%,68%)" font-size="20">₹2,770 less than in May</text>
+  </g>
+  <g>
+    <rect x="800" y="170" width="330" height="270" rx="18" fill="hsl(222,36%,13%)" stroke="hsl(158,70%,45%)" stroke-width="3"/>
+    <text x="965" y="222" text-anchor="middle" fill="hsl(215,15%,76%)" font-size="22">20 November 2026</text>
+    <text x="965" y="256" text-anchor="middle" fill="hsl(215,15%,66%)" font-size="19">about 92.7</text>
+    <text x="965" y="344" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="52" font-weight="700">₹92,700</text>
+    <text x="965" y="400" text-anchor="middle" fill="hsl(38,90%,68%)" font-size="20">₹4,260 less than in May</text>
+  </g>
+  <rect x="70" y="480" width="1060" height="110" rx="18" fill="hsl(158,45%,15%)" stroke="hsl(158,50%,32%)"/>
+  <text x="600" y="526" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="24" font-weight="700">To receive May's ₹96,960 again, the invoice would need to be about $1,046</text>
+  <text x="600" y="562" text-anchor="middle" fill="hsl(215,15%,78%)" font-size="20">Set a rupee floor for your work, then review the dollar price when the rate moves past it</text>
+  <text x="600" y="640" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Rates as reported by 5paisa, The United Indian and Investing.com. Not a forecast.</text>
+</svg>

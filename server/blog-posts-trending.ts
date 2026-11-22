@@ -13,6 +13,7 @@
  * as what shared/product-facts.ts says it does. Keep rupee amounts out of titles, descriptions and excerpts.
  */
 import type { BlogPost } from "./blog";
+import { trendingNov22Posts } from "./blog-posts-trending-nov22";
 
 export interface TrendingHelpers {
   /** An inline call-to-action block that links to sign-up. */
@@ -58,6 +59,7 @@ export function trendingPosts(h: TrendingHelpers): BlogPost[] {
       description:
         "Google's November 2026 core update began on 10 November. What it is, why a drop isn't a penalty, when to check traffic, and how SEO freelancers find clients.",
       date: D,
+      updated: "2026-11-22",
       readMins: 8,
       excerpt: "Rankings are moving. Here is what the November 2026 core update is, why a drop is not a penalty, the one-week rule before you judge your traffic, and the honest pitch that wins SEO clients this month.",
       hero: { src: "/blog/search-answers-signal.jpg", alt: "Original illustration of a search box and ranked results, for a guide to Google's November 2026 core update", w: 1600, h: 900 },
@@ -85,7 +87,7 @@ ${takeaways(
 ${figure("core-update-timeline.svg", "Timeline of the Google November 2026 core update: rollout from 10 November, completion expected by about 24 November, wait one more week, then compare Search Console data and improve pages")}
 
 <h2>Is the November 2026 core update finished?</h2>
-<p>As of 21 November 2026, reports still described it as rolling out. The only reliable place to check is the ${SRC.status}. Google posts there when an update is complete. Until then, any "winners and losers" list you see is a guess based on partial data.</p>
+<p>As of 22 November 2026, we found no report that it had finished, and trackers still described it as rolling out. The only reliable place to check is the ${SRC.status}. Google posts there when an update is complete. Until then, any "winners and losers" list you see is a guess based on partial data.</p>
 
 <h3>A drop is not a penalty</h3>
 <p>Google says this plainly in ${SRC.coreDoc}: a core update is not a manual action and does not mean your site broke a rule. Think of a top-ten list for "best biryani in Hyderabad". If a new restaurant joins the list, someone drops out, and that restaurant did nothing wrong.</p>
@@ -103,8 +105,8 @@ __CTA1__
 <li><b>Rule out other causes.</b> A site migration, a slow server, a broken tag or the season can look like an update.</li>
 </ol>
 
-<h3>A short story about patience</h3>
-<p>Ritika runs a small web design studio in Indore. On 13 November her blog traffic was down a third and she wanted to rewrite twenty posts that weekend. She waited. When the rollout settled, most of the loss was on two old posts about free logo makers, which had nothing to do with her services. Her service pages had actually gained. She merged the two old posts into one better guide and left everything else alone. Rewriting twenty pages in a panic would have cost her a month and proved nothing.</p>
+<h3>An example of why waiting helps</h3>
+<p>Say a web design studio sees its blog traffic drop by a third in the first days of an update. The tempting answer is to rewrite twenty posts that weekend. The better one is to wait, then sort by pages that lost clicks. If most of the loss turns out to sit on two old posts about free logo makers, which have nothing to do with the studio's services, then only those two need a decision. Rewriting all twenty would have cost a month and shown nothing about the cause.</p>
 
 <h2>What Google says to do if you lost traffic</h2>
 <p>Google gives no special checklist for this update. Its general advice is the same as before: look at your site as a whole and ask whether it is helpful, reliable and made for people, not for search engines. Its ${SRC.helpful} page has the full self-assessment. In practice, for a freelancer or small agency site, that means:</p>
@@ -129,7 +131,7 @@ __CTA1__
 
 <h3>What works instead</h3>
 <p>Pick one niche, such as clinics in Pune or interior designers in Bengaluru. Look at a handful of real sites. Write to each owner with one specific, checkable observation and a small first step.</p>
-<p>Aman, an SEO freelancer in Jaipur, did this in May after the previous update. He wrote to twelve dental clinics, each with one note, such as "your treatment pages don't list prices or timings, which patients search for." Three replied and one became a monthly client. Twelve careful messages did better than the two hundred-email blast he tried in March, which got nothing but spam complaints. (Why that happens: <a href="/blog/bulk-outreach-is-killing-your-freelance-reputation">bulk outreach is killing your reputation</a>.)</p>
+<p>For example, to a dental clinic: "Your treatment pages don't list prices or timings, which patients search for." It is specific, the owner can check it in a minute, and it doesn't promise a ranking. A dozen messages like that take longer than one blast to hundreds of addresses, but a blast also risks spam complaints against your own domain. (Why that happens: <a href="/blog/bulk-outreach-is-killing-your-freelance-reputation">bulk outreach is killing your reputation</a>.)</p>
 <p>The research step is the slow part, and it is what DealInSec does. <a href="/">Client Radar</a> finds real companies that fit your profile, checks each company's own website, and shows what it found with sources and dates. Then you write, or let it draft, a first message that you read and send yourself. If SEO is your service, see <a href="/for-seo-freelancers">DealInSec for SEO freelancers</a>, and for message structure, <a href="/blog/personalized-cold-email">how to write a personalised cold email</a>.</p>
 
 <h2>What to tell your existing clients this week</h2>
@@ -274,6 +276,7 @@ ${sources(SRC.metaBf, SRC.e4mBf)}
       description:
         "Advance tax for freelancers: 75% of your 2026-27 tax is due by 15 December 2026. Who must pay, the section 58 exception, interest and how to pay online.",
       date: D,
+      updated: "2026-11-22",
       readMins: 8,
       excerpt: "Freelancers with foreign clients often owe advance tax and don't know it. A plain-words guide to the 15 December 2026 instalment: who pays, the 75% rule, the section 58 exception, interest and the steps to pay online.",
       hero: { src: "/blog/quotation-format-review.webp", alt: "Reviewing invoices and tax papers at a desk before paying advance tax", w: 1600, h: 1068 },
@@ -319,7 +322,7 @@ __CTA1__
 <p>Yes, if your tax for the year, after subtracting TDS, will be 10,000 rupees or more. "Freelancer" makes no difference: you have professional income, and nobody is deducting all of your tax for you.</p>
 <h3>Why freelancers with foreign clients get caught</h3>
 <p>Indian companies often deduct TDS when they pay a professional, and that TDS counts towards your tax. A client in the US, UK or Dubai does not deduct Indian TDS. So if most of your money comes from abroad, almost all of your tax is still unpaid until you pay it yourself.</p>
-<p>Meera is a UI designer in Bengaluru. In April she started working for two US startups. By November she had earned more than in all of last year, and none of it had TDS. She had paid no advance tax in June or September because nobody told her to. Her CA estimated her tax for the year, she paid the full 75% by 15 December, and the interest for the missed months stayed small. If she had waited until July, it would have been much more. If you work with clients abroad, <a href="/blog/find-international-clients-from-india">finding international clients from India</a> covers the business side too.</p>
+<p>For example, a UI designer in Bengaluru starts working for two US startups in April. By November they have earned more than in all of last year, none of it with TDS, and have paid no advance tax in June or September. The practical step is to have the year's tax estimated, pay the 75% by 15 December, and accept the interest on the missed instalments, which keeps growing the longer it is left. If you work with clients abroad, <a href="/blog/find-international-clients-from-india">finding international clients from India</a> covers the business side too.</p>
 
 <h2>How to work out your December instalment</h2>
 <ol>
@@ -463,5 +466,6 @@ ${sources(SRC.digiday, SRC.drum)}
         .replace("__CTA1__", h.cta("Find companies worth pitching before their year ends", "Choose who you want and where. Client Radar researches real companies against your profile, with sources and dates, and you send every message yourself. Free plan, no card."))
         .replace("__CTA2__", h.cta("Research ten companies before 15 December", "Describe your ideal client, pick the countries, and get researched companies with a reason to reach out now. Start free, no card.")),
     },
+    ...trendingNov22Posts(h),
   ];
 }

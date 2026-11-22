@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="76" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">Export Declaration Form: which rule is yours?</text>
+  <text x="600" y="114" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">Services billed to clients abroad, under RBI's rules as amended on 2 November 2026</text>
+  <rect x="400" y="150" width="400" height="74" rx="16" fill="hsl(222,36%,14%)" stroke="hsl(215,25%,36%)"/>
+  <text x="600" y="196" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="23" font-weight="700">Who is billing the client?</text>
+  <path d="M480 224 L270 284 M720 224 L930 284" stroke="hsl(215,25%,42%)" stroke-width="3" fill="none"/>
+  <rect x="70" y="288" width="420" height="300" rx="18" fill="hsl(158,45%,14%)" stroke="hsl(158,60%,42%)" stroke-width="2"/>
+  <text x="280" y="334" text-anchor="middle" fill="hsl(158,75%,72%)" font-size="24" font-weight="700">You, a resident individual</text>
+  <text x="280" y="386" text-anchor="middle" fill="hsl(210,25%,92%)" font-size="20">Deemed submitted once you give</text>
+  <text x="280" y="414" text-anchor="middle" fill="hsl(210,25%,92%)" font-size="20">your bank the payment details it</text>
+  <text x="280" y="442" text-anchor="middle" fill="hsl(210,25%,92%)" font-size="20">needs to credit the money.</text>
+  <text x="280" y="494" text-anchor="middle" fill="hsl(38,90%,70%)" font-size="20" font-weight="700">No amount limit for individuals</text>
+  <text x="280" y="546" text-anchor="middle" fill="hsl(215,15%,74%)" font-size="18">So: answer the bank, keep the record</text>
+  <rect x="530" y="288" width="600" height="300" rx="18" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,36%)"/>
+  <text x="830" y="334" text-anchor="middle" fill="hsl(200,85%,76%)" font-size="24" font-weight="700">A company, LLP or partnership</text>
+  <line x1="830" y1="362" x2="830" y2="520" stroke="hsl(215,20%,30%)" stroke-width="2"/>
+  <text x="680" y="394" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21" font-weight="700">Up to ₹10 lakh received</text>
+  <text x="680" y="430" text-anchor="middle" fill="hsl(210,25%,88%)" font-size="19">Same deemed filing</text>
+  <text x="680" y="458" text-anchor="middle" fill="hsl(210,25%,88%)" font-size="19">as an individual</text>
+  <text x="980" y="394" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21" font-weight="700">Above ₹10 lakh</text>
+  <text x="980" y="430" text-anchor="middle" fill="hsl(210,25%,88%)" font-size="19">File the form within 30 days</text>
+  <text x="980" y="458" text-anchor="middle" fill="hsl(210,25%,88%)" font-size="19">after the invoice month ends</text>
+  <text x="980" y="500" text-anchor="middle" fill="hsl(38,90%,70%)" font-size="18">October invoices: 30 November</text>
+  <text x="830" y="556" text-anchor="middle" fill="hsl(215,15%,74%)" font-size="18">Sole proprietor? The text doesn't name you. Ask your bank in writing.</text>
+  <text x="600" y="638" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Summary for general information, not legal advice. Read RBI's own text and FAQ, and check with your bank.</text>
+</svg>
