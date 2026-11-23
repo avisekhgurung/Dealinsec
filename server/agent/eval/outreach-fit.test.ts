@@ -5,6 +5,7 @@
  * that the gate is applied BEFORE anything is spent, that it reads THIS workspace's profile and the newest version of
  * it, that an AI coworker or a campaign cannot wave its own warning away, and that a person can.
  */
+import { withPassOn } from "@shared/reach-owner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../storage", async () => (await import("./world-mocks")).storageMock());
@@ -31,6 +32,8 @@ import { createWorld, seedLead, seedProfile, userRow, ORG1, ORG2, type World } f
 const world = () => (globalThis as any).__world as World;
 const user = (over: Record<string, any> = {}) => userRow(over) as any;
 
+/** What is stored for an email to a shared inbox (hello@): the model's text plus the fixed "please pass it on" line (shared/reach-owner.ts). */
+const passed = (body: string) => withPassOn(body, { max: 1500 });
 const SUBJECT = "A quick note about your studio";
 const BODY = "Hello,\n\nI saw that your studio builds websites for local businesses in Bengaluru and has just taken on a second office. I build web and AI applications for small agencies, and I wondered whether that is something you are working on at the moment.\n\nWould a short reply or a quick chat be useful?\n\nBest,\nAsha Rao";
 /** A body that claims nothing about the sender: what a draft must look like when no offer is described. */
@@ -215,7 +218,7 @@ describe("the lead's page says what will happen before the click", () => {
     expect(r.ok).toBe(true);
     expect((r as any).fitStale).toBe(true);
     expect((r as any).messages).toHaveLength(1); // the draft is still there, word for word
-    expect((r as any).messages[0].body).toBe(BODY);
+    expect((r as any).messages[0].body).toBe(passed(BODY));
   });
 });
 

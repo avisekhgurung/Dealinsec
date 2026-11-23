@@ -16,7 +16,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../db";
 import { CHANNELS, CHANNEL_LABEL, type Channel } from "@shared/channels";
 import { buildDraftEvidence, type DraftEvidence, type EvidenceFinding } from "@shared/draft-evidence";
-import { SOCIAL_FIELDS, SOCIAL_KINDS, socialLinksFrom, type SocialLinks } from "@shared/social-links";
+import { SOCIAL_FIELDS, SOCIAL_KINDS, socialLinksFrom, withIndiaCode, type SocialLinks } from "@shared/social-links";
 import { addClaim, closeTicket, createTicket, getLead, readGate, writeGate } from "../services/leads";
 import { memberCan } from "@shared/permissions";
 
@@ -153,6 +153,8 @@ export interface LeadIntelligence {
     socialsCheckedAt: string | null;
     /** The lead's location as entered, so a local phone number can be given its country code. */
     country: string | null;
+    /** The company's size as text, when known ("11-50"): a small team's owner answers the phone, a bigger one's rarely does. */
+    size: string | null;
   };
   sources: { url: string; host: string; items: number }[];
   /** The Client Radar company this lead came from, when there is one. */
@@ -202,10 +204,14 @@ export async function leadIntelligence(user: Who, leadId: number, now = new Date
         phoneSource: phone ? ((phone as { source?: string | null }).source === "user" ? "you" : "website") : null,
         // A lead saved from Google Maps: the listing is where its current number is, when none is known here.
         listingUrl: claims.find((c) => c.field.trim().toLowerCase() === "listing" && !!c.evidenceUrl)?.evidenceUrl ?? null,
-        socials: Object.fromEntries(SOCIAL_KINDS.map((k) => [k, confirmed(SOCIAL_FIELDS[k])?.value ?? null])) as unknown as SocialLinks,
+        socials: Object.fromEntries(SOCIAL_KINDS.map((k) => {
+          const v = confirmed(SOCIAL_FIELDS[k])?.value ?? null;
+          return [k, k === "whatsapp" ? withIndiaCode(v, { location: lead.location, phone: phone?.value }) : v];
+        })) as unknown as SocialLinks,
         socialSources: Object.fromEntries(SOCIAL_KINDS.map((k) => [k, confirmed(SOCIAL_FIELDS[k])?.evidenceUrl ?? null])) as Record<keyof SocialLinks, string | null>,
         socialsCheckedAt: (() => { const e = got.detail.events.find((x) => x.kind === "contacts_checked"); return e ? new Date(e.createdAt as unknown as string).toISOString() : null; })(),
         country: lead.location ?? null,
+        size: lead.sizeHint ?? confirmed("team_size")?.value ?? null,
       },
       sources: Array.from(urls.entries()).map(([url, items]) => ({ url, host: host(url), items })).slice(0, 8),
       prospectId,

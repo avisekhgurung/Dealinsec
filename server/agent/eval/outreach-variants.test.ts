@@ -3,6 +3,7 @@
  * each, the person choosing one, and every safety rule holding across the batch — one unsent message per lead,
  * approval-by-hash untouched, do-not-contact and the list discarding pending versions, one batch = ONE AI draft.
  */
+import { withPassOn } from "@shared/reach-owner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../storage", async () => (await import("./world-mocks")).storageMock());
@@ -28,6 +29,8 @@ import { createWorld, seedLead, seedProfile, userRow, ORG1, type World } from ".
 const world = () => (globalThis as any).__world as World;
 const user = (over: Record<string, any> = {}) => userRow(over) as any;
 
+/** What is stored for an email to a shared inbox (hello@): the model's text plus the fixed "please pass it on" line (shared/reach-owner.ts). */
+const passed = (body: string) => withPassOn(body, { max: 1500 });
 const SUBJECT = "A quick note about Casa Alma Porto";
 const BODY = "Hello,\n\nI saw that Casa Alma runs boutique hotels in Lisbon and has just opened a second hotel in Porto. Congratulations. I help small hotel groups keep their client paperwork tidy, and I wondered whether that is something you are thinking about as you grow.\n\nWould a short reply or a quick chat be useful?\n\nBest,\nAsha Rao";
 const BODY2 = BODY.replace("Congratulations.", "Impressive.");
@@ -69,7 +72,7 @@ describe("writing the versions", () => {
     expect(r.variants.every((v) => v.status === "variant")).toBe(true);
     expect(new Set(r.variants.map((v) => v.variantGroup)).size).toBe(1);
     expect(r.variants[0].variantGroup).toBeTruthy();
-    expect(r.variants.map((v) => v.body)).toEqual([BODY, BODY2, BODY3]); // genuinely separate calls, one per strategy
+    expect(r.variants.map((v) => v.body)).toEqual([BODY, BODY2, BODY3].map(passed)); // genuinely separate calls, one per strategy
     expect(world().llmCalls.map((c: any) => c.promptVersion)).toEqual(["draft-v9:trigger", "draft-v9:problem", "draft-v9:direct"]);
     expect(rows()).toHaveLength(3);
     expect(world().leads.leads.find((x: any) => x.id === l.id)!.status).toBe("new"); // writing versions changes no stage

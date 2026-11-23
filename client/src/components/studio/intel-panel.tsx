@@ -13,6 +13,7 @@ import { StageBadge } from "@/components/leads/stage-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { scoreUrl, type LeadView } from "@/lib/leads";
 import { intelligenceUrl, type LeadIntelligence } from "@/lib/studio";
+import { mailboxKind } from "@shared/site-emails";
 import { SocialContactPaths } from "@/components/leads/social-contact-paths";
 
 import { cn } from "@/lib/utils";
@@ -111,7 +112,7 @@ export function IntelPanel({ lead, leadId }: { lead: LeadView; leadId: number })
           <Section title="Contact" testId="intel-contact">
             <ul className="space-y-1.5 text-sm">
               <li className="flex items-center gap-2"><User className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{intel.contact.name ? <span>{intel.contact.name}{intel.contact.role ? <span className="text-muted-foreground"> · {intel.contact.role}</span> : null}</span> : <span className="text-muted-foreground">No contact person found yet.</span>}</li>
-              <li className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{intel.contact.email ? <span className="min-w-0 truncate">{intel.contact.email}<span className="text-muted-foreground"> · {intel.contact.emailSource === "you" ? "you added it" : "found on their website"}</span></span> : <span className="text-muted-foreground">No email address yet.</span>}</li>
+              <li className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{intel.contact.email ? <span className="min-w-0 truncate">{intel.contact.email}<span className="text-muted-foreground"> · {intel.contact.emailSource === "you" ? "you added it" : "found on their website"}{mailboxKind(intel.contact.email, { name: intel.contact.name }) === "shared" ? " · shared inbox" : ""}</span></span> : <span className="text-muted-foreground">No email address yet.</span>}</li>
               {intel.contact.phone && <li className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /><span>{intel.contact.phone}<span className="text-muted-foreground"> · on their website (not confirmed as WhatsApp)</span></span></li>}
             </ul>
             <SocialContactPaths leadId={leadId} company={lead.companyName} location={location} contact={intel.contact} inStudio looking={!intel.contact.socialsCheckedAt && !!lead.website && !!intel.contact.socials} className="pt-2" />

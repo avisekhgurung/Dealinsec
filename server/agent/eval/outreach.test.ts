@@ -3,6 +3,7 @@
  * database's guarantees (one unsent message per lead; a status change applies only to the status the caller saw). Each case pins
  * down something a model, a click or a stale page must not be able to change.
  */
+import { withPassOn } from "@shared/reach-owner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../storage", async () => (await import("./world-mocks")).storageMock());
@@ -36,6 +37,8 @@ const nobody = () => ({ ...user(), orgRole: "CUSTOM", customPermissions: [] });
 /** Can see the pipeline but not change it. */
 const viewer = () => ({ ...user(), orgRole: "CUSTOM", customPermissions: ["ai.tasks"] });
 
+/** What is stored for an email to a shared inbox (hello@): the model's text plus the fixed "please pass it on" line (shared/reach-owner.ts). */
+const passed = (body: string) => withPassOn(body, { max: 1500 });
 const SUBJECT = "A quick note about Casa Alma Porto";
 const BODY = "Hello,\n\nI saw that Casa Alma runs boutique hotels in Lisbon and has just opened a second hotel in Porto. Congratulations. I help small hotel groups keep their client paperwork tidy, and I wondered whether that is something you are thinking about as you grow.\n\nWould a short reply or a quick chat be useful?\n\nBest,\nAsha Rao";
 let prompts: { role: string; content: string }[][] = [];
@@ -70,8 +73,9 @@ describe("writing a draft", () => {
   it("stores one draft for review, addressed from the company's own site, and sends nothing", async () => {
     const l = await researched();
     const m = await draft(l.id);
-    expect(m).toMatchObject({ status: "draft", subject: SUBJECT, body: BODY, to: "hello@casaalma.pt", toSource: "site", edited: false, createdBy: "user" });
-    expect(m.bodyHash).toBe(hashDraft(SUBJECT, BODY));
+    expect(m).toMatchObject({ status: "draft", subject: SUBJECT, body: passed(BODY), to: "hello@casaalma.pt", toSource: "site", edited: false, createdBy: "user" });
+    expect(m.bodyHash).toBe(hashDraft(SUBJECT, passed(BODY)));
+    expect(m.body).toMatch(/please pass it on to whoever is\.\n\nBest,/); // hello@ is a shared inbox
     expect(world().messages).toHaveLength(1);
     expect(world().messages[0].channel).toBe("manual");
     expect(world().messages[0].claimIds).toHaveLength(3); // the two facts and the guess it was written from; the address is not material
@@ -80,7 +84,7 @@ describe("writing a draft", () => {
   });
   it("an address the person recorded is used in preference to one found on the site", async () => {
     const l = await researched({ contactEmail: "owner@casaalma.pt" });
-    expect(await draft(l.id)).toMatchObject({ to: "owner@casaalma.pt", toSource: "lead" });
+    expect(await draft(l.id)).toMatchObject({ to: "owner@casaalma.pt", toSource: "lead", body: BODY }); // a person's own address: no "pass it on" line
   });
   it("traces the call (task, prompt version, tokens, cost) and records neither the prompt nor the draft", async () => {
     const l = await researched(); await draft(l.id);
@@ -241,7 +245,7 @@ describe("what the email says about the sender: only what their offer says, and 
     script(asJson(SUBJECT, body(middle)));
     const r = await draftOutreach(user(), l.id) as any;
     if (want === "ok") {
-      expect(r).toMatchObject({ ok: true, retried: false, message: { body: body(middle), status: "draft" } });
+      expect(r).toMatchObject({ ok: true, retried: false, message: { body: passed(body(middle)), status: "draft" } });
       expect(world().messages[0].promptVersion).toBe("draft-v9:trigger");
       return;
     }
@@ -311,7 +315,7 @@ describe("a saved client profile's tone and note", () => {
     expect(await draftOutreach(user(), l.id, {}, style())).toMatchObject({ ok: false, code: "draft_rejected", issues: ["unsupported_sender_claim"] });
     prompts = [];
     script(asJson(SUBJECT, body(middle)));
-    expect(await draftOutreach(user(), l.id, {}, style({ note: "We also build websites and booking apps for hotels." }))).toMatchObject({ ok: true, retried: false, message: { body: body(middle) } });
+    expect(await draftOutreach(user(), l.id, {}, style({ note: "We also build websites and booking apps for hotels." }))).toMatchObject({ ok: true, retried: false, message: { body: passed(body(middle)) } });
   });
   it("a note is not an offer: with nothing in 'What you do', a draft that describes the sender is still refused", async () => {
     world().profiles.delete(ORG1);
@@ -396,7 +400,7 @@ describe("what the model's draft must pass", () => {
       expect(prompts[1].at(-1)!.content).toMatch(/cannot be used/);
       expect(prompts[1].at(-1)!.content).toContain(checkDraft({ subject: SUBJECT, body }, { to: "hello@casaalma.pt", siteHost: "casaalma.pt" })[0].message); // told what to fix, not just that it failed
       expect(world().messages).toHaveLength(1);
-      expect(world().messages[0].body).toBe(BODY);  // the stored text is the good one
+      expect(world().messages[0].body).toBe(passed(BODY));  // the stored text is the good one
     });
     it(`...and if the second attempt also has ${what} nothing is stored`, async () => {
       const l = await researched();
@@ -500,7 +504,7 @@ describe("tenant isolation", () => {
     expect(code(await approveMessage(o, m.id, m.bodyHash))).toBe("not_found");
     expect(code(await markSent(o, m.id))).toBe("not_found");
     expect(code(await cancelMessage(o, m.id))).toBe("not_found");
-    expect(world().messages[0]).toMatchObject({ status: "draft", body: BODY });
+    expect(world().messages[0]).toMatchObject({ status: "draft", body: passed(BODY) });
   });
 });
 
@@ -556,7 +560,7 @@ describe("approval is of one text", () => {
   });
   it("an unchanged edit changes nothing", async () => {
     const l = await researched(); const m = await approved(l.id);
-    const r = await editDraft(user(), m.id, { subject: SUBJECT, body: BODY }) as any;
+    const r = await editDraft(user(), m.id, { subject: SUBJECT, body: passed(BODY) }) as any;
     expect(r.message.status).toBe("approved");
   });
   it("a sent, cancelled or already-sent message cannot be edited or approved", async () => {
@@ -784,7 +788,7 @@ describe("Mika improves a draft (Outreach Studio)", () => {
     script(asJson(SUBJECT, "Hello, our rates start at 499 dollars and we guarantee results. Visit www.example.com to book a call today please."));
     const r: any = await rewriteDraft(user(), m.id, { action: "professional", bodyHash: m.bodyHash });
     expect(r).toMatchObject({ ok: false, status: 422, code: "draft_rejected" });
-    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(BODY);
+    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(passed(BODY));
   });
   it("five improvements per message, then the person edits by hand; an unknown action is refused", async () => {
     const l = await researched();
@@ -816,7 +820,7 @@ describe("the chat tweak: Mika proposes in the chat, and the draft changes only 
     expect(prompts.at(-1)![1].content).toMatch(/<untrusted source="message">/);
     expect(prompts.at(-1)![1].content).toContain("Add a link to my product: https://ashastudio.com");
     // The stored draft is UNTOUCHED: nothing changed and nothing shows on the timeline but a quiet counter.
-    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(BODY);
+    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(passed(BODY));
     expect(events(l.id, "draft_rewritten")).toHaveLength(0);
     expect(events(l.id, "chat_tweak")[0].data).toEqual({ messageId: m.id, channel: "email" });
     expect(world().llmCalls.at(-1)).toMatchObject({ task: "draft", promptVersion: "rw-v1:chat" });
@@ -841,7 +845,7 @@ describe("the chat tweak: Mika proposes in the chat, and the draft changes only 
     script(asTweak(SUBJECT, LINKED.replace("ashastudio.com", "evil.example"), "Added a link."));
     const r: any = await tweakDraft(user(), m.id, { instruction: "Make the ending warmer", bodyHash: m.bodyHash });
     expect(r).toMatchObject({ ok: false, status: 422, code: "draft_rejected" });
-    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(BODY);
+    expect(world().messages.find((x) => x.id === m.id)!.body).toBe(passed(BODY));
     expect(events(l.id, "chat_tweak")).toHaveLength(0); // a refused version doesn't count against the chat
   });
   it("is counted apart from the five Improve actions, with its own limit", async () => {

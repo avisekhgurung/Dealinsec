@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestRoute, placeWord, socialContactPaths } from "./social-paths";
+import { placeWord, socialContactPaths } from "./social-paths";
 
 const q = (href: string) => decodeURIComponent(new URL(href).searchParams.get("q") ?? new URL(href).searchParams.get("query") ?? "");
 
@@ -50,17 +50,5 @@ describe("social contact paths", () => {
     expect(placeWord("Siliguri, West Bengal, India")).toBe("Siliguri");
     expect(placeWord("India")).toBeNull();
     expect(placeWord(null)).toBeNull();
-  });
-});
-
-describe("best route", () => {
-  it("prefers email, then a WhatsApp link, then profiles, then the form, then a LinkedIn search", () => {
-    expect(bestRoute({ email: "a@b.c", socials: { whatsapp: "+91" } }).channel).toBe("email");
-    expect(bestRoute({ socials: { whatsapp: "+919876543210", linkedin: "x" } }).channel).toBe("whatsapp");
-    expect(bestRoute({ phone: "+919876543210", phoneSource: "you", socials: { linkedin: "x" } }).channel).toBe("whatsapp");
-    expect(bestRoute({ phone: "+919876543210", phoneSource: "website", socials: { instagram: "x" } }).channel).toBe("instagram");
-    expect(bestRoute({ socials: { facebook: "p" } }).label).toBe("Facebook");
-    expect(bestRoute({ contactForm: "https://a/contact" })).toMatchObject({ channel: null, label: "Contact form" });
-    expect(bestRoute({})).toMatchObject({ channel: "linkedin" });
   });
 });

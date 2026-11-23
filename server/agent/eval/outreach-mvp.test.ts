@@ -3,6 +3,7 @@
  * do-not-contact list, outcomes after sending, and the rules no click, retry or other organization may get past.
  * Nothing here sends email: the world's outbox must stay empty throughout.
  */
+import { withPassOn } from "@shared/reach-owner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../storage", async () => (await import("./world-mocks")).storageMock());
@@ -39,6 +40,8 @@ const NOW = new Date("2026-10-14T10:00:00Z");
 const d = { now: () => NOW };
 const code = (r: any) => (r.ok ? "ok" : r.code);
 
+/** What is stored for an email to a shared inbox (hello@): the model's text plus the fixed "please pass it on" line (shared/reach-owner.ts). */
+const passed = (body: string) => withPassOn(body, { max: 1500 });
 const BODY = "Hello,\n\nI saw on your website that you are hiring a Senior SEO Strategist for your SaaS team. Congratulations on the growth. I help agencies like yours keep client agreements and invoices tidy as the team grows, and I wondered whether that is on your mind right now.\n\nWould a short reply be useful?\n\nBest,\nAsha Rao";
 let drafts = 0;
 const model = (fail: (prompt: string) => Error | null = () => null) => {
@@ -500,7 +503,7 @@ describe("Mika drafts from the opportunity plan", () => {
     expect(prompts.at(-1)).toMatch(/offers to make or prepare something/);
     expect(prompts.at(-1)).toMatch(/says what the sender is or does/);
     expect(prompts.at(-1)).not.toMatch(/Sample the sender offers/);   // asked for, but there is no offer to base it on
-    expect(r.message.body).toBe(NEUTRAL);
+    expect(r.message.body).toBe(withPassOn(NEUTRAL, { name: "Ana Silva", max: 1500 }));
   });
   it("without a plan there is no sample to offer, even when asked", async () => {
     capture();

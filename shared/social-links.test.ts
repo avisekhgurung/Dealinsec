@@ -28,3 +28,16 @@ describe("the company's own profiles, from its website's links", () => {
     expect(whatsappNumber("https://example.com/wa.me/91987")).toBeNull();
   });
 });
+
+describe("a WhatsApp link without the country code", () => {
+  it("gets +91 only when something else says it is Indian", async () => {
+    const { withIndiaCode } = await import("./social-links");
+    expect(withIndiaCode("+9986686318", { phone: "+91 99866 86318" })).toBe("+919986686318");
+    expect(withIndiaCode("+9986686318", { location: "Bengaluru, India" })).toBe("+919986686318");
+    expect(withIndiaCode("+9986686318", { location: "Indiana, USA", phone: "+1 317 555 0100" })).toBe("+9986686318");
+    expect(withIndiaCode("+9986686318", {})).toBe("+9986686318");
+    expect(withIndiaCode("+6581234567", { location: "Singapore" })).toBe("+6581234567");
+    expect(withIndiaCode("+919986686318", { location: "India" })).toBe("+919986686318");
+    expect(withIndiaCode(null, { location: "India" })).toBeNull();
+  });
+});

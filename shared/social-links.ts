@@ -42,3 +42,17 @@ export function socialLinksFrom(links: readonly { href: string }[]): SocialLinks
   out.linkedin ??= linkedinPerson;
   return out;
 }
+
+const INDIA = /\bindia\b|bharat|mumbai|delhi|bengaluru|bangalore|\bpune\b|chennai|kolkata|hyderabad|\bgoa\b|siliguri|jaipur|ahmedabad|gurugram|gurgaon|noida|\bkochi\b/i;
+/**
+ * A site's WhatsApp link often leaves out the country code ("wa.me/9986686318"), which opens a stranger's number
+ * abroad. A bare 10-digit Indian mobile gets +91 only when something else says it is Indian: the lead's location, or
+ * the same number with +91 on their own site. Any other number is returned as it is.
+ */
+export function withIndiaCode(whatsapp: string | null, i: { location?: string | null; phone?: string | null }): string | null {
+  const d = (whatsapp ?? "").replace(/\D/g, "");
+  if (!/^[6-9]\d{9}$/.test(d)) return whatsapp;
+  const phone = (i.phone ?? "").replace(/\D/g, "");
+  const loc = (i.location ?? "").trim();
+  return phone === `91${d}` || INDIA.test(loc) || /(^|,\s*)IN$/.test(loc) ? `+91${d}` : whatsapp;
+}

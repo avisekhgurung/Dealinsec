@@ -23,6 +23,8 @@ export interface CompletenessInput {
   gaps: number;
   /** Set aside by a check or by the person. */
   setAside: boolean;
+  /** The only address known is a shared inbox such as info@ (shared/site-emails.ts mailboxKind). */
+  sharedInbox?: boolean;
 }
 
 export interface Completeness {
@@ -57,6 +59,11 @@ function nextStep(i: CompletenessInput, has: Record<CompletenessKey, boolean>): 
   if (!has.fit) return "Research it again to check whether they fit who you serve.";
   if (!has.contact) return "Find a way to reach them: open the AI brief, or save it and use “Find contact on social”.";
   if (i.classification === "ready" || has.reason) {
+    if (i.sharedInbox) {
+      return has.decider
+        ? "Write the first message. The only address is a shared inbox, so try their LinkedIn first (“Find contact on social” on its lead page)."
+        : "Find the owner first: the only address is a shared inbox (use “Find contact on social” on its lead page). Then write the first message.";
+    }
     return has.decider ? "Write the first message." : "Write the first message. If you can, find the owner first (save it, then “Find contact on social”).";
   }
   return "Look for a reason to write now: research it again, or use “Look outside their website” in the AI brief.";

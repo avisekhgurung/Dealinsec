@@ -31,3 +31,11 @@ describe("prospect completeness", () => {
     expect(prospectCompleteness({ ...base, setAside: true }).next).toBeNull();
   });
 });
+
+describe("a shared inbox is not the owner", () => {
+  const ready = { classification: "ready" as const, fitVerdict: "strong", timing: "strong" as const, contact: "public" as const, gaps: 1, setAside: false, sharedInbox: true };
+  it("says to find the owner first, or the named decision-maker on LinkedIn", () => {
+    expect(prospectCompleteness({ ...ready, hasDecisionMaker: false }).next).toMatch(/^Find the owner first: the only address is a shared inbox/);
+    expect(prospectCompleteness({ ...ready, hasDecisionMaker: true }).next).toMatch(/try their LinkedIn first/);
+  });
+});

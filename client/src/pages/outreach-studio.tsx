@@ -160,7 +160,7 @@ export default function OutreachStudioPage() {
         <div id="studio-actions-col" className="min-w-0 scroll-mt-40">
           <div className="rounded-2xl border border-border/70 bg-card/60 p-4 shadow-sm lg:sticky lg:top-[150px]">
             <ActionsPanel
-              leadId={id} company={lead.companyName} channel={channel} current={current} leadEmail={lead.contactEmail ?? null}
+              leadId={id} company={lead.companyName} channel={channel} current={current} leadEmail={lead.contactEmail ?? contact?.email ?? null}
               doNotContact={!!lead.doNotContact} events={events} tickets={detail.data?.tickets ?? []} canEdit={writable} dirty={dirty}
               pendingTo={toFor(channel)} setPendingTo={(v) => setPendingTo((p) => ({ ...p, [channel]: v }))} refresh={refresh}
               suggested={suggested[channel] ?? null} looking={looking} listingUrl={contact?.listingUrl ?? null}

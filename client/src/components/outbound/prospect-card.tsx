@@ -8,7 +8,7 @@ import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { WriteMessageButton } from "@/components/outbound/write-message-button";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
-import { BadgeCheck, Check, CheckCircle2, CircleDashed, CircleHelp, Compass, ExternalLink, Flame, Lightbulb, Link2, UserCheck, UserRound, X, XCircle } from "lucide-react";
+import { BadgeCheck, Check, CheckCircle2, CircleDashed, CircleHelp, Compass, ExternalLink, Flame, Inbox, Lightbulb, Link2, UserCheck, UserRound, X, XCircle } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -121,7 +121,8 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
       {/* How it can be reached, kept apart from whether it fits; the person's own verdict; what their home page shows. */}
       <div className="flex flex-wrap items-center gap-1.5" data-testid="prospect-status-chips">
         {p.contact === "verified" && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" title="A named person's email: verified by the contact provider, or printed on the company's own website" data-testid="prospect-contact" data-state="verified"><BadgeCheck className="h-3 w-3" aria-hidden />Person's email</span>}
-        {p.contact === "public" && <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium" title="A business email or contact form found on their own site. Found, not verified." data-testid="prospect-contact" data-state="public"><Link2 className="h-3 w-3" aria-hidden />Public contact · not verified</span>}
+        {p.contact === "public" && p.inbox === "shared" && <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200" title="An address like info@ or sales@ on their own site. Anyone on their team may read it, so find the owner first if you can. Found, not verified." data-testid="prospect-contact" data-state="public" data-inbox="shared"><Inbox className="h-3 w-3" aria-hidden />Shared inbox · not the owner</span>}
+        {p.contact === "public" && p.inbox !== "shared" && <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium" title="A business email or contact form found on their own site. Found, not verified." data-testid="prospect-contact" data-state="public"><Link2 className="h-3 w-3" aria-hidden />Public contact · not verified</span>}
         {p.contact === "none" && <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground" data-testid="prospect-contact" data-state="none"><CircleDashed className="h-3 w-3" aria-hidden />No contact found yet</span>}
         {(p.siteSignals?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground" title={`${p.siteSignals!.join(". ")}. ${SITE_SIGNAL_NOTE}`} data-testid="prospect-site-signals">Website: {p.siteSignals!.length} observation{p.siteSignals!.length === 1 ? "" : "s"}</span>}
         {match && match.total > 0 && (
@@ -197,6 +198,7 @@ function Completeness({ p }: { p: Card }) {
   const c = prospectCompleteness({
     classification: p.classification, fitVerdict: p.fit?.verdict ?? null, timing: p.timing, contact: p.contact,
     hasDecisionMaker: !!p.decisionMaker, gaps: p.siteSignals?.length ?? 0, setAside: !!p.rejectReason,
+    sharedInbox: p.contact === "public" && p.inbox === "shared",
   });
   const known = c.items.filter((x) => x.have).map((x) => x.label);
   const missing = c.items.filter((x) => !x.have).map((x) => x.label);

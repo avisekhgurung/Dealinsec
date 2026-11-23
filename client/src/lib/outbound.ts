@@ -1,4 +1,5 @@
 import type { OpportunityPlan } from "@shared/prospect-intel";
+import type { MailboxKind } from "@shared/site-emails";
 import type { OpportunityScore } from "@shared/opportunity-score";
 import type { FeedbackRecord } from "@shared/prospect-feedback";
 /** Client Radar: the shapes the /api/outbound routes return, and their addresses. */
@@ -52,6 +53,8 @@ export interface ProspectCard {
   whyNow: Evidence | null; opportunity: Evidence | null; decisionMaker: Evidence | null; contactPerson?: Evidence | null; evidenceCount: number; leadId: number | null; researched: boolean;
   /** "verified": a provider-verified email; "public": a business email or confirmed contact form on their site (found, not verified). */
   contact?: "verified" | "public" | "none";
+  /** Who reads the best address on their site when it is "public" (shared/site-emails.ts); null = only a contact form. Older servers omit it. */
+  inbox?: MailboxKind | null;
   /** Observations from their home page's markup: hints, never proof of need. */
   siteSignals?: string[];
   /** Types of its confirmed, not-stale signals (checked against a saved profile's buying signals). */

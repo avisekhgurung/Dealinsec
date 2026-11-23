@@ -1,6 +1,6 @@
 /**
- * "Find contact on social" (shared/social-paths.ts): the best way to reach the company, then one link per place to
- * look for the owner — LinkedIn, Instagram, Facebook, their Google listing, WhatsApp, their contact page.
+ * "Find contact on social" (shared/social-paths.ts): the best way to reach the person who decides (shared/reach-owner.ts,
+ * which says when the address is only a shared inbox), then one link per place to look for the owner — LinkedIn, Instagram, Facebook, their Google listing, WhatsApp, their contact page.
  *
  * A link is either a profile their own website links to ("On their website") or a public Google search the person
  * opens themselves ("Search"). DealInSec doesn't log in to, read or store anything from these sites, and nothing is
@@ -9,9 +9,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ArrowRight, ExternalLink, Globe, MapPin } from "lucide-react";
+import { ArrowRight, ExternalLink, Globe, Inbox, MapPin, Phone } from "lucide-react";
 import { CHANNEL_LABEL, type Channel } from "@shared/channels";
-import { bestRoute, placeWord, socialContactPaths, type ContactPath } from "@shared/social-paths";
+import { reachPlan, type ReachStep } from "@shared/reach-owner";
+import { placeWord, socialContactPaths, type ContactPath } from "@shared/social-paths";
 import { ChannelIcon } from "@/components/studio/channel-selector";
 import { contactLinksUrl, intelligenceUrl, isShownChannel, type LeadIntelligence } from "@/lib/studio";
 import { detailUrl, leadCall } from "@/lib/leads";
@@ -46,6 +47,28 @@ function PathIcon({ p }: { p: ContactPath }) {
   return <ChannelIcon channel={p.channel} size={14} />;
 }
 
+/** What the best step opens (a search, a profile, the dialler) and, away from the message page, its message. */
+function StepLinks({ step, leadId, inStudio }: { step: ReachStep; leadId: number; inStudio: boolean }) {
+  const writeTo: Channel | null = step.channel && isShownChannel(step.channel) ? step.channel : null;
+  const link = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-2 hover:underline sm:min-h-0 sm:text-xs";
+  const tel = step.href?.startsWith("tel:");
+  if (!step.href && (inStudio || !writeTo)) return null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-4">
+      {step.href && step.action && (
+        <a href={step.href} {...(tel ? {} : { target: "_blank", rel: "noopener noreferrer nofollow" })} className={link} data-testid="reach-open">
+          {tel ? <Phone className="h-3 w-3" aria-hidden /> : null}{step.action}{tel ? null : <ExternalLink className="h-3 w-3" aria-hidden />}
+        </a>
+      )}
+      {!inStudio && writeTo && (
+        <Link href={`/leads/${leadId}/outreach?channel=${writeTo}`} className={link} data-testid="social-best-write">
+          Write {/^[aeiou]/i.test(CHANNEL_LABEL[writeTo]) ? "an" : "a"} {CHANNEL_LABEL[writeTo] === "Messenger" ? "Facebook" : CHANNEL_LABEL[writeTo]} message<ArrowRight className="h-3 w-3" aria-hidden />
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export interface SocialContactPathsProps {
   leadId: number;
   company: string;
@@ -63,8 +86,12 @@ export function SocialContactPaths({ leadId, company, location, contact, inStudi
     listingUrl: contact?.listingUrl ?? null, contactForm: contact?.contactForm ?? null,
   });
   if (!paths.length) return null;
-  const best = bestRoute({ email: contact?.email, phone: contact?.phone, phoneSource: contact?.phoneSource ?? null, socials: contact?.socials ?? null, contactForm: contact?.contactForm ?? null });
-  const writeTo: Channel | null = best.channel && isShownChannel(best.channel) ? best.channel : null;
+  const plan = reachPlan({
+    company, email: contact?.email, emailTied: contact?.emailSource === "you", contactName: contact?.name, contactRole: contact?.role, size: contact?.size,
+    phone: contact?.phone, phoneSource: contact?.phoneSource ?? null, socials: contact?.socials ?? null, contactForm: contact?.contactForm ?? null,
+  });
+  const [best, ...rest] = plan.steps;
+  const next = rest.slice(0, 2);
   return (
     <section className={cn("space-y-2.5", className)} data-testid="social-contact-paths" aria-labelledby={`social-paths-h-${leadId}`}>
       <div>
@@ -72,13 +99,24 @@ export function SocialContactPaths({ leadId, company, location, contact, inStudi
         <p className="text-xs text-muted-foreground">Look for the owner or the person who decides. Links open in a new tab.</p>
       </div>
 
-      <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm" data-testid="social-best-route">
+      {plan.note && contact?.email && (
+        <p className="flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" data-testid="reach-mailbox-note" data-kind={plan.mailbox}>
+          <Inbox className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0"><span className="break-all font-semibold">{contact.email}</span> · {plan.note}</span>
+        </p>
+      )}
+
+      <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm" data-testid="social-best-route" data-step={best.key}>
         <p><span className="text-muted-foreground">Best way to reach them: </span><span className="font-semibold">{best.label}</span></p>
         <p className="text-xs text-muted-foreground">{best.why}</p>
-        {!inStudio && writeTo && (
-          <Link href={`/leads/${leadId}/outreach?channel=${writeTo}`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary sm:min-h-0 sm:text-xs underline-offset-2 hover:underline" data-testid="social-best-write">
-            Write a {CHANNEL_LABEL[writeTo] === "Messenger" ? "Facebook" : CHANNEL_LABEL[writeTo]} message<ArrowRight className="h-3 w-3" aria-hidden />
-          </Link>
+        <StepLinks step={best} leadId={leadId} inStudio={inStudio} />
+        {next.length > 0 && (
+          <div className="mt-1.5 border-t border-primary/15 pt-1.5" data-testid="reach-next-steps">
+            <p className="text-[11px] font-semibold text-muted-foreground">If that doesn't work</p>
+            <ol className="mt-0.5 space-y-1 text-xs">
+              {next.map((x, n) => <li key={x.key} data-testid={`reach-step-${x.key}`}><span className="text-muted-foreground">{n + 2}.</span> <span className="font-medium">{x.label}.</span> <span className="text-muted-foreground">{x.why}</span></li>)}
+            </ol>
+          </div>
         )}
       </div>
 

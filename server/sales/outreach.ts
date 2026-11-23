@@ -26,7 +26,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { checkDraft, checkStructure, gapIssues, issuesForRetry, lossIssues, offerDescribed, personSupplied, scopeIssues, type Issue } from "@shared/outreach-check";
+import { checkDraft, checkStructure, gapIssues, issuesForRetry, lossIssues, offerDescribed, personSupplied, scopeIssues, type Issue, LIMITS } from "@shared/outreach-check";
 import { basisOf, buildDraftEvidence, distinctLeads, type DraftEvidence, type EvidenceFinding, type EvidenceItem } from "@shared/draft-evidence";
 import { MAX_VARIANTS, selectStrategies, type OutreachStrategy, type StrategyChoice } from "@shared/outreach-strategy";
 import { scoreDraft, type Scorecard } from "@shared/draft-scorecard";
@@ -51,6 +51,8 @@ import { REWRITES_PER_MESSAGE, REWRITE_ACTIONS, TWEAKS_PER_MESSAGE, TWEAK_MAX, T
 import { relatedKnowledge } from "../services/knowledge";
 import { createTicket, fail, getLead, moveLead, readGate, updateLead, writeGate, type Result, type Who } from "../services/leads";
 import { storage } from "../storage";
+import { mailboxKind } from "@shared/site-emails";
+import { withPassOn } from "@shared/reach-owner";
 import { draftSystemPrompt, draftUserMessage, versionFor, type DraftInput } from "./outreach-prompt";
 import { REPLY_ANSWER_VERSION, replySubject, replySystemPrompt, replyUserMessage } from "./reply-prompt";
 import { REPLY_INTENTS, REPLY_NOTE_MAX, REPLY_TEXT_MAX, REPLY_TEXT_MIN, classifyIntent, intentEffect, type ReplyIntent } from "@shared/reply-intent";
@@ -452,6 +454,8 @@ async function writeOne(user: Who, leadId: number, p: PreparedDraft, strategy: S
     retried = true;
     messages.push({ role: "assistant", content: reply.content ?? "" }, { role: "user", content: `That draft cannot be used. Fix these problems and return the JSON object again:\n${issuesForRetry(issues)}` });
   }
+  // To a shared inbox (info@, sales@) whoever opens it is rarely the owner, so the email asks for it to be passed on.
+  if (draft && !issues.length && mailboxKind(p.to.address, { name: p.input.greetName }) === "shared") draft = { ...draft, body: withPassOn(draft.body, { name: p.input.greetName, max: LIMITS.bodyMax }) };
   return { draft: issues.length ? null : draft, issues, retried };
 }
 

@@ -12,7 +12,7 @@ import { describeIcp, icpSchema, mergeIcp, parseIcpFallback, searchStrategies, w
 import { normalizeAngle, type Angle, type OpportunityPlan } from "@shared/prospect-intel";
 import { scoreOpportunity, weightsFrom, type CitedFinding, type OpportunityScore } from "@shared/opportunity-score";
 import { FRESHNESS_LABEL, PROSPECT_CLASS_LABEL, REJECT_LABEL, SIGNAL_LABEL, TIMING_LABEL, dateLabel, isContactFormRoute, isDecisionMaker, isSignalType, readiness, runBudget, signalDating, timingOf, type FindingLike, type ProspectClass, type RejectReason, type Timing, hasVerifiedEmail } from "@shared/prospect";
-import { usableEmailStatus } from "@shared/site-emails";
+import { mailboxKind, usableEmailStatus, type MailboxKind } from "@shared/site-emails";
 import type { ProspectFindingRow, ProspectRow, ProspectRunRow } from "@shared/schema";
 import { parseJsonObject } from "../agent/extraction";
 import { agentLog } from "../agent/log";
@@ -235,6 +235,8 @@ export interface ProspectCard {
    * "public" = a business email or a confirmed contact form on their own site (found, not verified); "none" = neither yet.
    */
   contact: "verified" | "public" | "none";
+  /** Who is likely to read the best address on their site (shared/site-emails.ts mailboxKind); null = no address, or only a form. */
+  inbox: MailboxKind | null;
   /** Deterministic observations from their home page's markup (shared/site-signals.ts): hints, never proof of need. */
   siteSignals: string[];
   /** Types of its confirmed signals that are not over a year old: what a saved profile's buying signals are checked against (shared/acquisition-profile.ts profileMatch). */
@@ -284,6 +286,13 @@ function bestPerson(fs: ProspectFindingRow[]): ProspectFindingRow | null {
   })[0] ?? null;
 }
 
+const MAILBOX_ORDER: MailboxKind[] = ["named", "owner", "unnamed", "free", "shared"];
+/** The most personal of the addresses their site shows: "shared" only when every one of them is a shared inbox. */
+function bestMailbox(fs: ProspectFindingRow[]): MailboxKind | null {
+  const kinds = fs.filter((f) => f.kind === "fact" && f.type === "business_email" && f.status === "confirmed").map((f) => mailboxKind(f.value));
+  return MAILBOX_ORDER.find((k) => kinds.includes(k)) ?? null;
+}
+
 export function prospectCard(p: ProspectRow, fs: ProspectFindingRow[], now: Date, item?: { id: number; stage: string; errorCode: string | null }): ProspectCard {
   const prof = (p.profile ?? {}) as Record<string, { value: string } | undefined>;
   const reason = (item?.stage === "rejected" ? item.errorCode : p.status === "rejected" ? p.rejectReason : null) as RejectReason | null;
@@ -302,6 +311,7 @@ export function prospectCard(p: ProspectRow, fs: ProspectFindingRow[], now: Date
     evidenceCount: fs.filter((f) => f.kind !== "opportunity" && f.kind !== OUTSIDE_KIND).length, leadId: p.leadId, researched: fs.some((f) => f.batch === "research"),
     contact: fs.some((f) => hasVerifiedEmail(likeOf(f))) ? "verified"
       : fs.some((f) => (f.kind === "fact" && f.type === "business_email" && f.status === "confirmed") || isContactFormRoute(likeOf(f))) ? "public" : "none",
+    inbox: bestMailbox(fs),
     siteSignals: fs.filter((f) => f.kind === "fact" && f.type === "site_signal").map((f) => f.value),
     signalTypes: Array.from(new Set(fs.filter((f) => f.kind === "signal" && f.status === "confirmed" && isSignalType(f.type) && signalDating(likeOf(f), now).band !== "stale").map((f) => f.type))),
   };

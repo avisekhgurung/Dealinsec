@@ -3,6 +3,7 @@
  * What each case pins down is a boundary that must not move: what always asks, what the agent can never do (send),
  * that an approval is of the exact text on the card, and that a refusal is honest instead of worked around.
  */
+import { withPassOn } from "@shared/reach-owner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The full outreach suite (shared/flags.ts OUTREACH_SUITE_HIDDEN = false) is what this file pins, whatever the flag says
@@ -39,6 +40,8 @@ import { createWorld, seedLead, seedProfile, userRow, ORG1, ORG2, type World } f
 const world = () => (globalThis as any).__world as World;
 const OWNER = () => world().users.get("u1")!;
 const user = (over: Record<string, any> = {}) => userRow(over) as any;
+/** What is stored for an email to a shared inbox (hello@): the model's text plus the fixed "please pass it on" line (shared/reach-owner.ts). */
+const passed = (body: string) => withPassOn(body, { max: 1500 });
 const SUBJECT = "A quick note about Casa Alma Porto";
 const BODY = "Hello,\n\nI saw that Casa Alma runs boutique hotels in Lisbon and has just opened a second hotel in Porto. Congratulations. I help small hotel groups keep their client paperwork tidy, and I wondered whether that is something you are thinking about as you grow.\n\nWould a short reply or a quick chat be useful?\n\nBest,\nAsha Rao";
 let drafts = 0;
@@ -232,7 +235,7 @@ describe("approve_outreach", () => {
     expect(message().status).toBe("draft");
     const card = [...store.approvals.values()][0].preview as any;
     expect(card.lines.map((x: any) => x.label)).toEqual(["To", "Subject", "Message"]);
-    expect(card.lines.find((x: any) => x.label === "Message").value).toBe(BODY);
+    expect(card.lines.find((x: any) => x.label === "Message").value).toBe(passed(BODY));
     expect(card.lines.find((x: any) => x.label === "To").value).toBe("hello@casaalma.pt");
     expect(card.effects.join(" ")).toMatch(/not sent by this approval/);
     await approve(store, firstApproval(store));

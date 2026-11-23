@@ -43,7 +43,7 @@ export interface LeadIntelligence {
     name: string | null; role: string | null; email: string | null; emailSource: "you" | "website" | null; phone: string | null; contactForm: string | null;
     /** Older servers omit these. `phoneSource` "you" = the person typed the number; `listingUrl` = the lead's Google Maps listing. */
     phoneSource?: "you" | "website" | null; listingUrl?: string | null;
-    socials?: SocialLinks; socialSources?: Record<keyof SocialLinks, string | null>; socialsCheckedAt?: string | null; country?: string | null;
+    socials?: SocialLinks; socialSources?: Record<keyof SocialLinks, string | null>; socialsCheckedAt?: string | null; country?: string | null; size?: string | null;
   };
   sources: { url: string; host: string; items: number }[];
   prospectId: number | null;

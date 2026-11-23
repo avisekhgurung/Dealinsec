@@ -7,9 +7,7 @@
  *  - a public search the person opens in their own browser: a Google search limited to that site, or a Google Maps
  *    search, labelled "Search". DealInSec fetches none of these and stores nothing from them.
  *
- * `bestRoute` picks one way to reach them, in the order a reply is most likely: an email address, a WhatsApp number,
- * a LinkedIn profile, Instagram, Facebook, the contact form, and last a LinkedIn search for the owner.
- * Pure: no network, no model.
+ * Which of them to try first is shared/reach-owner.ts. Pure: no network, no model.
  */
 import type { Channel } from "./channels";
 import type { SocialLinks } from "./social-links";
@@ -49,6 +47,12 @@ export function placeWord(location: string | null | undefined): string | null {
   return first && first.length <= 40 && !/^(india|remote|online|worldwide)$/i.test(first) ? first : null;
 }
 
+/** A public search, in the person's own browser, for the owner's LinkedIn profile (or the known contact's). */
+export function ownerSearchUrl(company: string, personName?: string | null): string {
+  const person = personName?.trim(), c = company.replace(/\s+/g, " ").trim();
+  return google(person ? `site:linkedin.com/in ${quoted(person)} ${quoted(c)}` : `site:linkedin.com/in ${quoted(c)} (owner OR founder OR director OR partner)`);
+}
+
 export function socialContactPaths(i: PathsInput): ContactPath[] {
   const company = i.company.replace(/\s+/g, " ").trim();
   if (!company) return [];
@@ -62,7 +66,7 @@ export function socialContactPaths(i: PathsInput): ContactPath[] {
   out.push({
     kind: "linkedin_owner",
     label: person ? `Find ${person} on LinkedIn` : "Find the owner on LinkedIn",
-    href: google(person ? `site:linkedin.com/in ${quoted(person)} ${quoted(company)}` : `site:linkedin.com/in ${quoted(company)} (owner OR founder OR director OR partner)`),
+    href: ownerSearchUrl(company, person),
     found: false, channel: "linkedin",
   });
   out.push(s.linkedin && s.linkedin.includes("/company/")
@@ -82,19 +86,4 @@ export function socialContactPaths(i: PathsInput): ContactPath[] {
   const form = httpOnly(i.contactForm);
   if (form) out.push({ kind: "contact_page", label: "Their contact page", href: form, found: true, channel: null });
   return out;
-}
-
-export interface BestRoute { channel: Channel | null; label: string; why: string }
-
-export function bestRoute(i: { email?: string | null; phone?: string | null; phoneSource?: "you" | "website" | null; socials?: Partial<SocialLinks> | null; contactForm?: string | null }): BestRoute {
-  const s = i.socials ?? {};
-  if (i.email) return { channel: "email", label: "Email", why: "You have an email address for them." };
-  if (s.whatsapp) return { channel: "whatsapp", label: "WhatsApp", why: "Their website links a WhatsApp chat." };
-  if (i.phone && i.phoneSource === "you") return { channel: "whatsapp", label: "WhatsApp", why: "You added their number. Check it is on WhatsApp." };
-  if (s.linkedin) return { channel: "linkedin", label: "LinkedIn", why: "Their website links a LinkedIn page. Look for the owner there." };
-  if (s.instagram) return { channel: "instagram", label: "Instagram", why: "Their website links an Instagram account." };
-  if (s.facebook) return { channel: "messenger", label: "Facebook", why: "Their website links a Facebook page." };
-  if (i.phone) return { channel: "whatsapp", label: "WhatsApp", why: "Their website shows a phone number. Check it is on WhatsApp." };
-  if (i.contactForm) return { channel: null, label: "Contact form", why: "Their website has a contact form." };
-  return { channel: "linkedin", label: "LinkedIn", why: "No address or profile found yet. Search LinkedIn for the owner." };
 }

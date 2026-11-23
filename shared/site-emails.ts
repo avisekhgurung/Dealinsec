@@ -164,3 +164,29 @@ export function classifySiteEmails(found: { email: string; url: string }[], comp
   }
   return out;
 }
+
+/**
+ * Who is likely to read an address, judged from the address alone (and the contact's name, when one is known):
+ *   named    it spells out the contact's name, or the lead ties it to that contact (`tied`)
+ *   owner    a title mailbox: founder@, ceo@, owner@ …
+ *   shared   info@, sales@, or the company's own name: anyone on the team may read it
+ *   free     a Gmail / Yahoo / Rediffmail address: often a small business's main inbox
+ *   unnamed  looks like one person's own address, but whose isn't known
+ * A shared mailbox stays shared even when a contact's name sits beside it on the lead.
+ */
+export type MailboxKind = "named" | "owner" | "shared" | "free" | "unnamed";
+export function mailboxKind(email: string | null | undefined, i: { name?: string | null; tied?: boolean } = {}): MailboxKind | null {
+  const e = email ? clean(email) : null;
+  if (!e) return null;
+  const at = e.lastIndexOf("@");
+  const local = e.slice(0, at), domain = e.slice(at + 1);
+  if (i.name && personMatch(local, i.name) > 0) return "named";
+  // "info@", and "acme@acme.in": the company's own name is its front desk, not a person.
+  const squash = (s: string) => s.replace(/[^a-z0-9]/g, "");
+  const box = local.replace(/[._-]?\d+$/, "").replace(/[^a-z]/g, "");
+  const free = FREE_MAIL.has(domain);
+  if (ROLE.test(local) || (!free && squash(local) === squash(domain.split(".")[0]))) return "shared";
+  if (TITLE_BOX[box] && !free) return "owner";
+  if (i.tied && i.name?.trim()) return "named";
+  return free ? "free" : "unnamed";
+}

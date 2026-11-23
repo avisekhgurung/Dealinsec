@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { SIGN_IN_NEEDED, profileUrl, type ShortChannel } from "@shared/channels";
 import { SiGmail } from "react-icons/si";
+import { mailboxKind } from "@shared/site-emails";
 import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { Link } from "wouter";
 import { useSendFromGmail } from "@/lib/gmail";
@@ -273,7 +274,12 @@ export function ActionsPanel(p: ActionsPanelProps) {
 
       <Block title="Where it goes" testId="studio-destination">
         {isEmail ? (
-          destination ? <p className="break-all text-sm font-medium">{destination}</p> : <p className="text-sm text-muted-foreground">{DESTINATION.email.missing}</p>
+          destination ? (
+            <>
+              <p className="break-all text-sm font-medium">{destination}</p>
+              {mailboxKind(destination) === "shared" && <p className="text-xs text-amber-800 dark:text-amber-300" data-testid="studio-shared-inbox">A shared inbox, not the owner's own address. Mika's first email asks them to pass it on. For a better chance, see “Best way to reach them” under Research.</p>}
+            </>
+          ) : <p className="text-sm text-muted-foreground">{DESTINATION.email.missing}</p>
         ) : (
           <div className="space-y-1.5">
             <label htmlFor="studio-to" className="sr-only">{DESTINATION[p.channel].label}</label>
