@@ -14,6 +14,7 @@
  */
 import type { BlogPost } from "./blog";
 import { trendingNov22Posts } from "./blog-posts-trending-nov22";
+import { trendingNov24Posts } from "./blog-posts-trending-nov24";
 
 export interface TrendingHelpers {
   /** An inline call-to-action block that links to sign-up. */
@@ -467,5 +468,6 @@ ${sources(SRC.digiday, SRC.drum)}
         .replace("__CTA2__", h.cta("Research ten companies before 15 December", "Describe your ideal client, pick the countries, and get researched companies with a reason to reach out now. Start free, no card.")),
     },
     ...trendingNov22Posts(h),
+    ...trendingNov24Posts(h),
   ];
 }
