@@ -61,21 +61,24 @@ describe("who gets written to, and how", () => {
     expect(g.action).toBe("write");
   });
 
-  it("5. outside the target geography: weak, so it asks before spending a draft", () => {
+  it("5. outside the target geography: weak, still written, carefully", () => {
     const g = gate(INDIA_AGENCIES, { companyName: "Hudson Creative", industry: "Advertising", location: "Toronto, Canada", claims: sized("12 people") });
     expect(g.verdict).toBe("weak");
-    expect(g.action).toBe("confirm_first");
+    expect(g.action).toBe("write_anyway");
+    expect(g.agentSkips).toBe(true);
     expect(g.message).toMatch(/doesn't match your ideal client/);
-    expect(g.message).toMatch(/no AI draft was used/);
+    expect(g.message).toMatch(/Mika still writes, carefully/);
+    expect(fitCaution(g)).toMatch(/^This company does not match what the sender is usually looking for\. What doesn't match: /);
   });
 
-  it("6. an excluded business: refused outright, with the exclusion named", () => {
+  it("6. an excluded business: still written, carefully, with the exclusion named", () => {
     const g = gate(INDIA_AGENCIES, { companyName: "Royal Gambling", industry: "Gambling", location: "Mumbai" });
     expect(g.verdict).toBe("excluded");
-    expect(g.action).toBe("refuse");
+    expect(g.action).toBe("write_anyway");
+    expect(g.agentSkips).toBe(true);
     expect(g.excludedBy).toEqual(["gambling"]);
     expect(g.message).toContain("gambling");
-    expect(g.next).toMatch(/Shorten or remove that exclusion|archive the lead/);
+    expect(g.next).toMatch(/archive the lead/);
   });
 
   it("6b. an exclusion only matches the company's own words, never a word inside another", () => {
@@ -122,7 +125,7 @@ describe("who gets written to, and how", () => {
   it("a size criterion alone is enough to compare against: silence elsewhere is not a profile-wide blank", () => {
     const g = gate({ ...EMPTY_IDEAL_CLIENT, maxEmployees: 10 }, { companyName: "Big Co", industry: "Marketing", claims: sized("900 employees") });
     expect(g.verdict).toBe("weak");
-    expect(g.action).toBe("confirm_first");
+    expect(g.action).toBe("write_anyway");
   });
 
   it("the verdict never claims more than it compared: a match it could not check is not rounded up", () => {

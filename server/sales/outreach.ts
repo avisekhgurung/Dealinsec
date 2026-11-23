@@ -363,8 +363,9 @@ async function prepareDraft(user: Who, leadId: number, opts: DraftOpts, deps: Ou
   const locale = resolveLocaleSettings(org, user as any).locale;
   const verifiedFacts = claims.filter((c) => c.status === "confirmed").map((c) => ({ field: c.field, value: c.value }));
   const fit = draftFitGate(assessFit(ideal.ok ? ideal.profile : null, { ...lead, claims: verifiedFacts }, (m, c) => formatMoney(m, c, locale)));
-  if (fit.action === "refuse") return fail(409, "fit_excluded", fit.message, { fit });
-  if (fit.action === "confirm_first" && !(opts.confirmFit && opts.by !== "agent")) return fail(409, "fit_weak", fit.message, { fit });
+  // A person is never refused: a lead that doesn't match is written to carefully (fitCaution below). An AI coworker
+  // working on its own still skips it, because no person saw the warning.
+  if (opts.by === "agent" && fit.agentSkips) return fail(409, fit.verdict === "excluded" ? "fit_excluded" : "fit_weak", fit.message, { fit });
 
   // The plan's AI-draft allowance over 30 days: checked here so no model call is paid for a draft that couldn't be saved,
   // and again with the insert (under a per-workspace lock) so parallel requests can't pass it together.

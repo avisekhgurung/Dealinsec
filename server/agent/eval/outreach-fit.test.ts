@@ -75,50 +75,52 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
-describe("an excluded lead is never written to", () => {
-  it("refuses before the model is called, and spends no draft", async () => {
+// Founder's call, 24 Nov 2026: Mika writes for a person no matter what. A lead that doesn't match is written to
+// carefully, with the reason shown; only an AI coworker working on its own still skips it.
+describe("an excluded lead is still written to, carefully", () => {
+  it("writes it, tells the model not to assume a fit, and returns the warning", async () => {
     const l = await researched({ companyName: "Royal Gambling", industry: "Gambling" });
     const r = await draftOutreach(user(), l.id);
-    expect(code(r)).toBe("fit_excluded");
-    expect((r as any).fit).toMatchObject({ action: "refuse", verdict: "excluded", excludedBy: ["gambling"] });
-    expect((r as any).message).toContain("gambling");
-    expect(prompts).toHaveLength(0);   // nothing was asked of the model
+    expect(r.ok).toBe(true);
+    expect((r as any).fit).toMatchObject({ action: "write_anyway", verdict: "excluded", excludedBy: ["gambling"], agentSkips: true });
+    expect((r as any).fit.message).toContain("gambling");
+    expect(world().messages).toHaveLength(1);
+    expect(prompts[0][0].content).toMatch(/does not match what the sender is usually looking for/);
+    expect(prompts[0][0].content).toMatch(/do not mention any of this in the text/);
+  });
+
+  it("the three-versions route writes it the same way", async () => {
+    const l = await researched({ companyName: "Royal Gambling", industry: "Gambling" });
+    expect((await draftOutreachVariants(user(), l.id)).ok).toBe(true);
+    expect(prompts.length).toBeGreaterThan(0);
+    for (const m of prompts) expect(m[0].content).toMatch(/does not match what the sender is usually looking for/);
+  });
+
+  it("an AI coworker working on its own still skips it, before the model is called", async () => {
+    const l = await researched({ companyName: "Royal Gambling", industry: "Gambling" });
+    expect(code(await draftOutreach(user(), l.id, { by: "agent" }))).toBe("fit_excluded");
+    expect(prompts).toHaveLength(0);
     expect(world().messages).toHaveLength(0);
-  });
-
-  it("the person's own confirmation cannot lift an exclusion", async () => {
-    const l = await researched({ companyName: "Royal Gambling", industry: "Gambling" });
-    expect(code(await draftOutreach(user(), l.id, { by: "user", confirmFit: true }))).toBe("fit_excluded");
-    expect(prompts).toHaveLength(0);
-  });
-
-  it("the three-versions route is gated by exactly the same rule", async () => {
-    const l = await researched({ companyName: "Royal Gambling", industry: "Gambling" });
-    expect(code(await draftOutreachVariants(user(), l.id))).toBe("fit_excluded");
-    expect(prompts).toHaveLength(0);
   });
 });
 
-describe("a lead that doesn't match asks first", () => {
-  it("refuses once, without spending a draft, and says what didn't match", async () => {
+describe("a lead that doesn't match is written to, carefully", () => {
+  it("writes it without asking first, and says what didn't match", async () => {
     const l = await researched({ companyName: "Hudson Creative", industry: "Advertising", location: "Toronto, Canada" });
     const r = await draftOutreach(user(), l.id);
-    expect(code(r)).toBe("fit_weak");
-    expect((r as any).fit).toMatchObject({ action: "confirm_first", verdict: "weak" });
-    expect((r as any).fit.signals.some((s: any) => s.key === "location" && s.status === "mismatch")).toBe(true);
-    expect(prompts).toHaveLength(0);
-    expect(world().messages).toHaveLength(0);
-  });
-
-  it("writes it when the person confirms, and the draft still goes through every other check", async () => {
-    const l = await researched({ companyName: "Hudson Creative", industry: "Advertising", location: "Toronto, Canada" });
-    const r = await draftOutreach(user(), l.id, { by: "user", confirmFit: true });
     expect(r.ok).toBe(true);
+    expect((r as any).fit).toMatchObject({ action: "write_anyway", verdict: "weak" });
+    expect((r as any).fit.signals.some((s: any) => s.key === "location" && s.status === "mismatch")).toBe(true);
     expect(world().messages).toHaveLength(1);
-    expect((r as any).fit.verdict).toBe("weak");
+    expect(prompts[0][0].content).toMatch(/What doesn't match:/);
   });
 
-  it("an AI coworker's task cannot confirm on the person's behalf: the lead is reported, not written", async () => {
+  it("an older page's confirmFit changes nothing", async () => {
+    const l = await researched({ companyName: "Hudson Creative", industry: "Advertising", location: "Toronto, Canada" });
+    expect((await draftOutreach(user(), l.id, { by: "user", confirmFit: true })).ok).toBe(true);
+  });
+
+  it("an AI coworker's task still skips it, even if it says confirmFit: the lead is reported, not written", async () => {
     const l = await researched({ companyName: "Hudson Creative", industry: "Advertising", location: "Toronto, Canada" });
     expect(code(await draftOutreach(user(), l.id, { by: "agent", confirmFit: true }))).toBe("fit_weak");
     expect(prompts).toHaveLength(0);
@@ -176,14 +178,14 @@ describe("it is always THIS workspace's current profile", () => {
     expect((r as any).fit).toMatchObject({ action: "write", verdict: "no_profile" });
   });
 
-  it("the profile is re-read for every draft: an exclusion added now stops the next one", async () => {
+  it("the profile is re-read for every draft: an exclusion added now marks the next one", async () => {
     const first = await researched({ teamSize: "a team of 8" });
     expect((await draftOutreach(user(), first.id)).ok).toBe(true);
 
     const saved = await saveIdealClient(user(), { exclusions: ["marketing agency"] });
     expect(saved.ok).toBe(true);
     const second = await researched({ companyName: "Second Studio", industry: "Marketing agency", teamSize: "a team of 6" });
-    expect(code(await draftOutreach(user(), second.id))).toBe("fit_excluded");
+    expect((await draftOutreach(user(), second.id) as any).fit).toMatchObject({ verdict: "excluded", action: "write_anyway" });
   });
 
   it("raising the size cap now lets through what it refused a moment ago", async () => {
@@ -201,7 +203,7 @@ describe("the lead's page says what will happen before the click", () => {
     const l = await researched({ companyName: "Royal Gambling", industry: "Gambling" });
     const r = await listMessages(user(), l.id);
     expect(r.ok).toBe(true);
-    expect((r as any).fit).toMatchObject({ action: "refuse", verdict: "excluded" });
+    expect((r as any).fit).toMatchObject({ action: "write_anyway", verdict: "excluded" });
     expect((r as any).fitStale).toBe(false);
   });
 

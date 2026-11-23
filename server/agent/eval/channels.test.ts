@@ -508,6 +508,14 @@ describe("AI drafts on every channel: the sender is described only as their offe
     ["offer: a description that contradicts it", BOOKKEEPING, "I build websites for clinics.", "unsupported_sender_claim"],
     ["offer: an offer to make a mock-up", WEBSITES, "I could put together a quick mock-up of a booking page.", "unrequested_offer"],
   ];
+  // Founder's call, 24 Nov 2026: a lead that doesn't match the ideal client is still written to on every channel, carefully.
+  it.each(CHANNELS)("%s %s: a lead the person excluded is still written, and the model is told not to assume a fit", async (channel, kind) => {
+    seedProfile(world(), { ...WEBSITES, exclusions: ["clinic"] });
+    const r = await aiDraft(channel, kind, [NEUTRAL]);
+    expect(r).toMatchObject({ ok: true, message: { body: NEUTRAL } });
+    expect(prompts[0][0]).toMatch(/does not match what the sender is usually looking for/);
+    expect(prompts[0][0]).toMatch(/do not mention any of this in the text/);
+  });
   describe.each(CHANNELS)("%s %s", (channel, kind) => {
     it.each(CASES)("%s", async (_what, offer, middle, want) => {
       setOffer(offer);

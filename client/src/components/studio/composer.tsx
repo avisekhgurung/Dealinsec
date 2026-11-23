@@ -131,9 +131,9 @@ export function Composer(p: ComposerProps) {
     mutationFn: (how: "ai" | "versions" | "own") => {
       if (isEmail) {
         if (how === "own") return leadCall("POST", draftUrl(p.leadId), { write: "own", subject, body });
-        return leadCall("POST", draftUrl(p.leadId), how === "versions" ? { variants: true, confirmFit: fitConfirmed } : { confirmFit: fitConfirmed });
+        return leadCall("POST", draftUrl(p.leadId), how === "versions" ? { variants: true } : {});
       }
-      return leadCall("POST", channelDraftUrl(p.leadId), { channel: p.channel, kind, to: p.pendingTo.trim() || null, write: how === "own" ? "own" : "ai", premium, confirmFit: fitConfirmed, ...(how === "own" ? { text: body } : {}) });
+      return leadCall("POST", channelDraftUrl(p.leadId), { channel: p.channel, kind, to: p.pendingTo.trim() || null, write: how === "own" ? "own" : "ai", premium, ...(how === "own" ? { text: body } : {}) });
     },
     onSuccess: () => { setOwn(false); done(); },
     onError: (e) => { done(); fail("Mika couldn't write it")(e); },
@@ -172,12 +172,8 @@ export function Composer(p: ComposerProps) {
   const busy = write.isPending || save.isPending || rewrite.isPending || choose.isPending || discardVersions.isPending;
   const outOfDrafts = !!p.allowance?.out;
   const gap = isEmail ? gapNote(p.gap, p.hasWebsite) : null;
-  // The ideal-client verdict, said before a draft is spent. The verdict is about the lead, not the channel, and
-  // every channel's route now enforces the same gate, so it shows (and asks) on every tab.
+  // The ideal-client verdict, said before a draft is spent: a warning only. Mika writes on every tab whatever it says.
   const fit = p.fit ?? null;
-  const [fitConfirmed, setFitConfirmed] = useState(false);
-  useEffect(() => { setFitConfirmed(false); }, [p.leadId, fit?.verdict]);
-  const fitStops = fit?.action === "refuse" || (fit?.action === "confirm_first" && !fitConfirmed);
   const needsNumber = p.channel === "whatsapp" && !p.pendingTo.trim();
 
   /* ── versions to choose from (email) ── */
@@ -232,9 +228,7 @@ export function Composer(p: ComposerProps) {
               </div>
             )}
             {gap && <p className="text-sm" data-testid="studio-gap">{gap.why} <span className="text-muted-foreground">{gap.fix}</span></p>}
-            {!gap && fit && (fit.action === "refuse" || fit.action === "confirm_first") && (
-              <FitNotice fit={fit} confirmed={fitConfirmed} onConfirm={() => setFitConfirmed(true)} />
-            )}
+            {!gap && fit?.action === "write_anyway" && <FitNotice fit={fit} />}
             {!gap && fit?.verdict === "no_profile" && (
               <p className="text-sm text-muted-foreground" data-testid="studio-no-profile">
                 You haven't said what you offer yet, so Mika's message can't describe you or suggest a service.{" "}
@@ -244,8 +238,8 @@ export function Composer(p: ComposerProps) {
             {needsNumber && <p className="text-sm text-muted-foreground">First add their WhatsApp number under "Where it goes", with the country code.</p>}
             {p.canEdit && (
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => write.mutate("ai")} disabled={busy || !!gap || outOfDrafts || needsNumber || fitStops} title={fitStops ? fit?.message : undefined} data-testid="studio-write-ai">{write.isPending && write.variables === "ai" ? <Spin /> : <Sparkles className="mr-1.5 h-4 w-4" />}Write with Mika</Button>
-                {isEmail && <Button variant="outline" onClick={() => write.mutate("versions")} disabled={busy || !!gap || outOfDrafts || fitStops} title={fitStops ? fit?.message : "Three versions, each built on a different piece of research. Counts as one AI draft."} data-testid="studio-write-versions">{write.isPending && write.variables === "versions" ? <Spin /> : <Sparkles className="mr-1.5 h-4 w-4" />}3 versions</Button>}
+                <Button onClick={() => write.mutate("ai")} disabled={busy || !!gap || outOfDrafts || needsNumber} data-testid="studio-write-ai">{write.isPending && write.variables === "ai" ? <Spin /> : <Sparkles className="mr-1.5 h-4 w-4" />}Write with Mika</Button>
+                {isEmail && <Button variant="outline" onClick={() => write.mutate("versions")} disabled={busy || !!gap || outOfDrafts} title={"Three versions, each built on a different piece of research. Counts as one AI draft."} data-testid="studio-write-versions">{write.isPending && write.variables === "versions" ? <Spin /> : <Sparkles className="mr-1.5 h-4 w-4" />}3 versions</Button>}
                 <Button variant="ghost" onClick={() => setOwn(true)} disabled={busy || (isEmail && p.gap === "address")} data-testid="studio-write-own"><PenLine className="mr-1.5 h-4 w-4" />Write my own</Button>
               </div>
             )}

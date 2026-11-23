@@ -406,13 +406,12 @@ async function aiDraft(user: Who, lead: any, claims: any[], channel: ShortChanne
   const { getIdealClient } = await import("../services/ideal-client");
   const [org, ideal, style] = await Promise.all([storage.getOrganization(orgId), getIdealClient(user), styleOf(deps, orgId, lead.id)]);
 
-  // THE IDEAL-CLIENT GATE — the same one email drafts pass (server/sales/outreach.ts): a lead the person excluded
-  // refuses on every channel, not just email, and a weak fit asks first. Confirmed facts only; a guess can't exclude.
+  // THE IDEAL-CLIENT CHECK — the same one email drafts use (server/sales/outreach.ts). It never refuses a person: a
+  // lead that doesn't match is written to carefully (fitCaution). Confirmed facts only; a guess can't exclude.
   const locale = resolveLocaleSettings(org, user as any).locale;
   const verifiedFacts = claims.filter((c) => c.status === "confirmed").map((c) => ({ field: c.field, value: c.value }));
   const fit = draftFitGate(assessFit(ideal.ok ? ideal.profile : null, { ...lead, claims: verifiedFacts }, (m, c) => formatMoney(m, c, locale)));
-  if (fit.action === "refuse") return fail(409, "fit_excluded", fit.message, { fit });
-  if (fit.action === "confirm_first" && !confirmFit) return fail(409, "fit_weak", fit.message, { fit });
+  void confirmFit; // older pages still send it; nothing waits for it now
 
   const input: DraftInput = {
     sender: { name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || org?.name || "The team", business: org?.name ?? "" },
