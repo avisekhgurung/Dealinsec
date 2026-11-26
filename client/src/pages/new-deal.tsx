@@ -9,7 +9,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Copy, ExternalLink, Globe, Loader2, MessageCircle, Megaphone, PenTool, Plus, Sparkles, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, Loader2, MessageCircle, Megaphone, PenTool, Plus, Sparkles, Target, Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,11 +22,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { DEAL_TEMPLATES, buildDealTerms, addDaysIso, type DealTemplate } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
-const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, custom: Sparkles };
+const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
 
 const CreateDealPage = lazy(() => import("@/pages/create-deal"));
@@ -178,7 +179,7 @@ function QuickNewDeal() {
           <div className="grid sm:grid-cols-2 gap-3">
             {DEAL_TEMPLATES.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t)} data-testid={`template-${t.id}`}
-                className="group text-left rounded-2xl border bg-card p-4 flex items-center gap-3.5 hover:border-emerald-500 dark:hover:border-emerald-400/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-400/[0.05] hover:-translate-y-0.5 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all min-h-[76px]">
+                className={`${t.id === "custom" ? "sm:col-span-2 " : ""}group text-left rounded-2xl border bg-card p-4 flex items-center gap-3.5 hover:border-emerald-500 dark:hover:border-emerald-400/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-400/[0.05] hover:-translate-y-0.5 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all min-h-[76px]`}>
                 {(() => { const Icon = TEMPLATE_ICON[t.id] ?? Sparkles; return (
                   <span className="dis-stat-icon !w-11 !h-11 !rounded-xl shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 transition-colors group-hover:bg-emerald-500/20"><Icon className="w-5 h-5" /></span>
                 ); })()}
@@ -189,7 +190,11 @@ function QuickNewDeal() {
               </button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">Monthly or hourly work? <Link href="/deals/new/full" className="font-semibold text-primary hover:underline">Use the full form</Link></p>
+          {/* The long form (11 billing types) is hidden while the one link is the product: the cards above cover one
+              price plus an advance, monthly work included. It stays at /deals/new/full and for prefilled deals. */}
+          {!CLIENT_FINDER_HIDDEN && (
+            <p className="text-xs text-muted-foreground">Monthly or hourly work? <Link href="/deals/new/full" className="font-semibold text-primary hover:underline">Use the full form</Link></p>
+          )}
         </div>
       )}
 

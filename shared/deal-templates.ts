@@ -76,7 +76,36 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "travel outside the city, printed albums, and extra hours",
   },
   {
-    id: "custom", label: "Something else", blurb: "Start from blank",
+    id: "writing", label: "Content writing", blurb: "Blog posts, website copy or articles",
+    dealType: "Writing", serviceCategory: "content_production", titleHint: "Blog posts for Green Leaf Cafe",
+    deliverables: [
+      { platform: "Writing", contentType: "Blog posts, about 1,000 words each", quantity: 4, frequency: "One-time" },
+    ],
+    days: 14, revisions: 2, advancePercent: 50,
+    notIncluded: "photos or design, uploading to the website, and paid research tools",
+  },
+  {
+    id: "app", label: "App / software", blurb: "Build an app or software tool",
+    dealType: "Development", serviceCategory: "software_dev", titleHint: "Booking app for FitZone Gym",
+    deliverables: [
+      { platform: "Software", contentType: "App built to the agreed feature list", quantity: 1, frequency: "One-time" },
+      { platform: "Software", contentType: "Testing and launch", quantity: 1, frequency: "One-time" },
+    ],
+    days: 45, revisions: 2, advancePercent: 50,
+    notIncluded: "app store, server and paid tool fees, features not on the agreed list, and support after launch",
+  },
+  {
+    id: "ads", label: "Marketing & ads", blurb: "Google or Meta ads, run for a month",
+    dealType: "Marketing", serviceCategory: "paid_ads", titleHint: "Google ads for Sharma Dental, March",
+    deliverables: [
+      { platform: "Ads", contentType: "Ad campaigns set up and managed", quantity: 1, frequency: "Per month" },
+      { platform: "Ads", contentType: "Monthly results report", quantity: 1, frequency: "Per month" },
+    ],
+    days: 30, revisions: 1, advancePercent: 50,
+    notIncluded: "the ad budget paid to Google or Meta, photo or video shoots, and website changes",
+  },
+  {
+    id: "custom", label: "Any other work", blurb: "Consulting, tuition, repairs, anything. Start blank",
     dealType: "Custom", serviceCategory: null, titleHint: "What you'll do for the client",
     deliverables: [{ platform: "Service", contentType: "", quantity: 1, frequency: "One-time" }],
     days: 14, revisions: 2, advancePercent: 50,
