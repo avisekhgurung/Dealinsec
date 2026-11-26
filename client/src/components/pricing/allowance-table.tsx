@@ -8,24 +8,26 @@ import { SOCIAL_INTENT_HIDDEN } from "@shared/flags";
 import { Check } from "lucide-react";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS } from "@shared/ai-league";
-import { PRO_INCLUDED_SEATS } from "@shared/permissions";
+import { PRO_INCLUDED_SEATS, STARTER_INCLUDED_SEATS } from "@shared/permissions";
 import { MAX_QUANTITY as LIST_MAX_COMPANIES } from "@shared/icp";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 
 const OB = OUTBOUND_ALLOWANCE_DEFAULTS;
 const LG = LEAGUE_ALLOWANCE_DEFAULTS;
 
-const ROWS: { what: string; note?: string; free: string; pro: string }[] = [
+const ROWS: { what: string; note?: string; free: string; starter: string; pro: string }[] = [
   {
     what: "Deep searches",
     note: `Up to ${OB.free.maxCompanies} companies each, researched in full`,
     free: `${OB.free.monthlySearches}`,
+    starter: `${OB.starter.monthlySearches}`,
     pro: `${OB.pro.monthlySearches}`,
   },
   {
     what: "Bulk lists",
     note: `Up to ${LIST_MAX_COMPANIES} real, checked companies each — nothing researched yet`,
     free: `${OB.free.monthlyLists}`,
+    starter: `${OB.starter.monthlyLists}`,
     pro: `${OB.pro.monthlyLists}`,
   },
   // Out of the product while shared/flags.ts SOCIAL_INTENT_HIDDEN is on: a price table must not sell what the app no longer shows.
@@ -33,47 +35,54 @@ const ROWS: { what: string; note?: string; free: string; pro: string }[] = [
     what: "Social Intent scans",
     note: "Public posts where someone asks for your kind of work",
     free: `${OB.free.monthlySocialScans}`,
+    starter: `${OB.starter.monthlySocialScans}`,
     pro: `${OB.pro.monthlySocialScans}`,
   }]),
   {
     what: "Companies researched in depth",
     note: "Across all your searches — a bulk list spends none until you research one",
     free: `${OB.free.monthlyProspects}`,
+    starter: `${OB.starter.monthlyProspects}`,
     pro: `${OB.pro.monthlyProspects}`,
   },
   {
     what: "AI outreach drafts",
     note: "Email, WhatsApp, LinkedIn, Instagram, X and Messenger",
     free: `${OB.free.monthlyDrafts}`,
+    starter: `${OB.starter.monthlyDrafts}`,
     pro: `${OB.pro.monthlyDrafts}`,
   },
   {
     what: "In-app sends",
     note: "Emails sent from DealInSec through your connected email, and WhatsApp Business messages. Copying a message or opening it in Gmail, WhatsApp or your email app is never counted",
     free: `${OB.free.monthlySends}`,
+    starter: `${OB.starter.monthlySends}`,
     pro: `${OB.pro.monthlySends}`,
   },
   {
     what: "AI helper tasks",
     note: "Nibo and Mika, running in the background",
     free: `${LG.free.monthlyRuns}`,
+    starter: `${LG.starter.monthlyRuns}`,
     pro: `${LG.pro.monthlyRuns}`,
   },
   {
     what: "Team members",
     note: "A standing count, not a monthly one",
     free: "1",
+    starter: `${STARTER_INCLUDED_SEATS}`,
     pro: `${PRO_INCLUDED_SEATS}`,
   },
   {
     what: DEAL_SUITE_LABEL,
     note: "Deals, quotations, agreements signed online, invoices, payment tracking",
     free: "Free, no cap",
+    starter: "Free, no cap",
     pro: "Free, no cap",
   },
 ];
 
-/** The full Free-vs-Pro allowance table, one row per metered thing plus the unmetered Deal Suite. */
+/** The full Free, Starter and Pro allowance table, one row per metered thing plus the unmetered Deal Suite. */
 export function PlanAllowanceTable({ className = "" }: { className?: string }) {
   return (
     <div
@@ -95,7 +104,10 @@ export function PlanAllowanceTable({ className = "" }: { className?: string }) {
               <th scope="col" className="w-14 py-2 pr-3 text-xs font-bold uppercase tracking-wider text-neutral-500 sm:w-24">
                 Free
               </th>
-              <th scope="col" className="w-20 py-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 sm:w-28">
+              <th scope="col" className="w-16 py-2 pr-3 text-xs font-bold uppercase tracking-wider text-neutral-500 sm:w-24">
+                Starter
+              </th>
+              <th scope="col" className="w-14 py-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 sm:w-24">
                 Pro
               </th>
             </tr>
@@ -108,6 +120,7 @@ export function PlanAllowanceTable({ className = "" }: { className?: string }) {
                   {r.note && <span className="block text-xs text-neutral-500">{r.note}</span>}
                 </td>
                 <td className="py-2.5 pr-3 font-semibold tabular-nums text-neutral-700 dark:text-neutral-300">{r.free}</td>
+                <td className="py-2.5 pr-3 font-semibold tabular-nums text-neutral-700 dark:text-neutral-300">{r.starter}</td>
                 <td className="py-2.5 font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{r.pro}</td>
               </tr>
             ))}

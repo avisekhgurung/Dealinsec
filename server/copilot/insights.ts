@@ -12,6 +12,7 @@ import { storage } from "../storage";
 import { resolveLocaleSettings, type User, type Deal, type Contract, type BrandInvoice, type LocaleSettings } from "@shared/schema";
 import { formatMoney } from "@shared/money";
 import { narrowToReadable } from "./readAccess";
+import { advanceFor, linkStageOf, type DealLinkStage } from "@shared/deal-link";
 
 const DAY = 86_400_000;
 
@@ -61,19 +62,37 @@ interface OrgData {
    *  currency the organisation stored them in. A member abroad reading the
    *  briefing sees the agency's money, correctly labelled. */
   settings: LocaleSettings;
+  /** Where each deal's one link stands (deal id → stage), for deals that have a live link or a recorded advance.
+   *  Only the stage is kept, never the quotation itself, so no member learns more than the deal page shows. */
+  links?: Map<number, DealLinkStage>;
 }
 
 async function loadOrg(user: User): Promise<OrgData> {
   const orgId = user.organizationId!;
-  const [deals, contracts, invoices, org] = await Promise.all([
+  const [deals, contracts, invoices, org, quotes] = await Promise.all([
     storage.getDealsByOrg(orgId, user.id),
     storage.getContractsByOrg(orgId, user.id),
     storage.getBrandInvoicesByOrg(orgId, user.id),
     storage.getOrganization(orgId),
+    storage.getQuotesByOrg(orgId, user.id),
   ]);
   // Only what this member may read: a custom role without access to a module
   // gets none of its records in the briefing or the deal intelligence.
-  return { ...narrowToReadable(user, { deals, contracts, invoices }), settings: resolveLocaleSettings(org, user) };
+  const readable = narrowToReadable(user, { deals, contracts, invoices });
+  return { ...readable, settings: resolveLocaleSettings(org, user), links: linkStages(readable.deals, quotes, contracts) };
+}
+
+/** Each deal's one-link stage, from its newest quotation (the same rule as the deal page and Home). */
+function linkStages(deals: Deal[], quotes: { dealId: number; version?: number | null }[], contracts: Contract[]): Map<number, DealLinkStage> {
+  const quoteOf = new Map<number, (typeof quotes)[number]>();
+  for (const q of quotes) { const cur = quoteOf.get(q.dealId); if (!cur || (q.version ?? 0) >= (cur.version ?? 0)) quoteOf.set(q.dealId, q); }
+  const contractOf = new Map(contracts.map((c) => [c.dealId, c] as const));
+  const out = new Map<number, DealLinkStage>();
+  for (const d of deals) {
+    const { live, stage } = linkStageOf(d, quoteOf.get(d.id) as any, contractOf.get(d.id));
+    if (live || d.advanceClaimedAt || d.advanceReceivedAt) out.set(d.id, stage);
+  }
+  return out;
 }
 
 import { analyzeDealProtections, protectionPasses, summarizeProtection, type ProtectionReport, type ProtectionSummary } from "./riskcheck";
@@ -222,6 +241,8 @@ export function computeNextBestAction(deal: Deal, data: OrgData): NextBestAction
   if (overdue) {
     return { ...base, action: `Follow up on ${money(invAmountMinor(overdue))} overdue`, route: `/brand-invoices/${overdue.id}`, urgency: "red" };
   }
+  const viaLink = oneLinkStep(deal, data, base, money);
+  if (viaLink) return viaLink;
   if (!contract) {
     return { ...base, action: "Get the agreement signed", route: `/deals/${deal.id}/contract`, urgency: "yellow" };
   }
@@ -238,6 +259,45 @@ export function computeNextBestAction(deal: Deal, data: OrgData): NextBestAction
     return { ...base, action: "Record payment when it arrives", route: `/brand-invoices/${unpaid.id}`, urgency: "green" };
   }
   return { ...base, action: "Mark the deal completed", route: `/deals/${deal.id}`, urgency: "green" };
+}
+
+/**
+ * The next step for a deal sent with the one link, in the same plain words as the link panel on the deal page.
+ * Null when the link has nothing to say (no link, or signed with no advance asked), so the usual steps apply.
+ */
+function oneLinkStep(
+  deal: Deal,
+  data: OrgData,
+  base: Pick<NextBestAction, "dealId" | "dealTitle" | "brandName">,
+  money: (minor: number) => string,
+): NextBestAction | null {
+  const self = `/deals/${deal.id}`;
+  const stage = data.links?.get(deal.id);
+  if (!stage) {
+    // A new deal with nothing sent yet: the one link is the way to send it.
+    const hasContract = data.contracts.some((c) => c.dealId === deal.id);
+    if (deal.status === "Pending" && !hasContract) return { ...base, action: "Send your client the one link", route: self, urgency: "yellow" };
+    return null;
+  }
+  const adv = advanceFor(deal.dealAmountMinor, deal.advancePercent, data.settings.currency);
+  const advance = adv ? `the ${money(adv.advanceMinor)} advance` : "the advance";
+  switch (stage) {
+    case "sent":
+      return { ...base, action: "Client hasn't signed yet. Remind them on WhatsApp if needed", route: self, urgency: "yellow" };
+    case "accepted":
+      return { ...base, action: "Client accepted the quote. Ask them to sign", route: self, urgency: "yellow" };
+    case "advance_due":
+      return { ...base, action: `Wait for ${advance} before you start work`, route: self, urgency: "yellow" };
+    case "advance_claimed":
+      return { ...base, action: `Client says they paid ${advance}. Check your bank, then tap "Advance received"`, route: self, urgency: "red" };
+    case "advance_received": {
+      const balance = data.invoices.find((i) => i.dealId === deal.id && i.invoiceType === "final" && i.status !== "Paid");
+      if (balance) return { ...base, action: `Advance received. Do the work, then collect the ${money(invAmountMinor(balance))} balance`, route: `/brand-invoices/${balance.id}`, urgency: "green" };
+      return null;
+    }
+    default:
+      return null; // not_sent with an advance on record, or signed with no advance: the usual steps fit.
+  }
 }
 
 export interface Briefing {

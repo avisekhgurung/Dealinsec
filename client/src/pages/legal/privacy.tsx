@@ -110,8 +110,9 @@ export default function PrivacyPolicy() {
             and leave out anything sensitive.
           </li>
           <li>
-            DealInSec never sends a message for you. A message Mika writes goes out only when you send it
-            yourself.
+            DealInSec sends a message only after you approve it: when you press Send, or, for a bulk email you
+            approved and started yourself, from your own email address a few minutes apart. WhatsApp and social
+            messages always go out only when you send them yourself.
           </li>
           <li>
             The assistant on our public website is knowledge-only: it has no connection to any account and
@@ -135,9 +136,9 @@ export default function PrivacyPolicy() {
             saved.
           </li>
           <li>
-            The password is stored encrypted, is never shown again, and is used only to send an email you have read
-            and approved, at the moment you press Send. DealInSec never sends email on its own, and every send checks
-            your do-not-contact list and a daily limit per address.
+            The password is stored encrypted, is never shown again, and is used only to send email you have approved:
+            when you press Send, or as part of a bulk email you approved and started. Every send checks your
+            do-not-contact list and a daily limit per address.
           </li>
           <li>
             <strong>DealInSec never reads, syncs or stores your inbox.</strong> Replies stay in your own mailbox. What

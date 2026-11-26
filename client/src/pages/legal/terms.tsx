@@ -15,7 +15,7 @@ export default function TermsOfService() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 21 November 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: 22 November 2026</p>
 
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -121,6 +121,7 @@ export default function TermsOfService() {
         <ul>
           <li><strong>No free trial</strong> — new accounts start on the free plan; DealInSec no longer offers a trial of DealInSec Pro. A trial granted before 18 October 2026 continues until its original end date: it has no monetary value, is non-transferable and ends automatically, and nothing is charged for it. Accounts created to obtain further trials could have that trial revoked or the account suspended.</li>
           <li>The free plan includes a small monthly sample of Client Radar research and AI drafts; the current amounts are shown on the pricing page and in the app. Unused allowance does not roll over.</li>
+          <li><strong>DealInSec Starter</strong> (₹299/month) raises the research and drafting allowances to the Starter level, for one person, for the paid term, on the same terms as Pro. If you move to Pro or Agency before it ends, the time left is added to the new plan at its value (days of a lower-priced plan are worth fewer days of a higher-priced one). The same applies when you move from Pro to Agency.</li>
           <li><strong>DealInSec Pro</strong> (₹999/month) raises Client Radar to the Pro research allowance, adds AI outreach drafts and team members for the paid term. Deals, quotations, agreements, invoices and payment tracking are included on every plan, free of charge. Client Radar research is limited per plan and per day; no plan includes unlimited research or sending.</li>
           <li><strong>DealInSec Agency</strong> (₹2,999/month) raises the research and drafting allowances further and includes up to 10 team members, for the paid term, on the same terms as Pro.</li>
           <li><strong>Top-up packs</strong> are one-time purchases of extra Client Radar searches or AI drafts. They never renew, are used only after your plan's own allowance, and stay yours if your plan ends.</li>

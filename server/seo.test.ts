@@ -7,7 +7,9 @@
  * Pure logic: nothing here touches the database or the network.
  */
 import { THEME_BOOT } from "./theme-css";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// The finding-first public pages and llms.txt are pinned here; deal-link-seo.test.ts pins the one-link versions.
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: false }));
 import fs from "fs";
 import path from "path";
 import { SSR_PATH_PATTERN, swNavigationMatcher } from "@shared/ssr-paths";
@@ -720,8 +722,10 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
     expect(body).toContain(`₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month`);
     expect(body).toMatch(/at most 5 a day/);
     expect(body).toMatch(/no auto-debit|no auto-renewal/);
-    // Superseded prices must never be printed, even to refute them (₹299 was Pro until 20 Nov 2026, ₹199 before 12 Nov).
-    expect(body).not.toMatch(/a month or a year|Pro Annual|₹299|₹199/);
+    expect(body).toContain(`₹${PRICING.starterMonthlyInr} a month`);
+    // Superseded prices must never be printed, even to refute them (₹199 was Pro before 12 Nov 2026). ₹299 was Pro's until
+    // 20 Nov and is Starter's price since 22 Nov: it may only ever stand beside Starter.
+    expect(body).not.toMatch(/a month or a year|Pro Annual|₹199/);
   });
 
   it("links the freelancer page and the checker, and no longer the creator page (21 Nov 2026: client work only)", () => {
@@ -741,7 +745,7 @@ describe("homepage crawler fallback: small agencies first, freelancers and creat
     expect(body).toMatch(/isn't a certified digital signature/);
     expect(body).toMatch(/paid plans can't be bought from the US yet/);
     expect(body).toMatch(/one email per press/);
-    expect(body).toMatch(/never sends anything on its own and never reads your inbox/);
+    expect(body).toMatch(/never sends anything you haven't approved and never reads your inbox/);
     expect(body).not.toMatch(/limited early access/);
     // no claims the product can't back
     expect(body).not.toMatch(/GST-ready|automatically sends|unified inbox|syncs your inbox|collects? (client )?payments/i);
@@ -796,12 +800,12 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
       expect([path, ld["@id"], ld.url, ld.description]).toEqual([path, "https://www.dealinsec.com/#software", "https://www.dealinsec.com/", ONE_LINER]);
     }
   });
-  it("/pricing is a real page for signed-out visitors: all three prices, the homepage's own plan FAQ, indexable", async () => {
+  it("/pricing is a real page for signed-out visitors: all four prices, the homepage's own plan FAQ, indexable", async () => {
     const { PRICING } = await import("@shared/product-facts");
     const { LANDING_FAQS } = await import("@shared/landing-faqs");
     const html = pages.get("/pricing") ?? "";
     const text = visible(html);
-    for (const price of ["₹0", `₹${PRICING.proMonthlyInr}`, `₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}`]) expect(text, price).toContain(price);
+    for (const price of ["₹0", `₹${PRICING.starterMonthlyInr}`, `₹${PRICING.proMonthlyInr}`, `₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}`]) expect(text, price).toContain(price);
     expect(html).toContain('<link rel="canonical" href="https://www.dealinsec.com/pricing"');
     expect(html).not.toMatch(/name="robots" content="noindex/);
     for (const f of PRICING_PAGE.faq) expect(LANDING_FAQS.some((x) => x.q === f.q && x.a === f.a), f.q).toBe(true);
@@ -841,18 +845,21 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
 });
 
 describe("one subscription at one price, on every public page (India launch, Oct 2026)", () => {
-  it("every DealInSec plan price is Pro or Agency at the charged monthly price; no annual plan, no Deal Boost, no separate AI or CRM plan", async () => {
+  it("every DealInSec plan price is Starter, Pro or Agency at the charged monthly price; no annual plan, no Deal Boost, no separate AI or CRM plan", async () => {
     const { PRICING } = await import("@shared/product-facts");
     for (const [path, html] of htmlPages) {
       const text = html.replace(/<[^>]+>/g, " ");
-      // A "Pro … ₹N" is Pro's price, unless the sentence names Agency between them (then it is Agency's).
+      // A "Pro … ₹N" is Pro's price, unless the sentence names Agency between them (then it is Agency's). This is also what
+      // keeps ₹299 (Pro's price until 20 Nov 2026, Starter's since 22 Nov) from being printed as Pro's.
       for (const m of text.matchAll(/\bPro\b([^.₹]{0,40})₹\s?([\d,]+)/g)) {
         const price = Number(m[2].replace(/,/g, ""));
         expect(price, `${path}: ${m[0]}`).toBe(/Agency/.test(m[1]) ? PRICING.agencyMonthlyInr : PRICING.proMonthlyInr);
       }
-      // ₹299 and ₹199 are superseded Pro prices (20 Nov 2026 repricing): never printed, even to refute them.
-      expect(text, path).not.toMatch(/Pro Annual|₹\s?[12]99\b|Deal Boost|separate (Client Radar|CRM) (plan|subscription) (is|costs)/);
-      for (const ld of jsonLdBlocks(html)) for (const o of [ld.offers ?? []].flat()) if (o.priceCurrency === "INR" && Number(o.price) > 0) expect([PRICING.proMonthlyInr, PRICING.agencyMonthlyInr], `${path}: ${o.name}`).toContain(Number(o.price));
+      for (const m of text.matchAll(/\bStarter\b([^.₹]{0,40})₹\s?([\d,]+)/g)) if (!/\b(Pro|Agency)\b/.test(m[1])) expect(Number(m[2].replace(/,/g, "")), `${path}: ${m[0]}`).toBe(PRICING.starterMonthlyInr);
+      // ₹199 is a superseded Pro price: never printed, even to refute it. ₹299 is Starter's, so it needs Starter or "plans from" before it.
+      for (const m of text.matchAll(/.{0,60}₹\s?299\b/g)) expect(m[0], path).toMatch(/Starter|[Pp](aid )?plans?,? (\()?from|[Pp]aid plans/);
+      expect(text, path).not.toMatch(/Pro Annual|₹\s?199\b|Deal Boost|separate (Client Radar|CRM) (plan|subscription) (is|costs)/);
+      for (const ld of jsonLdBlocks(html)) for (const o of [ld.offers ?? []].flat()) if (o.priceCurrency === "INR" && Number(o.price) > 0) expect([PRICING.starterMonthlyInr, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr], `${path}: ${o.name}`).toContain(Number(o.price));
     }
   });
 });

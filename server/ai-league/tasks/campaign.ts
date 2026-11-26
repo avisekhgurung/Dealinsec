@@ -31,7 +31,7 @@ export interface CampaignDeps extends NiboDeps {
 
 /** How often a running search is checked. */
 export const CAMPAIGN_CHECK_MS = 30_000;
-const LIMIT_CODES = new Set(["NO_CREDITS", "monthly_limit", "daily_limit", "global_limit", "workspace_budget"]);
+const LIMIT_CODES = new Set(["NO_CREDITS", "lead_limit", "monthly_limit", "daily_limit", "global_limit", "workspace_budget"]);
 const runLink = (id: string) => `/outbound?run=${encodeURIComponent(id)}`;
 
 /** One qualified company, kept compactly in the checkpoint (the evidence itself stays on the Client Radar prospect). */

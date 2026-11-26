@@ -125,7 +125,7 @@ export const leagueStore: LeagueStore = {
         // doesn't — and neither do the kinds the policy starts without asking (the daily briefing, a huddle):
         // an allowance may only be spent by something the person chose. Their model spend still hits the ceiling.
         const used = n(await tx.execute(sql`SELECT count(*)::int AS n FROM ${leagueRuns} WHERE organization_id = ${r.orgId} AND created_at >= ${r.limits.monthly.since.toISOString()}::timestamp
-          AND NOT (status = 'cancelled' AND started_at IS NULL) AND NOT (status = 'failed' AND error_code IN ('not_started', 'limit'))
+          AND NOT (status = 'cancelled' AND started_at IS NULL) AND NOT (status = 'failed' AND COALESCE(error_code, '') IN ('not_started', 'limit'))
           AND task NOT IN ('zee.briefing', 'team.huddle')`));
         if (used >= r.limits.monthly.max) throw new RunLimit("monthly", r.limits.monthly.max);
         const [row] = await tx.insert(leagueRuns).values({

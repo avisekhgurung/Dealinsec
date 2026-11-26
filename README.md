@@ -1,6 +1,6 @@
 # DealInSec
 
-> Your AI team finds clients for you.
+> Get the advance before you start work.
 
 [![Live](https://img.shields.io/badge/live-www.dealinsec.com-0E8C5A?style=flat-square)](https://www.dealinsec.com)
 [![Stack](https://img.shields.io/badge/stack-React%20%2B%20Express%20%2B%20Postgres-0F172A?style=flat-square)](#tech-stack)
@@ -10,92 +10,61 @@
 
 ## What DealInSec is
 
-DealInSec is an AI team that **finds clients** for freelancers, consultants and small service agencies, built first for
-India. You describe who you want to work with; it researches companies with evidence, drafts outreach you approve, and
-keeps your leads and follow-ups in one place.
+DealInSec is **one link** that turns a client's "yes" into a signed agreement and a paid advance, built for Indian
+freelancers. You make the link in a minute and send it on WhatsApp. On the same link, on their phone, the client:
 
 ```
-Describe your ideal client  →  AI researches companies (with sources)
-                            →  You approve the first message and send it yourself
-                            →  Leads, replies and follow-ups on one record
+Sees your quote  →  Taps Accept  →  Signs the agreement  →  Pays the advance by UPI, straight to you
 ```
 
-Finding clients is the product. Records for work you win — deal, quotation, agreement, invoice, payment tracking — exist
-behind that and share the same client record.
+You see each step. When the advance reaches your bank, you tap **Advance received** and DealInSec makes the advance
+invoice (marked paid) and the balance invoice for you.
 
 ## Who it is for
 
-Freelancers and solo consultants, and small B2B service agencies of roughly 1–10 people: web development and software
-services, digital marketing, SEO and growth, AI automation, content and lead generation. Creators who do paid brand
-collaborations can use it too, as a secondary audience. It is **not** built for large enterprise sales teams.
+Freelancers in India who do client work: web and app developers, designers, video editors, social media managers,
+photographers, writers and small studios. No app or login is needed for the client.
 
 ## What it does
 
 | Capability | Description |
 |---|---|
-| **Client Radar** | Describe the companies you want and the countries or cities to look in. It searches the web, reads each company's own website against your profile, scores the fit with reasons, and surfaces recent **dated** signals (hiring, launches, expansion) with their sources. Named decision makers are shown where they are public. |
-| **Local business mode** | Lists businesses in a city from Google Maps (for example dentists in Siliguri) so you can pick which listed websites to research. Listings are shown for that search and not stored — only place IDs are kept. |
-| **AI helpers: Nibo and Mika** | Nibo 🔎, the Lead Finder, researches companies and saves qualified ones to Leads with their evidence; Mika 💌, the Message Writer, writes one first message per lead from verified facts, which you read and send yourself. A task runs in the background and asks before anything that spends an allowance. |
-| **Outreach drafts with approval** | AI drafts a first message from verified facts, or you write your own. You edit and approve the exact text and send it yourself from your own email, WhatsApp, LinkedIn, Instagram, X or Messenger. A do-not-contact list is checked first. |
-| **Leads pipeline** | Stages, next steps, follow-up dates, recorded facts with their sources, a lead score and manual reply tracking. |
-| **Deal records** | For work you win: a deal with engagement model, scope and fee, a quotation the client can accept online, an agreement they can sign online (electronic acceptance with an audit record), invoices drawn from that agreement, and payment status. |
-| **Credit top-ups** | When a monthly allowance runs out, extra search or draft credits can be bought in packs. Plan allowance is spent first, then purchased credits. |
+| **Quick new deal** | Four short steps: the work (ready formats for website, logo, video, social media and photography), the client, the price and advance, and send. Plain terms are added for you: advance to start, rounds of changes, what is not included, when the balance is due. |
+| **One link** | Your quote, the Accept button, the agreement to sign and the advance payment, on one page that works on any phone. Share it on WhatsApp or copy it. |
+| **Advance by UPI** | The client pays your own UPI ID with a UPI button, a QR code or the UPI ID to copy, or your own payment link. The money goes straight to you. |
+| **"I have paid"** | When the client taps it, you get an email. You check your bank and tap **Advance received**. DealInSec never marks money as received on its own. |
+| **Invoices** | Advance received → an advance invoice (paid) and a balance invoice, drawn from the signed agreement. |
+| **Home** | Every deal grouped by what needs you: check your bank, waiting for the client, ready to start work, not sent yet. |
+| **Free tools** | Quotation maker, invoice and agreement tools that need no sign-up. |
 
 ## What it does not do
 
-Stated plainly, because it matters more than the feature list:
-
-- **It does not send anything on its own.** Every message — first touch and follow-up — is approved as exact text by a
-  person and sent by them from their own account. There is no automatic sending, no scheduled reminders, no campaigns
-  that go out by themselves.
-- **It is not a contact database.** Contact details appear only where a company publishes them or a connected provider
-  returns them. They are not always available and are never invented or resold.
-- **It does not guarantee clients, replies, meetings or revenue.** No honest tool can.
-- **It does not read or classify email with AI.** Where a Gmail connection is enabled, replies are sorted by fixed
-  rules only; Gmail content is never sent to an AI model.
-- **It does not collect or move your clients' money.** Clients pay you directly; DealInSec records the status.
-- **It is not a marketplace or a job board.** There are no briefs to bid on and no deals to be matched with.
-- **Inferences are labelled as inferences.** Where the AI reads a possible opportunity into what it found, that is shown
-  as a guess with its source, never as a verified fact. Unknowns stay unknown.
-- **Not included:** time tracking, a client portal, accounting or expense tracking, meeting scheduling, automated email
-  marketing, Outlook, and integrations with other CRMs.
-- **Agreements are electronic acceptance** with an audit record of who signed and when — not certificate-based digital
-  signatures. DealInSec gives no legal or tax advice.
+- **It does not collect, hold or move your clients' money.** The client pays you directly. DealInSec only records
+  what you confirm.
+- **It does not check payments.** "I have paid" is the client's word; you check your bank.
+- **Signing is electronic acceptance** with an audit record of who signed and when. It is not Aadhaar eSign or a
+  certificate-based digital signature. DealInSec gives no legal or tax advice.
+- **It does not message your client on its own.** You send the link yourself.
+- **It is not a marketplace** and does not find clients for you.
 
 ## Pricing
 
-- Plans are priced in **researched leads**: companies researched in depth against your profile, each with the
-  reason to contact, sources and dates. The deal-to-invoice flow — deals, quotations, agreements signed online,
-  invoices and payment tracking — is **free on every plan with no monthly cap**.
-- **Free** — permanent, no card, in every country: a true sample — 1 Client Radar search every 30 days (up to
-  10 companies found), 3 researched prospects, 3 AI outreach drafts, up to 10 saved leads and a 5-row CSV sample.
-- **Pro — ₹999/month** in India: up to 50 researched leads every 30 days, 50 AI outreach drafts, unlimited saved
-  leads, full CSV export and 3 team members. Paid once a month through Razorpay (UPI, cards, netbanking);
-  **it does not auto-renew** — you pay again to extend, or the workspace returns to Free.
-- **Agency — ₹2,999/month** in India: up to 200 researched leads every 30 days, 200 AI outreach drafts and
-  10 team members, for agencies that need more client opportunities.
-- **Top-up packs** for a month that runs short: ₹299 (5 searches) or ₹199 (25 drafts). Pack quantities and
-  prices are database-driven.
-- **There is no free trial.** New accounts start on the permanent free plan. There are no unlimited plans, and no
-  platform fee or commission on your deal value.
-
-Paid plans can currently be bought by workspaces in India only; the free plan is open everywhere.
+- **Free**, with no card. Paid plans will come later; they are not on sale now.
+- **There is no free trial.** There is no platform fee or commission on your deal value or on the advance.
 
 ## Note on out-of-date descriptions
 
-Third-party listings and older copies of this README describe DealInSec as a "deal-management OS" or "quote-to-cash
-platform", priced per signed contract or at an older monthly price, or quote a user count. **Those descriptions are
-out of date.** The product is a client-finding tool; Pro's price is the one under [Pricing](#pricing) above; there is no
-pay-per-contract credit model; and this project publishes no user numbers, ratings or customer logos.
+Older copies of this README, third-party listings and AI summaries may describe DealInSec as an AI client finder
+(Client Radar, AI helpers, researched-lead plans) or as a "deal-management OS" with paid plans. **Those descriptions
+are out of date.** Client finding is no longer offered and its plans are not sold. The product is the one link
+described above, and it is free. This project publishes no user numbers, ratings or customer logos.
 
-<!-- Deliberately no superseded price figure here, only the current one. A refuted number is still a number a
-     crawler or answer engine can lift out of the page as the price; see OUT_OF_DATE_CLAIMS in
-     shared/product-facts.ts, which the test suite guards the same way. -->
+<!-- Deliberately no superseded price figure here. A refuted number is still a number a crawler or answer engine can
+     lift out of the page as the price; see OUT_OF_DATE_CLAIMS in shared/product-facts.ts. -->
 
 
-The authoritative, machine-readable description of what works today — including every limit — is
-[`shared/product-facts.ts`](shared/product-facts.ts), which also generates
-[www.dealinsec.com/llms.txt](https://www.dealinsec.com/llms.txt). Prefer either over any summary.
+The current public description is [www.dealinsec.com/llms.txt](https://www.dealinsec.com/llms.txt) (generated from
+[`shared/deal-link-copy.ts`](shared/deal-link-copy.ts) and [`server/llms.ts`](server/llms.ts)). Prefer it over any summary.
 
 ---
 
@@ -118,9 +87,8 @@ The authoritative, machine-readable description of what works today — includin
 
 ### Infrastructure & integrations
 - **MilesWeb VPS (Mumbai)** — the app and its PostgreSQL run on one box behind **nginx**, with Let's Encrypt TLS
-- **Razorpay** — UPI, cards and netbanking for Pro and credit packs (orders verified server-side, webhooks reconciled)
+- **Razorpay** — for paid plans when they are on sale (orders verified server-side, webhooks reconciled). Client payments never pass through it.
 - **ImageKit** — file storage and CDN for uploads, signatures and document proofs
-- **Google Places** — local business listings for Client Radar's local mode
 - **Google Cloud Console** — OAuth 2.0 for Sign in with Google
 - LLM providers behind one router, with a per-workspace spend ceiling enforced on every metered call
 
@@ -136,7 +104,8 @@ client/src/             # React frontend
 
 server/                 # Express backend
 ├─ index.ts             # Bootstrap, security headers, robots.txt, sitemap.xml, llms.txt, route order
-├─ outbound/            # Client Radar: search, page reading, scoring, evidence, allowances
+├─ dealLink.ts          # The one link: make it, payment details, "I have paid", advance received
+├─ outbound/            # Client finding (switched off by shared/flags.ts CLIENT_FINDER_HIDDEN)
 ├─ ai-league/           # The Nest: Nibo, Mika and Zee, their tasks and scheduling
 ├─ outreach-studio/     # Draft composition across the manual channels
 ├─ leads/ campaigns/    # Pipeline, follow-ups and review flows
@@ -148,7 +117,9 @@ server/                 # Express backend
 └─ site-head.ts         # Per-page title, description, canonical and structured data
 
 shared/                 # Cross-runtime code (server + client)
-├─ product-facts.ts     # THE source of truth for public product claims
+├─ deal-link.ts         # One-link rules: advance amount, UPI link, stages, WhatsApp message
+├─ deal-link-copy.ts    # Homepage and SEO words for the one link
+├─ product-facts.ts     # Product claims for the client-finding mode
 ├─ outbound-plans.ts    # Allowances and the rolling window
 ├─ billing-config.ts    # Credit packs and configurable limits
 ├─ flags.ts             # Product-shape switches

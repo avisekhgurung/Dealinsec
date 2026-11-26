@@ -15,7 +15,7 @@ export default function RefundPolicy() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 21 November 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: 22 November 2026</p>
 
         <p>
           This Refund Policy applies to all purchases made on DealInSec ("Platform"),
@@ -28,10 +28,11 @@ export default function RefundPolicy() {
           of purchase):
         </p>
         <ul>
+          <li><strong>DealInSec Starter (₹299 a month)</strong>: the Starter allowance of researched client leads and AI drafts, for one person, for 1 month.</li>
           <li><strong>DealInSec Pro (₹999 a month)</strong>: Client Radar with the Pro allowance of researched client leads, the Pro AI-draft allowance and up to 3 team members, for 1 month. The deal-to-invoice flow is free on every plan and is not part of what Pro charges for.</li>
           <li><strong>DealInSec Agency (₹2,999 a month)</strong>: the larger Agency allowance of researched client leads and AI drafts and up to 10 team members, for 1 month.</li>
           <li><strong>Top-up packs</strong>: one-time packs of extra Client Radar searches or AI drafts, with the size and price shown before you pay.</li>
-          <li><strong>Extra team seats (₹99 per seat a month)</strong>: an add-on for Pro.</li>
+          <li><strong>Extra team seats (₹99 per seat a month)</strong>: an add-on for Pro and Agency.</li>
           <li>Pro Annual purchased before October 2026 remains valid for its paid term; it is no longer sold.</li>
         </ul>
         <p>

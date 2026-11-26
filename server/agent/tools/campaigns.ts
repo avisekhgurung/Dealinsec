@@ -65,7 +65,7 @@ const listCampaignsTool: AgentTool<Record<string, never>> = {
         c.preparing ? "  drafts are being written now" : c.prepareStopLabel && c.prepareStop !== "stopped" ? `  drafting stopped: ${c.prepareStopLabel}` : null,
       ].filter(Boolean).join("\n");
     };
-    return { ok: true, route: CAMPAIGNS, summary: `${open.length} open campaign${open.length === 1 ? "" : "s"} (approved messages are sent by the person, one at a time; DealInSec never sends a campaign by itself):\n${open.map(line).join("\n")}` };
+    return { ok: true, route: CAMPAIGNS, summary: `${open.length} open campaign${open.length === 1 ? "" : "s"} (a campaign is sent only after the person approves it and starts sending; then it goes out from their own email, a few minutes apart):\n${open.map(line).join("\n")}` };
   },
 };
 

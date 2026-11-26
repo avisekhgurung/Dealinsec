@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { DealLinkPanel } from "@/components/deal-link/deal-link-panel";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams, Link } from "wouter";
 import { ProtectionFindings, type Finding } from "@/components/protection-findings";
@@ -323,6 +324,11 @@ export default function DealDetailsPage() {
             <NextStepSuggestion dealId={deal.id} selfPath={`/deals/${deal.id}`} />
           </CardContent>
         </Card>
+        </motion.div>
+
+        {/* ── The one link: quote → sign → advance, sent on WhatsApp (shared/deal-link.ts) ── */}
+        <motion.div variants={fadeUp}>
+          <DealLinkPanel deal={deal as any} />
         </motion.div>
 
         <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8 lg:items-start">

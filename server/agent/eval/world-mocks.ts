@@ -352,7 +352,7 @@ export const outboundStoreMock = () => {
   const withP = (items: any[], orgId?: string) => items.map((i) => ({ ...copy(i), prospect: copy(o().prospects.find((p) => p.id === i.prospectId && (!orgId || p.organizationId === orgId))) })).filter((x) => x.prospect);
   const order = (a: any, b: any) => b.rank - a.rank || a.id - b.id;
   // store.ts PROSPECTS_HELD: a running search holds its requested number, a finished one what it researched (at most that).
-  const prospectsHeld = (orgId: string, since: Date) => o().runs.filter((x) => x.organizationId === orgId && x.createdAt >= since && runCountsTowardLimit(x as any))
+  const prospectsHeld = (orgId: string, since: Date) => o().runs.filter((x) => x.organizationId === orgId && x.createdAt >= since)
     .reduce((n, x) => n + (x.status === "running" ? x.quantity : Math.min(x.quantity, Number((x.counters as any)?.researched ?? 0))), 0);
   return {
     RunActive,

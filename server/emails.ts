@@ -346,6 +346,29 @@ export function leagueReportEmail(args: { coworker: string; taskLabel: string; h
   return { subject, html };
 }
 
+// ── One-link deal: the client says they paid the advance ─────────────────
+// A CLAIM, not a payment: DealInSec never sees the money. The email says so, and asks the freelancer to check
+// their own bank or UPI app before confirming. Client-typed text is escaped.
+export function advanceClaimedEmail(args: {
+  firstName?: string;
+  clientName: string;
+  dealTitle: string;
+  advanceLabel: string;
+  dealId: number;
+}): { subject: string; html: string } {
+  const subject = `${args.clientName} says they've paid the advance`.slice(0, 140);
+  const html = layout({
+    preview: `${escHtml(args.clientName)} says they've paid ${escHtml(args.advanceLabel)} for ${escHtml(args.dealTitle)}.`.slice(0, 140),
+    bodyHtml: `
+      ${heading("Client says they paid: check your bank")}
+      ${para(`<strong>${escHtml(args.clientName)}</strong> says they paid the <strong>${escHtml(args.advanceLabel)}</strong> advance for <strong>${escHtml(args.dealTitle)}</strong>.`)}
+      ${para("DealInSec can't see payments. Please check your bank or UPI app. If the money is there, open the deal and tap <strong>Advance received</strong>.")}
+      ${button("Open deal", `${appUrl()}/deals/${args.dealId}`)}
+    `,
+  });
+  return { subject, html };
+}
+
 // ── The USER's money ───────────────────────────────────────────────────
 // Minor units, formatted in the ORGANISATION's currency — the same locale
 // the agreement and the invoice were printed in. Pass
@@ -358,6 +381,8 @@ export function quoteAcceptedEmail(args: {
   amountMinor: number;
   dealId: number;
   locale?: LocaleFields | null;
+  /** Accepted on a one-link deal: the client signs on the same link next, so there is nothing to create. */
+  oneLink?: boolean;
 }): { subject: string; html: string } {
   const subject = `${args.clientName} accepted your quotation`;
   const html = layout({
@@ -371,7 +396,9 @@ export function quoteAcceptedEmail(args: {
         infoRow("Amount", money(args.amountMinor, args.locale)),
       )}
       ${button("Open deal", `${appUrl()}/deals/${args.dealId}`)}
-      ${para("This confirms interest, not a signed agreement — create the agreement next when you're ready to start.")}
+      ${para(args.oneLink
+        ? "They can sign the agreement on the same link next. You'll get an email as soon as they do."
+        : "This confirms interest, not a signed agreement — create the agreement next when you're ready to start.")}
     `,
   });
   return { subject, html };

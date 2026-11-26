@@ -129,7 +129,8 @@ describe.skipIf(!URL_ || !loopback(URL_))("payment orders (real Postgres)", () =
     const owner = `u-${randomBytes(4).toString("hex")}`, member = `u-${randomBytes(4).toString("hex")}`;
     await q.query(`INSERT INTO users (id, email, organization_id, org_role, member_status, trial_ends_at) VALUES ($1, $2, $3, 'OWNER', 'active', now() - interval '1 day'), ($4, $5, $3, 'MEMBER', 'active', now() - interval '1 day')`,
       [owner, `${owner}@example.test`, org, member, `${member}@example.test`]);
-    await storage.activateProPlan(owner, 30, "monthly");
+    await storage.activateProPlan(owner, 31, "monthly");
+    const [paidOrder] = (await q.query(`INSERT INTO payu_orders (user_id, order_id, amount, credits, purpose, status, created_at, completed_at) VALUES ($1, $2, 999, 0, 'pro_monthly', 'completed', now(), now()) RETURNING order_id`, [owner, `order_t${randomBytes(5).toString("hex")}`])).rows;
 
     /** One request on a session that has held this user since before the refund, through the real middleware. */
     const call = async (userId: string) => {
@@ -144,7 +145,78 @@ describe.skipIf(!URL_ || !loopback(URL_))("payment orders (real Postgres)", () =
       return passed ? 200 : status;
     };
     expect([await call(owner), await call(member)]).toEqual([200, 200]);
-    await storage.revokeProPlan(owner, 30);
+    const deps = await import("./payment-deps");
+    expect(await storage.revokePlanOrder((await storage.getPayuOrder(paidOrder.order_id))!, deps.PLAN_TERMS, { starter: 299, pro: 999, agency: 2999 })).toBe("revoked");
     expect([await call(owner), await call(member)]).toEqual([403, 403]);
+  });
+
+  describe("plan changes and refunds, with the real storage and grants", () => {
+    const P = { starter: 300, pro: 1000, agency: 3000 };
+    const fresh = async () => {
+      const id = `u-${randomBytes(6).toString("hex")}`;
+      users.push(id);
+      await q.query(`INSERT INTO users (id, email) VALUES ($1, $2)`, [id, `${id}@example.test`]);
+      return id;
+    };
+    const left = (u: any) => (new Date(u.planExpiresAt).getTime() - Date.now()) / 86_400_000;
+    const buy = async (userId: string, tier: "starter" | "pro" | "agency") => {
+      const orderId = `order_t${randomBytes(5).toString("hex")}`;
+      await q.query(`INSERT INTO payu_orders (user_id, order_id, amount, credits, purpose, status, created_at, completed_at) VALUES ($1, $2, $3, 0, $4, 'completed', now(), now())`, [userId, orderId, P[tier], `${tier}_monthly`]);
+      return { orderId, user: (await storage.activateProPlan(userId, 31, "monthly", tier, P))! };
+    };
+    const refund = async (userId: string, orderId: string) => {
+      const { PLAN_TERMS } = await import("./payment-deps");
+      await q.query(`UPDATE payu_orders SET status = 'refunded' WHERE order_id = $1`, [orderId]);
+      const out = await storage.revokePlanOrder((await storage.getPayuOrder(orderId))!, PLAN_TERMS, P);
+      return { out, user: (await storage.getUser(userId))! };
+    };
+
+    it("every step up carries value, every late lower payment keeps the plan, every renewal stacks", async () => {
+      const at: Record<string, [string, number]> = {
+        "starter,starter": ["starter", 62], "starter,pro": ["pro", 31 + 9.3], "starter,agency": ["agency", 31 + 3.1],
+        "pro,starter": ["pro", 31 + 9.3], "pro,pro": ["pro", 62], "pro,agency": ["agency", 31 + 31 / 3],
+        "agency,starter": ["agency", 31 + 3.1], "agency,pro": ["agency", 31 + 31 / 3], "agency,agency": ["agency", 62],
+      };
+      for (const [path, [plan, days]] of Object.entries(at)) {
+        const id = await fresh();
+        const [a, b] = path.split(",") as ("starter" | "pro" | "agency")[];
+        await buy(id, a);
+        const { user } = await buy(id, b);
+        expect([path, user.plan]).toEqual([path, plan]);
+        expect(left(user)).toBeCloseTo(days, 1);
+      }
+    });
+
+    it("an expired plan doesn't count: what is bought after it starts now, as what it is", async () => {
+      const id = await fresh();
+      await q.query(`UPDATE users SET plan = 'agency', plan_term = 'yearly', plan_expires_at = now() - interval '5 days' WHERE id = $1`, [id]);
+      const { user } = await buy(id, "starter");
+      expect([user.plan, user.planTerm]).toEqual(["starter", "monthly"]); expect(left(user)).toBeCloseTo(31, 1);
+    });
+
+    it("refunding Agency after Pro goes back to the Pro month, and refunding both ends free", async () => {
+      const id = await fresh();
+      const pro = await buy(id, "pro"), agency = await buy(id, "agency");
+      let r = await refund(id, agency.orderId);
+      expect([r.out, r.user.plan]).toEqual(["revoked", "pro"]); expect(left(r.user)).toBeCloseTo(31, 1);
+      r = await refund(id, pro.orderId);
+      expect([r.out, r.user.plan]).toEqual(["revoked", "free"]);
+    });
+
+    it("a refund racing a purchase keeps the purchase", async () => {
+      const id = await fresh();
+      const first = await buy(id, "pro");
+      const [, second] = await Promise.all([refund(id, first.orderId), buy(id, "pro")]);
+      expect(second.user.plan).toBe("pro");
+      const u = (await storage.getUser(id))!;
+      expect(u.plan).toBe("pro"); expect(left(u)).toBeCloseTo(31, 1);
+    });
+
+    it("two seat payments landing together both count", async () => {
+      const o = `o-${randomBytes(4).toString("hex")}`; orgs.push(o);
+      await q.query(`INSERT INTO organizations (id, name) VALUES ($1, 'Seats')`, [o]);
+      await Promise.all([storage.activateExtraSeats(o, 2, 31), storage.activateExtraSeats(o, 3, 31)]);
+      expect((await storage.getOrganization(o))!.extraSeats).toBe(5);
+    });
   });
 });

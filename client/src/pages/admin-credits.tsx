@@ -138,6 +138,8 @@ const ALLOWANCE_ROWS: [string, string][] = [
   ["monthlyProspects", "Researched prospects"], ["monthlyDrafts", "AI drafts"], ["monthlySends", "Sends"],
 ];
 
+const ADMIN_TIERS = ["free", "starter", "pro"];
+
 function Rules() {
   const { data } = useQuery<any>({ queryKey: ["/api/admin/config"] });
   const [reason, setReason] = useState("");
@@ -150,15 +152,15 @@ function Rules() {
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   const allowKey = (tier: string, f: string) => `a:${tier}:${f}`;
   const saveAllowances = () => {
-    const out: any = { free: {}, pro: {} };
-    for (const tier of ["free", "pro"]) for (const [f] of ALLOWANCE_ROWS) {
+    const out: any = { free: {}, starter: {}, pro: {} };
+    for (const tier of ADMIN_TIERS) for (const [f] of ALLOWANCE_ROWS) {
       const k = allowKey(tier, f); const raw = draft && k in draft ? draft[k] : String(cfg.allowances?.[tier]?.[f] ?? "");
       out[tier][f] = num(raw);
     }
     set.mutate({ key: "allowances", value: out });
   };
   const diverges = (tier: string, f: string) => { const o = cfg.allowances?.[tier]?.[f]; return o != null && o !== data.allowances.codeDefaults[tier][f]; };
-  const anyDiverges = ["free", "pro"].some((t) => ALLOWANCE_ROWS.some(([f]) => diverges(t, f)));
+  const anyDiverges = ADMIN_TIERS.some((t) => ALLOWANCE_ROWS.some(([f]) => diverges(t, f)));
   return (
     <div className="space-y-5" data-testid="admin-rules">
       <div><Label>Reason for the next change (kept in the audit log)</Label><Input className={field} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} data-testid="rules-reason" /></div>
@@ -166,10 +168,10 @@ function Rules() {
       <Card className="glass-card"><CardContent className="space-y-3 p-4">
         <p className="font-semibold">Monthly allowances</p>
         <p className="text-xs text-muted-foreground">Blank = no override (the environment value, then the built-in default, applies). The numbers shown as the placeholder are what applies right now.</p>
-        <table className="w-full text-sm"><thead><tr className="text-left text-[11px] uppercase tracking-wider text-muted-foreground"><th className="py-1 font-medium">Allowance</th><th className="font-medium">Free</th><th className="font-medium">Pro</th></tr></thead>
+        <table className="w-full text-sm"><thead><tr className="text-left text-[11px] uppercase tracking-wider text-muted-foreground"><th className="py-1 font-medium">Allowance</th><th className="font-medium">Free</th><th className="font-medium">Starter</th><th className="font-medium">Pro</th></tr></thead>
           <tbody>{ALLOWANCE_ROWS.map(([f, label]) => (
             <tr key={f}><td className="py-1 pr-3">{label}</td>
-              {["free", "pro"].map((tier) => (
+              {ADMIN_TIERS.map((tier) => (
                 <td key={tier} className="pr-2"><Input className={`${field} w-28`} inputMode="numeric" placeholder={String(data.allowances.effective[tier][f])} value={val(allowKey(tier, f), cfg.allowances?.[tier]?.[f])} onChange={(e) => edit(allowKey(tier, f), e.target.value)} data-testid={`allow-${tier}-${f}`} />
                   {diverges(tier, f) && <span className="ml-1 text-[11px] text-amber-700 dark:text-amber-400">default {data.allowances.codeDefaults[tier][f]}</span>}</td>
               ))}</tr>
@@ -279,7 +281,7 @@ function Accounts() {
     <div className="space-y-3" data-testid="admin-accounts">
       <div className="flex flex-wrap items-center gap-2">
         <Input className={`${field} max-w-xs`} placeholder="Search email, name, user or workspace id" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} data-testid="admin-search" />
-        <select className={`${field} rounded-md border bg-background px-2`} value={plan} onChange={(e) => { setPlan(e.target.value); setPage(1); }}><option value="">Any plan</option><option value="pro">Pro</option><option value="free">Free</option></select>
+        <select className={`${field} rounded-md border bg-background px-2`} value={plan} onChange={(e) => { setPlan(e.target.value); setPage(1); }}><option value="">Any plan</option><option value="starter">Starter</option><option value="pro">Pro</option><option value="agency">Agency</option><option value="free">Free</option></select>
         <label className="flex items-center gap-1.5 text-sm"><Switch checked={withCredits} onCheckedChange={(v) => { setWithCredits(v); setPage(1); }} />Holding credits</label>
       </div>
       <div className="-mx-4 overflow-x-auto px-4">
@@ -287,7 +289,7 @@ function Accounts() {
           <thead><tr className="border-b text-left text-[11px] uppercase tracking-wider text-muted-foreground"><th className="py-1.5 pr-3 font-medium">Account</th><th className="px-2 font-medium">Plan</th><th className="px-2 text-right font-medium">Search credits</th><th className="px-2 text-right font-medium">Draft credits</th><th /></tr></thead>
           <tbody>{(data?.users ?? []).map((u: any) => (
             <tr key={u.id} className="border-b last:border-0"><td className="py-1.5 pr-3">{u.email ?? u.id}<span className="block text-[11px] text-muted-foreground">{[u.first_name, u.last_name].filter(Boolean).join(" ")} · {u.org_role}</span></td>
-              <td className="px-2">{u.plan === "pro" && u.plan_expires_at && new Date(u.plan_expires_at) > new Date() ? "Pro" : "Free"}</td><td className="px-2 text-right tabular-nums">{u.search_credits}</td><td className="px-2 text-right tabular-nums">{u.draft_credits}</td>
+              <td className="px-2">{u.plan_expires_at && new Date(u.plan_expires_at) > new Date() ? ({ starter: "Starter", pro: "Pro", agency: "Agency" } as Record<string, string>)[u.plan] ?? "Free" : "Free"}</td><td className="px-2 text-right tabular-nums">{u.search_credits}</td><td className="px-2 text-right tabular-nums">{u.draft_credits}</td>
               <td className="py-1 text-right"><Button size="sm" variant="outline" onClick={() => setOpen(u.id)} data-testid={`admin-open-${u.id}`}>Open</Button></td></tr>
           ))}</tbody>
         </table>

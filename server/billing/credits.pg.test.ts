@@ -393,4 +393,26 @@ describe.skipIf(!URL_ || !loopback(URL_))("purchased credits (real Postgres)", (
     expect(await workspaceCeilingMicroUsd(o)).toBe(base + 2 * 250_000);   // default headroom $0.25 per search credit
     await credits.undoCreditConsume({ orgId: o, sourceRef: "none", now: new Date() });
   });
+
+  it("an Agency workspace has its own ceiling, big enough for the searches it bought; it is gone the day Agency ends", async () => {
+    const { workspaceCeilingMicroUsd } = await import("./spend-ceiling");
+    const o = org(), u = `u-${randomBytes(4).toString("hex")}`; users.push(u);
+    await q.query(`INSERT INTO organizations (id, name) VALUES ($1, 'Agency')`, [o]);
+    await q.query(`INSERT INTO users (id, email, organization_id, org_role, member_status, plan, plan_expires_at) VALUES ($1, $2, $3, 'OWNER', 'active', 'agency', now() + interval '5 days')`, [u, `${u}@example.test`, o]);
+    expect(await workspaceCeilingMicroUsd(o)).toBe(7_500_000);
+    await q.query(`UPDATE users SET plan = 'pro' WHERE id = $1`, [u]);
+    expect(await workspaceCeilingMicroUsd(o)).toBe(2_500_000);
+    await q.query(`UPDATE users SET plan = 'agency', plan_expires_at = now() - interval '1 day' WHERE id = $1`, [u]);
+    expect(await workspaceCeilingMicroUsd(o)).toBe(2_500_000);
+  });
+
+  it("a search that never ran can't put its credit back into a refunded pack", async () => {
+    const o = org(); const orderId = `order_t${randomBytes(5).toString("hex")}`;
+    await credits.grantCreditPackOrder({ orderId, organizationId: o, userId: "u", packId: 1, kind: "search", units: 5, priceRupees: 299, expiryMonths: null, createdAt: new Date() });
+    await spend(o, "run:x");
+    expect(await credits.revokeCreditPackOrder(orderId)).toBe("revoked");
+    expect(await credits.undoCreditConsume({ orgId: o, sourceRef: "run:x", now: new Date() })).toBe(0);
+    expect(await balance(o)).toBe(0);
+    await ledgerBalanced(o);
+  });
 });

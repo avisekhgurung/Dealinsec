@@ -3,6 +3,8 @@ import fs from "fs";
 import path from "path";
 import { injectLandingSeo } from "./landing-seo";
 import { SPA_PAGE_HEADS, withHomeHead, withPageHead } from "./site-head";
+import { withDealLinkHome } from "./deal-link-seo";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { precompressed } from "./precompressed";
 
 /**
@@ -106,7 +108,9 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
   // The public SPA pages each get their own title, description and canonical (site-head.ts).
   const pages = freshFromFile(indexPath, (shell) => ({
     shell,
-    landingHtml: injectLandingSeo(withHomeHead(shell)),
+    // The one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN): "/" carries its own title,
+    // description, structured data and crawlable copy (server/deal-link-seo.ts).
+    landingHtml: CLIENT_FINDER_HIDDEN ? withDealLinkHome(shell) : injectLandingSeo(withHomeHead(shell)),
     pageHtml: new Map(Object.entries(SPA_PAGE_HEADS).map(([p, head]) => [p, withPrerendered(withPageHead(shell, p, head), readPrerendered(prerenderDir, p))])),
   }));
   const CRAWLABLE = new Set(["/", "/index.html"]);

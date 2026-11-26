@@ -9,13 +9,25 @@ import { leadClaims, leadEvents, leads, leadTickets, type Lead, type LeadClaim, 
 import type { LeadStatus } from "@shared/leads";
 import { OPEN_STATUSES } from "@shared/leads";
 import { tablesReadyCheck } from "./ready";
-import { LeadConflictError, type DueTicket, type LeadDetail, type LeadPatch, type LeadRow, type LeadsStore, type ListOptions, type NewLead } from "./types";
+import { LeadCapError, LeadConflictError, type DueTicket, type LeadDetail, type LeadPatch, type LeadRow, type LeadsStore, type ListOptions, type NewLead } from "./types";
 
 /** Are the lead tables there? (see ./ready.ts) */
 export const leadsTablesReady = tablesReadyCheck(["leads", "lead_events", "lead_tickets", "lead_claims"]);
 
 const own = (orgId: string, id: number) => and(eq(leads.organizationId, orgId), eq(leads.id, id));
 const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";
+
+/** One writer at a time per workspace while a saved-lead cap applies, so the count and the write it allows are one step. */
+const SAVED_LEADS_LOCK = 7_310_017;
+async function underCap<T>(orgId: string, cap: number | null | undefined, write: (tx: Pick<typeof db, "insert" | "update">) => Promise<T>): Promise<T> {
+  if (cap == null) return write(db);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${SAVED_LEADS_LOCK}, hashtext(${orgId}))`);
+    const [{ n }] = await tx.select({ n: count() }).from(leads).where(and(eq(leads.organizationId, orgId), isNull(leads.archivedAt)));
+    if (Number(n) >= cap) throw new LeadCapError();
+    return write(tx);
+  });
+}
 
 export class DbLeadsStore implements LeadsStore {
   async list(orgId: string, o: ListOptions): Promise<{ rows: LeadRow[]; total: number }> {
@@ -99,10 +111,9 @@ export class DbLeadsStore implements LeadsStore {
     return row ?? null;
   }
 
-  async insert(orgId: string, data: NewLead): Promise<Lead> {
+  async insert(orgId: string, data: NewLead, cap?: number | null): Promise<Lead> {
     try {
-      const [row] = await db.insert(leads).values({ ...data, organizationId: orgId }).returning();
-      return row;
+      return await underCap(orgId, cap, async (w) => (await w.insert(leads).values({ ...data, organizationId: orgId }).returning())[0]);
     } catch (e) {
       if (isUniqueViolation(e) && data.domain) {
         const existing = await this.findByDomain(orgId, data.domain);
@@ -139,10 +150,9 @@ export class DbLeadsStore implements LeadsStore {
     return row ?? null;
   }
 
-  async restore(orgId: string, id: number): Promise<Lead | null> {
-    const [row] = await db.update(leads).set({ archivedAt: null, updatedAt: new Date() })
-      .where(and(own(orgId, id), isNotNull(leads.archivedAt))).returning();
-    return row ?? null;
+  async restore(orgId: string, id: number, cap?: number | null): Promise<Lead | null> {
+    return underCap(orgId, cap, async (w) => (await w.update(leads).set({ archivedAt: null, updatedAt: new Date() })
+      .where(and(own(orgId, id), isNotNull(leads.archivedAt))).returning())[0] ?? null);
   }
 
   async addEvent(orgId: string, leadId: number, e: Parameters<LeadsStore["addEvent"]>[2]): Promise<void> {

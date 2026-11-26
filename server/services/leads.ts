@@ -9,7 +9,7 @@
  * or a client can branch on, and the message is safe to show a person.
  */
 import { canReadModule, memberCan } from "@shared/permissions";
-import { FREE_SAVED_LEADS } from "@shared/outbound-plans";
+import { savedLeadLimit, type OutboundTier } from "@shared/outbound-plans";
 import {
   CONVERTIBLE_FROM, MAX_BATCH, TICKET_KINDS, allowedMoves, canMove, canConvertFrom, claimInputSchema, isLeadStatus, isOpen,
   leadFieldsSchema, leadStatusLabels, normalizeDomain, type LeadStatus,
@@ -21,7 +21,7 @@ import { buildDealCandidate, executeCreateDeal } from "../copilot/tools";
 import { agentLog } from "../agent/log";
 import { leadsStore as store } from "../leads/store";
 import { messageStore } from "../sales/message-store";
-import { LeadConflictError, type LeadDetail, type LeadRow } from "../leads/types";
+import { LeadCapError, LeadConflictError, type LeadDetail, type LeadRow } from "../leads/types";
 import { storage } from "../storage";
 import { isoDateInZone } from "@shared/invoice-numbering";
 
@@ -85,14 +85,14 @@ export async function createLead(user: Who, raw: unknown, opts: { source?: LeadS
   if (!prep.ok) return prep;
   const { fields: f, domain, estValueMinor, currency } = prep;
   const orgId = user.organizationId!;
-  // Free plan (20 Nov 2026): the pipeline holds a sample, not an operation. Checked per lead so the batch
+  // Free and Starter (shared/outbound-plans.ts savedLeadLimit): the pipeline holds a sample, not an operation. Checked per lead so the batch
   // route fills up to the cap and reports the rest as skipped, instead of refusing the whole paste.
   const { outboundTier } = await import("../outbound/plan");
-  if ((await outboundTier(user)) === "free") {
+  const tier = await outboundTier(user);
+  const cap = savedLeadLimit(tier);
+  if (cap !== null) {
     const { total } = await store.list(orgId, { limit: 1, offset: 0 });
-    if (total >= FREE_SAVED_LEADS) {
-      return fail(402, "NO_CREDITS", `The free plan saves up to ${FREE_SAVED_LEADS} leads. Upgrade to Pro for an unlimited pipeline.`, { feature: "leads" });
-    }
+    if (total >= cap) return leadLimitReached(tier, cap);
   }
   try {
     const lead = await store.insert(orgId, {
@@ -100,14 +100,19 @@ export async function createLead(user: Who, raw: unknown, opts: { source?: LeadS
       industry: f.industry ?? null, location: f.location ?? null, sizeHint: f.sizeHint ?? null,
       source: opts.source ?? "manual", fitSummary: f.fitSummary ?? null, estValueMinor, currency,
       contactName: f.contactName ?? null, contactRole: f.contactRole ?? null, contactEmail: f.contactEmail ?? null, contactSource: f.contactSource ?? null,
-    });
+    }, cap); // counted again with the insert, under a per-workspace lock: leads saved at once can't pass the cap together
     await store.addEvent(orgId, lead.id, { kind: "created", data: { source: lead.source }, actor: opts.actor ?? "user", actorUserId: user.id });
     return { ok: true, lead };
   } catch (e) {
     if (e instanceof LeadConflictError) return fail(409, "duplicate", "You already have a lead for this company.", { existingId: e.existingId });
+    if (e instanceof LeadCapError) return leadLimitReached(tier, cap!);
     throw e;
   }
 }
+
+const leadLimitReached = (tier: OutboundTier, cap: number) => tier === "free"
+  ? fail(402, "NO_CREDITS", `The free plan saves up to ${cap} leads. Upgrade for a bigger pipeline: Pro has no limit.`, { feature: "leads" })
+  : fail(429, "lead_limit", `Starter saves up to ${cap} leads. Delete ones you no longer need, or upgrade to Pro for an unlimited pipeline.`);
 
 export interface BatchOutcome {
   created: Lead[];
@@ -356,7 +361,13 @@ export async function restoreLead(user: Who, id: number, opts: { actor?: Actor }
   const orgId = user.organizationId!;
   const existing = await store.get(orgId, id);
   if (!existing) return notFound();
-  const lead = await store.restore(orgId, id);
+  // A restored lead takes its place in the pipeline again, so it is held to the same cap as a new one.
+  const { outboundTier } = await import("../outbound/plan");
+  const tier = await outboundTier(user);
+  const cap = savedLeadLimit(tier);
+  let lead: Lead | null;
+  try { lead = await store.restore(orgId, id, cap); }
+  catch (e) { if (e instanceof LeadCapError) return leadLimitReached(tier, cap!); throw e; }
   if (!lead) return fail(409, "not_archived", "That lead isn't deleted.");
   await store.addEvent(orgId, id, { kind: "restored", actor: opts.actor ?? "user", actorUserId: user.id });
   return { ok: true, lead };

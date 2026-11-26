@@ -8,7 +8,7 @@
  */
 import { featureStatus, type CreditKindView, type WarnView } from "@/lib/credits";
 
-export interface DraftPlan { tier: "free" | "trial" | "pro" | "unlimited"; label: string; windowDays: number; drafts?: { limit: number; remaining: number } | null }
+export interface DraftPlan { tier: "free" | "starter" | "trial" | "pro" | "agency" | "unlimited"; label: string; windowDays: number; drafts?: { limit: number; remaining: number } | null }
 export interface DraftAllowanceNote {
   /** The plan's drafts are used up AND no purchased draft credit covers the next one: AI drafting (only) is blocked. */
   out: boolean;

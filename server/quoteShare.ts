@@ -21,6 +21,7 @@ import { memberCan } from "@shared/permissions";
 import { documentLocaleSettings } from "@shared/money";
 import { sendEmail, quoteAcceptedEmail } from "./emails";
 import { createQuoteShareLink } from "./services/sharing";
+import { oneLinkFlow } from "./dealLink";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -129,7 +130,10 @@ export function registerQuoteShareRoutes(app: Express) {
       }
       // Best-effort: a lost view count is not worth failing the request over.
       storage.updateQuote(quote.id, { shareViewCount: (quote.shareViewCount ?? 0) + 1 }).catch(() => {});
-      res.json({ snapshot: quote.shareSnapshot, acceptedAt: quote.acceptedAt });
+      // A one-link deal also carries where the client is in signing and paying (server/dealLink.ts); a plain
+      // quotation link gets exactly the response it always had.
+      const flow = await oneLinkFlow(quote);
+      res.json({ snapshot: quote.shareSnapshot, acceptedAt: quote.acceptedAt, ...(flow ? { flow } : {}) });
     } catch (err) {
       console.error("[quote-share] public view error:", err);
       res.status(500).json({ error: "Couldn't load this quotation." });
@@ -175,6 +179,7 @@ export function registerQuoteShareRoutes(app: Express) {
             amountMinor: (quote.shareSnapshot as { amountMinor?: number } | null)?.amountMinor ?? deal.dealAmountMinor,
             dealId: deal.id,
             locale: settings,
+            oneLink: !!(quote.shareSnapshot as { oneLink?: boolean } | null)?.oneLink,
           });
           void sendEmail({ to: owner.email, subject, html });
         }

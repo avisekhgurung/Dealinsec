@@ -18,7 +18,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { filterByWebsite, isPlaceId, localQuery, localSearchSchema, mapsUrlFor, splitKnownSites, type LocalResult } from "@shared/local-discovery";
-import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, type OutboundTier } from "@shared/outbound-plans";
+import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, type OutboundTier, upgradeHint } from "@shared/outbound-plans";
 import { icpSchema, type Icp } from "@shared/icp";
 import { siteHost } from "@shared/research";
 import { normalPhone } from "@shared/channels";
@@ -63,12 +63,12 @@ export const localSearchReady = (d: Partial<LocalDeps> = {}) => !!({ ...defaults
 
 function limitFail(tier: OutboundTier, monthly: number, i: number) {
   if (i === 0) return tier === "free"
-    ? fail(402, "NO_CREDITS", `You've used the free plan's ${monthly} Client Radar searches for this 30-day period. Upgrade to Pro for more, or buy extra searches.`, { feature: "outbound", topUp: "search" })
-    : fail(429, "monthly_limit", `You've used the ${monthly} Client Radar searches included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier searches pass 30 days, or you can buy extra searches.`, { topUp: "search" });
+    ? fail(402, "NO_CREDITS", `You've used the free plan's ${monthly} Client Radar searches for this 30-day period. Upgrade for more, or buy extra searches.`, { feature: "outbound", topUp: "search" })
+    : fail(429, "monthly_limit", `You've used the ${monthly} Client Radar searches included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier searches pass 30 days, or you can buy extra searches.${upgradeHint(tier)}`, { topUp: "search" });
   if (i === 1) return fail(429, "daily_limit", `You've started today's ${dailyRunLimit()} prospect searches. Try again tomorrow.`);
   return tier === "free"
-    ? fail(402, "NO_CREDITS", "You've used the free plan's researched prospects for this 30-day period. Upgrade to Pro for more.", { feature: "outbound" })
-    : fail(429, "monthly_limit", `You've used the researched prospects included in ${TIER_LABEL[tier]} for this 30-day period.`);
+    ? fail(402, "NO_CREDITS", "You've used the free plan's researched prospects for this 30-day period. Upgrade for more.", { feature: "outbound" })
+    : fail(429, "monthly_limit", `You've used the researched prospects included in ${TIER_LABEL[tier]} for this 30-day period.${upgradeHint(tier)}`);
 }
 
 const icpFor = (i: { category: string; city: string; country: string; quantity: number }): Icp =>

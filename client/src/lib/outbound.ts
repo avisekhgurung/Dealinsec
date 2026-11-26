@@ -55,6 +55,8 @@ export interface ProspectCard {
   contact?: "verified" | "public" | "none";
   /** Who reads the best address on their site when it is "public" (shared/site-emails.ts); null = only a contact form. Older servers omit it. */
   inbox?: MailboxKind | null;
+  /** Who to contact and how (server/outbound/service.ts reachOf). Older servers omit it. */
+  reach?: { person: { name: string; title: string | null } | null; email: string | null; emailKind: "person" | MailboxKind | null; phone: string | null };
   /** Observations from their home page's markup: hints, never proof of need. */
   siteSignals?: string[];
   /** Types of its confirmed, not-stale signals (checked against a saved profile's buying signals). */

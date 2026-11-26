@@ -199,7 +199,7 @@ export interface ScanSummary { id: number; read: number; kept: number; fresh: nu
 
 function limitFail(tier: OutboundTier, limit: number) {
   return tier === "free"
-    ? fail(402, "NO_CREDITS", `You've used the free plan's ${limit} Social Intent scans for this 30-day period. Upgrade to Pro for more.`, { feature: "outbound" })
+    ? fail(402, "NO_CREDITS", `You've used the free plan's ${limit} Social Intent scans for this 30-day period. Upgrade for more.`, { feature: "outbound" })
     : fail(429, "monthly_limit", `You've used the ${limit} Social Intent scans included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier scans pass 30 days.`);
 }
 

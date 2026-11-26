@@ -11,7 +11,7 @@
  */
 import { PRICING } from "./product-facts";
 import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "./permissions";
-import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "./outbound-plans";
+import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS, STARTER_SAVED_LEADS } from "./outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_WINDOW_DAYS } from "./ai-league";
 
 export interface LandingFaq {
@@ -54,11 +54,11 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Does DealInSec work with Gmail?",
-    a: "Yes, for sending. In Settings → Email you connect your Gmail with a Google app password (or a Zoho or business email with its password), and every message you've read gets a Send button: it goes out from your own address, one email per press, within a daily limit. DealInSec never sends anything on its own and never reads your inbox, so it can't see replies. If they don't reply, a short follow-up is written for you after 3 working days and one last one 5 working days later: you read it and press Send or Skip, and \"They replied\" stops them. You can also open any message in Gmail and send it there yourself.",
+    a: "Yes, for sending. In Settings → Email you connect your Gmail with a Google app password (or a Zoho or business email with its password), and every message you've read gets a Send button: it goes out from your own address, one email per press, within a daily limit. You can also approve a whole Bulk email at once and it goes out a few minutes apart, at most 30 a day. DealInSec never sends anything you haven't approved and never reads your inbox, so it can't see replies. If they don't reply, a short follow-up is written for you after 3 working days and one last one 5 working days later: you read it and press Send or Skip, and \"They replied\" stops them. You can also open any message in Gmail and send it there yourself.",
   },
   {
     q: "Is the deal-to-invoice flow really free?",
-    a: "Yes, on every plan, with no monthly cap and no card: create a deal, send a quotation your client accepts online, generate the agreement they sign online, raise invoices and track what's paid, pending and overdue. Pro only buys more AI client research, more AI drafts and team seats. Top-up packs never apply to it.",
+    a: "Yes, on every plan, with no monthly cap and no card: create a deal, send a quotation your client accepts online, generate the agreement they sign online, raise invoices and track what's paid, pending and overdue. Paid plans only buy more AI client research and AI drafts, and on Pro and Agency team seats. Top-up packs never apply to it.",
   },
   {
     q: "How are agreements, invoices and payments managed?",
@@ -69,12 +69,12 @@ export const LANDING_FAQS: LandingFaq[] = [
     a: `Permanent and ₹0: the whole deal-to-invoice flow with no monthly cap; the lead pipeline; ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, with up to ${OB.free.monthlyProspects} companies researched in depth; ${OB.free.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days; local business search from Google Maps; and ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days. No card is needed, in every country.`,
   },
   {
-    q: "What do Pro and Agency unlock?",
-    a: `Paid plans are priced in researched client leads. DealInSec Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} AI outreach drafts, more helper tasks, and up to ${PRO_INCLUDED_SEATS} team members. DealInSec Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and up to ${AGENCY_INCLUDED_SEATS} team members. Neither has a separate fee for AI research or the CRM, and there is no annual plan. The deal-to-invoice flow is free for everyone, so Pro is about finding more clients, not unlocking the paperwork.`,
+    q: "What do Starter, Pro and Agency unlock?",
+    a: `Paid plans are priced in researched client leads. DealInSec Starter is ₹${PRICING.starterMonthlyInr} a month in India, for one person: up to ${OB.starter.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.starter.monthlyDrafts} AI outreach drafts and up to ${STARTER_SAVED_LEADS} saved leads. DealInSec Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} AI outreach drafts, more helper tasks, and up to ${PRO_INCLUDED_SEATS} team members. DealInSec Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and up to ${AGENCY_INCLUDED_SEATS} team members. None has a separate fee for AI research or the CRM, and there is no annual plan. The deal-to-invoice flow is free for everyone, so a paid plan is about finding more clients, not unlocking the paperwork.`,
   },
   {
     q: "What happens when I reach my AI search limit?",
-    a: `Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day; a search that stopped before searching the web isn't counted. At the limit on Free you can upgrade to Pro, buy a top-up pack or wait; on a paid plan, searches free up as earlier ones pass ${OUTBOUND_WINDOW_DAYS} days, or a top-up pack covers the next ones right away. Only searching pauses: your leads, drafts and the whole deal-to-invoice flow keep working, and everything you already found stays in your workspace. Searching is never unlimited.`,
+    a: `Searches are counted over a rolling ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day; a search that stopped before searching the web isn't counted. At the limit on Free you can upgrade, buy a top-up pack or wait; on a paid plan, searches free up as earlier ones pass ${OUTBOUND_WINDOW_DAYS} days, or a top-up pack covers the next ones right away. Only searching pauses: your leads, drafts and the whole deal-to-invoice flow keep working, and everything you already found stays in your workspace. Searching is never unlimited.`,
   },
   {
     q: "What are top-up packs?",
@@ -82,7 +82,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "How do billing and cancellation work?",
-    a: `Pro (₹${PRICING.proMonthlyInr}) and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}) are paid for one month at a time, in rupees through Razorpay (UPI, cards or netbanking) by a workspace in India; DealInSec adds no tax on top. It is a one-time payment with no auto-debit, so there is nothing to cancel: if you don't pay again, the account returns to the free plan when the month ends and your records stay. Top-up packs are one-time too. The refund policy explains what applies to a purchase. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.`,
+    a: `Starter (₹${PRICING.starterMonthlyInr}), Pro (₹${PRICING.proMonthlyInr}) and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}) are paid for one month at a time, in rupees through Razorpay (UPI, cards or netbanking) by a workspace in India; DealInSec adds no tax on top. It is a one-time payment with no auto-debit, so there is nothing to cancel: if you don't pay again, the account returns to the free plan when the month ends and your records stay. Top-up packs are one-time too. The refund policy explains what applies to a purchase. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.`,
   },
   {
     q: "Does DealInSec guarantee customers or verified contact details?",

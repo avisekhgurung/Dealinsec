@@ -255,6 +255,7 @@ export const INVITABLE_ROLES: OrgRole[] = ["ADMIN", "SALES", "ACCOUNTS"];
 // (getBillingUser) and deal creation drains the org's single free pool —
 // so a lapsed trial's extra members cost nothing material.
 
+export const STARTER_INCLUDED_SEATS = 1;
 export const PRO_INCLUDED_SEATS = 3;
 export const AGENCY_INCLUDED_SEATS = 10;
 

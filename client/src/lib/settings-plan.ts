@@ -2,9 +2,9 @@
  * Which plan Settings shows for the workspace, from the billing owner's plan. Agency is its own tier (Pro gates open for
  * it too), and a paid plan whose date has passed is Free again: the badge must agree with what the gates allow.
  */
-import { hasActiveAgency, hasActivePro } from "@shared/schema-values";
+import { hasActiveAgency, hasActivePro, hasActiveStarter } from "@shared/schema-values";
 
-export type SettingsPlanKind = "agency" | "pro" | "trial" | "free";
+export type SettingsPlanKind = "agency" | "pro" | "starter" | "trial" | "free";
 
 export interface SettingsPlan {
   kind: SettingsPlanKind;
@@ -25,6 +25,7 @@ export function settingsPlan(org: {
   if (hasActiveAgency(owner)) return { kind: "agency", label: "Agency", until: owner.planExpiresAt, endedOn: null };
   if (hasActivePro(owner)) return { kind: "pro", label: "Pro", until: owner.planExpiresAt, endedOn: null };
   if (org.ownerOnTrial) return { kind: "trial", label: "Pro trial", until: org.ownerTrialEndsAt ?? null, endedOn: null };
-  const paid = owner.plan === "pro" || owner.plan === "agency";
+  if (hasActiveStarter(owner)) return { kind: "starter", label: "Starter", until: owner.planExpiresAt, endedOn: null };
+  const paid = owner.plan === "starter" || owner.plan === "pro" || owner.plan === "agency";
   return { kind: "free", label: "Free", until: null, endedOn: paid && owner.planExpiresAt ? owner.planExpiresAt : null };
 }

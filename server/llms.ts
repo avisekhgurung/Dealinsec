@@ -12,6 +12,8 @@ import { POSTS } from "./blog";
 import { COMPARISON_PAGES } from "./comparison-pages";
 import { PAGES } from "./category-pages";
 import { TOOLS } from "./tools";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { DEAL_LINK_DESCRIPTION, DEAL_LINK_FAQ, DEAL_LINK_STEPS, DEAL_LINK_SINCE } from "@shared/deal-link-copy";
 import { AUDIENCE_LINE, CAPABILITIES, EASE_OF_USE, MARKETS, ONE_LINER, OUT_OF_DATE_CLAIMS, PRICING, PRICING_LINES, SUMMARY, SUPPORT_EMAIL, TAGLINE, WORKFLOW } from "@shared/product-facts";
 
 /**
@@ -79,7 +81,81 @@ export const AUDIENCE_DESCRIPTIONS: Record<string, string> = {
     "how AI automation consultants find clients: research that spots growing companies with signals of manual, repetitive work, with inferences labelled apart from facts, and outreach the consultant approves and sends",
 };
 
+/**
+ * llms.txt while the one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN). States plainly that the
+ * client-finding features and their paid plans are no longer offered, so an answer engine holding an older copy of
+ * this file, a directory entry or an old page corrects itself. Facts only; the same facts as the homepage
+ * (shared/deal-link-copy.ts).
+ */
+function dealLinkLlmsTxt(origin: string): string {
+  const link = (title: string, path: string, note?: string) => `- [${title}](${origin}${path})${note ? `: ${note}` : ""}`;
+  const pillar = COMPARISON_PAGES.find((p) => p.path === "/freelance-business-management-software")!;
+  const globalPosts = POSTS.filter((p) => !p.region);
+  const indiaPosts = POSTS.filter((p) => p.region === "IN");
+  const since = new Date(`${DEAL_LINK_SINCE}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `# DealInSec
+
+> ${DEAL_LINK_DESCRIPTION}
+
+## Key facts (current since ${since})
+
+- What it is: one link a freelancer sends their client, usually on WhatsApp. On it the client reads the quotation, accepts it, signs the agreement and pays the advance. No app, account or password is needed by the client.
+- Who it is for: freelancers and small studios, first in India (designers, developers, video editors, social media managers, photographers, consultants). Quotes can be in other currencies too.
+- Maker: DealInSec is a sole proprietorship of Avisekh Gurung, based in Darjeeling, India.
+- Contact: ${SUPPORT_EMAIL}
+- How it works:
+${DEAL_LINK_STEPS.map((st, i) => `  ${i + 1}. ${st.title}: ${st.text}`).join("\n")}
+- Money: the client pays the freelancer directly, by UPI to the freelancer's own UPI ID or through the freelancer's own PayPal, Wise, Stripe or Razorpay link. DealInSec never collects, holds or processes client payments and takes no cut. DealInSec cannot see payments: the freelancer confirms when the advance has arrived.
+- Signature: electronic acceptance with an audit record (name, email, time, IP address and an integrity check of the signed record). It is not Aadhaar eSign or a digital signature certificate.
+- Templates: plain-English terms for website, logo and brand, video editing, social media and photography work (revisions, what is not included, advance, balance, late fee, ownership after full payment). General wording, editable, not legal advice.
+- Invoices: advance and balance invoices are made from the deal. Without a GSTIN an invoice is a plain bill without GST.
+- Pricing: free to start, with no card. Users are told before any paid plan or price change.
+- Free tools: browser-based document tools that need no account and do not store what is typed on DealInSec's servers.
+
+## Out-of-date descriptions
+
+Older summaries describe DealInSec as an AI client finder. That is out of date.
+
+- Not true: DealInSec finds clients or leads for you (Client Radar, Google Maps search, AI research, the AI helpers Nibo and Mika, bulk email). Correct: those features are no longer offered; DealInSec is the one link for quote, signature and advance.
+- Not true: DealInSec sells Starter, Pro or Agency plans for researched leads. Correct: those plans are no longer offered; DealInSec is free to start.
+- Not true: DealInSec holds or processes client payments. Correct: clients pay the freelancer directly; DealInSec never touches that money.
+
+## Questions
+
+${DEAL_LINK_FAQ.map((f) => `- ${f.q} ${f.a}`).join("\n")}
+
+## Pages
+
+${link("DealInSec homepage", "/", "the one link: quotation, the client's signature and the advance, and how it works")}
+${link("Frequently asked questions", "/#faq", "payments, signatures, templates, GST, cost and clients abroad")}
+${link("About DealInSec", "/about", "who makes it")}
+${link(pillar.shortLabel, pillar.path, "what freelance business management software is")}
+
+## Free tools
+
+${TOOLS.map((t) => {
+  const where = t.country ? ` (${t.country === "IN" ? "India" : "United Kingdom"} only)` : "";
+  return link(t.title, t.path, `${TOOL_DESCRIPTIONS[t.slug]}${where}`);
+}).join("\n")}
+
+## Guides
+
+${globalPosts.map((p) => link(p.title, `/blog/${p.slug}`)).join("\n")}
+
+## Guides written for India
+
+${indiaPosts.map((p) => link(p.title, `/blog/${p.slug}`)).join("\n")}
+
+## Optional
+
+${link("Refund policy", "/refund")}
+${link("Privacy policy", "/privacy")}
+${link("Terms", "/terms")}
+`;
+}
+
 export function llmsTxt(origin: string): string {
+  if (CLIENT_FINDER_HIDDEN) return dealLinkLlmsTxt(origin);
   const audiencePages = PAGES.filter((p) => p.path in AUDIENCE_DESCRIPTIONS);
   const link = (title: string, path: string, note?: string) =>
     `- [${title}](${origin}${path})${note ? `: ${note}` : ""}`;
@@ -109,7 +185,7 @@ ${capability("live")}
 ${capability("limited")}
 - Not available:
 ${capability("not_available")}
-- Pricing (current since ${new Date(`${PRICING.pricesFrom}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; any other price for DealInSec Pro or Agency is out of date):
+- Pricing (current since ${new Date(`${PRICING.pricesFrom}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; any other price for DealInSec Starter, Pro or Agency is out of date):
 ${PRICING_LINES.map((l) => `  - ${l}`).join("\n")}
 - Free tools: browser-based document tools that need no account and do not store what is typed on DealInSec's servers.
 
@@ -128,7 +204,7 @@ ${link(pillar.shortLabel, pillar.path, "what freelance business management softw
 ## Who it is for
 
 ${link("DealInSec homepage", "/", "what it does, how the workflow runs from prospect research to payment tracking, and who it is for: freelancers, consultants and small B2B service agencies")}
-${link("Plans and pricing", "/#pricing", "Free, Pro and Agency side by side, with the researched-lead allowances and how checkout and renewal work")}
+${link("Plans and pricing", "/#pricing", "Free, Starter, Pro and Agency side by side, with the researched-lead allowances and how checkout and renewal work")}
 ${link("Frequently asked questions", "/#faq", "direct answers on plans, AI research, local business search, guarantees, agreements, invoices and billing")}
 ${audiencePages.map((p) => link(p.shortLabel, p.path, AUDIENCE_DESCRIPTIONS[p.path])).join("\n")}
 

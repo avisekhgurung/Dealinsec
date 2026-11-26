@@ -249,7 +249,7 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
                     <a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-muted" data-testid="local-maps-link"><ExternalLink className="h-3.5 w-3.5" aria-hidden />Open in Google Maps</a>
                     {r.existing?.prospectId && (onOpenProspect
-                      ? <button type="button" onClick={() => onOpenProspect(r.existing!.prospectId!)} className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800 hover:underline dark:bg-sky-950/50 dark:text-sky-300" data-testid="local-existing-prospect">Already researched · view brief</button>
+                      ? <button type="button" onClick={() => onOpenProspect(r.existing!.prospectId!)} className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800 hover:underline dark:bg-sky-950/50 dark:text-sky-300" data-testid="local-existing-prospect">Already in your results</button>
                       : <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800 dark:bg-sky-950/50 dark:text-sky-300" data-testid="local-existing-prospect">Already researched</span>)}
                     {leadId ? <Link href={`/leads/${leadId}`} className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:underline dark:bg-emerald-950/50 dark:text-emerald-300" data-testid="local-existing-lead">In Leads</Link>
                       : naming?.placeId !== r.placeId && <Button type="button" variant="ghost" size="sm" className="h-9 px-2.5 text-xs" onClick={() => setNaming({ placeId: r.placeId, name: "", phone: "" })} data-testid="local-save-lead"><UserPlus className="mr-1 h-3.5 w-3.5" />Save to Leads</Button>}
@@ -272,7 +272,7 @@ export function LocalSearch({ fields, onChange, blocked, maxCompanies, onResearc
           </ul>
           {researchable.length > 0 && (
             <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-background/95 p-3 shadow-sm backdrop-blur lg:bottom-4" data-testid="local-research-bar">
-              <p className="text-xs text-muted-foreground">{picked.size ? `${picked.size} selected. ` : ""}DealInSec reads each website itself and checks it against your search, with a score, an AI brief and evidence. Businesses already researched or in your leads are skipped, so nothing is used twice. Uses your researched prospects (up to {pickLimit} at a time).</p>
+              <p className="text-xs text-muted-foreground">{picked.size ? `${picked.size} selected. ` : ""}DealInSec reads each website itself, checks it against your search and finds its email and phone. Businesses already researched or in your leads are skipped, so nothing is used twice. Uses your researched prospects (up to {pickLimit} at a time).</p>
               <div className="flex flex-wrap gap-2">
                 {picked.size > 0 && (
                   <Button type="button" variant="outline" size="sm" className="h-9" disabled={research.isPending} onClick={() => research.mutate(undefined)} data-testid="local-research">

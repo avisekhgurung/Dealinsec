@@ -57,7 +57,7 @@ export async function createCreditPackOrder(
   const order = await createRazorpayOrder({ amountInRupees: pack.priceRupees, receipt, notes: { userId: user.id, plan: "credit_pack", pack: String(pack.id), kind: pack.kind } });
   // The order row and its frozen terms are written together: a purchase without its terms could not be delivered.
   await db.transaction(async (tx) => {
-    await tx.insert(payuOrders).values({ userId: user.id, orderId: order.id, amount: pack.priceRupees, credits: pack.units, purpose: creditPurposeOf(pack.kind as CreditKind), status: "pending" });
+    await tx.insert(payuOrders).values({ userId: user.id, orderId: order.id, amount: pack.priceRupees, credits: pack.units, purpose: creditPurposeOf(pack.kind as CreditKind), status: "pending", createdAt: now });
     await tx.insert(creditPurchases).values({
       orderId: order.id, organizationId: user.organizationId!, userId: user.id, packId: pack.id, kind: pack.kind, units: pack.units,
       priceRupees: pack.priceRupees, expiryMonths: pack.expiryMonths, createdAt: now,

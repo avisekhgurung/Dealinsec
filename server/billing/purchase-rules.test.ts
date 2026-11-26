@@ -2,8 +2,9 @@ import crypto from "crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { ORDER_MAX_AGE_MS, paidAtOf, paymentDecision, refundIsFull, resolveSku } from "./purchase-rules";
 
-describe("what can be bought: one Pro plan, seats only for Pro", () => {
-  it("Pro monthly is the one plan on sale", () => {
+describe("what can be bought: Starter, Pro and Agency monthly, seats only for Pro", () => {
+  it("Starter and Pro are on sale to a free workspace, and Starter can be extended or moved up", () => {
+    expect(resolveSku({ plan: "starter_monthly" }, false)).toEqual({ ok: true, sku: "starter_monthly" });
     expect(resolveSku({ plan: "pro_monthly" }, false)).toEqual({ ok: true, sku: "pro_monthly" });
   });
   it("an active Agency workspace can't buy Pro: it would relabel paid Agency days, and a refund wouldn't put them back", () => {
@@ -12,6 +13,10 @@ describe("what can be bought: one Pro plan, seats only for Pro", () => {
     expect(resolveSku({ plan: "agency_monthly" }, true, true)).toEqual({ ok: true, sku: "agency_monthly" });
     expect(resolveSku({ plan: "extra_seat" }, true, true)).toEqual({ ok: true, sku: "extra_seat" });
     expect(resolveSku({ plan: "credit_pack" }, true, true)).toEqual({ ok: true, sku: "credit_pack" });
+  });
+  it("a workspace on Pro or Agency can't buy Starter on top", () => {
+    expect(resolveSku({ plan: "starter_monthly" }, true)).toMatchObject({ ok: false, status: 409, code: "PLAN_CONFLICT" });
+    expect(resolveSku({ plan: "starter_monthly" }, true, true)).toMatchObject({ ok: false, status: 409, code: "PLAN_CONFLICT" });
   });
   it("retired plans and the legacy bodies for them are refused, never swapped for another price", () => {
     for (const body of [{ plan: "pro_yearly" }, { plan: "pro" }, { plan: "deal_boost" }, { credits: 5 }]) {

@@ -14,8 +14,8 @@ import type { OutboundAllowance } from "./outbound-plans";
 export const ALLOWANCE_FIELDS = ["monthlySearches", "monthlyLists", "monthlySocialScans", "monthlyProspects", "monthlyDrafts", "monthlySends"] as const;
 export type AllowanceField = (typeof ALLOWANCE_FIELDS)[number];
 export type AllowanceOverrides = Partial<Record<AllowanceField, number>>;
-/** Which plans carry an override. "free" and "pro" are the plans; trial and unlimited are never overridden here. */
-export const OVERRIDABLE_TIERS = ["free", "pro"] as const;
+/** Which plans carry an override. Trial, Agency and unlimited are never overridden here. */
+export const OVERRIDABLE_TIERS = ["free", "starter", "pro"] as const;
 export type OverridableTier = (typeof OVERRIDABLE_TIERS)[number];
 
 export interface BillingConfig {

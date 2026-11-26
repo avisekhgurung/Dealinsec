@@ -36,8 +36,11 @@ function tokenFromPath(): string {
   return window.location.pathname.replace(/^\/s\//, "").split(/[/?#]/)[0] ?? "";
 }
 
-export default function PublicSignPage() {
-  const [token] = useState(tokenFromPath);
+/** Also rendered INSIDE the one-link deal page (public-quote.tsx) as its signing step: `embedded` drops the page
+ *  chrome (full-height background, logo, footer) and `onSigned` lets that page move on to the advance. */
+export default function PublicSignPage(props: { token?: string; embedded?: boolean; onSigned?: () => void } = {}) {
+  const [token] = useState(() => props.token ?? tokenFromPath());
+  const embedded = !!props.embedded;
   const [signerName, setSignerName] = useState("");
   const [signerEmail, setSignerEmail] = useState("");
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
@@ -85,12 +88,13 @@ export default function PublicSignPage() {
       trackEvent("public_agreement_sign", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
       trackEvent("agreement_signed", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
       refetch();
+      props.onSigned?.();
     },
   });
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
+      <div className={embedded ? "py-10 flex items-center justify-center" : "min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950"}>
         <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
       </div>
     );
@@ -119,8 +123,8 @@ export default function PublicSignPage() {
             retry: true,
           };
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-neutral-50 dark:bg-neutral-950 px-4 text-center">
-        <DealinsecLogo size="md" withText />
+      <div className={embedded ? "flex flex-col items-center justify-center gap-3 py-8 px-4 text-center" : "min-h-screen flex flex-col items-center justify-center gap-3 bg-neutral-50 dark:bg-neutral-950 px-4 text-center"}>
+        {!embedded && <DealinsecLogo size="md" withText />}
         <div role="alert" className="space-y-1 mt-2" data-testid={`public-sign-error-${status === 404 ? "unavailable" : status === 429 ? "rate-limited" : "failed"}`}>
           <p className="text-lg font-semibold">{copy.title}</p>
           <p className="text-sm text-neutral-500 max-w-sm">{copy.body}</p>
@@ -137,7 +141,7 @@ export default function PublicSignPage() {
             {status === 429 ? "Reload" : "Try again"}
           </button>
         )}
-        <PublicDocFooter />
+        {!embedded && <PublicDocFooter />}
       </div>
     );
   }
@@ -154,13 +158,15 @@ export default function PublicSignPage() {
   const effectiveSignedAt = data.signedAt || new Date().toISOString();
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 px-4 py-8 sm:py-14">
+    <div className={embedded ? "" : "min-h-screen bg-neutral-50 dark:bg-neutral-950 px-4 py-8 sm:py-14"}>
       {/* Narrow for the compact review/signing card; widened to fit the full
           official document once one exists to show. */}
-      <div className={signed ? "max-w-4xl mx-auto" : "max-w-2xl mx-auto"}>
-        <div className="flex items-center justify-between mb-6 print:hidden">
-          <DealinsecLogo size="md" withText />
-        </div>
+      <div className={embedded ? "" : signed ? "max-w-4xl mx-auto" : "max-w-2xl mx-auto"}>
+        {!embedded && (
+          <div className="flex items-center justify-between mb-6 print:hidden">
+            <DealinsecLogo size="md" withText />
+          </div>
+        )}
 
         <div className="max-w-2xl mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xl shadow-emerald-900/5 overflow-hidden print:hidden">
           <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />
@@ -312,7 +318,7 @@ export default function PublicSignPage() {
           </div>
         )}
 
-        <PublicDocFooter />
+        {!embedded && <PublicDocFooter />}
       </div>
     </div>
   );

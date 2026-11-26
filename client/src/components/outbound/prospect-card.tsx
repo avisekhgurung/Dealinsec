@@ -6,13 +6,11 @@
  */
 import { OUTREACH_SUITE_HIDDEN } from "@shared/flags";
 import { WriteMessageButton } from "@/components/outbound/write-message-button";
-import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { BadgeCheck, Check, CheckCircle2, CircleDashed, CircleHelp, Compass, ExternalLink, Flame, Inbox, Lightbulb, Link2, UserCheck, UserRound, X, XCircle } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { press } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { countryName, type Evidence, type ProspectCard as Card } from "@/lib/outbound";
 import { PROSPECT_FEEDBACK_LABEL } from "@shared/prospect-feedback";
@@ -20,7 +18,6 @@ import { ProspectVerdict } from "./prospect-verdict";
 import { SITE_SIGNAL_NOTE } from "@shared/site-signals";
 import type { ProfileMatch } from "@shared/acquisition-profile";
 import { SIGNAL_LABEL } from "@shared/prospect";
-import { prospectCompleteness } from "@shared/prospect-completeness";
 
 export function ScoreBadge({ score, size = "md" }: { score: Card["score"]; size?: "md" | "lg" }) {
   const dim = size === "lg" ? "h-16 w-16" : "h-12 w-12";
@@ -92,7 +89,7 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
         <ScoreBadge score={p.score} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <button onClick={onOpen} className="min-w-0 truncate text-left text-base font-semibold underline-offset-2 hover:underline" data-testid="prospect-name">{p.name}</button>
+            <a href={p.website} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 truncate text-left text-base font-semibold underline-offset-2 hover:underline" data-testid="prospect-name">{p.name}</a>
             {p.leadId ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-800 dark:text-emerald-300" data-testid="prospect-lead-status" data-state="lead"><UserCheck className="h-3 w-3" aria-hidden />In your leads</span>
             ) : (
@@ -116,7 +113,6 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
           {qual.reason && (qual.key === "aside" || qual.key === "not_a_fit") && <p className="break-words text-xs text-muted-foreground" data-testid="prospect-class-reason">{qual.reason}</p>}
         </div>
       )}
-      {qual && qual.key !== "aside" && qual.key !== "not_a_fit" && <Completeness p={p} />}
 
       {/* How it can be reached, kept apart from whether it fits; the person's own verdict; what their home page shows. */}
       <div className="flex flex-wrap items-center gap-1.5" data-testid="prospect-status-chips">
@@ -177,10 +173,7 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
 
       {canEdit && <div className="mt-auto"><ProspectVerdict prospectId={p.id} feedback={p.feedback} /></div>}
       <div className={cn("flex flex-wrap items-center gap-2 border-t pt-3", !canEdit && "mt-auto")}>
-        <motion.button type="button" {...press} onClick={onEvidence ?? onOpen} className="mr-auto inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground underline-offset-2 hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60" aria-label={`Show the evidence for ${p.name} (${p.evidenceCount})`} data-testid="prospect-evidence">
-          <Link2 className="h-3.5 w-3.5" aria-hidden />Evidence ({p.evidenceCount})
-        </motion.button>
-        <Button size="sm" variant="outline" onClick={onOpen} data-testid="prospect-brief">AI brief</Button>
+        <span className="mr-auto" />
         {p.leadId ? (
           <Button size="sm" variant="outline" asChild><Link href={`/leads/${p.leadId}`}>Open lead</Link></Button>
         ) : canEdit && !p.rejectReason ? (
@@ -189,32 +182,6 @@ export function ProspectCard({ p, onOpen, onEvidence, onAdd, adding, canEdit, ma
         {/* One press from a company to its message (shared/flags.ts): saved to Leads on the way if it isn't yet. */}
         {OUTREACH_SUITE_HIDDEN && canEdit && !p.rejectReason && <WriteMessageButton prospectId={p.id} leadId={p.leadId} />}
       </div>
-    </div>
-  );
-}
-
-/** Five things a person needs before writing (shared/prospect-completeness.ts), as a meter, and the one next step. */
-function Completeness({ p }: { p: Card }) {
-  const c = prospectCompleteness({
-    classification: p.classification, fitVerdict: p.fit?.verdict ?? null, timing: p.timing, contact: p.contact,
-    hasDecisionMaker: !!p.decisionMaker, gaps: p.siteSignals?.length ?? 0, setAside: !!p.rejectReason,
-    sharedInbox: p.contact === "public" && p.inbox === "shared",
-  });
-  const known = c.items.filter((x) => x.have).map((x) => x.label);
-  const missing = c.items.filter((x) => !x.have).map((x) => x.label);
-  return (
-    <div className="space-y-1 rounded-xl bg-muted/40 px-3 py-2" data-testid="prospect-completeness" data-have={c.have}>
-      <div className="flex items-center gap-2">
-        <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">Known {c.have} of {c.total}</span>
-        <span className="flex flex-1 gap-0.5" aria-hidden>
-          {c.items.map((x) => <span key={x.key} title={`${x.label}: ${x.have ? "known" : "not yet"}`} className={cn("h-1.5 flex-1 rounded-full", x.have ? "bg-emerald-500" : "bg-muted-foreground/20")} />)}
-        </span>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {known.length > 0 && <><span className="text-foreground">Known:</span> {known.join(", ").toLowerCase()}. </>}
-        {missing.length > 0 && <><span className="text-foreground">Not yet:</span> {missing.join(", ").toLowerCase()}.</>}
-      </p>
-      {c.next && <p className="text-xs font-medium" data-testid="prospect-next-step"><span className="text-emerald-700 dark:text-emerald-400">Next:</span> {c.next}</p>}
     </div>
   );
 }

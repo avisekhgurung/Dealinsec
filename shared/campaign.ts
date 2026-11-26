@@ -1,24 +1,27 @@
 /**
- * Campaigns: one named group of leads written to together. Pure rules, shared by the server and the page: no
- * network, no database, no model.
+ * Campaigns, shown as "Bulk email": one named group of leads written to together. Pure rules, shared by the server and
+ * the page: no network, no database, no model.
  *
  * A campaign adds NO new way to write or send a message. Each member's message is an ordinary outreach message
- * (lead_messages): drafted from the lead's verified facts, checked by code, and approved by a person who read exactly
- * that text. What a campaign adds is the grouping, a background job that prepares the drafts one at a time within the
- * plan's allowance, and the numbers. The person sends each approved message themselves; DealInSec never sends a
- * campaign by itself (the automatic sending queue was removed on the founder's word, 12 Nov 2026).
+ * (lead_messages): drafted from the lead's verified facts and checked by code. What a campaign adds is the grouping, a
+ * background job that prepares the drafts within the plan's allowance, ONE review step where the person approves every
+ * draft they have looked over ("Approve all and start sending"), and a paced queue that sends the approved messages from
+ * the person's own email address (Settings → Email). Brought back on the founder's word, 24 Nov 2026 ("I want bulk,
+ * that is the industry standard"), after the 12 Nov removal.
  *
- * Three rules hold everywhere:
- *   - nothing is sent that a person did not approve, one message at a time; there is no "approve all";
- *   - every campaign draft carries the opt-out line before it is approved;
- *   - the queue stops itself on anything that needs a person: a mailbox problem, a limit, an uncertain send, bounces.
+ * Rules that hold everywhere:
+ *   - only APPROVED messages are sent, each still exactly the text that was approved (its hash), through the same send
+ *     a person's click makes (do-not-contact, the list, the mailbox's daily cap, the plan's sends);
+ *   - every campaign draft carries the opt-out line and unsubscribe link before it is approved, and nothing is sent without it;
+ *   - the queue stops itself on anything that needs a person: a mailbox problem, the plan's limit, an uncertain send,
+ *     bounces. The mailbox's daily cap only waits for the next day.
  */
 import { z } from "zod";
 import { unsubscribeLine } from "./unsubscribe";
 
 export const MAX_CAMPAIGNS = 50;
 export const CAMPAIGN_MAX_MEMBERS = 200;
-export const DAILY_LIMIT = { min: 1, max: 50, default: 20 } as const;
+export const DAILY_LIMIT = { min: 1, max: 50, default: 30 } as const;
 export const GAP_SECONDS = { min: 60, max: 3600, default: 180 } as const;
 export const FOOTER_NOTE_MAX = 200;
 
@@ -98,7 +101,7 @@ export const REASON_LABEL: Record<string, string> = {
   no_facts: "No verified facts to write from. Research it first",
   do_not_contact: "Marked do-not-contact",
   fit_excluded: "You've excluded this kind of client",
-  fit_weak: "It doesn't match your ideal client. Draft it on the lead itself if you still want to write",
+  fit_weak: "It doesn't match your ideal client",
   suppressed: "On your do-not-contact list",
   already_contacted: "Already contacted",
   closed: "The lead is closed",
@@ -107,7 +110,7 @@ export const REASON_LABEL: Record<string, string> = {
   lead_missing: "The lead is no longer in your workspace",
   model_unavailable: "The writing assistant didn't answer",
   versions_waiting: "It has message versions waiting. Choose one on the lead, then press Prepare drafts again",
-  no_opt_out_line: "The opt-out line was removed. Put it back to send from the queue",
+  no_opt_out_line: "The opt-out line was removed. Put it back to send it in bulk",
   changed: "The message changed after approval",
   not_approved: "Not approved",
   in_flight: "A send is in progress or needs checking",
@@ -127,23 +130,24 @@ export const STOP_LABEL: Record<string, string> = {
   user_unavailable: "The person who started this can no longer do it. Start it again",
   stopped: "Stopped by you",
   paused: "Paused by you",
-  no_mailbox: "Connect your Gmail in Settings to send",
-  mailbox_reconnect: "Reconnect your Gmail in Settings",
-  mailbox_unavailable: "Connect your Gmail in Settings (or reconnect it)",
-  missing_send_scope: "Your Gmail connection can't send email. Reconnect it",
+  no_mailbox: "Connect your email in Settings → Email to send",
+  mailbox_reconnect: "Your email connection stopped working. Reconnect it in Settings → Email",
+  mailbox_unavailable: "Connect your email in Settings → Email (or reconnect it)",
+  missing_send_scope: "Your email connection can't send. Reconnect it in Settings → Email",
   not_allowed: "Your role doesn't allow sending",
   not_member: "The sender is no longer a member",
-  daily_cap: "Today's sending limit for this mailbox is reached. Start again tomorrow",
+  daily_cap: "Today's sending limit for your email is reached. Sending carries on tomorrow",
   plan_send_limit: "Your plan's sends for the last 30 days are used up",
-  unavailable: "Sending from Gmail isn't available on this server",
-  sending_disabled: "Sending from Gmail isn't switched on",
+  unavailable: "Sending email isn't available on this server",
+  sending_disabled: "Sending email isn't switched on",
   cap_invalid: "Sending is switched off until its daily limit is configured correctly",
   outreach_not_setup: "The do-not-contact list isn't set up on this server",
   uncertain: "One send couldn't be confirmed. Check your Sent folder and settle it before sending more",
-  send_failed: "Gmail refused a message. Check it before sending more",
+  send_failed: "Your email provider refused a message. Check it before sending more",
   bounce_rate: "Too many messages bounced. Check the addresses before sending more",
-  queue_off: "Queued sending isn't switched on for this server",
+  queue_off: "Bulk sending is switched off on this server",
   done: "Everything approved has been sent",
+  nothing_approved: "Nothing is approved yet",
 };
 export const stopLabel = (code: string | null | undefined): string | null => (code ? STOP_LABEL[code] ?? "Stopped. It needs a look" : null);
 
@@ -155,6 +159,14 @@ export function draftRefusal(code: string): "skip" | "stop" | "retry" | "adopt" 
   return "skip";
 }
 export const DRAFT_TRIES = 3;
+
+/** What a send refusal means: hold this one message and go on, pause the whole queue, or simply try again on the next pass. */
+export function sendRefusal(code: string): "hold" | "pause" | "later" {
+  if (["not_found", "not_approved", "in_flight", "changed", "invalid_content", "no_address", "do_not_contact", "suppressed", "followup_stopped"].includes(code)) return "hold";
+  // The mailbox's own daily cap is not a problem to look at: the queue simply carries on the next day.
+  if (["provider_unavailable", "suppression_unavailable", "daily_cap"].includes(code)) return "later";
+  return "pause";
+}
 
 /* ── follow-ups ─────────────────────────────────────────────────────────── */
 
@@ -174,6 +186,20 @@ export function followUpView(f: { status: string; dueAt: string | null; draftSta
   }
   return null; // sent, discarded or unknown: nothing to act on
 }
+
+/* ── pacing ─────────────────────────────────────────────────────────────── */
+
+/** The earliest moment for the next send: the gap, stretched by up to half again, so messages don't leave on a beat. */
+export function nextSendAt(now: Date, gapSeconds: number, random: number): Date {
+  const gap = Math.min(GAP_SECONDS.max, Math.max(GAP_SECONDS.min, Math.floor(gapSeconds) || GAP_SECONDS.default));
+  return new Date(now.getTime() + Math.round(gap * 1000 * (1 + Math.min(1, Math.max(0, random)) / 2)));
+}
+
+/**
+ * Whether bounces say "stop": at least two, and one in ten or more of what was sent. Two bounces out of three sends
+ * stops a campaign; two out of thirty does not.
+ */
+export const tooManyBounces = (s: { sent: number; bounced: number }): boolean => s.bounced >= 2 && s.sent > 0 && s.bounced / s.sent >= 0.1;
 
 /* ── numbers ────────────────────────────────────────────────────────────── */
 

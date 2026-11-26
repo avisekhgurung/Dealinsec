@@ -3,7 +3,7 @@
  * shown, which tasks can start, and a prompt that names only the helper that exists and the tools it was given.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), AI_TEAM_TRIMMED: true }));
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), AI_TEAM_TRIMMED: true, CLIENT_FINDER_HIDDEN: false }));
 vi.mock("../db", () => ({ db: {} }));
 import { BOT_IDENTITY, SHOWN_BOTS, SHOWN_TASKS, isShownBot } from "@shared/ai-league";
 import { memoryLeagueStore } from "./memory-store";

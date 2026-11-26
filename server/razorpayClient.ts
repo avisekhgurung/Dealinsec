@@ -11,7 +11,7 @@
  *
  * Pricing (₹, env-overridable for test-mode runs; a value that isn't a whole
  * number of rupees ≥ 1 is ignored in favour of the default):
- *   PRO_MONTHLY_PRICE (default 299)   — DealInSec Pro, 1 month. The ONE plan on
+ *   PRO_MONTHLY_PRICE (default 999)   — DealInSec Pro, 1 month. The ONE plan on
  *                                       sale (launch-test price from 18 Oct 2026; ₹499 before). An order
  *                                       keeps the amount it was created with: payment checks compare
  *                                       against the order's own amount, never today's price.
@@ -82,11 +82,22 @@ export function getProMonthlyPrice(): number {
   return rupees("PRO_MONTHLY_PRICE", 999);
 }
 
+/** DealInSec Starter, 1 month (22 Nov 2026): 15 researched leads, one seat. India only, like Pro. */
+export function getStarterMonthlyPrice(): number {
+  return rupees("STARTER_MONTHLY_PRICE", 299);
+}
+export const STARTER_MONTHLY_DAYS = 31;
+
 /** DealInSec Agency, 1 month (Nov 2026): 200 researched leads, 10 seats. India only, like Pro. */
 export function getAgencyMonthlyPrice(): number {
   return rupees("AGENCY_MONTHLY_PRICE", 2999);
 }
 export const AGENCY_MONTHLY_DAYS = 31;
+
+/** Today's monthly prices: what time left on one plan is worth on another (server/billing/plan-terms.ts). */
+export function planPrices(): { starter: number; pro: number; agency: number } {
+  return { starter: getStarterMonthlyPrice(), pro: getProMonthlyPrice(), agency: getAgencyMonthlyPrice() };
+}
 
 // Pro Annual is no longer sold (Oct 2026: one monthly plan). Kept for the records
 // of annual orders already completed.

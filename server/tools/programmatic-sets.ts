@@ -14,6 +14,7 @@
  * The data lives in server/tools/data/*.ts and is written per page; programmatic-sets.test.ts checks that no
  * page is a copy of another with a word swapped (the reason Google demotes "scaled content").
  */
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import type { Express } from "express";
 import { renderToolPage, SITE_ORIGIN, esc } from "./layout";
 import { PROFESSION_SPECS, type ProfessionSpec } from "./programmatic";
@@ -144,10 +145,13 @@ function coldEmailPage(s: ColdEmailSpec): string {
   <section><div class="wrap">
     <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px" data-testid="cold-email-signup">
       <div style="min-width:0;flex:1 1 320px">
-        <b>Find businesses that show these signs</b>
+        ${CLIENT_FINDER_HIDDEN ? `<b>Client replied yes? Get the advance first.</b>
+        <p class="muted" style="margin:6px 0 0">Send one link. Your client accepts your quote, signs and pays the advance by UPI. Money comes straight to you. Free, no card.</p>
+      </div>
+      <a class="btn" href="${SIGNUP("tool_cold_email")}" data-cta>Start free →</a>` : `<b>Find businesses that show these signs</b>
         <p class="muted" style="margin:6px 0 0">Describe the clients you want and where. DealInSec's Client Radar researches real companies that fit, checks each one's own website, shows what it found with sources, and drafts a first email for you to read, edit and send yourself. Free plan, no card.</p>
       </div>
-      <a class="btn" href="${SIGNUP("tool_cold_email")}" data-cta>Find ${esc(s.service)} clients free →</a>
+      <a class="btn" href="${SIGNUP("tool_cold_email")}" data-cta>Find ${esc(s.service)} clients free →</a>`}
     </div>
   </div></section>
 

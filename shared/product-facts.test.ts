@@ -3,12 +3,14 @@ import { CAPABILITIES, PRICING, PRICING_LINES, NEVER_CLAIM, productFactsMarkdown
 import { GLOBAL_PLANS } from "./globalPlans";
 import { PRO_INCLUDED_SEATS } from "./permissions";
 import { users } from "./schema";
+import { CLIENT_FINDER_HIDDEN } from "./flags";
 
 describe("product facts agree with the code that charges and enforces them", () => {
   it("prices: the INR plans, the seat price and the free allowance", async () => {
     expect(PRICING.proMonthlyInr).toBe(GLOBAL_PLANS.INR.monthly!.amount);
     expect(PRICING.proMonthlyInr).toBe(999); // from 20 Nov 2026 (₹299 from 12 Nov; priced in researched leads)
     expect(PRICING.agencyMonthlyInr).toBe(2999); // Agency, Nov 2026
+    expect(PRICING.starterMonthlyInr).toBe(299); // Starter, 22 Nov 2026
     // The day the current prices took effect: a real ISO date, never in the future (it is a sitemap lastmod and the
     // "current since" line in /llms.txt, which answer engines use to tell a stale crawl from the current price).
     expect(PRICING.pricesFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -24,6 +26,7 @@ describe("product facts agree with the code that charges and enforces them", () 
     try {
       const rz = await import("../server/razorpayClient");
       expect(rz.getProMonthlyPrice()).toBe(PRICING.proMonthlyInr);
+      if (!process.env.STARTER_MONTHLY_PRICE) expect(rz.getStarterMonthlyPrice()).toBe(PRICING.starterMonthlyInr);
       expect(rz.getExtraSeatPrice()).toBe(PRICING.extraSeatInr);
     } finally {
       if (saved.m !== undefined) process.env.PRO_MONTHLY_PRICE = saved.m;
@@ -45,8 +48,9 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(ob).toMatch(/the US, the UK, Canada, Australia, the UAE, India and others, or worldwide/);
     expect(PRICING_LINES.join(" ")).toMatch(/There is no separate plan for Client Radar or the CRM, and no annual plan/);
     expect(text).not.toMatch(/unlimited (AI|research|searches|sending|prospect)/i);
-    // ₹299 and ₹199 are superseded Pro prices (₹999 is current since 20 Nov 2026); "a year" would imply an annual plan.
-    expect(text).not.toMatch(/₹299|₹199|a year/);
+    // ₹199 is a superseded Pro price, and ₹299 (Pro's until 20 Nov 2026) is now Starter's only; "a year" would imply an annual plan.
+    expect(text).not.toMatch(/Pro is ₹299|₹299 for Pro|₹199|a year/);
+    expect(text).toMatch(/DealInSec Starter:[^₹]*₹299 a month/);
   });
 
   it("local business search: from Google Maps, shown for the search and not kept, and a missing website proves nothing", async () => {
@@ -88,10 +92,19 @@ describe("product facts agree with the code that charges and enforces them", () 
     const { readFileSync } = await import("node:fs");
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
-    expect(readme).toContain(`₹${PRICING.proMonthlyInr}`);
+    // While the one link is the product (shared/flags.ts CLIENT_FINDER_HIDDEN) it is free and no plan is on sale, so the
+    // README names no price at all and describes the one link, not client finding.
+    if (CLIENT_FINDER_HIDDEN) {
+      expect(readme).toMatch(/one link/i);
+      expect(readme).toMatch(/does not collect, hold or move your clients' money/);
+      expect(readme).toMatch(/not Aadhaar eSign/);
+    } else {
+      expect(readme).toContain(`₹${PRICING.starterMonthlyInr}/month`);
+      expect(readme).toContain(`₹${PRICING.proMonthlyInr}`);
+    }
     // Every rupee figure must be the Pro price or a seeded credit-pack price (script/migrate-credits.ts); packs are
     // database-driven, so a changed pack price belongs in both places.
-    const chargeable = new Set([PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, 199, 299]);
+    const chargeable = new Set(CLIENT_FINDER_HIDDEN ? [] : [PRICING.starterMonthlyInr, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, 199, 299]);
     for (const m of readme.matchAll(/₹\s?([\d,]+)/g)) {
       expect(chargeable, `₹${m[1]} in README.md can't be charged`).toContain(Number(m[1]!.replace(/,/g, "")));
     }

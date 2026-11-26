@@ -31,6 +31,7 @@ const issuerNameOf = (u: User) => [u.firstName, u.lastName].filter(Boolean).join
 export async function createQuoteShareLink(
   user: User,
   dealId: number,
+  opts: { oneLink?: boolean } = {},
 ): Promise<{ ok: true; token: string; url: string; sharedAt: Date | null } | Fail> {
   if (!memberCan(user, "quotations.create")) return { ok: false, status: 403, error: "Your role doesn't allow sharing quotations." };
   const deal = await storage.getDeal(dealId);
@@ -39,7 +40,7 @@ export async function createQuoteShareLink(
   if (!quote) return { ok: false, status: 400, error: "Generate the quotation before sharing it." };
 
   const settings = await documentLocaleFor(user);
-  const snapshot = buildQuoteShareSnapshot({ issuerName: issuerNameOf(user), deal, quoteId: quote.id, version: quote.version, settings });
+  const snapshot = buildQuoteShareSnapshot({ issuerName: issuerNameOf(user), deal, quoteId: quote.id, version: quote.version, settings, oneLink: opts.oneLink });
 
   const token = newToken();
   const updated = await storage.updateQuote(quote.id, {

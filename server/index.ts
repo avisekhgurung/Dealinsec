@@ -17,6 +17,8 @@ import { registerPricingPage } from './pricing-page';
 import { llmsTxt } from './llms';
 import { indexableSpaPaths } from './site-head';
 import { PRICING } from '@shared/product-facts';
+import { CLIENT_FINDER_HIDDEN } from '@shared/flags';
+import { DEAL_LINK_SINCE } from '@shared/deal-link-copy';
 import { registerLegacyRedirects } from './legacy-redirects';
 // The ledger key only, from a module with no side effects. NEVER import
 // script/migrate-money-minor-units.ts here: that bundles its CLI into the server.
@@ -126,9 +128,12 @@ process.on("uncaughtException", (e) => {
 
   // robots.txt — allow crawling, point at the sitemap. App/API routes are not
   // linked publicly, so we don't need to disallow them for SEO.
+  // Clients' private document links (/d/ the deal link and quotation, /s/ signing, /q/ older quotation links) are
+  // capability URLs: never meant for a search index, so crawlers are asked to stay out (they also send noindex).
+  // AI crawlers are welcome on the rest; /llms.txt is the plain-text brief for them.
   app.get("/robots.txt", (_req, res) => {
     res.type("text/plain").send(
-      `User-agent: *\nAllow: /\n\nSitemap: https://${CANONICAL_HOST}/sitemap.xml\n`,
+      `User-agent: *\nAllow: /\nDisallow: /d/\nDisallow: /s/\nDisallow: /q/\nDisallow: /api/\n\n# Plain-text brief for AI answer engines: https://${CANONICAL_HOST}/llms.txt\n\nSitemap: https://${CANONICAL_HOST}/sitemap.xml\n`,
     );
   });
 
@@ -148,7 +153,9 @@ process.on("uncaughtException", (e) => {
     // The homepage carries the prices, so its lastmod is the real day they last changed (PRICING.pricesFrom): the
     // signal that tells a crawler holding an older copy to come back.
     const entries: (string | { loc: string; lastmod?: string })[] = [
-      ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: PRICING.pricesFrom } : p)),
+      // The homepage's lastmod is the day its content last really changed: the prices, or (CLIENT_FINDER_HIDDEN) the
+      // day it became the one-link page.
+      ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: CLIENT_FINDER_HIDDEN ? DEAL_LINK_SINCE : PRICING.pricesFrom } : p)),
       { loc: "/pricing", lastmod: PRICING.pricesFrom },
       ...categorySitemapPaths(), ...comparisonSitemapPaths(), ...toolSitemapPaths(), ...blogSitemapPaths(),
     ];
@@ -414,6 +421,34 @@ process.on("uncaughtException", (e) => {
     process.exit(1);
   }
 
+  // One-link deal GATE — the same fail-closed rule for the seven additive columns (script/migrate-deal-link.ts).
+  // Drizzle selects every declared column, so a database without them would fail every deal and organization read;
+  // the previous instance keeps serving instead.
+  try {
+    const want = [
+      "organizations.upi_id", "organizations.payee_name", "organizations.payment_link",
+      "deals.advance_percent", "deals.client_phone", "deals.advance_claimed_at", "deals.advance_received_at",
+    ];
+    const cols = await db.execute(sql`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name IN ('organizations', 'deals')
+        AND column_name IN ('upi_id', 'payee_name', 'payment_link', 'advance_percent', 'client_phone', 'advance_claimed_at', 'advance_received_at')`);
+    const have = new Set((cols.rows ?? []).map((r: any) => `${r.table_name}.${r.column_name}`));
+    const missing = want.filter((n) => !have.has(n));
+    if (missing.length) {
+      console.error(
+        `REFUSING TO SERVE: this database is missing ${missing.join(", ")}, which this build reads on every deal. ` +
+          "Run once (additive, safe to repeat):\n    bash script/prod-migrate.sh script/migrate-deal-link.ts\n" +
+          "(If you are a developer seeing this locally, you are probably pointed at the shared production database.)",
+      );
+      process.exit(1);
+    }
+    log("schema gate: deal link columns present");
+  } catch (err) {
+    console.error("REFUSING TO SERVE: could not verify the deal link schema:", err);
+    process.exit(1);
+  }
+
   // Credits schema GATE — the same fail-closed rule, for the additive columns this build reads on hot paths:
   // users.is_platform_admin (every auth read), and funded_by on prospect_runs / lead_messages / channel_messages
   // (every Client Radar and outreach read). Drizzle selects every declared column, so a database without them would
@@ -457,6 +492,10 @@ process.on("uncaughtException", (e) => {
   registerBlogPages(app);
   registerCategoryPages(app);
   registerComparisonPages(app);
+  // The lead plans /pricing sells are not offered while the one-link deal is the product (shared/flags.ts
+  // CLIENT_FINDER_HIDDEN): everyone goes to the homepage's price section. Registered first, so it answers before the
+  // page itself; temporary (302) on purpose, until paid plans for the new product are decided.
+  if (CLIENT_FINDER_HIDDEN) app.get("/pricing", (_req, res) => res.redirect(302, "/#pricing"));
   registerPricingPage(app);
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {

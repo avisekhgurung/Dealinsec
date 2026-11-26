@@ -7,8 +7,8 @@ import { unsubscribeUrl } from "../sales/unsubscribe";
 import type { Express, Request } from "express";
 import { isAuthenticated } from "../auth";
 import { storage } from "../storage";
-import { createMailProvider, enabledProviders, MAILBOX_INTEGRATION_RETIRED, mailProviderFor, resolveGmailConfig, resolveRetiredConfig, sendingAvailability } from "./config";
-import { disconnectMailboxes, type MailServiceDeps, type Member } from "./connect-service";
+import { createMailProvider, enabledProviders, forOrg, MAILBOX_INTEGRATION_RETIRED, mailProviderFor, resolveGmailConfig, resolveRetiredConfig, sendingAvailability } from "./config";
+import { disconnectMailboxes, liveMailbox, type MailServiceDeps, type Member } from "./connect-service";
 import { pgMailboxStore } from "./mailbox-store-pg";
 import { leadsStore } from "../leads/store";
 import { outreachSafetyReady } from "../sales/message-store";
@@ -141,6 +141,21 @@ const sendDeps: SendDeps = {
   },
   unsubscribeLink: (orgId, messageId) => unsubscribeUrl(orgId, messageId),
 };
+
+/**
+ * The campaign queue's way in (server/campaigns/service.ts sendStep): the SAME send a person's click makes, with the
+ * same dependencies, so every lock, limit and do-not-contact check applies. `user` is the member who started the queue.
+ */
+export const sendFromQueue = (user: Member, messageId: number, bodyHash: string) => sendApproved(user, messageId, bodyHash, sendDeps);
+
+/** The address a person's bulk email would leave from, or null when they have no working email connected (Settings → Email). */
+export async function senderMailbox(user: Member): Promise<{ email: string } | null> {
+  if (!user.organizationId) return null;
+  const s = forOrg(await gmailStatus(), user.organizationId);
+  if (!s.enabled) return null;
+  const m = await liveMailbox(pgMailboxStore, user.organizationId, user.id, enabledProviders(s.config)).catch(() => null);
+  return m && m.status === "active" ? { email: m.accountEmail } : null;
+}
 
 export function registerGmail(app: Express): void {
   registerGmailRoutes(app, { ...deps, auth: isAuthenticated, currentUser, send: sendDeps, syncNow });

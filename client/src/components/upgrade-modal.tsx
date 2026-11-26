@@ -58,7 +58,7 @@ const FEATURE_COPY: Record<UpgradeFeature, string> = {
   agreements: "Turn this quotation into an agreement your client signs online, with an audit record of who signed and when.",
   invoices: "Create the invoice straight from the agreement, as one invoice or an advance and a final payment, and track it to paid.",
   payment_tracking: "See what's paid, pending and overdue across your invoices, with follow-ups drafted for anything late.",
-  outbound: `The free plan includes ${OB.free.monthlySearches} AI research search every  days. Pro includes ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each); more free up as earlier searches pass ${OUTBOUND_WINDOW_DAYS} days.`,
+  outbound: `The free plan includes ${OB.free.monthlySearches} AI research search every ${OUTBOUND_WINDOW_DAYS} days. Starter includes ${OB.starter.monthlySearches} and Pro ${OB.pro.monthlySearches} (up to ${OB.pro.maxCompanies} companies each); more free up as earlier searches pass ${OUTBOUND_WINDOW_DAYS} days.`,
   seats: "Extra team seats are an add-on for DealInSec Pro.",
 };
 
@@ -77,7 +77,7 @@ export function UpgradeModalProvider({ children }: { children: ReactNode }) {
   const [feature, setFeature] = useState<UpgradeFeature>("deals");
   const [, setLocation] = useLocation();
   // Fetched only once the modal opens; the defaults are the list prices.
-  const { proMonthlyPrice } = usePlanPrices({ enabled: open });
+  const { starterMonthlyPrice, proMonthlyPrice } = usePlanPrices({ enabled: open });
   // Plans can only be bought from India until international checkout is live
   // (see usePlanCheckoutAvailable). Elsewhere the button still leads to
   // /pricing, which explains that, but it does not quote a rupee price nothing
@@ -145,7 +145,8 @@ export function UpgradeModalProvider({ children }: { children: ReactNode }) {
 
             {checkoutAvailable ? (
               <p className="text-[11px] text-center text-muted-foreground">
-                DealInSec charges {formatRupees(proMonthlyPrice)} at checkout and adds no tax on top. Paid monthly, it doesn&apos;t renew or charge automatically.
+                {feature === "outbound" && <span className="mb-1.5 block text-xs font-semibold text-foreground" data-testid="upgrade-modal-starter">Starting out? Starter is {formatRupees(starterMonthlyPrice)}/month for up to {OB.starter.monthlyProspects} researched leads.</span>}
+                Checkout charges the listed price and adds no tax on top. Paid monthly, it doesn&apos;t renew or charge automatically.
               </p>
             ) : (
               <p className="text-[11px] text-center text-muted-foreground flex items-center justify-center gap-1.5" data-testid="upgrade-modal-intl-soon">

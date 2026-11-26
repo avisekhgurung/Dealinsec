@@ -5,7 +5,8 @@
  */
 import type { PayuOrder, User } from "@shared/schema";
 import { storage } from "../storage";
-import { AGENCY_MONTHLY_DAYS, DEAL_BOOST_DAYS, EXTRA_SEAT_DAYS, PRO_MONTHLY_DAYS, PRO_YEARLY_DAYS } from "../razorpayClient";
+import { AGENCY_MONTHLY_DAYS, DEAL_BOOST_DAYS, EXTRA_SEAT_DAYS, PRO_MONTHLY_DAYS, PRO_YEARLY_DAYS, STARTER_MONTHLY_DAYS, planPrices } from "../razorpayClient";
+import type { PaidTier } from "./plan-terms";
 import type { PaymentAudit, PaymentEffects, PaymentOrderStore } from "./razorpay-events";
 import { creditPurchaseOf, grantCreditPackOrder, revokeCreditPackOrder } from "./credits";
 import { kindOfCreditPurpose } from "./credit-orders";
@@ -17,6 +18,7 @@ import { billingConfig } from "./config-cache";
 // subscription-first model ("pro_plan", "credits") are still honored.
 export type GrantResult =
   | { kind: "pro"; term: "monthly" | "yearly"; user?: User }
+  | { kind: "starter"; term: "monthly"; user?: User }
   | { kind: "agency"; term: "monthly"; user?: User }
   | { kind: "boost"; user?: User }
   | { kind: "seats"; qty: number }
@@ -49,17 +51,21 @@ export async function grantPurchase(
     return { kind: "credit_pack", creditKind: g.kind, units: g.units, expiresAt: g.expiresAt };
   }
   switch (purpose) {
+    case "starter_monthly": {
+      const user = await storage.activateProPlan(userId, STARTER_MONTHLY_DAYS, "monthly", "starter", planPrices());
+      return { kind: "starter", term: "monthly", user };
+    }
     case "pro_monthly": {
-      const user = await storage.activateProPlan(userId, PRO_MONTHLY_DAYS, "monthly");
+      const user = await storage.activateProPlan(userId, PRO_MONTHLY_DAYS, "monthly", "pro", planPrices());
       return { kind: "pro", term: "monthly", user };
     }
     case "agency_monthly": {
-      const user = await storage.activateProPlan(userId, AGENCY_MONTHLY_DAYS, "monthly", "agency");
+      const user = await storage.activateProPlan(userId, AGENCY_MONTHLY_DAYS, "monthly", "agency", planPrices());
       return { kind: "agency", term: "monthly", user };
     }
     case "pro_yearly":
     case "pro_plan": { // legacy annual orders
-      const user = await storage.activateProPlan(userId, PRO_YEARLY_DAYS, "yearly");
+      const user = await storage.activateProPlan(userId, PRO_YEARLY_DAYS, "yearly", "pro", planPrices());
       return { kind: "pro", term: "yearly", user };
     }
     case "deal_boost": {
@@ -95,10 +101,12 @@ export const paymentOrderStore: PaymentOrderStore = {
   markFailedIfPending: (id) => storage.markPayuOrderFailedIfPending(id),
   markReviewIfOpen: (id, paymentId) => storage.markPayuOrderReviewIfOpen(id, paymentId),
   markRefundedOnce: (id) => storage.markPayuOrderRefundedOnce(id),
+  reopenAfterFailedRefund: (id) => storage.reopenPayuOrderAfterFailedRefund(id),
   closeUnfulfilledAsRefunded: (id, paymentId) => storage.closeUnfulfilledPayuOrderAsRefunded(id, paymentId),
 };
 
 const PURCHASE_LABEL: Record<string, string> = {
+  starter_monthly: "DealInSec Starter — 1 month",
   pro_monthly: "DealInSec Pro — 1 month",
   agency_monthly: "DealInSec Agency — 1 month",
   pro_yearly: "DealInSec Pro — 1 year",
@@ -134,47 +142,32 @@ export function paymentAuditLine(order: PayuOrder, entry: PaymentAudit): string 
   }
 }
 
-/** Take back what a fully refunded order granted. If the term it granted has ALREADY lapsed (a January monthly
- *  refunded in June after the user re-subscribed), subtracting a term now would destroy the freshly paid current
- *  term instead of the refunded one, so nothing is clawed back. */
+/** The orders that buy plan time: which plan, and for how long (the last two are no longer sold; old orders keep their refunds). */
+export const PLAN_TERMS: Readonly<Record<string, { tier: PaidTier; days: number }>> = {
+  starter_monthly: { tier: "starter", days: STARTER_MONTHLY_DAYS },
+  pro_monthly: { tier: "pro", days: PRO_MONTHLY_DAYS },
+  agency_monthly: { tier: "agency", days: AGENCY_MONTHLY_DAYS },
+  pro_yearly: { tier: "pro", days: PRO_YEARLY_DAYS },
+  pro_plan: { tier: "pro", days: PRO_YEARLY_DAYS },
+};
+
+/** Take back what a fully refunded order granted: for a plan, what is left of THAT month (a month already over has
+ *  nothing to take, and other paid months are never touched, plan-terms.ts planAfterRefund). */
 async function clawbackPurchase(order: PayuOrder): Promise<"revoked" | "lapsed"> {
-  const termDays: Record<string, number> = {
-    pro_monthly: PRO_MONTHLY_DAYS,
-    agency_monthly: AGENCY_MONTHLY_DAYS,
-    pro_yearly: PRO_YEARLY_DAYS,
-    pro_plan: PRO_YEARLY_DAYS,
-    deal_boost: DEAL_BOOST_DAYS,
-    extra_seat: EXTRA_SEAT_DAYS,
-  };
   // Credit packs: take back what the refunded order's lot still holds (spent credits are not clawed back); no term to lapse.
   if (kindOfCreditPurpose(order.purpose)) return revokeCreditPackOrder(order.orderId);
-  const days = termDays[order.purpose];
-  let lapsed = days != null && order.completedAt != null && Date.now() - new Date(order.completedAt).getTime() > days * 86_400_000;
-  // Seat packs share ONE expiry (a top-up inherits the pack's existing end date), so purchase age is the wrong
-  // signal: ask the organization when its current pack actually ends.
-  if (order.purpose === "extra_seat") {
-    const buyer = await storage.getUser(order.userId);
-    const org = buyer?.organizationId ? await storage.getOrganization(buyer.organizationId) : null;
-    lapsed = !org?.extraSeatsExpiresAt || new Date(org.extraSeatsExpiresAt).getTime() <= Date.now();
-  }
-  if (lapsed) return "lapsed";
+  if (PLAN_TERMS[order.purpose]) return storage.revokePlanOrder(order, PLAN_TERMS, planPrices());
+  const over = (days: number) => order.completedAt != null && Date.now() - new Date(order.completedAt).getTime() > days * 86_400_000;
   switch (order.purpose) {
-    case "pro_monthly":
-      await storage.revokeProPlan(order.userId, PRO_MONTHLY_DAYS);
-      break;
-    case "agency_monthly":
-      await storage.revokeProPlan(order.userId, AGENCY_MONTHLY_DAYS);
-      break;
-    case "pro_yearly":
-    case "pro_plan": // legacy annual orders
-      await storage.revokeProPlan(order.userId, PRO_YEARLY_DAYS);
-      break;
     case "deal_boost":
+      if (over(DEAL_BOOST_DAYS)) return "lapsed";
       await storage.revokeDealBoost(order.userId, DEAL_BOOST_DAYS);
       break;
     case "extra_seat": {
       const buyer = await storage.getUser(order.userId);
-      if (buyer?.organizationId && order.credits > 0) await storage.revokeExtraSeats(buyer.organizationId, order.credits);
+      const org = buyer?.organizationId ? await storage.getOrganization(buyer.organizationId) : null;
+      if (!org || over(EXTRA_SEAT_DAYS) || !org.extraSeatsExpiresAt || new Date(org.extraSeatsExpiresAt).getTime() <= Date.now()) return "lapsed";
+      if (order.credits > 0) await storage.revokeExtraSeats(org.id, order.credits, EXTRA_SEAT_DAYS);
       break;
     }
     default: // legacy "credits" orders

@@ -14,6 +14,7 @@
  * offset every page's own sticky title bar takes (see index.css). Hidden below
  * lg, where the bottom tab bar does this job.
  */
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { motion } from "framer-motion";
 import { tSpring } from "@/lib/motion";
 import { ModeSwitcher } from "@/components/mode-switch";
@@ -30,7 +31,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { hasActivePro, hasActiveDealBoost, getTrialDaysLeft } from "@shared/schema-values";
+import { hasActivePro, hasActiveStarter, hasActiveDealBoost, getTrialDaysLeft } from "@shared/schema-values";
 import { NAV_ICONS, desktopBarItems, desktopMoreActive, desktopMoreSections, navItem, type NavSection } from "@/lib/nav";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -42,7 +43,7 @@ type PlanState =
   | "PRO"           // paid — always wins over a parallel unexpired trial
   | "TRIAL_ACTIVE"  // 4–7 days left
   | "TRIAL_ENDING"  // 1–3 days left
-  | "BOOST"         // Deal Boost still running (no longer sold)
+  | "STARTER" | "BOOST"         // Deal Boost still running (no longer sold)
   | "FREE";
 
 /** A label without its emoji ("Client Radar 🔎" → "Client Radar"), for the middle widths. */
@@ -134,13 +135,14 @@ export function DesktopTopNav() {
   const initials = ((firstName[0] ?? "") + (lastName[0] ?? "") || (user?.email?.[0] ?? "U")).slice(0, 2).toUpperCase();
 
   // Org members see the owner's entitlements (additive field on /api/auth/user).
-  const entitlements = (user as any)?.entitlements as { pro?: boolean; trial?: boolean } | undefined;
+  const entitlements = (user as any)?.entitlements as { pro?: boolean; starter?: boolean; trial?: boolean } | undefined;
 
   const planState: PlanState =
     user && user.orgRole !== "OWNER" ? "MEMBER"
     : hasActivePro(user) ? "PRO"
     : trialDaysLeft >= 4 ? "TRIAL_ACTIVE"
     : trialDaysLeft >= 1 ? "TRIAL_ENDING"
+    : hasActiveStarter(user) ? "STARTER"
     : hasActiveDealBoost(user) ? "BOOST"
     : "FREE"; // a lapsed trial reads as the Free plan: the trial is no longer offered
 
@@ -195,7 +197,7 @@ export function DesktopTopNav() {
             >
               <Users className="w-3.5 h-3.5" />
               <span className="hidden min-[1600px]:inline">
-                {entitlements?.pro ? "Team · Pro" : entitlements?.trial ? "Team · Pro trial" : "Team · Free"}
+                {entitlements?.pro ? "Team · Pro" : entitlements?.trial ? "Team · Pro trial" : entitlements?.starter ? "Team · Starter" : "Team · Free"}
               </span>
             </span>
           </BarTip>
@@ -218,10 +220,12 @@ export function DesktopTopNav() {
           `${trialDaysLeft}d`,
           trialDaysLeft === 1 ? "Pro trial — last day. Keep Pro" : `Pro trial — ${trialDaysLeft} days left. Keep Pro`,
         );
+      case "STARTER":
+        return chip("text-emerald-50", <Sparkles className="w-3.5 h-3.5 text-emerald-300" />, "DealInSec Starter", "Starter", "DealInSec Starter — manage plan");
       case "BOOST":
         return chip("text-orange-100", <Zap className="w-3.5 h-3.5 text-orange-300" />, "Deal Boost", "Boost", "Deal Boost active — upgrade to Pro");
       case "FREE":
-        return chip("text-white/85", <Sparkles className="w-3.5 h-3.5 text-emerald-300" />, "Free plan · Upgrade", "Upgrade", "Free plan — upgrade to Pro");
+        return chip("text-white/85", <Sparkles className="w-3.5 h-3.5 text-emerald-300" />, "Free plan · Upgrade", "Upgrade", "Free plan — see paid plans");
     }
   };
 
@@ -273,7 +277,8 @@ export function DesktopTopNav() {
             {/* Icons, with their names as tooltip and accessible label. The bar is capped at 1600px, so a wider
                 screen never buys room for the switcher's words next to seven full tab labels and the plan chip. */}
             {agentOn === true && <ModeSwitcher tone="dark" labelsFrom="never" />}
-            {planChip()}
+            {/* No plans to sell while the one-link deal is free (shared/flags.ts CLIENT_FINDER_HIDDEN). */}
+            {!CLIENT_FINDER_HIDDEN && planChip()}
 
             <span aria-hidden="true" className="mx-1 h-6 w-px bg-white/15" />
 

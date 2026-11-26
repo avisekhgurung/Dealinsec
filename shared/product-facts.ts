@@ -14,8 +14,8 @@
 import { GLOBAL_PLANS } from "./globalPlans";
 import { SOCIAL_INTENT_HIDDEN } from "./flags";
 import { MAX_QUANTITY as LIST_MAX_COMPANIES } from "./icp";
-import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "./permissions";
-import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "./outbound-plans";
+import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS, STARTER_INCLUDED_SEATS } from "./permissions";
+import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS, STARTER_SAVED_LEADS } from "./outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_LIMITS, LEAGUE_WINDOW_DAYS } from "./ai-league";
 
 const OB = OUTBOUND_ALLOWANCE_DEFAULTS;
@@ -79,11 +79,11 @@ export interface Capability {
 export const CAPABILITIES: readonly Capability[] = [
   {
     key: "ai_outbound", name: "Client Radar (prospect research)", status: "live", plan: "all",
-    text: `The hero feature. Describe the companies you want to reach and choose where (any countries, regions or cities: the US, the UK, Canada, Australia, the UAE, India and others, or worldwide); you confirm the profile, then it searches the web, checks each company's own website against your ideal-client profile, looks for recent, dated reasons to reach out and named decision makers, and scores each one. For local businesses (dentists in Siliguri, cafes in Pune), it can instead list businesses in a city from Google Maps: the listings are shown for that search and not kept, you choose which listed websites DealInSec researches the same way, and you can save a business to Leads under the name you give it, with a link to its listing. A listing without a website says only that; it doesn't mean the business has no website or needs one. Every finding shows its source and date; guesses and unknowns are labelled, and thin markets are said plainly. Nothing is contacted and no lead is created until you add one. One credit is one search: the free plan includes ${OB.free.monthlySearches} a month (up to ${OB.free.maxCompanies} companies each), and Pro ${OB.pro.monthlySearches} a month (up to ${OB.pro.maxCompanies} companies each), counted over ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day. Research is never unlimited, and contact details aren't always available.`,
+    text: `The hero feature. Describe the companies you want to reach and choose where (any countries, regions or cities: the US, the UK, Canada, Australia, the UAE, India and others, or worldwide); you confirm the profile, then it searches the web, checks each company's own website against your ideal-client profile, looks for recent, dated reasons to reach out and named decision makers, and scores each one. For local businesses (dentists in Siliguri, cafes in Pune), it can instead list businesses in a city from Google Maps: the listings are shown for that search and not kept, you choose which listed websites DealInSec researches the same way, and you can save a business to Leads under the name you give it, with a link to its listing. A listing without a website says only that; it doesn't mean the business has no website or needs one. Every finding shows its source and date; guesses and unknowns are labelled, and thin markets are said plainly. Nothing is contacted and no lead is created until you add one. One credit is one search: the free plan includes ${OB.free.monthlySearches} a month (up to ${OB.free.maxCompanies} companies each), Starter ${OB.starter.monthlySearches} and Pro ${OB.pro.monthlySearches} a month (up to ${OB.pro.maxCompanies} companies each), counted over ${OUTBOUND_WINDOW_DAYS} days, with at most 5 a day. Research is never unlimited, and contact details aren't always available.`,
   },
   {
     key: "ai_coworkers", name: "AI helpers: Nibo (Lead Finder) and Mika (Message Writer)", status: "live", plan: "all",
-    text: `Two AI helpers inside DealInSec, who work through the product's own features, as the signed-in person. Nibo 🔎 (Lead Finder) runs a Client Radar search, checks each company's own website and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies a task to Leads with their evidence and sources; his research always asks first because it uses a search. Mika 💌 (Message Writer) writes one first email for each lead you pick, from verified facts; nothing goes out by itself: you read it, then press Send from your own connected email, or copy it or open it in Gmail or WhatsApp. Each has its own chat, and a task keeps running if you close the page. The free plan includes ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days and Pro ${LG.pro.monthlyRuns}; each task also uses the allowance of the feature it runs. They never send, pay or sign anything. There are no voice calls, team huddles or scheduled tasks; follow-ups after an email you sent are written for you and wait for you to send them.`,
+    text: `Two AI helpers inside DealInSec, who work through the product's own features, as the signed-in person. Nibo 🔎 (Lead Finder) runs a Client Radar search, checks each company's own website and saves up to ${LEAGUE_LIMITS.leadsPerRun} qualified companies a task to Leads with their evidence and sources; his research always asks first because it uses a search. Mika 💌 (Message Writer) writes one first email for each lead you pick, from verified facts; nothing goes out by itself: you read it, then press Send from your own connected email, or copy it or open it in Gmail or WhatsApp. Each has its own chat, and a task keeps running if you close the page. The free plan includes ${LG.free.monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days, Starter ${LG.starter.monthlyRuns} and Pro ${LG.pro.monthlyRuns}; each task also uses the allowance of the feature it runs. They never send, pay or sign anything. There are no voice calls, team huddles or scheduled tasks; follow-ups after an email you sent are written for you and wait for you to send them.`,
   },
   {
     key: "outreach_drafts", name: "Outreach drafts with approval", status: "live", plan: "all",
@@ -123,15 +123,19 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     key: "team", name: "Team members and roles", status: "live", plan: "pro",
-    text: `Invite teammates with roles and permissions and see an activity log. Pro includes ${PRO_INCLUDED_SEATS} members, Agency ${AGENCY_INCLUDED_SEATS}; the free plan has one.`,
+    text: `Invite teammates with roles and permissions and see an activity log. Pro includes ${PRO_INCLUDED_SEATS} members, Agency ${AGENCY_INCLUDED_SEATS}; the free plan and Starter have one.`,
   },
   {
     key: "gmail", name: "Sending from your own email", status: "live", plan: "all",
     text: "In Settings → Email you can connect your own email address by its mail server and an app password: Gmail (with a Google app password), Zoho Mail, or a business email from GoDaddy, Hostinger, Titan or your web host. Then a message you have read gets a Send button, and it goes out from your own address, one email per press, within a daily limit per address and your plan's in-app sends. DealInSec never reads your inbox, so it can't see replies. If they don't reply, a short follow-up is written for you after 3 working days and one last one 5 working days later; each waits for you to read it and press Send or skip it, and pressing \"They replied\" on the message stops them. Outlook, Hotmail and Microsoft 365 addresses can't be connected, and there is no \"Sign in with Google\" mailbox connection. You can always copy a message, or open it in Gmail, your email app, WhatsApp or LinkedIn, and send it there instead.",
   },
   {
-    key: "auto_send", name: "Sending email automatically", status: "not_available",
-    text: "DealInSec does not send emails, follow-ups or reminders on its own. Every email goes out only when you press Send on it, or you send it yourself from your own apps.",
+    key: "bulk_email", name: "Bulk email", status: "live", plan: "all",
+    text: "On a Client Radar search, press Email these in bulk: the companies with an email address (up to 200) become leads and Mika writes a first email to each. You can read and change any of them, then press Approve all and start sending. They go out from your own connected email address, a few minutes apart and at most 30 a day, each ending with an opt-out line and an unsubscribe link, within your plan's monthly sends (Free 3, Starter 15, Pro 50, Agency 200). You can pause at any time; the queue also stops itself if your email needs reconnecting or too many emails bounce. Email only: WhatsApp and LinkedIn messages are never sent in bulk.",
+  },
+  {
+    key: "auto_send", name: "Sending follow-ups automatically", status: "not_available",
+    text: "Follow-ups and reminders are never sent on their own: each waits for you to read it and press Send. The only email DealInSec sends without a press per message is a bulk email you approved and started yourself.",
   },
   {
     key: "payment_collection", name: "Collecting client payments", status: "not_available",
@@ -156,6 +160,8 @@ export const EXTRA_SEAT_PRICE_INR = 99;
 // default, but nothing spends it — see POST /api/deals in server/routes.ts.
 
 export const PRICING = {
+  /** DealInSec Starter (22 Nov 2026): 15 researched leads, one person. server/razorpayClient.ts getStarterMonthlyPrice default. */
+  starterMonthlyInr: 299,
   proMonthlyInr: inr.monthly!.amount,
   /** DealInSec Agency (Nov 2026): 200 researched leads and 10 seats a month. server/razorpayClient.ts getAgencyMonthlyPrice default; product-facts.test.ts checks they agree. */
   agencyMonthlyInr: 2999,
@@ -163,18 +169,19 @@ export const PRICING = {
   /** The day these prices took effect (ISO). A real date, not "today": it is the homepage's sitemap lastmod and is
    *  printed beside the prices in /llms.txt, so answer engines holding an older crawl can tell which figure is current.
    *  Change it only when a price actually changes. */
-  pricesFrom: "2026-11-20",
+  pricesFrom: "2026-11-22",
   /** Who can buy a paid plan today. */
   checkout: "India only: paid plans are bought in Indian rupees through Razorpay (UPI, cards, netbanking) by a workspace in India. Outside India, including the United States, paid plans can't be bought yet; the free plan is open everywhere.",
 } as const;
 
 export const PRICING_LINES: readonly string[] = [
   `Free plan: a true sample of the product, permanently free — ${OB.free.monthlySearches} Client Radar deep search a month (up to ${OB.free.maxCompanies} companies found), ${OB.free.monthlyProspects} companies researched in depth with evidence and sources shown, ${OB.free.monthlyDrafts} AI outreach drafts, ${OB.free.monthlyLists} bulk list (up to ${LIST_MAX_COMPANIES} checked companies, not researched)${SOCIAL_INTENT_HIDDEN ? "" : `, ${OB.free.monthlySocialScans} Social Intent scan`} and ${LG.free.monthlyRuns} AI helper tasks a month — plus the work you have already won at no cost: deals, quotations, agreements signed online, invoices and payment tracking, with no monthly cap on any of them. No card.`,
-  `DealInSec Pro: a steady flow of client leads — up to ${OB.pro.monthlyProspects} companies researched in depth every 30 days (each with the reason to contact, sources and dates, and a named decision maker where one is published), ${OB.pro.monthlyDrafts} AI outreach drafts, ${OB.pro.monthlySearches} Client Radar deep searches (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyLists} bulk lists, ${SOCIAL_INTENT_HIDDEN ? "" : `${OB.pro.monthlySocialScans} Social Intent scans, `}${LG.pro.monthlyRuns} AI helper tasks, and ${PRO_INCLUDED_SEATS} team members. ${rupees(PRICING.proMonthlyInr)} a month in India, paid once a month: it does not renew or charge automatically, you pay again to extend. The deal-to-invoice flow is free on every plan, so Pro buys researched leads and drafting, not a different product. There is no separate plan for Client Radar or the CRM, and no annual plan. Extra team members are ${rupees(PRICING.extraSeatInr)} each a month.`,
+  `DealInSec Starter: for one person starting out — up to ${OB.starter.monthlyProspects} companies researched in depth every 30 days, ${OB.starter.monthlyDrafts} AI outreach drafts, ${OB.starter.monthlySearches} Client Radar deep searches (up to ${OB.starter.maxCompanies} companies each), ${OB.starter.monthlyLists} bulk lists, ${LG.starter.monthlyRuns} AI helper tasks, up to ${STARTER_SAVED_LEADS} saved leads, full CSV export and ${STARTER_INCLUDED_SEATS} team member. ${rupees(PRICING.starterMonthlyInr)} a month in India, paid once a month with no auto-renewal. Extra team members need Pro or Agency.`,
+  `DealInSec Pro: a steady flow of client leads — up to ${OB.pro.monthlyProspects} companies researched in depth every 30 days (each with the reason to contact, sources and dates, and a named decision maker where one is published), ${OB.pro.monthlyDrafts} AI outreach drafts, ${OB.pro.monthlySearches} Client Radar deep searches (up to ${OB.pro.maxCompanies} companies each), ${OB.pro.monthlyLists} bulk lists, ${SOCIAL_INTENT_HIDDEN ? "" : `${OB.pro.monthlySocialScans} Social Intent scans, `}${LG.pro.monthlyRuns} AI helper tasks, and ${PRO_INCLUDED_SEATS} team members. ${rupees(PRICING.proMonthlyInr)} a month in India, paid once a month: it does not renew or charge automatically, you pay again to extend. The deal-to-invoice flow is free on every plan, so a paid plan buys researched leads and drafting, not a different product. There is no separate plan for Client Radar or the CRM, and no annual plan. Extra team members are ${rupees(PRICING.extraSeatInr)} each a month.`,
   `DealInSec Agency: for agencies that need more client opportunities — up to ${OB.agency.monthlyProspects} companies researched in depth every 30 days, ${OB.agency.monthlyDrafts} AI outreach drafts, ${OB.agency.monthlySearches} deep searches, ${LG.agency.monthlyRuns} AI helper tasks, and ${AGENCY_INCLUDED_SEATS} team members. ${rupees(PRICING.agencyMonthlyInr)} a month in India, paid once a month with no auto-renewal, like Pro.`,
   "Top-up packs: one-time credit packs for extra Client Radar searches or extra AI outreach drafts, for when a plan's allowance is used up before it frees up. They are bought in the app under Credits & usage (the prices, pack sizes and validity are listed there), never renew, are spent only after the plan's own allowance, and stay yours if the plan ends. They add capacity to the same features; they do not unlock anything else.",
   PRICING.checkout,
-  `Checkout charges exactly the listed price (${rupees(PRICING.proMonthlyInr)} for Pro, ${rupees(PRICING.agencyMonthlyInr)} for Agency); DealInSec adds no tax on top of it.`,
+  `Checkout charges exactly the listed price (${rupees(PRICING.starterMonthlyInr)} for Starter, ${rupees(PRICING.proMonthlyInr)} for Pro, ${rupees(PRICING.agencyMonthlyInr)} for Agency); DealInSec adds no tax on top of it.`,
   "No platform fee or commission on your deal value.",
 ];
 
@@ -184,7 +191,7 @@ export const NEVER_CLAIM: readonly string[] = [
   "that DealInSec guarantees new clients, leads, meetings, replies or sales",
   "that DealInSec is a verified contact database or that contact details are verified",
   "that DealInSec is an autonomous sales agent, or replaces every CRM or accounting product",
-  "that it sends emails, follow-ups or reminders automatically",
+  "that it sends follow-ups or reminders automatically, or sends any email the user didn't approve",
   "that it collects or processes client payments",
   "that AI reads or classifies Gmail messages",
   "that paid plans can be bought outside India",
@@ -219,8 +226,8 @@ export const OUT_OF_DATE_CLAIMS: readonly { wrong: string; correct: string }[] =
   {
     // The stale figure itself is deliberately NOT written here: a refuted price is still a number a crawler or answer
     // engine can lift out of the page as the price, and site-head.test.ts forbids any ₹ amount that can't be charged.
-    wrong: "that Pro costs anything other than the price given here, or that plans are priced per signed contract or per deal credit",
-    correct: `Pro is ${rupees(inr.monthly!.amount)} a month in India, paid once a month with no auto-renewal. There is no pay-per-contract or pay-per-deal credit model; optional credit packs only add extra Client Radar searches or AI drafts.`,
+    wrong: "that a plan costs anything other than the price given here, or that plans are priced per signed contract or per deal credit",
+    correct: `Starter is ${rupees(PRICING.starterMonthlyInr)} and Pro is ${rupees(inr.monthly!.amount)} a month in India, paid once a month with no auto-renewal. There is no pay-per-contract or pay-per-deal credit model; optional credit packs only add extra Client Radar searches or AI drafts.`,
   },
   {
     wrong: "that DealInSec is a tool for creators, influencers or brand collaborations",

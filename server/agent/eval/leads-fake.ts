@@ -7,7 +7,7 @@
 import type { Lead, LeadClaim, LeadEvent, LeadTicket } from "@shared/schema";
 import type { LeadStatus } from "@shared/leads";
 import { OPEN_STATUSES } from "@shared/leads";
-import { LeadConflictError, type DueTicket, type LeadDetail, type LeadPatch, type LeadRow, type LeadsStore, type ListOptions, type NewLead } from "../../leads/types";
+import { LeadCapError, LeadConflictError, type DueTicket, type LeadDetail, type LeadPatch, type LeadRow, type LeadsStore, type ListOptions, type NewLead } from "../../leads/types";
 
 export class FakeLeadsStore implements LeadsStore {
   leads: Lead[] = [];
@@ -88,8 +88,9 @@ export class FakeLeadsStore implements LeadsStore {
   }
   async findByName(orgId: string, name: string) { return this.copy(this.live(orgId).find((l) => l.companyName.toLowerCase() === name.trim().toLowerCase())) ?? null; }
 
-  async insert(orgId: string, d: NewLead): Promise<Lead> {
+  async insert(orgId: string, d: NewLead, cap?: number | null): Promise<Lead> {
     this.w();
+    if (cap != null && this.live(orgId).length >= cap) throw new LeadCapError();
     if (d.domain) {
       const dup = this.live(orgId).find((l) => l.domain === d.domain);
       if (dup) throw new LeadConflictError(dup.id);
@@ -135,7 +136,8 @@ export class FakeLeadsStore implements LeadsStore {
     return { ...lead };
   }
 
-  async restore(orgId: string, id: number): Promise<Lead | null> {
+  async restore(orgId: string, id: number, cap?: number | null): Promise<Lead | null> {
+    if (cap != null && this.live(orgId).length >= cap) throw new LeadCapError();
     const lead = this.leads.find((l) => l.organizationId === orgId && l.id === id);
     if (!lead || !lead.archivedAt) return null;
     Object.assign(lead, { archivedAt: null, updatedAt: this.now() });

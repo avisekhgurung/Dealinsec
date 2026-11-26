@@ -1,9 +1,9 @@
 /**
  * Which Client Radar allowance a workspace has: its billing owner's plan, read the way every other entitlement is
- * (server/entitlements.ts getBillingUser): paid Pro → "pro", an active trial → "trial", anything else → "free"; a
+ * (server/entitlements.ts getBillingUser): paid Pro → "pro", an active trial → "trial", paid Starter → "starter", anything else → "free"; a
  * workspace in UNLIMITED_ORG_IDS → "unlimited" (server/unlimited.ts).
  */
-import { hasActiveAgency, hasActivePro, hasActiveTrial, type User } from "@shared/schema";
+import { hasActiveAgency, hasActivePro, hasActiveStarter, hasActiveTrial, type User } from "@shared/schema";
 import type { OutboundTier } from "@shared/outbound-plans";
 import { getBillingUser } from "../entitlements";
 import type { Who } from "../services/leads";
@@ -16,6 +16,7 @@ export async function outboundTier(user: Who): Promise<OutboundTier> {
   if (hasActiveAgency(billing)) return "agency";
   if (hasActivePro(billing)) return "pro";
   if (hasActiveTrial(billing)) return "trial";
+  if (hasActiveStarter(billing)) return "starter";
   return "free";
 }
 

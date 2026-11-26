@@ -185,7 +185,7 @@ export function HeroSection({ isAuthenticated, onPrimary }: { isAuthenticated: b
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />AI researches and writes the first message; you read it and send it yourself. Nothing is sent automatically.
           </p>
           <ul style={{ animationDelay: "0.37s" }} className="dis-hero-in mt-3 grid gap-x-5 gap-y-1.5 text-sm text-neutral-500 dark:text-neutral-400 sm:grid-cols-2">
-            {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads to try`, "Deal to invoice: free on every plan", `Pro ₹${PRICING.proMonthlyInr}/month in India`, "Works on phone, tablet and laptop", "Simple to use, in plain English"].map((t) => (
+            {["No credit card required", `Free: ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads to try`, "Deal to invoice: free on every plan", `Paid plans from ₹${PRICING.starterMonthlyInr}/month in India`, "Works on phone, tablet and laptop", "Simple to use, in plain English"].map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" />{t}</li>
             ))}
           </ul>
@@ -878,7 +878,7 @@ export function CtaBanner({ isAuthenticated, onPrimary }: { isAuthenticated: boo
               className="group mt-7 inline-flex h-12 items-center rounded-lg bg-white px-6 text-sm font-semibold text-emerald-800 shadow-xl transition hover:bg-emerald-50">
               {isAuthenticated ? "Go to Home" : "Get started free"}<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
-            <p className="mt-4 text-xs text-emerald-50/75">No credit card required · Free plan · Pro ₹{PRICING.proMonthlyInr}/month in India</p>
+            <p className="mt-4 text-xs text-emerald-50/75">No credit card required · Free plan · Paid plans from ₹{PRICING.starterMonthlyInr}/month in India</p>
           </div>
         </Reveal>
       </div>

@@ -84,7 +84,7 @@ export default function PitchPage() {
               get help from your AI Team, and run every deal from quotation to agreement, invoice and payment follow-up in one place.
             </p>
             <ul className="mt-5 grid gap-2 text-sm sm:grid-cols-2">
-              {["Free plan, no credit card required", `Pro ₹${PRICING.proMonthlyInr}/month in India`, "You approve everything that reaches a client", "Works on phone and desktop"].map((t) => (
+              {["Free plan, no credit card required", `Starter ₹${PRICING.starterMonthlyInr}, Pro ₹${PRICING.proMonthlyInr}/month in India`, "You approve everything that reaches a client", "Works on phone and desktop"].map((t) => (
                 <li key={t} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t}</li>
               ))}
             </ul>

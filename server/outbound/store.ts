@@ -71,9 +71,6 @@ export interface OutboundStore {
   creditBalance?(orgId: string, now: Date): Promise<number>;
   /** Researched prospects this workspace's runs hold or used since `since` (see NewRun.prospects). */
   prospectsHeldSince(orgId: string, since: Date): Promise<number>;
-  /** Companies from bulk-list runs researched one-by-one in the window: they join prospectsHeldSince in the
-   *  monthly researched-companies check (a list reserves nothing up front). */
-  listResearchedSince(orgId: string, since: Date): Promise<number>;
   /** A finished run's counters replaced (a local search that failed is set to searched: 0, so it isn't charged). */
   settleFinishedRun(orgId: string, id: string, counters: Record<string, unknown>, errorCode: string | null): Promise<void>;
   /** This workspace's prospects with these domains, or whose provenance carries these place IDs. */
@@ -160,6 +157,27 @@ const COUNTS_TOWARD_LIMIT = sql`(${prospectRuns.status} = 'running' OR COALESCE(
 /** Runs a purchased credit paid for are not part of the plan's rolling-window counts: the plan allowance and the credits stay separate. */
 const PLAN_FUNDED = sql`${prospectRuns.fundedBy} IS DISTINCT FROM 'credit'`;
 
+/** Closed without being researched in its own run: the marker finalize leaves, or the reason the run stopped early. */
+const UNRESEARCHED_CODES = ["not_researched", "daily_limit", "global_limit", "workspace_budget", "cap_unavailable", "cancelled", "search_unavailable", "failed", "budget"];
+
+/**
+ * Researched leads used in the window, the one count every check and the usage view share:
+ *   - what each search holds (a running one its requested number, a finished one what it researched). Counted whether or
+ *     not it made a web search: the websites of picked map listings are researched without one.
+ *   - companies a person researched one at a time that no search of the window researched: from a bulk list, or left
+ *     over from a search. Once per company, and not again for the search that researched it.
+ */
+async function researchedLeadsUsed(q: Pick<typeof db, "select">, orgId: string, since: Date): Promise<number> {
+  const [held] = await q.select({ n: sql<number>`COALESCE(sum(${PROSPECTS_HELD}), 0)::int` }).from(prospectRuns)
+    .where(and(eq(prospectRuns.organizationId, orgId), gte(prospectRuns.createdAt, since), PLAN_FUNDED));
+  const [one] = await q.select({ n: sql<number>`count(*)::int` }).from(prospects).where(and(
+    eq(prospects.organizationId, orgId), gte(prospects.researchedAt, since),
+    sql`NOT EXISTS (SELECT 1 FROM ${prospectRunItems} i JOIN ${prospectRuns} r ON r.id = i.run_id
+      WHERE i.organization_id = ${prospects.organizationId} AND i.prospect_id = ${prospects.id} AND r.mode <> 'list' AND i.stage = 'done'
+        AND (i.error_code IS NULL OR i.error_code NOT IN (${sql.join(UNRESEARCHED_CODES.map((c) => sql`${c}`), sql`, `)})))`));
+  return Number(held?.n ?? 0) + Number(one?.n ?? 0);
+}
+
 /**
  * A search a purchased credit paid for is charged only if it really searched (the same rule the plan window applies,
  * runCountsTowardLimit): once it has ended without a single web search, its credit goes back. Idempotent (the ledger's
@@ -203,9 +221,7 @@ export const outboundStore: OutboundStore = {
           }
           if (r.prospects) {
             const creditCost = limits.find((l) => l.credit)?.credit?.cost;
-            const [u] = await tx.select({ n: sql<number>`COALESCE(sum(${PROSPECTS_HELD}), 0)::int` }).from(prospectRuns)
-              .where(and(eq(prospectRuns.organizationId, r.orgId), gte(prospectRuns.createdAt, r.prospects.since), COUNTS_TOWARD_LIMIT, PLAN_FUNDED));
-            const left = r.prospects.max - Number(u?.n ?? 0);
+            const left = r.prospects.max - (await researchedLeadsUsed(tx, r.orgId, r.prospects.since));
             // A credit-funded search is entitled to the companies it asked for; the plan's researched-prospects allowance
             // is for plan searches. A plan search with no prospects left may be paid for by a credit instead.
             if (!fundedBy) {
@@ -258,15 +274,7 @@ export const outboundStore: OutboundStore = {
     return (r.rows as { id: number; place_id: string; lead_id: number | null }[]).map((x) => ({ id: Number(x.id), placeId: x.place_id, leadId: x.lead_id == null ? null : Number(x.lead_id) }));
   },
   async prospectsHeldSince(orgId, since) {
-    const [r] = await db.select({ n: sql<number>`COALESCE(sum(${PROSPECTS_HELD}), 0)::int` }).from(prospectRuns)
-      .where(and(eq(prospectRuns.organizationId, orgId), gte(prospectRuns.createdAt, since), COUNTS_TOWARD_LIMIT, PLAN_FUNDED));
-    return Number(r?.n ?? 0);
-  },
-  async listResearchedSince(orgId, since) {
-    const [r] = await db.select({ n: sql<number>`count(DISTINCT ${prospects.id})::int` }).from(prospects)
-      .where(and(eq(prospects.organizationId, orgId), gte(prospects.researchedAt, since),
-        sql`EXISTS (SELECT 1 FROM ${prospectRunItems} i JOIN ${prospectRuns} r ON r.id = i.run_id WHERE i.organization_id = ${prospects.organizationId} AND i.prospect_id = ${prospects.id} AND r.mode = 'list')`));
-    return Number(r?.n ?? 0);
+    return researchedLeadsUsed(db, orgId, since);
   },
   async countRunsSince(orgId, since, mode, planOnly) {
     const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(prospectRuns).where(and(

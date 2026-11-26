@@ -28,6 +28,8 @@
  * When you refresh prices: re-open each pricing URL, update the numbers, set a
  * new `reviewedOn`, and bump `updated` on the pages.
  */
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { DEAL_LINK_DESCRIPTION } from "@shared/deal-link-copy";
 import type { Express } from "express";
 import { esc } from "./tools/layout";
 import { AUDIENCE_LINE, ONE_LINER, PRICING } from "@shared/product-facts";
@@ -182,7 +184,7 @@ function featureTable(cols: Col[]): string {
   <p class="muted" style="font-size:14px;margin-top:10px">"—" means the feature is not listed on that vendor's pricing page on the review date. It does not prove the product lacks it — check the vendor.</p>`;
 }
 
-const AVAILABILITY = `<div class="callout honest"><b>Where DealInSec's paid plans are available</b><p>The free plan — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — is open in every country, with no card. Paid plans can currently be bought in India only (Pro ₹${PRICING.proMonthlyInr} a month, Agency ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month); we can't yet take payments from other countries, and we'll say so here as soon as that changes.</p></div>`;
+const AVAILABILITY = CLIENT_FINDER_HIDDEN ? `<div class="callout honest"><b>What DealInSec costs</b><p>Free, no card needed, in every country. Your client pays you directly; DealInSec takes no cut.</p></div>` : `<div class="callout honest"><b>Where DealInSec's paid plans are available</b><p>The free plan — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — is open in every country, with no card. Paid plans can currently be bought in India only (Starter ₹${PRICING.starterMonthlyInr} a month, Pro ₹${PRICING.proMonthlyInr} a month, Agency ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month); we can't yet take payments from other countries, and we'll say so here as soon as that changes.</p></div>`;
 
 const METHODOLOGY = (vs: Vendor[]) => `<section><div class="wrap">
   <h2>How this comparison was made</h2>
@@ -282,7 +284,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
       },
       {
         q: "Can I use DealInSec for free?",
-        a: "Yes. The free plan covers the whole deal-to-invoice flow — deals, quotations, agreements, invoices and payment tracking — with no monthly cap, no card, in every country. Pro buys more AI client research, and can currently be bought in India only.",
+        a: CLIENT_FINDER_HIDDEN ? "Yes. It is free, with no card, in every country: deals, quotations, agreements signed online, invoices, and the client's advance paid straight to you." : "Yes. The free plan covers the whole deal-to-invoice flow — deals, quotations, agreements, invoices and payment tracking — with no monthly cap, no card, in every country. Pro buys more AI client research, and can currently be bought in India only.",
       },
       {
         q: "Does DealInSec collect payments from my clients?",
@@ -322,7 +324,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
     <div class="ft"><b>HoneyBook</b><p><i>Best for:</i> client-services businesses that want proposals, contracts, invoices and lead forms in one place. <i>Pricing:</i> Starter $29/month, Essentials $59 ($49 billed yearly), Premium $129 ($109). <i>Trade-off:</i> card payments carry processing fees, and automation and scheduling start on Essentials.</p></div>
     <div class="ft"><b>Dubsado</b><p><i>Best for:</i> service businesses that lean on forms, client portals and workflows. <i>Pricing:</i> Starter $335/year, Premier $525/year. <i>Trade-off:</i> shown as annual prices, and unlimited lead forms, advanced scheduling and workflows are on Premier.</p></div>
     <div class="ft"><b>Indy</b><p><i>Best for:</i> solo freelancers who want a free tier to start. <i>Pricing:</i> Free (3 proposals, contracts, invoices and clients a month); Pro shown at $12.50/month against $300 billed every two years. <i>Trade-off:</i> the free plan is capped at three of each per month.</p></div>
-    <div class="ft"><b>DealInSec</b><p><i>Best for:</i> freelancers whose income comes from scoped client deals and who want the quotation, the signed agreement, the invoice and the follow-up on one record, with a check on the terms before sending. <i>Pricing:</i> free plan (the whole deal-to-invoice flow, no monthly cap); Pro at ₹999/month for more AI client research, bought in India only today. <i>Trade-off:</i> no time tracking, client portal, accounting or online payment collection.</p></div>
+    <div class="ft"><b>DealInSec</b><p><i>Best for:</i> freelancers whose income comes from scoped client deals and who want the quotation, the signed agreement, the invoice and the follow-up on one record, with a check on the terms before sending. <i>Pricing:</i> ${CLIENT_FINDER_HIDDEN ? "free (the whole deal-to-invoice flow, with the client's advance paid straight to you by UPI)." : "free plan (the whole deal-to-invoice flow, no monthly cap); Pro at ₹999/month for more AI client research, bought in India only today."} <i>Trade-off:</i> no time tracking, client portal, accounting or online payment collection.</p></div>
   </div>
   ${AVAILABILITY}
 </div></section>
@@ -396,7 +398,8 @@ ${METHODOLOGY(VENDORS)}`,
   ${pricingTable([vendor("bonsai")])}
   <div class="tbl-scroll"><table class="cmp">
     <tr><th>Tool</th><th>Plan</th><th>Price</th><th>What you get</th></tr>
-    <tr><td rowspan="3"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country</td></tr>
+    <tr><td rowspan="4"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country</td></tr>
+    <tr><td>Starter</td><td>₹${PRICING.starterMonthlyInr}/month (India only)</td><td>Up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days, for one person</td></tr>
     <tr><td>Pro</td><td>₹${PRICING.proMonthlyInr}/month (India only)</td><td>Up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${PRO_INCLUDED_SEATS} team members; deals, agreements with a signing link, invoices and payment tracking are free on every plan</td></tr>
     <tr><td>Agency</td><td>₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}/month (India only)</td><td>Up to ${OB.agency.monthlyProspects} researched client leads and ${OB.agency.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${AGENCY_INCLUDED_SEATS} team members</td></tr>
   </table></div>
@@ -433,7 +436,7 @@ ${METHODOLOGY(VENDORS)}`,
   <div class="tbl-scroll"><table class="cmp">
     <tr><th></th><th>Bonsai</th><th>DealInSec</th></tr>
     <tr><td><b>Built around</b></td><td>The whole freelance business: projects, time, clients, money</td><td>Finding clients, then each won deal from quotation to payment</td></tr>
-    <tr><td><b>Pricing model</b></td><td>Per user, four plans</td><td>Free plan, then Pro (₹${PRICING.proMonthlyInr}) and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}), bought in India only today</td></tr>
+    <tr><td><b>Pricing model</b></td><td>Per user, four plans</td><td>${CLIENT_FINDER_HIDDEN ? "Free, no card" : `Free plan, then Starter (₹${PRICING.starterMonthlyInr}), Pro (₹${PRICING.proMonthlyInr}) and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}), bought in India only today`}</td></tr>
     <tr><td><b>Strongest when</b></td><td>You want one suite for delivery and admin</td><td>You want scoped deals signed, invoiced and followed up</td></tr>
     <tr><td><b>Weakest when</b></td><td>You only need quotes, contracts and invoices</td><td>You need time tracking, a portal or accounting</td></tr>
   </table></div>
@@ -469,10 +472,10 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     updated: REVIEWED_ON,
     metaTitle: "About DealInSec: Who Makes It and How We Write",
     description:
-      "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
+      CLIENT_FINDER_HIDDEN ? "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for Indian freelancers. Who makes it, what it does and doesn't do, and how our guides are written." : "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
     h1: "About DealInSec",
-    sub: `${ONE_LINER} It helps freelancers, consultants and small agencies find clients, win deals and get paid — built and run by an independent founder.`,
-    chips: ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],
+    sub: CLIENT_FINDER_HIDDEN ? `${DEAL_LINK_DESCRIPTION} Built and run by an independent founder.` : `${ONE_LINER} It helps freelancers, consultants and small agencies find clients, win deals and get paid — built and run by an independent founder.`,
+    chips: CLIENT_FINDER_HIDDEN ? ["Independent founder", "For Indian freelancers", "Quote, sign and advance in one link", "Money straight to you", "Free, no card"] : ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],
     shortLabel: "About DealInSec",
     extraJsonLd: [
       {
@@ -499,7 +502,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     sections: `
 <section><div class="wrap">
   <h2>What DealInSec is</h2>
-  <p class="sec-sub">${ONE_LINER} It is built for ${AUDIENCE_LINE}. Client Radar researches real prospects and shows the evidence for each; you approve the outreach and send it yourself; and each won deal carries one connected record: a quotation the client can accept online, an agreement they can sign online, invoices drawn from that agreement, and a clear view of what is paid, pending and overdue. Freelancers use it the same way. It works in 50 currencies, with the tax field, invoice numbering and date format of the country you work from.</p>
+  <p class="sec-sub">${CLIENT_FINDER_HIDDEN ? `${DEAL_LINK_DESCRIPTION} Each deal carries one connected record:` : `${ONE_LINER} It is built for ${AUDIENCE_LINE}. Client Radar researches real prospects and shows the evidence for each; you approve the outreach and send it yourself; and each won deal carries one connected record:`} a quotation the client can accept online, an agreement they can sign online, invoices drawn from that agreement, and a clear view of what is paid, pending and overdue. Freelancers use it the same way. It works in 50 currencies, with the tax field, invoice numbering and date format of the country you work from.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Who makes it</h2>
@@ -514,7 +517,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
 </div></section>
 <section><div class="wrap">
   <h2>Where it is available</h2>
-  <p class="sec-sub">The free plan (deals, quotations, agreements, invoices and payment tracking, with no monthly cap) is open in every country, with no card. The paid Pro plan — ₹${PRICING.proMonthlyInr} a month — can currently be bought in India only. We can't yet take payments from other countries, and we will say so on this page when that changes. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.</p>
+  <p class="sec-sub">The free plan (deals, quotations, agreements, invoices and payment tracking, with no monthly cap) is open in every country, with no card. The paid plans, from ₹${PRICING.starterMonthlyInr} a month, can currently be bought in India only. We can't yet take payments from other countries, and we will say so on this page when that changes. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.</p>
 </div></section>
 <section><div class="wrap">
   <h2>How we write our guides</h2>

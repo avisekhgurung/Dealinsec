@@ -1,0 +1,44 @@
+/**
+ * The words of the one-link homepage, in ONE place: the page itself (client/src/components/landing/
+ * deal-link-landing.tsx), the crawlable copy and structured data the server puts in "/" (server/deal-link-seo.ts)
+ * and the page's title and description all read from here, so what Google reads is what a visitor sees.
+ *
+ * Every line must stay true (shared/deal-link.ts): the client pays the freelancer directly and DealInSec never
+ * holds that money; the signature is electronic acceptance with an audit record, not Aadhaar eSign; templates are
+ * general wording, not legal advice; it is free to start and nothing is promised about later prices beyond notice.
+ */
+
+/** The day the homepage became the one-link page: sitemap lastmod for "/" and the "current since" in llms.txt. */
+export const DEAL_LINK_SINCE = "2026-11-26";
+
+export const DEAL_LINK_TITLE = "DealInSec: Get advance before you start work | Quote, sign and pay in one link";
+export const DEAL_LINK_DESCRIPTION =
+  "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Free for Indian freelancers.";
+export const DEAL_LINK_H1 = "Get the advance before you start work.";
+export const DEAL_LINK_LEAD =
+  "Send your client one link. They accept your quote, sign, and pay the advance by UPI. All from their phone.";
+
+export const DEAL_LINK_STEPS: readonly { title: string; text: string }[] = [
+  { title: "Make your quote", text: "Choose the work, add client name, price and advance. Simple ready terms are filled in for you. Takes 2 minutes." },
+  { title: "Send it on WhatsApp", text: "One tap opens WhatsApp with the link ready. Your client needs no app and no login." },
+  { title: "Get signed and paid", text: "Client accepts, signs with a finger and pays the advance to your UPI. You check your bank and tap Advance received. The invoice is made for you." },
+];
+
+export const DEAL_LINK_FAQ: readonly { q: string; a: string }[] = [
+  { q: "Does DealInSec take my money or a cut?", a: "No. Your client pays you directly, to your UPI ID or your own PayPal, Wise, Stripe or Razorpay link. DealInSec never touches the money and takes no cut." },
+  { q: "How do I know the client paid?", a: "DealInSec can't see payments. When your client taps \"I have paid\", you get an email. Check your bank or UPI app, then tap Advance received." },
+  { q: "Is the signature valid?", a: "Your client signs online. DealInSec saves their name, email, time and IP address as proof. It is not Aadhaar eSign. For big projects, ask a lawyer." },
+  { q: "Does my client need an app or login?", a: "No. They just open the link on their phone or laptop." },
+  { q: "Can I change the terms?", a: "Yes. The ready terms are simple and you can edit everything before sending. They are not legal advice." },
+  { q: "Do I need GST?", a: "No. If you have a GST number, add it in your profile. If not, your invoice is a simple bill without GST." },
+  { q: "How much does it cost?", a: "Free to start, no card needed. If we add paid plans later, we will tell you first." },
+  { q: "My client is outside India. Will it work?", a: "Yes. Quote in their currency and add your PayPal, Wise or Stripe link in Settings. They will see it instead of UPI." },
+];
+
+/** The sign-up box, header link and footer line every public page shares (tools, blog, guides, comparisons). */
+export const PUBLIC_CTA = {
+  title: "Get the advance before you start work.",
+  text: "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Free, no card needed.",
+  button: "Start free →",
+};
+export const PUBLIC_FOOTER_LINE = "DealInSec: quote, sign and advance in one link. For Indian freelancers.";

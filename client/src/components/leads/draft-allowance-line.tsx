@@ -24,7 +24,7 @@ export function DraftAllowanceLine({ note, own = false }: { note: DraftAllowance
       <p className={note.out || note.warn ? "text-xs text-amber-800 dark:text-amber-300" : "text-xs text-muted-foreground"} role={note.out || note.warn ? "status" : undefined} data-testid="draft-allowance" data-state={note.out ? "out" : note.warn ? "warn" : note.credits ? "credits" : "left"}>
         {note.text}
         {note.out && own && <> You can still write this one yourself.</>}
-        {note.upgrade && <> <Link href="/pricing" className="font-semibold text-primary underline-offset-2 hover:underline" data-testid="draft-allowance-upgrade">Pro includes more</Link>.</>}
+        {note.upgrade && <> <Link href="/pricing" className="font-semibold text-primary underline-offset-2 hover:underline" data-testid="draft-allowance-upgrade">Paid plans include more</Link>.</>}
       </p>
       {note.topUp && <TopUpPrompt kind="draft" label="Buy extra AI drafts" />}
     </div>

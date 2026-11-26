@@ -16,6 +16,7 @@ import {
   Check,
   ChevronRight,
   ArrowRight,
+  Rocket,
   Sparkles,
   Zap,
   Lock,
@@ -57,8 +58,10 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { trackEvent } from "@/lib/analytics";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { DealLinkLanding } from "@/components/landing/deal-link-landing";
 import { PRICING } from "@shared/product-facts";
-import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
+import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS, STARTER_SAVED_LEADS } from "@shared/outbound-plans";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
 import { openConsentSettings } from "@/lib/consent";
@@ -118,7 +121,19 @@ const isServerRoute = (href: string) => SERVER_ROUTE_PREFIXES.some((p) => href.s
 
 /** The homepage nav: two menus and two links (signed out). Hash links stay on this page; server pages are real links. */
 type NavLink = { label: string; href: string; note?: string };
-const NAV_LINKS: (NavLink | { label: string; items: NavLink[] })[] = [
+const NAV_LINKS: (NavLink | { label: string; items: NavLink[] })[] = CLIENT_FINDER_HIDDEN ? [
+  { label: "How it works", href: "#how" },
+  { label: "Features", href: "#features" },
+  { label: "Pricing", href: "#pricing" },
+  { label: "Resources", items: [
+    { label: "Blog", href: "/blog" },
+    { label: "Free tools", href: "/tools" },
+    { label: "Quotation maker", href: "/tools/quotation-maker" },
+    { label: "Service agreement template", href: "/tools/service-agreement-template" },
+    { label: "GST invoice generator", href: "/tools/gst-invoice-generator" },
+    { label: "FAQ", href: "#faq" },
+  ] },
+] : [
   { label: "Product", items: [
     { label: "What it is", href: "#what", note: "Find clients, win deals, get paid" },
     { label: "How it works", href: "#how", note: "From a search to a paid invoice" },
@@ -142,7 +157,12 @@ const NAV_LINKS: (NavLink | { label: string; items: NavLink[] })[] = [
 ];
 const flatNav = (links: typeof NAV_LINKS): NavLink[] => links.flatMap((l) => ("items" in l ? l.items : [l]));
 
-const DASHBOARD_LINKS = [
+const DASHBOARD_LINKS = CLIENT_FINDER_HIDDEN ? [
+  { label: "Home", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Deals", href: "/deals", icon: Briefcase },
+  { label: "Invoices", href: "/invoices", icon: Receipt },
+  { label: "Profile", href: "/profile", icon: UserCircle },
+] : [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
   { label: "Radar", href: "/outbound", icon: Briefcase },
   { label: "Leads", href: "/leads", icon: FileCheck },
@@ -292,6 +312,11 @@ export default function LandingPage() {
         onAuthClick={openAuth}
       />
 
+      {CLIENT_FINDER_HIDDEN ? (
+        <main className="relative z-[1]">
+          <DealLinkLanding onPrimary={(ref) => { trackEvent("hero_cta_click", { location: ref, signed_in: isAuthenticated }); isAuthenticated ? setLocation("/deals/new") : openAuth("signup", ref); }} />
+        </main>
+      ) : (
       <main className="relative z-[1]">
         <HeroSection isAuthenticated={isAuthenticated} onPrimary={() => (isAuthenticated ? setLocation("/dashboard") : openAuth("signup", "hero"))} />
         <DemoVideoSection isAuthenticated={isAuthenticated} onPrimary={() => (isAuthenticated ? setLocation("/dashboard") : openAuth("signup", "demo"))} />
@@ -308,6 +333,7 @@ export default function LandingPage() {
         <CtaBanner isAuthenticated={isAuthenticated} onPrimary={() => { landingCta("final_banner"); isAuthenticated ? setLocation("/dashboard") : openAuth("signup"); }} />
         <FaqSection />
       </main>
+      )}
 
       <Footer />
 
@@ -763,7 +789,7 @@ function BoosterPacksCard({ isAuthenticated, onCTA }: { isAuthenticated: boolean
 }
 
 function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; onCTA: () => void }) {
-  const free = OUTBOUND_ALLOWANCE_DEFAULTS.free, pro = OUTBOUND_ALLOWANCE_DEFAULTS.pro, agency = OUTBOUND_ALLOWANCE_DEFAULTS.agency;
+  const free = OUTBOUND_ALLOWANCE_DEFAULTS.free, starter = OUTBOUND_ALLOWANCE_DEFAULTS.starter, pro = OUTBOUND_ALLOWANCE_DEFAULTS.pro, agency = OUTBOUND_ALLOWANCE_DEFAULTS.agency;
   // Sold in researched leads (20 Nov 2026): the buyer reads how many client leads a month buys.
   const freePerks = [
     `${free.monthlySearches} client search every ${OUTBOUND_WINDOW_DAYS} days, up to ${free.maxCompanies} companies found`,
@@ -772,6 +798,13 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
     "Local businesses in your city, from Google Maps",
     // Last on purpose: the Deal Suite is a free part of the product, not the product. Finding clients leads.
     `${DEAL_SUITE_LABEL}: deals, quotations, agreements signed online, invoices and payment tracking — free, no monthly cap`,
+  ];
+  const starterPerks = [
+    `Up to ${starter.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days`,
+    `${starter.monthlyDrafts} personalised outreach drafts`,
+    `${starter.monthlySearches} client searches`,
+    `Up to ${STARTER_SAVED_LEADS} saved leads, with full CSV export`,
+    "For one person",
   ];
   const proMonthlyPerks = [
     `Up to ${pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days — the reason to contact, sources and dates, a named decision maker where one is published`,
@@ -801,7 +834,7 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-80px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-8 max-w-6xl mx-auto items-start"
+          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mt-8 mx-auto items-start"
         >
           {/* Free tier */}
           <motion.div
@@ -833,7 +866,42 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
             >
               Get started free
             </Button>
-            <p className="text-[11px] text-neutral-500 text-center mt-3">Free forever, no credit card required. Upgrade to Pro any time.</p>
+            <p className="text-[11px] text-neutral-500 text-center mt-3">Free forever, no credit card required. Upgrade any time.</p>
+          </motion.div>
+
+          {/* Starter — one person, the smallest paid step */}
+          <motion.div
+            variants={fadeUp}
+            className="relative rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 p-7"
+            data-testid="pricing-starter-card"
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center">
+                <Rocket className="w-4 h-4 text-emerald-600" />
+              </div>
+              <p className="text-sm font-semibold">DealInSec Starter</p>
+            </div>
+            <div className="mt-4 flex items-baseline gap-1">
+              <span className="text-4xl font-bold tracking-tight">₹{PRICING.starterMonthlyInr}</span>
+              <span className="text-sm text-neutral-500">/ month</span>
+            </div>
+            <p className="text-xs text-neutral-500 mt-1">For one person starting out. Paid monthly, never auto-renewed.</p>
+            <ul className="mt-5 space-y-2.5">
+              {starterPerks.map((f) => (
+                <li key={f} className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                  <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <Button
+              onClick={onCTA}
+              className="w-full mt-6 h-10 text-sm font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
+              data-testid="button-go-starter"
+            >
+              Get Starter — ₹{PRICING.starterMonthlyInr}/month
+            </Button>
+            <p className="text-[11px] text-neutral-500 text-center mt-3">Start free first — upgrade from inside the app.</p>
           </motion.div>
 
           {/* Pro Monthly — recommended */}

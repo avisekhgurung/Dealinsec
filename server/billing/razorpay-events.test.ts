@@ -31,6 +31,7 @@ function memoryStore(rows: PayuOrder[]): PaymentOrderStore & { rows: PayuOrder[]
     getOrderByPaymentId: async (p) => { const r = rows.find((x) => x.payuTxnId === p); return r && { ...r }; },
     completeOnce: async (id, u) => update(id, (r) => r.status === "pending" || r.status === "failed", { ...u, status: "completed" }),
     reopenAfterFailedGrant: async (id, p) => !!update(id, (r) => r.status === "completed" && r.payuTxnId === p, { status: "pending", completedAt: null }),
+    reopenAfterFailedRefund: async (id) => !!update(id, (r) => r.status === "refunded", { status: "completed" }),
     markFailedIfPending: async (id) => { update(id, (r) => r.status === "pending", { status: "failed" }); },
     markReviewIfOpen: async (id, p) => !!update(id, (r) => r.status === "pending" || r.status === "failed", { status: "needs_review", payuTxnId: p }),
     markRefundedOnce: async (id) => update(id, (r) => r.status === "completed", { status: "refunded" }),
@@ -43,8 +44,8 @@ const order = (o: Partial<PayuOrder> = {}): PayuOrder => ({
   payuTxnId: null, payuHash: null, createdAt: ago(10 * 60_000), completedAt: null, ...o,
 });
 
-function effects(o: { grantFails?: number; onGrant?: () => Promise<void> } = {}) {
-  let fails = o.grantFails ?? 0;
+function effects(o: { grantFails?: number; clawbackFails?: number; onGrant?: () => Promise<void> } = {}) {
+  let fails = o.grantFails ?? 0, clawFails = o.clawbackFails ?? 0;
   const grants: string[] = [], clawbacks: string[] = [], audits: (PaymentAudit & { orderId: string })[] = [];
   const fx: PaymentEffects<{ ok: true }> = {
     grant: async (ord) => {
@@ -53,7 +54,7 @@ function effects(o: { grantFails?: number; onGrant?: () => Promise<void> } = {})
       grants.push(ord.orderId);
       return { ok: true };
     },
-    clawback: async (ord) => { clawbacks.push(ord.orderId); return "revoked"; },
+    clawback: async (ord) => { if (clawFails > 0) { clawFails--; throw new Error("transient clawback failure"); } clawbacks.push(ord.orderId); return "revoked"; },
     audit: async (ord, entry) => { audits.push({ ...entry, orderId: ord.orderId }); },
     log: () => {},
   };
@@ -240,6 +241,21 @@ describe("refunds", () => {
     expect(await confirmCheckout({ userId: "u1", orderId: "order_A", paymentId: "pay_1", signature: "sig" }, deps)).toEqual({ kind: "refunded" });
   });
 
+  it("a refund whose clawback fails is retried: the plan is never kept with the money returned", async () => {
+    const store = paid(); const e = effects({ clawbackFails: 1 });
+    await expect(handleWebhookEvent(refundProcessed(49_900), store, e.fx, NOW)).rejects.toThrow("transient clawback failure");
+    expect(store.rows[0].status).toBe("completed");
+    expect(await handleWebhookEvent(refundProcessed(49_900), store, e.fx, NOW)).toMatchObject({ kind: "refunded", clawback: "revoked" });
+    expect(e.clawbacks).toEqual(["order_A"]);
+  });
+
+  it("a second payment for an order already bought grants nothing and is put in front of a person", async () => {
+    const store = paid(); const e = effects();
+    expect(await handleWebhookEvent(captured({ id: "pay_2" }), store, e.fx, NOW)).toMatchObject({ kind: "needs_review", reason: "second_payment" });
+    expect([e.grants, store.rows[0].payuTxnId, store.rows[0].status]).toEqual([[], "pay_1", "completed"]);
+    expect(e.audits).toMatchObject([{ action: "payment_needs_review", reason: "second_payment" }]);
+  });
+
   it("a refund for a different payment than the one that paid the order claws nothing back", async () => {
     const store = paid(); const e = effects();
     expect(await handleWebhookEvent(refundProcessed(49_900, { id: "pay_other" }), store, e.fx, NOW)).toEqual({ kind: "refund_unmatched", paymentId: "pay_other" });
@@ -333,6 +349,13 @@ describe("checkout confirmation (confirmCheckout)", () => {
     const t = setup({}, { status: "authorized" });
     expect(await confirmCheckout(input(), t.deps)).toMatchObject({ kind: "granted" });
     expect(t.capturePayment).toHaveBeenCalledWith("pay_1", 49_900);
+  });
+
+  it("a payment the bank hasn't confirmed yet stays open, and its capture webhook grants it", async () => {
+    const t = setup({}, { status: "created" });
+    expect(await confirmCheckout(input(), t.deps)).toEqual({ kind: "pending" });
+    expect(t.store.rows[0].status).toBe("pending");
+    expect(await handleWebhookEvent(captured(), t.store, t.e.fx, NOW)).toMatchObject({ kind: "granted" });
   });
 
   it("a payment Razorpay reports as failed, or for another order, is parked for review", async () => {

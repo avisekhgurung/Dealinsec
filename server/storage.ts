@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { db } from "./db";
-import { eq, asc, desc, sql, and, isNull } from "drizzle-orm";
+import { eq, asc, desc, sql, and, gte, inArray, isNull } from "drizzle-orm";
+import { LIST_PRICES, PAID_TIERS, dayValue, isPaidTier, planAfterRefund, pooledSeats, seatsAfterRefund, tierRank, type PaidTier, type PlanPrices } from "./billing/plan-terms";
 import { assertNoProtectedContractFields, assertNewAgreementRow, assertRevisableOnly } from "@shared/agreement-lifecycle";
 import { canonicalEmail } from "@shared/email";
 import { DEFAULT_ROLE_SEEDS } from "@shared/permissions";
@@ -97,8 +98,9 @@ export interface IStorage {
   spendDealCredit(userId: string): Promise<{ ok: boolean; user?: User }>;
   regrantDealCredit(userId: string): Promise<void>;
   addPurchasedCredits(userId: string, amount: number, type: string, paymentAmount?: number): Promise<User | undefined>;
-  activateProPlan(userId: string, days: number, term: "monthly" | "yearly", plan?: "pro" | "agency"): Promise<User | undefined>;
-  revokeProPlan(userId: string, days: number): Promise<User | undefined>;
+  activateProPlan(userId: string, days: number, term: "monthly" | "yearly", plan?: PaidTier, prices?: PlanPrices): Promise<User | undefined>;
+  revokePlanOrder(order: PayuOrder, terms: Readonly<Record<string, { tier: PaidTier; days: number }>>, prices: PlanPrices): Promise<"revoked" | "lapsed">;
+  recentPendingOrder(o: { userId: string; purpose: string; amount: number; credits: number; since: Date }): Promise<PayuOrder | undefined>;
   activateDealBoost(userId: string, days: number): Promise<User | undefined>;
   revokeDealBoost(userId: string, days: number): Promise<User | undefined>;
 
@@ -111,6 +113,7 @@ export interface IStorage {
   markPayuOrderReviewIfOpen(orderId: string, paymentId: string): Promise<boolean>;
   markPayuOrderRefundedOnce(orderId: string): Promise<PayuOrder | undefined>;
   reopenPayuOrderAfterFailedGrant(orderId: string, paymentId: string): Promise<boolean>;
+  reopenPayuOrderAfterFailedRefund(orderId: string): Promise<boolean>;
   closeUnfulfilledPayuOrderAsRefunded(orderId: string, paymentId: string): Promise<PayuOrder | undefined>;
   completeReviewedPayuOrderOnce(orderId: string, paymentId: string): Promise<PayuOrder | undefined>;
   returnPayuOrderToReview(orderId: string, paymentId: string): Promise<boolean>;
@@ -148,7 +151,7 @@ export interface IStorage {
   logActivity(entry: InsertActivityLog): Promise<void>;
   getActivityLogs(orgId: string, limit?: number): Promise<ActivityLog[]>;
   activateExtraSeats(orgId: string, qty: number, days: number): Promise<Organization | undefined>;
-  revokeExtraSeats(orgId: string, qty: number): Promise<Organization | undefined>;
+  revokeExtraSeats(orgId: string, qty: number, days: number): Promise<Organization | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -599,22 +602,34 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async activateProPlan(userId: string, days: number, term: "monthly" | "yearly", plan: "pro" | "agency" = "pro"): Promise<User | undefined> {
+  async activateProPlan(userId: string, days: number, term: "monthly" | "yearly", plan: PaidTier = "pro", prices: PlanPrices = LIST_PRICES): Promise<User | undefined> {
     // Atomic in SQL: renewals extend from the current expiry when the plan is
     // still active, else from now. Computing this in the UPDATE itself (not
     // read-modify-write in JS) means two concurrent grants both extend — no
     // lost paid term under the verify/webhook race or double-renewal.
     //
     // TRIAL INVARIANT: this must NOT add remaining trial days to the paid
-    // term (revokeProPlan subtracts a FIXED term, so a refund would leave
+    // term (a refund takes back only the paid month, so it would leave
     // free Pro days behind). Buying mid-trial: planExpiresAt is NULL, so
     // GREATEST gives NOW()+days; the unexpired trial changes no entitlement
     // (hasProAccess = pro || trial) and trialEndsAt stays untouched.
+    //
+    // CHANGING PLAN (server/billing/plan-terms.ts has the rules): time left carries UP at its value by price, never day
+    // for day, or cheap months stacked before one Agency month would all become Agency. A payment for a lower plan that
+    // lands after the workspace moved up (an order opened earlier) never downgrades it: its days are added at their value.
+    const active = sql`${users.planExpiresAt} > NOW()`;
+    const bought = sql`make_interval(days => ${days})`;
+    const others = PAID_TIERS.filter((t) => t !== plan);
+    const expiry = others.map((t) => tierRank(t) < tierRank(plan)
+      ? sql`WHEN ${users.plan} = ${t} AND ${active} THEN NOW() + (${users.planExpiresAt} - NOW()) * ${dayValue(t, plan, prices)}::float8 + ${bought}`
+      : sql`WHEN ${users.plan} = ${t} AND ${active} THEN ${users.planExpiresAt} + ${bought} * ${dayValue(plan, t, prices)}::float8`);
+    const higher = others.filter((t) => tierRank(t) > tierRank(plan));
+    const keeps = higher.length ? sql`${users.plan} IN (${sql.join(higher.map((t) => sql`${t}`), sql`, `)}) AND ${active}` : sql`FALSE`;
     const [updated] = await db.update(users)
       .set({
-        plan,
-        planTerm: term,
-        planExpiresAt: sql`GREATEST(COALESCE(${users.planExpiresAt}, NOW()), NOW()) + make_interval(days => ${days})`,
+        plan: sql`CASE WHEN ${keeps} THEN ${users.plan} ELSE ${plan} END`,
+        planTerm: sql`CASE WHEN ${keeps} THEN ${users.planTerm} ELSE ${term} END`,
+        planExpiresAt: sql`CASE ${sql.join(expiry, sql` `)} ELSE GREATEST(COALESCE(${users.planExpiresAt}, NOW()), NOW()) + ${bought} END`,
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
@@ -649,35 +664,38 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async revokeProPlan(userId: string, days: number): Promise<User | undefined> {
-    // Refund clawback: reverse one term's extension atomically. If the plan
-    // no longer reaches the future after the rollback, downgrade to free.
+  async revokePlanOrder(order: PayuOrder, terms: Readonly<Record<string, { tier: PaidTier; days: number }>>, prices: PlanPrices): Promise<"revoked" | "lapsed"> {
+    // Refund clawback for an order that bought plan time: what is left of that
+    // month comes off, worked out from the buyer's completed orders (plan-terms.ts
+    // planAfterRefund). The user row is locked so a purchase landing at the same
+    // moment waits and extends what this leaves.
     // TRIAL INVARIANT: must never learn about trial columns — a day-5 refund
     // of a day-3 purchase falls back onto trial days 5-7 (accepted, bounded:
     // trialEndsAt is immutable after grant, so it can't be farmed).
-    const [updated] = await db.update(users)
-      .set({
-        planExpiresAt: sql`COALESCE(${users.planExpiresAt}, NOW()) - make_interval(days => ${days})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
-      .returning();
-    if (
-      updated &&
-      (updated.plan === "pro" || updated.plan === "agency") &&
-      (!updated.planExpiresAt || new Date(updated.planExpiresAt).getTime() <= Date.now())
-    ) {
-      const [downgraded] = await db.update(users)
-        .set({ plan: "free", updatedAt: new Date() })
-        .where(eq(users.id, userId))
-        .returning();
-      return downgraded;
-    }
-    return updated;
+    return db.transaction(async (tx) => {
+      const [user] = await tx.select({ plan: users.plan, planExpiresAt: users.planExpiresAt }).from(users).where(eq(users.id, order.userId)).for("update");
+      if (!user || !isPaidTier(user.plan) || !user.planExpiresAt) return "lapsed";
+      const paid = await tx.select().from(payuOrders).where(and(eq(payuOrders.userId, order.userId), inArray(payuOrders.purpose, Object.keys(terms)),
+        sql`(${payuOrders.status} = 'completed' OR ${payuOrders.orderId} = ${order.orderId})`));
+      const after = planAfterRefund({
+        orders: paid.flatMap((o) => (o.completedAt ? [{ orderId: o.orderId, ...terms[o.purpose], at: new Date(o.completedAt).getTime() }] : [])),
+        refunded: order.orderId, plan: user.plan, expiresAt: new Date(user.planExpiresAt).getTime(), now: Date.now(), prices,
+      });
+      if (!after) return "lapsed";
+      await tx.update(users).set({ plan: after.plan, planExpiresAt: new Date(after.expiresAt), updatedAt: new Date() }).where(eq(users.id, order.userId));
+      return "revoked";
+    });
+  }
+
+  async recentPendingOrder(o: { userId: string; purpose: string; amount: number; credits: number; since: Date }): Promise<PayuOrder | undefined> {
+    const [row] = await db.select().from(payuOrders).where(and(eq(payuOrders.userId, o.userId), eq(payuOrders.purpose, o.purpose), eq(payuOrders.status, "pending"),
+      eq(payuOrders.amount, o.amount), eq(payuOrders.credits, o.credits), gte(payuOrders.createdAt, o.since))).orderBy(desc(payuOrders.createdAt)).limit(1);
+    return row;
   }
 
   async createPayuOrder(order: InsertPayuOrder): Promise<PayuOrder> {
-    const [created] = await db.insert(payuOrders).values(order as any).returning();
+    // The order's time is written here, like every other time in this table, so its age never depends on the database's own clock zone.
+    const [created] = await db.insert(payuOrders).values({ createdAt: new Date(), ...(order as any) }).returning();
     return created;
   }
 
@@ -736,6 +754,14 @@ export class DatabaseStorage implements IStorage {
       .where(sql`${payuOrders.orderId} = ${orderId} AND ${payuOrders.status} = 'completed'`)
       .returning();
     return updated;
+  }
+
+  async reopenPayuOrderAfterFailedRefund(orderId: string): Promise<boolean> {
+    // The refund marked the order refunded but taking its plan back threw: put it back to completed so Razorpay's retry
+    // does it. Left refunded, every retry would see "already refunded" and the plan would be kept with the money returned.
+    const rows = await db.update(payuOrders).set({ status: "completed" })
+      .where(sql`${payuOrders.orderId} = ${orderId} AND ${payuOrders.status} = 'refunded'`).returning({ id: payuOrders.id });
+    return rows.length > 0;
   }
 
   async reopenPayuOrderAfterFailedGrant(orderId: string, paymentId: string): Promise<boolean> {
@@ -1044,38 +1070,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async activateExtraSeats(orgId: string, qty: number, days: number): Promise<Organization | undefined> {
-    // Seat pack: if the current pack lapsed, the new purchase REPLACES it;
-    // if still active, the qty adds on and shares the existing expiry
-    // (the whole pack renews together). Atomic in SQL like the plan grants.
-    const [org] = await db.update(organizations)
-      .set({
-        extraSeats: sql`CASE
-          WHEN ${organizations.extraSeatsExpiresAt} IS NULL OR ${organizations.extraSeatsExpiresAt} <= now()
-            THEN ${qty}
-          ELSE ${organizations.extraSeats} + ${qty}
-        END`,
-        extraSeatsExpiresAt: sql`CASE
-          WHEN ${organizations.extraSeatsExpiresAt} IS NULL OR ${organizations.extraSeatsExpiresAt} <= now()
-            THEN now() + make_interval(days => ${days})
-          ELSE ${organizations.extraSeatsExpiresAt}
-        END`,
-        updatedAt: new Date(),
-      })
-      .where(eq(organizations.id, orgId))
-      .returning();
-    return org;
+    // Seats share one end date. A lapsed pack is REPLACED; adding to a running one pools the seat-days paid for
+    // (plan-terms.ts pooledSeats), so seats bought on the pack's last day are not worth just that day.
+    return this.changeSeats(orgId, (seats, endsAt) => pooledSeats(Date.now(), seats, endsAt, qty, days));
   }
 
-  async revokeExtraSeats(orgId: string, qty: number): Promise<Organization | undefined> {
+  async revokeExtraSeats(orgId: string, qty: number, days: number): Promise<Organization | undefined> {
     // Refund clawback — never below zero.
-    const [org] = await db.update(organizations)
-      .set({
-        extraSeats: sql`GREATEST(${organizations.extraSeats} - ${qty}, 0)`,
-        updatedAt: new Date(),
-      })
-      .where(eq(organizations.id, orgId))
-      .returning();
-    return org;
+    return this.changeSeats(orgId, (seats, endsAt) => seatsAfterRefund(Date.now(), seats, endsAt, qty, days));
+  }
+
+  /** Row-locked, so two seat payments landing together both count. */
+  private async changeSeats(orgId: string, next: (seats: number, endsAt: number | null) => { seats: number; endsAt: number | null }): Promise<Organization | undefined> {
+    return db.transaction(async (tx) => {
+      const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId)).for("update");
+      if (!org) return undefined;
+      const n = next(org.extraSeats ?? 0, org.extraSeatsExpiresAt ? new Date(org.extraSeatsExpiresAt).getTime() : null);
+      const [updated] = await tx.update(organizations).set({ extraSeats: n.seats, extraSeatsExpiresAt: n.endsAt === null ? null : new Date(n.endsAt), updatedAt: new Date() })
+        .where(eq(organizations.id, orgId)).returning();
+      return updated;
+    });
   }
 }
 

@@ -138,7 +138,7 @@ export default function ProfilePage() {
   const plan = orgPlan.data
     ? settingsPlan(orgPlan.data)
     : settingsPlan({ ownerPlan: user?.plan ?? null, ownerPlanExpiresAt: user?.planExpiresAt ? String(user.planExpiresAt) : null, ownerOnTrial: hasActiveTrial(user), ownerTrialEndsAt: user?.trialEndsAt ? String(user.trialEndsAt) : null });
-  const paid = plan.kind === "pro" || plan.kind === "agency";
+  const paid = plan.kind === "starter" || plan.kind === "pro" || plan.kind === "agency";
   const { locale } = useLocale();
   // These fields print on the ORGANISATION's documents, so they are named for
   // the country those documents are issued in — the org's, not the member's.
@@ -994,7 +994,7 @@ export default function ProfilePage() {
                     </p>
                     <p className="text-sm text-white/65 mt-1">
                       {paid
-                        ? `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS[plan.kind as "pro" | "agency"].monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days${plan.until ? ` · until ${new Date(plan.until).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}` : ""}`
+                        ? `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS[plan.kind as "starter" | "pro" | "agency"].monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days${plan.until ? ` · until ${new Date(plan.until).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}` : ""}`
                         : plan.kind === "trial"
                           ? `${getTrialDaysLeft(user) === 1 ? "Last day" : `${getTrialDaysLeft(user)} days left`} · Pro allowances`
                           : `Upgrade for up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads a month. Deal to invoice stays free.`}

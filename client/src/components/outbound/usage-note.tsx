@@ -35,7 +35,7 @@ export function UsageNote({ usage, mode = "web" }: { usage: OutboundUsage | unde
             : <>Included in your plan, no extra charge.</>}
           {s && s.remaining > 0 && usage.plan?.tier !== "unlimited" && <> <span data-testid="outbound-searches-left">{s.remaining} of {s.limit} left today.</span></>}
           {" "}One search = one credit; a search that stops before searching isn&apos;t counted.
-          {usage.plan?.tier === "free" && <> <Link href="/pricing" className="font-semibold text-primary hover:underline" data-testid="outbound-upgrade">Pro includes more</Link>.</>}
+          {usage.plan?.tier === "free" && <> <Link href="/pricing" className="font-semibold text-primary hover:underline" data-testid="outbound-upgrade">Paid plans include more</Link>.</>}
         </span>
       </p>
       {usage.plan && usage.plan.tier !== "unlimited" && (usage.plan.prospects || usage.plan.drafts || usage.plan.sends || usage.plan.lists) && (

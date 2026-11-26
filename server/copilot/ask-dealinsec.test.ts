@@ -28,7 +28,7 @@ describe("Ask DealInSec: the prompt", () => {
     });
     it(`(${country}) holds the honesty rules: availability, email (app password, no inbox reading), checkout, payments`, () => {
       expect(p).toMatch(/whether something is available now, limited, or not available/);
-      expect(p).toMatch(/never sends emails, follow-ups or reminders on its own/);
+      expect(p).toMatch(/never sends an email the user didn't approve, and never sends follow-ups or reminders on its own/);
       expect(p).toMatch(/Gmail with a Google app password/);
       expect(p).toMatch(/never reads anyone's inbox/);
       expect(p).toMatch(/Never say AI reads or classifies anyone's email/);
@@ -57,7 +57,7 @@ describe("Ask DealInSec: what each suggested question retrieves", () => {
       "How can DealInSec help my SEO agency find clients?": [/Client Radar/, /SEO/],
       "How does Client Radar work?": [/confirm the profile/, /source and date/, /One credit is one search/],
       "Can I turn a prospect into a quotation and invoice?": [/Prospect → Lead → Deal → Quotation → Agreement → Invoice/],
-      "Does DealInSec send emails automatically?": [/does not send emails, follow-ups or reminders on its own/],
+      "Does DealInSec send emails automatically?": [/Follow-ups and reminders are never sent on their own/, /Approve all and start sending/],
       "Can I use DealInSec from the US or India?": [/United States/, /India only/],
       "Which payment methods are currently supported?": [/Razorpay \(UPI, cards, netbanking\)/, /never collects or moves your clients' money/],
     };
@@ -70,7 +70,7 @@ describe("Ask DealInSec: what each suggested question retrieves", () => {
   it("prices come from the code: the retrieved facts quote exactly the charged amounts", () => {
     const k = retrieveKnowledge("What does it cost?", 4);
     expect(k).toContain(`₹${PRICING.proMonthlyInr} a month`);
-    expect(k).not.toMatch(/₹299|₹199|Pro Annual|annual plan is/i);
+    expect(k).not.toMatch(/Pro is ₹299|₹299 for Pro|₹199|Pro Annual|annual plan is/i);
   });
 });
 

@@ -70,6 +70,7 @@ export const BOT_IDENTITY: Record<Bot, BotIdentity> = {
  *  One source for the enforcement and for every public mention (product facts, the /ai-coworkers page). */
 export const LEAGUE_ALLOWANCE_DEFAULTS = {
   free: { monthlyRuns: 5, concurrent: 1, schedules: 1 },
+  starter: { monthlyRuns: 20, concurrent: 1, schedules: 2 },
   pro: { monthlyRuns: 60, concurrent: 2, schedules: 5 },
   agency: { monthlyRuns: 200, concurrent: 3, schedules: 10 },
 } as const;

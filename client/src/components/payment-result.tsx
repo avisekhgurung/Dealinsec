@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
+import type { PaymentErrorKind } from "@/hooks/use-razorpay-checkout";
 
 export type PaymentResultState = "success" | "error" | null;
 
@@ -14,6 +15,8 @@ interface PaymentResultProps {
   chipLabel?: string;
   /** Error: short reason to show. */
   errorReason?: string;
+  /** Error: what happened to the money (use-razorpay-checkout PaymentErrorKind); decides the title and whether paying again is offered. */
+  errorKind?: PaymentErrorKind;
   /** Optional label for the primary success action (e.g. "Continue to Agreement"). */
   continueLabel?: string;
   onContinue?: () => void;
@@ -41,6 +44,7 @@ export function PaymentResult({
   successMessage,
   chipLabel,
   errorReason,
+  errorKind = "declined",
   continueLabel,
   onContinue,
   onClose,
@@ -82,7 +86,7 @@ export function PaymentResult({
                 onClose={onClose}
               />
             ) : (
-              <ErrorContent errorReason={errorReason} onClose={onClose} onRetry={onRetry} />
+              <ErrorContent errorReason={errorReason} errorKind={errorKind} onClose={onClose} onRetry={onRetry} />
             )}
           </motion.div>
         </motion.div>
@@ -206,12 +210,16 @@ function SuccessContent({
   );
 }
 
+const ERROR_TITLE: Record<PaymentErrorKind, string> = { start: "Couldn't start the payment", declined: "Payment failed", review: "Payment received, not applied yet" };
+
 function ErrorContent({
   errorReason,
+  errorKind,
   onClose,
   onRetry,
 }: {
   errorReason?: string;
+  errorKind: PaymentErrorKind;
   onClose: () => void;
   onRetry?: () => void;
 }) {
@@ -246,7 +254,7 @@ function ErrorContent({
         className="text-2xl font-bold text-foreground mt-5"
         initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
       >
-        Payment failed
+        {ERROR_TITLE[errorKind]}
       </motion.h2>
       <motion.p
         className="text-sm text-muted-foreground mt-1.5"
@@ -259,7 +267,8 @@ function ErrorContent({
         className="mt-6 space-y-2"
         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}
       >
-        {onRetry && (
+        {/* A payment held for review was taken: trying again would charge them twice. */}
+        {onRetry && errorKind !== "review" && (
           <Button className="gradient-btn w-full text-white h-11 font-semibold" onClick={onRetry}>
             <RotateCcw className="w-4 h-4 mr-2" />
             Try again
@@ -269,7 +278,7 @@ function ErrorContent({
           Close
         </Button>
         <p className="text-[11px] text-muted-foreground pt-1">
-          If money was deducted, it auto-refunds in 5-7 days. Need help?{" "}
+          {errorKind === "declined" && "If money was deducted, it auto-refunds in 5–7 days. "}Need help?{" "}
           <a href="mailto:support@dealinsec.com" className="text-primary font-medium hover:underline">
             Contact support
           </a>

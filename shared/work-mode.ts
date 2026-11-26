@@ -14,7 +14,7 @@
  *
  * Route ownership is read from NAV_ITEMS so there is one list of paths, not two that drift.
  */
-import { NAV_ITEMS, type NavGroup } from "./nav-model";
+import { ALL_NAV_ITEMS, type NavGroup } from "./nav-model";
 
 export type WorkMode = "find" | "suite";
 export const WORK_MODES: readonly WorkMode[] = ["find", "suite"];
@@ -48,7 +48,8 @@ export const isWorkMode = (x: unknown): x is WorkMode => x === "find" || x === "
  */
 export function modeForPath(path: string): WorkMode | null {
   if (typeof path !== "string" || !path.startsWith("/")) return null;
-  const item = NAV_ITEMS.find((i) => i.key !== "leads" && i.isActive(path));
+  // Every route, shown or not: a finding page still BELONGS to finding while that side is hidden.
+  const item = ALL_NAV_ITEMS.find((i) => i.key !== "leads" && i.isActive(path));
   return item ? MODE_OF_GROUP[item.group] ?? null : null;
 }
 

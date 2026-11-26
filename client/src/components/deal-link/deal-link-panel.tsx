@@ -1,0 +1,189 @@
+/**
+ * The deal's one link, from the freelancer's side: make it, send it on WhatsApp, see where the client is, and
+ * confirm the advance once it's in their own account. Server: server/dealLink.ts. Rules: shared/deal-link.ts.
+ */
+import { useState } from "react";
+import { Link } from "wouter";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { AlertTriangle, Check, Copy, ExternalLink, Link2, Loader2, MessageCircle, RotateCcw, Undo2, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { trackEvent } from "@/lib/analytics";
+import { formatMoney } from "@shared/money";
+import { STAGE_LABEL, dealLinkMessage, whatsappShareUrl, balanceReminderMessage } from "@shared/deal-link";
+import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
+
+const ADVANCE_CHOICES = [0, 25, 30, 50, 100] as const;
+
+export function AdvanceChoice({ value, onChange, idBase = "advance" }: { value: number; onChange: (n: number) => void; idBase?: string }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Advance">
+      {ADVANCE_CHOICES.map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          id={`${idBase}-${n}`}
+          onClick={() => onChange(n)}
+          data-testid={`advance-choice-${n}`}
+          className={`h-9 px-3.5 rounded-full border text-sm font-semibold transition-colors ${value === n ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "border-border hover:bg-muted"}`}
+        >
+          {n === 0 ? "No advance" : n === 100 ? "Full payment" : `${n}%`}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string; dealTitle: string; dealAmountMinor: number; clientPhone?: string | null; advancePercent?: number | null } }) {
+  const { toast } = useToast();
+  const key = [`/api/deals/${deal.id}/deal-link`];
+  const { data: st, isLoading } = useQuery<DealLinkStatus>({ queryKey: key });
+  const { data: pay } = useQuery<PaymentDetails>({ queryKey: ["/api/payment-details"] });
+  const [advance, setAdvance] = useState<number>(deal.advancePercent ?? 50);
+  const [phone, setPhone] = useState<string>(deal.clientPhone ?? "");
+  const [copied, setCopied] = useState(false);
+
+  const refresh = (d: DealLinkStatus) => {
+    queryClient.setQueryData(key, d);
+    void queryClient.invalidateQueries({ queryKey: [`/api/deals/${deal.id}`] });
+  };
+  const make = useMutation({
+    mutationFn: async (body: Record<string, unknown>) => (await apiRequest("POST", `/api/deals/${deal.id}/deal-link`, body)).json() as Promise<DealLinkStatus>,
+    onSuccess: (d) => { refresh(d); trackEvent("deal_link_created"); },
+    onError: (e) => toast({ title: "Couldn't make the link", description: errorText(e), variant: "destructive" }),
+  });
+  const received = useMutation({
+    mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/advance-received`)).json() as Promise<DealLinkStatus>,
+    onSuccess: (d) => {
+      refresh(d);
+      void queryClient.invalidateQueries({ queryKey: ["/api/brand-invoices"] });
+      toast({ title: "Advance saved", description: "Advance invoice marked paid. Balance invoice is ready for later." });
+      trackEvent("deal_link_advance_received");
+    },
+    onError: (e) => toast({ title: "Not recorded", description: errorText(e), variant: "destructive" }),
+  });
+  const undo = useMutation({
+    mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/advance-received/undo`)).json() as Promise<DealLinkStatus>,
+    onSuccess: (d) => { refresh(d); void queryClient.invalidateQueries({ queryKey: ["/api/brand-invoices"] }); },
+    onError: (e) => toast({ title: "Couldn't undo", description: errorText(e), variant: "destructive" }),
+  });
+
+  if (isLoading || !st) return <div className="h-24 rounded-2xl border bg-card animate-pulse" data-testid="deal-link-loading" />;
+
+  const money = (m: number) => formatMoney(m, st.currency, st.locale);
+  const noPayDetails = pay && !pay.upiId && !pay.paymentLink;
+  const fullUrl = st.url ? absoluteUrl(st.url) : null;
+  const msg = fullUrl ? dealLinkMessage({ clientName: deal.brandName, dealTitle: deal.dealTitle, url: fullUrl, advanceLabel: st.advanceMinor ? money(st.advanceMinor) : null }) : "";
+
+  return (
+    <section className="rounded-2xl border bg-card p-5 sm:p-6 space-y-4" data-testid="deal-link-panel">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Client link</p>
+          <h2 className="text-lg font-bold mt-0.5">Quote, sign and advance in one link</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">Client opens it, accepts, signs and pays the advance to you. No app, no login.</p>
+        </div>
+      </div>
+
+      {noPayDetails && (
+        <p className="text-sm rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/70 dark:bg-amber-950/20 p-3 flex items-start gap-2" data-testid="deal-link-no-pay">
+          <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+          <span>Add your UPI ID so your client can pay the advance. <Link href="/settings?tab=organization#payment" className="font-semibold text-primary hover:underline">Add in Settings</Link></span>
+        </p>
+      )}
+
+      {!st.url ? (
+        <div className="space-y-4" data-testid="deal-link-make">
+          <div className="space-y-1.5">
+            <Label>Advance before you start</Label>
+            <AdvanceChoice value={advance} onChange={setAdvance} />
+            {advance > 0 && <p className="text-xs text-muted-foreground">{advance === 100 ? "Client pays full amount before you start." : `Client pays ${advance}% now, the rest later.`}</p>}
+          </div>
+          <div className="space-y-1.5 max-w-xs">
+            <Label htmlFor="deal-link-phone">Client's WhatsApp number <span className="text-muted-foreground font-normal">(optional)</span></Label>
+            <Input id="deal-link-phone" inputMode="tel" placeholder="e.g. 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="input-client-phone" />
+          </div>
+          <Button onClick={() => make.mutate({ advancePercent: advance, clientPhone: phone })} disabled={make.isPending} className="gradient-btn text-white" data-testid="button-make-deal-link">
+            {make.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Link2 className="w-4 h-4 mr-2" />}Make the link
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${st.stage === "advance_received" || st.stage === "signed" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" : st.stage === "advance_claimed" ? "bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200" : "bg-muted text-foreground"}`} data-testid="deal-link-stage">
+              {STAGE_LABEL[st.stage]}
+            </span>
+            {st.viewCount > 0 && <span className="text-xs text-muted-foreground">Opened {st.viewCount} {st.viewCount === 1 ? "time" : "times"}</span>}
+            {st.signerName && <span className="text-xs text-muted-foreground">Signed by {st.signerName}</span>}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button asChild className="bg-[#25D366] hover:bg-[#1fb857] text-white" data-testid="button-send-whatsapp">
+              <a href={whatsappShareUrl(msg, deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("deal_link_whatsapp")}>
+                <MessageCircle className="w-4 h-4 mr-2" />Send on WhatsApp
+              </a>
+            </Button>
+            <Button
+              variant="outline"
+              data-testid="button-copy-deal-link"
+              onClick={async () => {
+                try { await navigator.clipboard.writeText(fullUrl!); setCopied(true); setTimeout(() => setCopied(false), 1500); trackEvent("deal_link_copy"); }
+                catch { toast({ title: "Copy this link", description: fullUrl! }); }
+              }}
+            >
+              {copied ? <Check className="w-4 h-4 mr-2 text-emerald-600" /> : <Copy className="w-4 h-4 mr-2" />}{copied ? "Copied" : "Copy link"}
+            </Button>
+            <Button variant="ghost" asChild data-testid="button-preview-deal-link">
+              <a href={st.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-2" />Preview</a>
+            </Button>
+          </div>
+
+          {st.stale && st.stage !== "advance_received" && !st.signedAt && (
+            <p className="text-sm rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/70 dark:bg-amber-950/20 p-3 flex items-start justify-between gap-3">
+              <span>You changed the price. Your client still sees the old link.</span>
+              <Button size="sm" variant="outline" onClick={() => make.mutate({ fresh: true })} disabled={make.isPending} data-testid="button-fresh-link">
+                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />New link
+              </Button>
+            </p>
+          )}
+
+          {st.advancePercent > 0 && (
+            <div className="rounded-xl border p-4 space-y-3" data-testid="deal-link-advance">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm"><span className="font-semibold">Advance {money(st.advanceMinor)}</span> <span className="text-muted-foreground">({st.advancePercent}%)</span>{st.balanceMinor > 0 && <span className="text-muted-foreground"> · balance {money(st.balanceMinor)}</span>}</p>
+              </div>
+              {st.advanceReceivedAt ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"><Check className="w-4 h-4" /> Received {new Date(st.advanceReceivedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</p>
+                  <div className="flex gap-2">
+                    {st.balanceMinor > 0 && (
+                      <Button size="sm" variant="outline" asChild data-testid="button-balance-reminder">
+                        <a href={whatsappShareUrl(balanceReminderMessage({ clientName: deal.brandName, dealTitle: deal.dealTitle, balanceLabel: money(st.balanceMinor) }), deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle className="w-3.5 h-3.5 mr-1.5" />Remind for balance
+                        </a>
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => undo.mutate()} disabled={undo.isPending} data-testid="button-undo-advance"><Undo2 className="w-3.5 h-3.5 mr-1.5" />Undo</Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {st.advanceClaimedAt && <p className="text-sm text-amber-800 dark:text-amber-200">Client says they paid. Check your bank or UPI app first.</p>}
+                  <Button onClick={() => received.mutate()} disabled={received.isPending} variant={st.advanceClaimedAt ? "default" : "outline"} className={st.advanceClaimedAt ? "gradient-btn text-white" : ""} data-testid="button-advance-received">
+                    {received.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wallet className="w-4 h-4 mr-2" />}Advance received
+                  </Button>
+                  <p className="text-xs text-muted-foreground">Tap only after the money reaches your bank.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

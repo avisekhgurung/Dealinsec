@@ -4,7 +4,8 @@
  */
 import fs from "fs";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: false }));
 import { AUDIENCES } from "@shared/audience";
 
 const src = fs.readFileSync(path.join(__dirname, "..", "client/src/pages/onboarding.tsx"), "utf8");

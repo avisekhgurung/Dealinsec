@@ -54,7 +54,7 @@ export function TopUpPacks({ kind, onPurchased }: { kind: CreditKind; onPurchase
         // The webhook grants it; look again a couple of times rather than asking the person to refresh.
         for (const ms of [4000, 12000, 30000]) setTimeout(() => void refreshCreditViews(), ms);
       },
-      onError: (message) => { setBuying(null); toast({ title: "Payment didn't go through", description: message, variant: "destructive" }); },
+      onError: (message, kind) => { setBuying(null); toast({ title: kind === "review" ? "Payment received, not applied yet" : kind === "start" ? "Couldn't start the payment" : "Payment didn't go through", description: message, variant: "destructive" }); },
       onDismiss: () => setBuying(null),
     }, { packId: p.id });
   };

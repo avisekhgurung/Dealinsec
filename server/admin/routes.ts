@@ -161,8 +161,8 @@ export function registerAdminRoutes(app: Express) {
       config: cfg,
       allowances: {
         // What actually applies now (override > environment > code default), and the code default, so the admin sees the fallback.
-        effective: { free: outboundAllowance("free"), pro: outboundAllowance("pro") },
-        codeDefaults: { free: OUTBOUND_ALLOWANCE_DEFAULTS.free, pro: OUTBOUND_ALLOWANCE_DEFAULTS.pro },
+        effective: { free: outboundAllowance("free"), starter: outboundAllowance("starter"), pro: outboundAllowance("pro") },
+        codeDefaults: { free: OUTBOUND_ALLOWANCE_DEFAULTS.free, starter: OUTBOUND_ALLOWANCE_DEFAULTS.starter, pro: OUTBOUND_ALLOWANCE_DEFAULTS.pro },
       },
       // The reset rule is the rolling window; it is shown, not editable (see the wallet: a window change rewrites every
       // person's remaining allowance at once and is a founder decision, not a form field).
@@ -183,12 +183,12 @@ export function registerAdminRoutes(app: Express) {
   /* ── users ──────────────────────────────────────────────────────────────── */
   app.get("/api/admin/users", ...gate, wrap("users", async (req, res) => {
     const q = String(req.query.q ?? "").trim().slice(0, 80);
-    const planFilter = req.query.plan === "pro" || req.query.plan === "free" ? String(req.query.plan) : null;
+    const planFilter = ["starter", "pro", "agency", "free"].includes(String(req.query.plan)) ? String(req.query.plan) : null;
     const withCredits = req.query.credits === "1";
     const page = Math.max(1, Math.min(1000, Number(req.query.page) || 1)), size = 25;
     const where = sql`WHERE true
       ${q ? sql`AND (u.email ILIKE ${like(q)} OR u.first_name ILIKE ${like(q)} OR u.last_name ILIKE ${like(q)} OR u.id = ${q} OR u.organization_id = ${q})` : sql``}
-      ${planFilter === "pro" ? sql`AND u.plan = 'pro' AND u.plan_expires_at > now()` : planFilter === "free" ? sql`AND NOT (u.plan = 'pro' AND u.plan_expires_at > now())` : sql``}
+      ${planFilter === "free" ? sql`AND NOT (u.plan IN ('starter', 'pro', 'agency') AND COALESCE(u.plan_expires_at > now(), false))` : planFilter ? sql`AND u.plan = ${planFilter} AND u.plan_expires_at > now()` : sql``}
       ${withCredits ? sql`AND EXISTS (SELECT 1 FROM credit_lots l WHERE l.organization_id = u.organization_id AND l.remaining > 0 AND (l.expires_at IS NULL OR l.expires_at > now()))` : sql``}`;
     const [rows, total] = await Promise.all([
       db.execute(sql`SELECT u.id, u.email, u.first_name, u.last_name, u.organization_id, u.org_role, u.plan, u.plan_expires_at, u.created_at,

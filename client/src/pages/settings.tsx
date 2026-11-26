@@ -43,6 +43,7 @@ import { DateRangeFilter, ALL_TIME, inRange, type DateRange } from "@/components
 import { pageNumbers } from "@/components/data-table/data-table";
 import { FeedbackCard } from "@/components/feedback-card";
 import { DocumentStyleCard } from "@/components/settings/document-style-card";
+import { PaymentDetailsCard } from "@/components/deal-link/payment-details-card";
 import { IdealClientCard } from "@/components/settings/ideal-client-card";
 import { EmailSendingCard } from "@/components/settings/email-sending-card";
 import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/settings/section-card";
@@ -373,12 +374,14 @@ export default function SettingsPage() {
   // way until the first invite (or bought seats) — nothing is removed.
   const isSolo = org ? org.seatsUsed <= 1 && org.pendingInvites === 0 && org.extraSeats === 0 : false;
   const plan = org ? settingsPlan(org) : null;
+  // Extra seats are an add-on for Pro and Agency; on the other plans the server refuses them, so they are never offered.
+  const canAddSeats = plan?.kind === "pro" || plan?.kind === "agency" || plan?.kind === "trial";
   // With no roles yet, the invite starts on "Create a new role" so the owner names one and ticks its permissions
   // right there; nothing is pre-made.
   const openInvite = () =>
     seatsFree > 0
       ? (setInviteRole(customRoles.length === 0 && isOwner ? NEW_ROLE : ""), setInviteOpen(true))
-      : (setSeatMessage(`Your current plan allows ${org?.seatLimit ?? 1} team member${(org?.seatLimit ?? 1) === 1 ? "" : "s"}. Upgrade your plan or buy extra seats.`), setSeatDialogOpen(true));
+      : (setSeatMessage(`Your current plan allows ${org?.seatLimit ?? 1} team member${(org?.seatLimit ?? 1) === 1 ? "" : "s"}. ${canAddSeats ? "Upgrade your plan or buy extra seats." : "Upgrade to Pro or Agency to add people."}`), setSeatDialogOpen(true));
 
 
   /** Erasure. The server anonymises the row rather than dropping it, because
@@ -546,6 +549,9 @@ export default function SettingsPage() {
                     )}
                   </>
                 )}
+
+                {/* Where clients pay the advance on the one-link deal (UPI ID / payment link). */}
+                {!DEAL_SUITE_HIDDEN && <PaymentDetailsCard canEdit={memberCan(user as any, "org.settings")} />}
 
                 {/* Styles the printed quotations/agreements/invoices — hidden with the suite. */}
                 {!DEAL_SUITE_HIDDEN && <DocumentStyleCard canEdit={memberCan(user as any, "org.settings")} />}
@@ -993,7 +999,7 @@ export default function SettingsPage() {
                         <Zap className="w-4 h-4 mr-2" /> Top-up packs
                       </Button>
                     </Link>
-                    {!isSolo && (
+                    {!isSolo && canAddSeats && (
                       <Link href="/pricing#seats">
                         <Button variant="outline" data-testid="button-buy-seats">
                           <Rocket className="w-4 h-4 mr-2" /> Buy extra seats
@@ -1063,7 +1069,7 @@ export default function SettingsPage() {
                   </p>
                 ) : (
                   <p className="text-sm text-muted-foreground max-w-md">
-                    Free plan includes 1 user. Pro includes 3 team members; Agency 10.{" "}
+                    Free and Starter include 1 user. Pro includes 3 team members; Agency 10.{" "}
                     {checkoutAvailable
                       ? <>Need more? Extra seats are {formatRupees(extraSeatPrice)}/seat per month.</>
                       : <>Need more? Extra seats aren't available in your country yet.</>}
@@ -1202,13 +1208,15 @@ export default function SettingsPage() {
                 <Link href="/pricing">
                   <Button className="w-full gradient-btn text-white">Upgrade plan</Button>
                 </Link>
-                <Link href="/pricing#seats">
-                  <Button variant="outline" className="w-full">
-                    {checkoutAvailable
-                      ? <>Buy extra seats — {formatRupees(extraSeatPrice)}/seat</>
-                      : <>Additional seats — not available in your country yet</>}
-                  </Button>
-                </Link>
+                {canAddSeats && (
+                  <Link href="/pricing#seats">
+                    <Button variant="outline" className="w-full">
+                      {checkoutAvailable
+                        ? <>Buy extra seats — {formatRupees(extraSeatPrice)}/seat</>
+                        : <>Additional seats — not available in your country yet</>}
+                    </Button>
+                  </Link>
+                )}
               </>
             ) : (
               <p className="text-sm text-muted-foreground">Ask the workspace Owner to upgrade the plan or buy extra seats.</p>

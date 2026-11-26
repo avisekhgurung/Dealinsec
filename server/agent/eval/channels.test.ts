@@ -324,7 +324,7 @@ describe("WhatsApp: exactly the approved text, once", () => {
 
   it("the plan's send allowance is one number with Gmail: email sends count, and the limit is enforced before WhatsApp is called", async () => {
     const { m } = await ready();
-    emailSends = 10; // Pro: 10 sends in 30 days, all used by Gmail
+    emailSends = 50; // Pro: 50 sends in 30 days, all used by email
     expect(await svc.sendWhatsapp(OWNER(), m.id, m.bodyHash, d())).toMatchObject({ ok: false, code: "plan_send_limit" });
     expect(waCalls.filter((c) => c.op === "text")).toHaveLength(0);
     expect((await mem.store.get(ORG1, m.id))!.status).toBe("approved"); // still sendable once a slot frees up

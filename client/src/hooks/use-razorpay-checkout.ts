@@ -3,7 +3,7 @@
  * verify on our server → invalidate user/credit queries.
  *
  * Used by the pricing page and the UpgradeModal. One-time payments only
- * (pro_monthly, extra_seat, credit_pack — non-auto-renewing terms).
+ * (starter_monthly, pro_monthly, agency_monthly, extra_seat, credit_pack — non-auto-renewing terms).
  */
 import { useState, useCallback } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -37,13 +37,20 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-/** What can be bought: DealInSec Pro (monthly), extra seats for Pro, and search / AI-draft credit packs (extra body: { packId }). Annual and Deal Boost are no longer sold. */
-export type CheckoutPlan = "pro_monthly" | "agency_monthly" | "extra_seat" | "credit_pack";
+/** What can be bought: Starter, Pro and Agency (monthly), extra seats for Pro and Agency, and search / AI-draft credit packs (extra body: { packId }). Annual and Deal Boost are no longer sold. */
+export type CheckoutPlan = "starter_monthly" | "pro_monthly" | "agency_monthly" | "extra_seat" | "credit_pack";
+
+export type PaymentErrorKind = "start" | "declined" | "review";
 
 export interface CheckoutCallbacks {
   onSuccess?: () => void;
-  /** Payment failed or couldn't start — message is user-presentable. */
-  onError?: (message: string) => void;
+  /**
+   * Message is user-presentable. `kind` says what happened to the money:
+   *   start   checkout never opened, nothing was charged
+   *   declined  the gateway refused it
+   *   review  the payment was received but couldn't be applied: never offer paying again
+   */
+  onError?: (message: string, kind: PaymentErrorKind) => void;
   /** Payment captured but our verify call failed — grant lands via webhook. */
   onPendingVerification?: () => void;
   /** User closed the Razorpay modal without paying. */
@@ -103,7 +110,7 @@ export function useRazorpayCheckout() {
             // webhook will grant it). Neither is a purchase yet.
             if (verifyRes.status === 409) {
               trackEvent("payment_failed", { plan, stage: "review" });
-              cbs.onError?.(verified.error || "We couldn't apply this payment automatically. Email support@dealinsec.com and we'll sort it out.");
+              cbs.onError?.(verified.error || "We couldn't apply this payment automatically. Email support@dealinsec.com and we'll sort it out.", "review");
               return;
             }
             if (!verifyRes.ok || verified.success !== true) throw new Error("Verification pending");
@@ -144,6 +151,7 @@ export function useRazorpayCheckout() {
         cbs.onError?.(
           resp?.error?.description ||
             "Your payment couldn't be processed. No money was deducted — please try again.",
+          "declined",
         );
       });
 
@@ -154,7 +162,7 @@ export function useRazorpayCheckout() {
       // Failed before the gateway ever opened (order creation, script load) —
       // distinct stage from a gateway-reported decline above.
       trackEvent("payment_failed", { plan, stage: "init" });
-      cbs.onError?.(error.message || "Could not start the payment. Please try again.");
+      cbs.onError?.(error.message || "Could not start the payment. Please try again.", "start");
     }
   }, []);
 

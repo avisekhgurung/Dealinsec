@@ -27,7 +27,7 @@ export interface NiboDeps {
 
 const CHECK_EVERY_MS = 20_000;
 const runLink = (id: string) => `/outbound?run=${encodeURIComponent(id)}`;
-const LIMIT_CODES = new Set(["NO_CREDITS", "monthly_limit", "daily_limit", "global_limit", "workspace_budget"]);
+const LIMIT_CODES = new Set(["NO_CREDITS", "lead_limit", "monthly_limit", "daily_limit", "global_limit", "workspace_budget"]);
 
 /** Ready first, then qualified; by score. Not a fit and insufficient evidence are never saved. */
 export function qualified(ps: ProspectCard[]): ProspectCard[] {

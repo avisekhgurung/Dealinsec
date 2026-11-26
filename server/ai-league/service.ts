@@ -26,7 +26,7 @@ import { leagueAllowance, LEAGUE_WINDOW_DAYS } from "./limits";
 import { campaignTimesProblem } from "@shared/league-campaign";
 import { leagueStore, leagueTablesReady, RunLimit, type LeagueStore } from "./store";
 
-import type { OutboundTier } from "@shared/outbound-plans";
+import { upgradeHint, type OutboundTier } from "@shared/outbound-plans";
 const DAY = 86_400_000;
 export interface LeagueDeps { store: LeagueStore; now: () => Date; ready: () => Promise<boolean>; kick: () => void; tier: (u: Who) => Promise<OutboundTier> }
 const defaults = (): LeagueDeps => ({
@@ -116,8 +116,8 @@ export async function startLeagueRun(user: Who, task: unknown, rawInput: unknown
       return e.kind === "concurrent"
         ? fail(429, "busy", `Your coworkers are already working on ${e.max} task${e.max === 1 ? "" : "s"}. This one can start when ${e.max === 1 ? "it finishes" : "one finishes"}.`)
         : tier === "free"
-          ? fail(402, "NO_CREDITS", `You've used the free plan's ${e.max} AI team tasks for this 30-day period. Upgrade to Pro for more.`, { feature: "outbound" })
-          : fail(429, "monthly_limit", `You've used the ${e.max} AI team tasks included in your plan for this 30-day period. More become available as earlier tasks pass 30 days.`);
+          ? fail(402, "NO_CREDITS", `You've used the free plan's ${e.max} AI team tasks for this 30-day period. Upgrade for more.`, { feature: "outbound" })
+          : fail(429, "monthly_limit", `You've used the ${e.max} AI team tasks included in your plan for this 30-day period. More become available as earlier tasks pass 30 days.${upgradeHint(tier)}`);
     }
     throw e;
   }
@@ -274,7 +274,7 @@ export async function createSchedule(user: Who, raw: unknown, d: Partial<LeagueD
   const tier = await deps.tier(user).catch(() => "free" as const);
   const allowance = leagueAllowance(tier);
   if ((await deps.store.countSchedules(user.organizationId!)) >= allowance.schedules) {
-    return tier === "free" ? fail(402, "NO_CREDITS", `The free plan includes ${allowance.schedules} recurring task. Upgrade to Pro for more.`, { feature: "outbound" }) : fail(429, "schedule_limit", `Your plan includes ${allowance.schedules} recurring tasks. Delete one to add another.`);
+    return tier === "free" ? fail(402, "NO_CREDITS", `The free plan includes ${allowance.schedules} recurring task. Upgrade for more.`, { feature: "outbound" }) : fail(429, "schedule_limit", `Your plan includes ${allowance.schedules} recurring tasks. Delete one to add another.`);
   }
   const weekday = p.data.frequency === "weekly" ? (p.data.weekday ?? 1) : null;
   const now = deps.now();

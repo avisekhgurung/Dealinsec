@@ -5,7 +5,9 @@
  */
 import fs from "fs";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// The finding-first llms.txt is pinned here; deal-link-seo.test.ts pins the one-link version (CLIENT_FINDER_HIDDEN).
+vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: false }));
 import { homeSchemas, indexableSpaPaths, SPA_PAGE_HEADS, withHomeHead, withPageHead } from "./site-head";
 import { llmsTxt } from "./llms";
 import { landingSeoBody } from "./landing-seo";
@@ -49,7 +51,7 @@ describe("the homepage's structured data", () => {
 
   it("offers only what can be bought: free everywhere, paid plans in India at the charged prices", () => {
     const offers = blocks[0].offers;
-    expect(offers.map((o: any) => [o.name, o.price, o.priceCurrency])).toEqual([["Free", "0", "USD"], ["Pro Monthly", String(PRICING.proMonthlyInr), "INR"], ["Agency Monthly", String(PRICING.agencyMonthlyInr), "INR"]]);
+    expect(offers.map((o: any) => [o.name, o.price, o.priceCurrency])).toEqual([["Free", "0", "USD"], ["Starter Monthly", String(PRICING.starterMonthlyInr), "INR"], ["Pro Monthly", String(PRICING.proMonthlyInr), "INR"], ["Agency Monthly", String(PRICING.agencyMonthlyInr), "INR"]]);
     for (const o of offers.slice(1)) expect(o.eligibleRegion).toEqual({ "@type": "Country", name: "India" });
   });
 
@@ -80,7 +82,7 @@ describe("AI-readable and crawlable product descriptions", () => {
   });
 
   it("quote only prices that can be charged", () => {
-    const allowed = new Set([0, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, PRICING.extraSeatInr].map(String)); // ₹0 is the free plan
+    const allowed = new Set([0, PRICING.starterMonthlyInr, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, PRICING.extraSeatInr].map(String)); // ₹0 is the free plan
     for (const [name, text] of sources) {
       for (const m of text.matchAll(/₹\s?([\d,]+)/g)) expect(allowed.has(m[1].replace(/,/g, "")), `${name}: ₹${m[1]}`).toBe(true);
       expect(text, name).not.toMatch(/\$\s?\d+\s*(\/|a |per )(month|year|yr|mo)/i); // no foreign plan price is buyable
@@ -91,7 +93,8 @@ describe("AI-readable and crawlable product descriptions", () => {
     for (const c of CAPABILITIES) expect(llms, c.name).toContain(c.name);
     // Google refused OAuth verification (17 Nov 2026): own-email sending is by an app password only, never automatic.
     expect(llms).toMatch(/- Available now:\n(?:.*\n)*?\s+- Sending from your own email: .*app password/);
-    expect(llms).toMatch(/- Not available:\n(?:.*\n)*?\s+- Sending email automatically/);
+    expect(llms).toMatch(/- Not available:\n(?:.*\n)*?\s+- Sending follow-ups automatically/);
+    expect(llms).toMatch(/Bulk email/);
     expect(llms).not.toMatch(/Limited availability:\n\s+- Gmail/);
   });
 });

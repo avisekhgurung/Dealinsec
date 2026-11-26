@@ -3,9 +3,10 @@ import { dealTypeForService, isEngagementModel, validateEngagement } from "@shar
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, brandInvoices as brandInvoicesTable, organizations as organizationsTable, newsletterSubscribers, invoiceDocumentCategories, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveAgency, hasActiveDealBoost, hasProAccess, hasActiveTrial, getTrialDaysLeft, getDealCredits, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type PayuOrder, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
+import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, brandInvoices as brandInvoicesTable, organizations as organizationsTable, newsletterSubscribers, invoiceDocumentCategories, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveStarter, hasActiveAgency, hasActiveDealBoost, hasProAccess, hasActiveTrial, getTrialDaysLeft, getDealCredits, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type PayuOrder, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
 import { documentLocaleSettings, formatMoney, splitMinor } from "@shared/money";
 import { isCountryCode, normalizeTimeZone } from "@shared/region";
+import { parseAdvancePercent, normalizeClientPhone } from "@shared/deal-link";
 import { brandTermsForDeal, isAudience, normalizeAudience } from "@shared/audience";
 import { isoDateInZone, wouldRenumberIssuedInvoice, withoutInvoiceNumber } from "@shared/invoice-numbering";
 import { bankRoutingLabel, invoiceTaxProfile } from "@shared/invoice-tax";
@@ -37,6 +38,7 @@ import { notifyAgreementCreated } from "./services/agreements";
 import { afterInvoiceStatusChange, paidAtFor } from "./services/payments";
 import { registerQuoteShareRoutes } from "./quoteShare";
 import { registerAgreementSignRoutes } from "./agreementSign";
+import { registerDealLinkRoutes } from "./dealLink";
 import { getSeatLimit, INVITABLE_ROLES, hasPermission as hasOrgPermission, orgRoleOptions, CUSTOM_ROLE, ASSIGNABLE_PERMISSIONS , canReadModule} from "@shared/permissions";
 import { aiEnabled, reserve, refund, extractInvoice, extractDealDraft } from "./ai";
 import { analyzeDealProtections, flagPriority, protectionPasses } from "./copilot/riskcheck";
@@ -54,6 +56,7 @@ import {
   isRazorpayConfigured,
   getRazorpayKeyId,
   getAgencyMonthlyPrice,
+  getStarterMonthlyPrice,
   getProMonthlyPrice,
   getProYearlyPrice,
   getDealBoostPrice,
@@ -92,7 +95,10 @@ async function sendPurchaseReceipt(order: PayuOrder, paymentId: string, granted:
     ? proPlanReceiptEmail({ firstName, amountRupees: order.amount, paymentId, date, term: granted.term, expiresOn: fmt(granted.user?.planExpiresAt) })
     : paymentReceiptEmail({
         firstName,
-        product: granted.kind === "boost"
+        // Without its own line a plan fell through to "0 Deal Credits" below.
+        product: granted.kind === "starter" || granted.kind === "agency"
+          ? `DealInSec ${granted.kind === "starter" ? "Starter" : "Agency"}, 1 month${granted.user?.planExpiresAt ? ` (until ${fmt(granted.user.planExpiresAt)})` : ""}`
+          : granted.kind === "boost"
           ? "Deal Boost — unlimited deals & quotations for 1 month"
           : granted.kind === "seats"
           ? `${granted.qty} extra team seat${granted.qty > 1 ? "s" : ""} — 1 month`
@@ -663,6 +669,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerGmail(app);
   registerQuoteShareRoutes(app);
   registerAgreementSignRoutes(app);
+  registerDealLinkRoutes(app);
 
   // Org-scoped access check: a resource is visible to every active member of
   // its organization. Rows created before the org migration (or by an old
@@ -695,6 +702,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         platformAdmin: req.user.isPlatformAdmin === true,
         entitlements: {
           pro: hasActivePro(billingFresh),
+          starter: hasActiveStarter(billingFresh),
           trial: hasActiveTrial(billingFresh),
           trialEndsAt: billingFresh.trialEndsAt ?? null,
           trialDaysLeft: getTrialDaysLeft(billingFresh),
@@ -776,6 +784,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // A caller that names a service but no deal type gets the service's domain (deliverables and agreement
       // wording), as the form does. A type the caller sent is never overridden.
       if (req.body.dealType === undefined && eng.serviceCategory) parsed.data.dealType = dealTypeForService(eng.serviceCategory);
+      // Stored as digits with the country code, so the WhatsApp button always opens the right chat.
+      if (parsed.data.clientPhone !== undefined) {
+        const phone = normalizeClientPhone(parsed.data.clientPhone);
+        if (phone === undefined) return res.status(400).json({ error: "That WhatsApp number doesn't look right. Use digits, with the country code if it's outside India." });
+        parsed.data.clientPhone = phone;
+      }
 
       // Free for everyone since 13 Nov 2026: no Deal Credit is spent and no
       // plan is checked here, or on quotations, agreements, invoices and
@@ -842,6 +856,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (deliverableMode !== undefined) updates.deliverableMode = deliverableMode;
       if (standardTermIds !== undefined) updates.standardTermIds = standardTermIds;
       if (customTerms !== undefined) updates.customTerms = customTerms;
+      // The one-link flow's two deal fields (shared/deal-link.ts). The advance timestamps are never editable here.
+      if (req.body.advancePercent !== undefined) {
+        const pct = parseAdvancePercent(req.body.advancePercent);
+        if (pct === undefined) return res.status(400).json({ error: "The advance must be a whole number from 0 to 100." });
+        updates.advancePercent = pct;
+      }
+      if (req.body.clientPhone !== undefined) {
+        const phone = normalizeClientPhone(req.body.clientPhone);
+        if (phone === undefined) return res.status(400).json({ error: "That WhatsApp number doesn't look right. Use digits, with the country code if it's outside India." });
+        updates.clientPhone = phone;
+      }
       // Bounded and blank-stripped; null clears it. Judged by the deal's own
       // type, which this route does not change.
       if (brandTerms !== undefined) updates.brandTerms = brandTermsForDeal(deal.dealType, brandTerms);
@@ -2749,8 +2774,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // another.
       proPlanPrice: getProYearlyPrice(),
       agencyMonthlyPrice: getAgencyMonthlyPrice(),
-      // What can be bought today: Pro and Agency monthly, and extra seats for paid plans.
-      plans: ["pro_monthly", "agency_monthly", "extra_seat"],
+      starterMonthlyPrice: getStarterMonthlyPrice(),
+      // What can be bought today: Starter, Pro and Agency monthly, and extra seats for Pro and Agency.
+      plans: ["starter_monthly", "pro_monthly", "agency_monthly", "extra_seat"],
       razorpayEnabled: isRazorpayConfigured(),
     });
   });
@@ -2760,6 +2786,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   //
   // What can be bought (one-time payments; terms don't auto-renew), decided by
   // resolveSku (server/billing/purchase-rules.ts):
+  //   { plan: "starter_monthly" } — DealInSec Starter for 1 month (₹299 by default)
   //   { plan: "pro_monthly" } — DealInSec Pro for 1 month (₹999 by default)
   //   { plan: "extra_seat", qty } — extra team seats for 1 month, Pro only
   // Pro Annual, Deal Boost and the legacy bodies for them are refused (410), never
@@ -2827,11 +2854,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : 0;
 
       const PRICES: Record<typeof sku, number> = {
+        starter_monthly: getStarterMonthlyPrice(),
         pro_monthly: getProMonthlyPrice(),
         agency_monthly: getAgencyMonthlyPrice(),
         extra_seat: getExtraSeatPrice() * seatQty,
       };
       const DESCRIPTIONS: Record<typeof sku, string> = {
+        starter_monthly: "DealInSec Starter — 1 month",
         pro_monthly: "DealInSec Pro — 1 month",
         agency_monthly: "DealInSec Agency — 1 month",
         extra_seat: `${seatQty} extra team seat${seatQty > 1 ? "s" : ""} — 1 month`,
@@ -2839,14 +2868,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const amountInRupees = PRICES[sku];
       const receipt = `DIS_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
-      const order = await createRazorpayOrder({
+      // A double click, or a second try moments later, continues the order already open for exactly this purchase
+      // (as packs do), so the same plan can't be paid for twice by accident.
+      const open = await storage.recentPendingOrder({ userId, purpose: sku, amount: amountInRupees, credits: seatQty, since: new Date(Date.now() - 5 * 60_000) });
+      const order = open ? { id: open.orderId, amount: amountInRupees * 100, currency: "INR" } : await createRazorpayOrder({
         amountInRupees,
         receipt,
         notes: { userId, plan: sku },
       });
 
       // Persist as pending — orderId column holds the Razorpay order id
-      await storage.createPayuOrder({
+      if (!open) await storage.createPayuOrder({
         userId,
         orderId: order.id,
         amount: amountInRupees,

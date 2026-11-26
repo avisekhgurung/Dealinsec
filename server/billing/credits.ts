@@ -85,6 +85,11 @@ export async function undoCreditConsume(o: { orgId: string; sourceRef: string; n
     let back = 0;
     for (const c of lines) {
       if (c.lotId == null) continue;
+      // A refunded pack stays empty: giving a credit back to it would hand out a search whose money was returned. The
+      // lot is locked first, so a refund landing at the same moment is seen here or takes what this gave back.
+      await tx.execute(sql`SELECT id FROM credit_lots WHERE id = ${c.lotId} FOR UPDATE`);
+      const refunded = await tx.execute(sql`SELECT 1 FROM credit_ledger WHERE lot_id = ${c.lotId} AND reason = 'refund' LIMIT 1`);
+      if (refunded.rows.length) continue;
       const give = -c.delta;
       const undone = await tx.insert(creditLedger).values({
         organizationId: o.orgId, kind: c.kind as CreditKind, delta: give, reason: "consume_undo",

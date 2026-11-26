@@ -58,6 +58,7 @@ export function homeSchemas(): string {
       description: `${ONE_LINER} For ${AUDIENCE_LINE}. ${SUMMARY}`,
       offers: [
         { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", description: `${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, the leads pipeline, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Available in every country.` },
+        { "@type": "Offer", name: "Starter Monthly", price: String(PRICING.starterMonthlyInr), priceCurrency: "INR", eligibleRegion: india, description: `For one person: up to ${OB.starter.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days and ${OB.starter.monthlyDrafts} AI outreach drafts. The deal-to-invoice flow is free on every plan. Paid monthly in India; it does not renew automatically.` },
         { "@type": "Offer", name: "Pro Monthly", price: String(PRICING.proMonthlyInr), priceCurrency: "INR", eligibleRegion: india, description: `Up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.pro.monthlyDrafts} AI outreach drafts and ${PRO_INCLUDED_SEATS} team members. The deal-to-invoice flow is free on every plan. Paid monthly in India; it does not renew automatically.` },
         { "@type": "Offer", name: "Agency Monthly", price: String(PRICING.agencyMonthlyInr), priceCurrency: "INR", eligibleRegion: india, description: `Up to ${OB.agency.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days, ${OB.agency.monthlyDrafts} AI outreach drafts and 10 team members. Paid monthly in India; it does not renew automatically.` },
       ],
@@ -91,7 +92,7 @@ export const SPA_PAGE_HEADS: Readonly<Record<string, PageHead>> = {
   "/terms": { title: "Terms of Service | DealInSec", description: "The terms that govern your use of DealInSec, its plans and its free tools." },
   "/privacy": { title: "Privacy Policy | DealInSec", description: "What DealInSec collects, why, who processes it, how long it is kept, and your choices, including the email address you connect for sending and analytics consent." },
   "/cookies": { title: "Cookie Policy | DealInSec", description: "The cookies DealInSec uses, which are optional, and how to change your choice." },
-  "/refund": { title: "Refund Policy | DealInSec", description: "When DealInSec refunds a Pro or Agency payment, how to ask within 7 days, and how long a refund takes to reach your account." },
+  "/refund": { title: "Refund Policy | DealInSec", description: "When DealInSec refunds a plan payment, how to ask within 7 days, and how long a refund takes to reach your account." },
 };
 
 /** The SPA pages that belong in sitemap.xml: "/" and every public page that isn't noindex. */

@@ -37,7 +37,7 @@ import { settingsPlan } from "@/lib/settings-plan";
 import { usePlanPrices, formatRupees, usePlanCheckoutAvailable } from "@/hooks/use-plan-prices";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { TrialCountdown } from "@/components/trial-countdown";
-import { canSeeModule, memberCan, PRO_INCLUDED_SEATS } from "@shared/permissions";
+import { canSeeModule, memberCan } from "@shared/permissions";
 import { useLocale, useMoney, type MoneyFormat } from "@/hooks/use-locale";
 import type { Deal, Contract, BrandInvoice, Quote, User } from "@shared/schema";
 import { listUrl as leadListUrl, type LeadList } from "@/lib/leads";
@@ -195,14 +195,14 @@ function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | 
   const plan = org.data ? settingsPlan(org.data) : settingsPlan({ ownerPlan: user?.plan ?? null, ownerPlanExpiresAt: user?.planExpiresAt ? String(user.planExpiresAt) : null });
   const boostActive = hasActiveDealBoost(user);
   const trialActive = hasActiveTrial(user);
-  const { proMonthlyPrice } = usePlanPrices();
+  const { starterMonthlyPrice } = usePlanPrices();
   const checkoutAvailable = usePlanCheckoutAvailable();
   // The viewer's own locale: a renewal date is about them, not about the org.
   const { locale } = useLocale();
   const fmtDate = (d: Date | string | null | undefined) =>
     d ? new Date(d).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) : null;
 
-  if (plan.kind === "pro" || plan.kind === "agency") {
+  if (plan.kind === "starter" || plan.kind === "pro" || plan.kind === "agency") {
     const leads = OUTBOUND_ALLOWANCE_DEFAULTS[plan.kind].monthlyProspects;
     return (
       <Card className="relative overflow-hidden rounded-3xl border-0 bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-700/20" data-testid="subscription-card">
@@ -264,17 +264,17 @@ function SubscriptionCard({ user }: { user: (Partial<User> & { email?: string | 
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold" data-testid="subscription-plan">
-              You're on Free{checkoutAvailable ? <span className="font-semibold text-muted-foreground"> · Pro is {formatRupees(proMonthlyPrice)}/month</span> : null}
+              You're on Free{checkoutAvailable ? <span className="font-semibold text-muted-foreground"> · plans from {formatRupees(starterMonthlyPrice)}/month</span> : null}
             </p>
             <p className="text-xs text-muted-foreground">
-              Pro gives you up to {OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads every {OUTBOUND_WINDOW_DAYS} days, each with the reason to contact and a message drafted, and room for {PRO_INCLUDED_SEATS} people.
+              Starter gives you up to {OUTBOUND_ALLOWANCE_DEFAULTS.starter.monthlyProspects} researched client leads every {OUTBOUND_WINDOW_DAYS} days and Pro {OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects}, each with the reason to contact and a message drafted.
             </p>
           </div>
         </div>
         <Link href="/pricing" onClick={() => trackEvent("upgrade_clicked", { source: "dashboard" })}>
           <Button size="sm" className="gradient-btn dis-cta-shine relative w-full shrink-0 overflow-hidden text-white sm:w-auto" data-testid="dashboard-upgrade-cta">
             <Crown className="mr-1.5 h-3.5 w-3.5 text-amber-300" />
-            Upgrade to Pro
+            See plans
           </Button>
         </Link>
       </CardContent>

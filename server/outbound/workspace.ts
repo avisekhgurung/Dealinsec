@@ -180,7 +180,7 @@ export async function exportProspects(user: Who, raw: unknown, d: Partial<Pipeli
     // Paid plans export at full volume. The cap is on rows per file, checked before any file is built.
     const tier = await outboundTier(user);
     if (tier === "free" && chosen.length > FREE_EXPORT_ROWS) {
-      return fail(402, "NO_CREDITS", `The free plan exports up to ${FREE_EXPORT_ROWS} prospects per file. Upgrade to Pro for full CSV export.`, { feature: "outbound" });
+      return fail(402, "NO_CREDITS", `The free plan exports up to ${FREE_EXPORT_ROWS} prospects per file. Upgrade for full CSV export.`, { feature: "outbound" });
     }
     if (chosen.length > MAX_EXPORT_ROWS) return fail(413, "export_too_large", `Exports are limited to ${MAX_EXPORT_ROWS} prospects. Narrow the filters and try again.`);
     if (chosen.length >= LARGE_EXPORT_ROWS && !req.confirmed) return fail(409, "confirm_required", `This export has ${chosen.length} prospects. Confirm to continue.`, { count: chosen.length });

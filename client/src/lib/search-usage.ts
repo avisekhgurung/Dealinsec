@@ -16,7 +16,7 @@ export interface OutboundUsage {
   workspace: { searches: Allowance | null; webSearches: Allowance | null; contactLookups: Allowance | null };
   /** The plan's 30-day allowance (absent from an older server). */
   plan?: {
-    tier: "free" | "trial" | "pro" | "unlimited"; label: string; searches: Allowance | null; maxCompanies: number; windowDays: number;
+    tier: "free" | "starter" | "trial" | "pro" | "agency" | "unlimited"; label: string; searches: Allowance | null; maxCompanies: number; windowDays: number;
     /** Separate allowances over the same days (absent from an older server; null = couldn't be counted). */
     prospects?: Allowance | null; drafts?: Allowance | null; sends?: Allowance | null; spendPercent?: number | null;
     /** Bulk list sweeps, a pool of its own (absent from an older server; null = couldn't be counted). */
@@ -48,13 +48,13 @@ export function searchBlockedReason(u: OutboundUsage | undefined, mode: "web" | 
   const paid = (u.credits?.search.balance ?? 0) >= (u.credits?.search.cost ?? 1);
   if (m && m.remaining <= 0 && !paid) {
     return u.plan!.tier === "free"
-      ? `You've used the free plan's ${m.limit} Client Radar searches for this ${u.plan!.windowDays}-day period. Upgrade to Pro for more.`
+      ? `You've used the free plan's ${m.limit} Client Radar searches for this ${u.plan!.windowDays}-day period. Upgrade for more.`
       : `You've used the ${m.limit} searches included in ${u.plan!.label} for this ${u.plan!.windowDays}-day period.${m.nextFreesAt ? ` The next one frees up ${when(m.nextFreesAt)}.` : ""}`;
   }
   const pr = u.plan?.prospects;
   if (mode === "web" && pr && pr.remaining <= 0 && !paid) {
     return u.plan!.tier === "free"
-      ? `You've used the free plan's ${pr.limit} researched prospects for this ${u.plan!.windowDays}-day period. Upgrade to Pro for more.`
+      ? `You've used the free plan's ${pr.limit} researched prospects for this ${u.plan!.windowDays}-day period. Upgrade for more.`
       : `You've used the ${pr.limit} researched prospects included in ${u.plan!.label} for this ${u.plan!.windowDays}-day period. More become available as earlier searches pass ${u.plan!.windowDays} days.`;
   }
   if ((u.plan?.spendPercent ?? 0) >= 100) return `This workspace's AI usage for the last ${u.plan!.windowDays} days has reached its limit. It frees up as earlier usage passes ${u.plan!.windowDays} days.`;

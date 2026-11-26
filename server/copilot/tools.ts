@@ -20,7 +20,7 @@
 import { storage } from "../storage";
 import { memberCan } from "@shared/permissions";
 import {
-  hasProAccess, hasActiveDealBoost, insertDealSchema, insertContractSchema, insertBrandInvoiceSchema,
+  hasProAccess, hasActiveStarter, hasActiveDealBoost, insertDealSchema, insertContractSchema, insertBrandInvoiceSchema,
   brandInvoiceTypeOptions, dealTypeOptions, amountMinorSchema,
   resolveLocaleSettings, toMinor, MAX_AMOUNT_MINOR,
   type User, type Deliverable, type LocaleSettings, type Contract,
@@ -343,8 +343,8 @@ export async function runTool(name: string, args: any, user: User, settings?: Lo
       const plan = hasProAccess(billing)
         ? trialActive && billing.plan !== "pro"
           ? `Pro trial (ends ${formatDate(trialEnds, own.locale, { day: "numeric", month: "short", year: false, timezone: trialZone })})`
-          : "DealInSec Pro"
-        : "Free";
+          : billing.plan === "agency" ? "DealInSec Agency" : "DealInSec Pro"
+        : hasActiveStarter(billing) ? "DealInSec Starter" : "Free";
       return `Organization: ${org?.name ?? "?"} · Plan: ${plan} · Your role: ${user.orgRole}${(user as any).customPermissions ? ` (custom permissions: ${((user as any).customPermissions as string[]).join(", ") || "view-only"})` : ""} · Members: ${members}`;
     }
 

@@ -276,6 +276,18 @@ export function hasActiveAgency(
   return Number.isFinite(expires) && expires > Date.now();
 }
 
+/**
+ * The Starter tier (22 Nov 2026): a paid plan below Pro, with its own smaller allowances. It is NOT Pro: hasActivePro
+ * and hasProAccess are false for it, so extra seats and any Pro gate stay closed.
+ */
+export function hasActiveStarter(
+  user?: { plan?: string | null; planExpiresAt?: Date | string | null } | null,
+): boolean {
+  if (!user || user.plan !== "starter" || !user.planExpiresAt) return false;
+  const expires = new Date(user.planExpiresAt).getTime();
+  return Number.isFinite(expires) && expires > Date.now();
+}
+
 // ₹99 Deal Boost: unlimited deals + quotations for a month. Same Date|string
 // tolerance as hasActivePro. Does NOT unlock Pro-only features.
 export function hasActiveDealBoost(
@@ -323,7 +335,7 @@ export function getTrialDaysLeft(
   return Math.min(TRIAL_DAYS, Math.max(1, d));
 }
 
-export type SubscriptionType = "FREE" | "PRO_MONTHLY" | "PRO_YEARLY" | "AGENCY_MONTHLY" | "TRIAL";
+export type SubscriptionType = "FREE" | "STARTER_MONTHLY" | "PRO_MONTHLY" | "PRO_YEARLY" | "AGENCY_MONTHLY" | "TRIAL";
 export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "FREE" | "TRIAL" | "TRIAL_EXPIRED";
 
 type PlanFields = {
@@ -340,6 +352,7 @@ export function getSubscriptionType(user?: PlanFields | null): SubscriptionType 
   if (hasActiveAgency(user)) return "AGENCY_MONTHLY";
   if (hasActivePro(user)) return user?.planTerm === "monthly" ? "PRO_MONTHLY" : "PRO_YEARLY";
   if (hasActiveTrial(user)) return "TRIAL";
+  if (hasActiveStarter(user)) return "STARTER_MONTHLY";
   return "FREE";
 }
 
@@ -355,8 +368,8 @@ export function hasLapsedTrial(user?: PlanFields | null): boolean {
 // (renew prompt); TRIAL/TRIAL_EXPIRED = trial in force / lapsed; FREE =
 // never subscribed (or fully reverted). Display only — never an entitlement.
 export function getSubscriptionStatus(user?: PlanFields | null): SubscriptionStatus {
-  if (hasActivePro(user)) return "ACTIVE";
-  if (user?.plan === "pro") return "EXPIRED";
+  if (hasActivePro(user) || hasActiveStarter(user)) return "ACTIVE";
+  if (user?.plan === "pro" || user?.plan === "agency" || user?.plan === "starter") return "EXPIRED";
   if (hasActiveTrial(user)) return "TRIAL";
   if (hasLapsedTrial(user)) return "TRIAL_EXPIRED";
   return "FREE";

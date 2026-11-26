@@ -32,6 +32,9 @@
  * plainly; never promise that a client WILL pay — the product prevents the
  * non-payment disorganisation causes and leaves a record, nothing more.
  */
+import { withoutRetiredCopy } from "./retired-copy";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { DEAL_LINK_DESCRIPTION, PUBLIC_CTA, PUBLIC_FOOTER_LINE } from "@shared/deal-link-copy";
 import type { Express } from "express";
 import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS, DEFAULT_OG_IMAGE, ogImageTags } from "./tools/layout";
 import { FONT_HEAD, FONT_STACK_SANS } from "./fonts";
@@ -175,13 +178,18 @@ const STYLES = `<style>
 function header(): string {
   return `<header class="site"><div class="wrap">
     <a class="brand" href="/" aria-label="DealInSec home">${LOGO_SVG}<span class="brand-text">Deal<span class="brand-accent">InSec</span></span></a>
-    <nav class="nav">
+    <nav class="nav">${CLIENT_FINDER_HIDDEN ? `
+      <a href="/">Product</a>
+      <a href="/#how">How it works</a>
+      <a href="/tools">Free Tools</a>
+      <a href="/blog">Blog</a>
+      <a href="/#pricing">Pricing</a>` : `
       <a href="/">Product</a>
       <a href="/ai-coworkers">AI Helpers</a>
       <a href="/crm-for-freelancers">CRM</a>
       <a href="/tools">Free Tools</a>
       <a href="/blog">Blog</a>
-      <a href="/pricing">Pricing</a>
+      <a href="/pricing">Pricing</a>`}
     </nav>
     <a class="btn" href="${SIGNUP}">Get started free →</a>
   </div></header>`;
@@ -198,8 +206,8 @@ function footer(region: "IN" | "global"): string {
       <a href="/freelance-business-management-software">Freelance Business Management</a>
       <a href="/crm-for-freelancers">CRM for Freelancers</a>
       <a href="/for-freelancers">For Freelancers</a>
-      <a href="/find-local-clients">Find Local Clients</a>
-      <a href="/ai-coworkers">AI Helpers</a>
+      ${CLIENT_FINDER_HIDDEN ? "" : `<a href="/find-local-clients">Find Local Clients</a>
+      <a href="/ai-coworkers">AI Helpers</a>`}
       <a href="/tools/deal-risk-checker">Deal Risk Checker</a>
       <a href="/freelancer-invoice-software">Freelancer Invoice Software</a>
       <a href="/quotation-software">Quotation Software</a>
@@ -216,7 +224,7 @@ function footer(region: "IN" | "global"): string {
       ${COOKIE_FOOTER_LINKS}
     </div>
     ${consentBanner()}
-    <div class="muted">© 2026 DealInSec — ${tagline}</div>
+    <div class="muted">© 2026 ${CLIENT_FINDER_HIDDEN ? PUBLIC_FOOTER_LINE : `DealInSec — ${tagline}`}</div>
   </div></footer>`;
 }
 
@@ -227,8 +235,14 @@ function ctaBand(region: "IN" | "global"): string {
       : "Client Radar finds potential clients with evidence, Nibo and Mika research them and write the first message, and every won deal runs from quotation to an agreement signed online, invoices and payment follow-up. For freelancers, consultants and small agencies, wherever you bill from.";
   const note =
     region === "IN"
-      ? `No card required · Free plan · Pro ₹${PRICING.proMonthlyInr}/month`
+      ? `No card required · Free plan · Paid plans from ₹${PRICING.starterMonthlyInr}/month`
       : "No card required · Free plan in every country · Paid plans currently available in India";
+  if (CLIENT_FINDER_HIDDEN) return `<div class="cta-band"><div class="wrap">
+    <h2>${PUBLIC_CTA.title}</h2>
+    <p>${PUBLIC_CTA.text}</p>
+    <a class="btn" href="${SIGNUP}" data-cta>${PUBLIC_CTA.button}</a>
+    <span class="sub-note">Free · No card needed · Money comes straight to you</span>
+  </div></div>`;
   return `<div class="cta-band"><div class="wrap">
     <h2>${TAGLINE}</h2>
     <p>${sub}</p>
@@ -240,6 +254,21 @@ function ctaBand(region: "IN" | "global"): string {
 /** The whole journey, from finding the client to getting paid, highlighting this page's step. */
 type ThreadStep = "find" | "lead" | "quote" | "contract" | "invoice" | "track";
 function threadSection(highlight: ThreadStep | "none"): string {
+  // The one link (shared/flags.ts CLIENT_FINDER_HIDDEN): four simple steps, no finding step.
+  if (CLIENT_FINDER_HIDDEN) {
+    const simple: { key: ThreadStep; n: string; title: string; body: string }[] = [
+      { key: "quote", n: "1", title: "Make your quote", body: "Choose the work, add client name, price and advance. Simple ready terms are filled in. Takes 2 minutes." },
+      { key: "contract", n: "2", title: "Client signs", body: "Send one link on WhatsApp. Client accepts and signs on their phone. No app, no login." },
+      { key: "invoice", n: "3", title: "Advance to your UPI", body: "Client pays the advance straight to you. You check your bank and tap Advance received. Invoice is made for you." },
+      { key: "track", n: "4", title: "Balance", body: "Work done? Send a polite WhatsApp reminder for the balance in one tap." },
+    ];
+    const cards = simple.map((s) => `<div class="th-card${s.key === highlight ? " hl" : ""}"><div class="n">${s.n}</div><b>${s.title}</b><p>${s.body}</p></div>`).join("");
+    return `<section><div class="wrap">
+    <h2>Quote, sign and advance in one link</h2>
+    <p class="sec-sub">Everything in writing before you start, and the advance in your account.</p>
+    <div class="thread">${cards}</div>
+  </div></section>`;
+  }
   const steps: { key: ThreadStep; n: string; title: string; body: string }[] = [
     { key: "find", n: "1", title: "Find clients", body: "Client Radar researches companies online in any country, or local businesses in a city, and scores each one with the evidence. Nobody is contacted until you choose." },
     { key: "lead", n: "2", title: "Leads and deals", body: "Save the right ones as leads with next steps and follow-up dates; a won lead becomes a deal with the client, scope, fee and dates." },
@@ -260,6 +289,7 @@ function threadSection(highlight: ThreadStep | "none"): string {
 
 /** Nibo and Mika, briefly, on every page but their own: the two helpers are part of the product, not an extra. */
 function aiTeamSection(): string {
+  if (CLIENT_FINDER_HIDDEN) return "";
   const mates = [
     { bot: "nibo", name: "Nibo 🔎", role: "Lead Finder", colour: "#92400e", line: "Finds potential clients and researches businesses, with sources." },
     { bot: "mika", name: "Mika 💌", role: "Message Writer", colour: "#be123c", line: "Writes a personalised first message for you to copy and send yourself." },
@@ -365,7 +395,7 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>Getting paid</b></td><td>You remember, then chase awkwardly</td><td>Overdue list, plus a drafted reminder in the tone you pick</td></tr>
     <tr><td><b>Cost</b></td><td>—</td><td>Free plan for quotations; Pro ₹999/month</td></tr>
   </table></div>
-  <div class="callout honest"><b>What it costs, plainly</b><p>Free is ₹0, and it covers the whole job: deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹999/month, paid once a month with no auto-renewal, and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card. DealInSec takes no percentage of your project value. Just need one invoice today? The <a href="/tools/gst-invoice-generator">free GST invoice generator</a> and <a href="/tools/quotation-maker">quotation maker</a> need no sign-up.</p></div>
+  <div class="callout honest"><b>What it costs, plainly</b><p>Free is ₹0, and it covers the whole job: deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap.${CLIENT_FINDER_HIDDEN ? "" : " Pro is ₹999/month, paid once a month with no auto-renewal, and adds a larger Client Radar research allowance, more AI outreach drafts and team members."} The free plan needs no card. DealInSec takes no percentage of your project value. Just need one invoice today? The <a href="/tools/gst-invoice-generator">free GST invoice generator</a> and <a href="/tools/quotation-maker">quotation maker</a> need no sign-up.</p></div>
   <p class="muted" style="font-size:14px;margin-top:10px">Guides: <a href="/blog/advance-payment-terms">advance payment terms</a> · <a href="/blog/payment-reminder-message-to-client">payment reminder messages</a> · <a href="/blog/how-to-make-a-quotation-online">making a quotation online</a>.</p>
 </div></section>`,
     faq: [
@@ -379,7 +409,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "How much does it cost?",
-        a: "Free is ₹0 and covers deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹999/month and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card, and DealInSec takes no percentage of your project value.",
+        a: CLIENT_FINDER_HIDDEN ? "Free is ₹0 and covers deals, quotations, e-signed agreements, invoices and payment tracking. No card needed, and DealInSec takes no percentage of your project value." : "Free is ₹0 and covers deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. Pro is ₹999/month and adds a larger Client Radar research allowance, more AI outreach drafts and team members. The free plan needs no card, and DealInSec takes no percentage of your project value.",
       },
       {
         q: "Can I take an advance and bill in milestones?",
@@ -439,7 +469,7 @@ export const PAGES: CategoryPage[] = [
     faq: [
       {
         q: "Is DealInSec a free Refrens alternative?",
-        a: "DealInSec has a free plan with no card that covers the whole job — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — plus free no-sign-up tools (GST invoice, quotation maker, bill maker). Pro, at ₹999/month, buys more AI client research, not the paperwork. It isn't a clone of Refrens, though — it's built to run the whole deal, not just billing, so compare on the job you need done.",
+        a: CLIENT_FINDER_HIDDEN ? "DealInSec has a free plan with no card that covers the whole job — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — plus free no-sign-up tools (GST invoice, quotation maker, bill maker). It isn't a clone of Refrens, though — it's built to run the whole deal, not just billing, so compare on the job you need done." : "DealInSec has a free plan with no card that covers the whole job — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — plus free no-sign-up tools (GST invoice, quotation maker, bill maker). Pro, at ₹999/month, buys more AI client research, not the paperwork. It isn't a clone of Refrens, though — it's built to run the whole deal, not just billing, so compare on the job you need done.",
       },
       {
         q: "Why would a freelancer choose DealInSec over Refrens?",
@@ -599,7 +629,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: "Agreements are free, on every plan, along with deals, quotations, invoices and payment tracking, with no monthly cap and no card. Pro, at ₹999/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
+        a: CLIENT_FINDER_HIDDEN ? "Agreements are free, along with deals, quotations, invoices and payment tracking. No card needed." : "Agreements are free, on every plan, along with deals, quotations, invoices and payment tracking, with no monthly cap and no card. Pro, at ₹999/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
       },
       {
         q: "Can my client sign without creating an account?",
@@ -689,7 +719,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "Is there a free plan?",
-        a: "The free plan covers deals, quotations, invoices, agreements and payment tracking, with no monthly cap and no card, so you can run real client work before deciding. Pro, at ₹999/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
+        a: CLIENT_FINDER_HIDDEN ? "The free plan covers deals, quotations, invoices, agreements and payment tracking, with no card, so you can run real client work before deciding." : "The free plan covers deals, quotations, invoices, agreements and payment tracking, with no monthly cap and no card, so you can run real client work before deciding. Pro, at ₹999/month, adds a larger Client Radar research allowance, more AI outreach drafts and team members.",
       },
       {
         q: "What do I do when a client hasn't paid?",
@@ -717,7 +747,7 @@ export const PAGES: CategoryPage[] = [
     <div class="ft"><b>Execution record on the face</b><p>The agreement prints who accepted it, when, and with which signature — plus your signature image and stamp where you've set them.</p></div>
     <div class="ft"><b>Client-friendly</b><p>Your client accepts electronically through a confirmation flow — the signed copy stays on record, and the printed document reflects the acceptance.</p></div>
     <div class="ft"><b>Signature binding</b><p>The signature captured at creation stays with the document — it doesn't change when someone else views or reprints it.</p></div>
-    <div class="ft"><b>Priced for a freelancer</b><p>E-sign is free on every plan, with no per-envelope bill in dollars; Pro (₹999/month) buys more AI client research, not signing.</p></div>
+    <div class="ft"><b>Priced for a freelancer</b><p>E-sign is free, with no per-envelope bill in dollars${CLIENT_FINDER_HIDDEN ? "." : "; Pro (₹999/month) buys more AI client research, not signing."}</p></div>
   </div>
   <div class="callout honest"><b>What this is — and isn't</b><p>Electronic contracts are recognised in India under Section 10A of the Information Technology Act, 2000, and DealInSec records electronic acceptance with an audit record. It is <b>not</b> a Digital Signature Certificate (DSC) or an Aadhaar eSign, and every agreement says so on its face. If a client or regulator specifically requires DSC/Aadhaar eSign, use those; for an everyday freelance scope, an accepted document with a clear audit record is the practical option. We are not a law firm — have important agreements reviewed by a lawyer.</p></div>
 </div></section>`,
@@ -736,7 +766,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: "E-signed agreements are free, on every plan, with no monthly cap and no card — along with deals, quotations, invoices and payment tracking. Pro, at ₹999/month, buys more AI client research.",
+        a: CLIENT_FINDER_HIDDEN ? "E-signed agreements are free, with no card — along with deals, quotations, invoices and payment tracking." : "E-signed agreements are free, on every plan, with no monthly cap and no card — along with deals, quotations, invoices and payment tracking. Pro, at ₹999/month, buys more AI client research.",
       },
     ],
   },
@@ -784,7 +814,7 @@ export const PAGES: CategoryPage[] = [
     <tr><td><b>A lead you save from a listing</b></td><td>Keeps the name you give it and a link back to the listing.</td></tr>
     <tr><td><b>“No website listed”</b></td><td>Means only that the listing shows none. The business may still have one, and it doesn't mean they need one: check before you pitch.</td></tr>
   </table></div>
-  <div class="callout honest"><b>What it doesn't do</b><p>DealInSec doesn't guarantee clients, replies or meetings, and it isn't a contact database: phone numbers and emails are only what a listing or a website publishes, and they aren't verified. Nothing is sent on its own: you press Send from your own connected email, or copy the message. Searching is limited: the free plan includes ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days and Pro (₹${PRICING.proMonthlyInr} a month in India) includes ${OB.pro.monthlySearches}, with researched websites counted separately.</p></div>
+  <div class="callout honest"><b>What it doesn't do</b><p>DealInSec doesn't guarantee clients, replies or meetings, and it isn't a contact database: phone numbers and emails are only what a listing or a website publishes, and they aren't verified. Nothing is sent on its own: you press Send from your own connected email, or copy the message. Searching is limited: the free plan includes ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, Starter (₹${PRICING.starterMonthlyInr} a month in India) ${OB.starter.monthlySearches} and Pro (₹${PRICING.proMonthlyInr}) ${OB.pro.monthlySearches}, with researched websites counted separately.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>After the first yes</h2>
@@ -815,7 +845,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does local search cost?",
-        a: `It is part of Client Radar, with no separate price. One local search uses one Client Radar search: the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, and Pro, ₹${PRICING.proMonthlyInr} a month in India, includes ${OB.pro.monthlySearches}. Researching websites uses your plan's researched prospects. The free plan needs no card.`,
+        a: `It is part of Client Radar, with no separate price. One local search uses one Client Radar search: the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Starter (₹${PRICING.starterMonthlyInr} a month in India) ${OB.starter.monthlySearches} and Pro (₹${PRICING.proMonthlyInr}) ${OB.pro.monthlySearches}. Researching websites uses your plan's researched prospects. The free plan needs no card.`,
       },
     ],
   },
@@ -832,7 +862,7 @@ export const PAGES: CategoryPage[] = [
       "A simple CRM for Indian freelancers. Manage leads and deals, follow up on time, send quotations and invoice clients from one workspace. Free plan; Pro ₹999/month.",
     h1: "A simple CRM for freelancers in India",
     sub: "Keep every potential client, conversation and deal in one place. Know whom to follow up with today, send a quotation from the deal, and carry the same details through to the agreement and the invoice.",
-    chips: ["Leads and deals", "Follow-up dates and next steps", "Quotations accepted online", "Free plan · deals and invoices included", `Pro ₹${PRICING.proMonthlyInr}/month`],
+    chips: ["Leads and deals", "Follow-up dates and next steps", "Quotations accepted online", "Free plan · deals and invoices included", `Paid plans from ₹${PRICING.starterMonthlyInr}/month`],
     shortLabel: "CRM for Freelancers",
     sections: `
 <section><div class="wrap">
@@ -891,7 +921,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan, with no credit card, includes the lead pipeline, ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Pro is ₹${PRICING.proMonthlyInr} a month in India and raises the AI allowances to ${OB.pro.monthlySearches} searches and ${OB.pro.monthlyDrafts} drafts, with team members included.`,
+        a: `The free plan, with no credit card, includes the lead pipeline, ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, and the whole deal-to-invoice flow — deals, quotations, agreements signed online, invoices and payment tracking — with no monthly cap. Starter is ₹${PRICING.starterMonthlyInr} a month in India, with ${OB.starter.monthlySearches} searches and ${OB.starter.monthlyDrafts} drafts for one person; Pro is ₹${PRICING.proMonthlyInr} a month, with ${OB.pro.monthlySearches} searches and ${OB.pro.monthlyDrafts} drafts and team members included.`,
       },
       {
         q: "Can I bring my existing deals?",
@@ -934,13 +964,13 @@ export const PAGES: CategoryPage[] = [
 <section><div class="wrap">
   <h2>What each plan includes</h2>
   <div class="tbl-scroll"><table class="cmp">
-    <tr><th></th><th>Free</th><th>Pro (₹${PRICING.proMonthlyInr} a month)</th><th>Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month)</th></tr>
-    <tr><td><b>Researched client leads every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyProspects}</td><td>${OB.pro.monthlyProspects}</td><td>${OB.agency.monthlyProspects}</td></tr>
-    <tr><td><b>AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyDrafts}</td><td>${OB.pro.monthlyDrafts}</td><td>${OB.agency.monthlyDrafts}</td></tr>
-    <tr><td><b>Helper tasks every ${LEAGUE_WINDOW_DAYS} days</b></td><td>${leagueAllowance("free").monthlyRuns}</td><td>${leagueAllowance("pro").monthlyRuns}</td><td>${leagueAllowance("agency").monthlyRuns}</td></tr>
-    <tr><td><b>Tasks working at once</b></td><td>${leagueAllowance("free").concurrent}</td><td>${leagueAllowance("pro").concurrent}</td><td>${leagueAllowance("agency").concurrent}</td></tr>
+    <tr><th></th><th>Free</th><th>Starter (₹${PRICING.starterMonthlyInr} a month)</th><th>Pro (₹${PRICING.proMonthlyInr} a month)</th><th>Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month)</th></tr>
+    <tr><td><b>Researched client leads every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyProspects}</td><td>${OB.starter.monthlyProspects}</td><td>${OB.pro.monthlyProspects}</td><td>${OB.agency.monthlyProspects}</td></tr>
+    <tr><td><b>AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days</b></td><td>${OB.free.monthlyDrafts}</td><td>${OB.starter.monthlyDrafts}</td><td>${OB.pro.monthlyDrafts}</td><td>${OB.agency.monthlyDrafts}</td></tr>
+    <tr><td><b>Helper tasks every ${LEAGUE_WINDOW_DAYS} days</b></td><td>${leagueAllowance("free").monthlyRuns}</td><td>${leagueAllowance("starter").monthlyRuns}</td><td>${leagueAllowance("pro").monthlyRuns}</td><td>${leagueAllowance("agency").monthlyRuns}</td></tr>
+    <tr><td><b>Tasks working at once</b></td><td>${leagueAllowance("free").concurrent}</td><td>${leagueAllowance("starter").concurrent}</td><td>${leagueAllowance("pro").concurrent}</td><td>${leagueAllowance("agency").concurrent}</td></tr>
   </table></div>
-  <div class="callout honest"><b>What they don't do</b><p>They don't guarantee clients, replies or payments, and they never send a message on their own. A task also uses the allowance of the feature it runs: Nibo's research uses Client Radar searches (the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Pro ${OB.pro.monthlySearches}) and Mika's messages use your plan's AI drafts. AI can be wrong, so every report links to the records and sources it used.</p></div>
+  <div class="callout honest"><b>What they don't do</b><p>They don't guarantee clients, replies or payments, and they never send a message on their own. A task also uses the allowance of the feature it runs: Nibo's research uses Client Radar searches (the free plan includes ${OB.free.monthlySearches} every ${OUTBOUND_WINDOW_DAYS} days, Starter ${OB.starter.monthlySearches}, Pro ${OB.pro.monthlySearches}) and Mika's messages use your plan's AI drafts. AI can be wrong, so every report links to the records and sources it used.</p></div>
 </div></section>
 <section><div class="wrap">
   <h2>Where the work goes next</h2>
@@ -970,7 +1000,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan, with no card, includes ${leagueAllowance("free").monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days. Pro, ₹${PRICING.proMonthlyInr} a month in India, includes ${leagueAllowance("pro").monthlyRuns}. Each task also uses the allowance of the feature it runs, such as Client Radar searches for Nibo's research.`,
+        a: `The free plan, with no card, includes ${leagueAllowance("free").monthlyRuns} helper tasks every ${LEAGUE_WINDOW_DAYS} days. Starter (₹${PRICING.starterMonthlyInr} a month in India) includes ${leagueAllowance("starter").monthlyRuns} and Pro (₹${PRICING.proMonthlyInr}) ${leagueAllowance("pro").monthlyRuns}. Each task also uses the allowance of the feature it runs, such as Client Radar searches for Nibo's research.`,
       },
     ],
   },
@@ -979,10 +1009,10 @@ export const PAGES: CategoryPage[] = [
     path: "/for-freelancers",
     region: "global",
     updated: "2026-09-30",
-    metaTitle: "For Freelancers: Find Clients, Quote, Get Paid",
+    metaTitle: CLIENT_FINDER_HIDDEN ? "For Freelancers: Quote, Sign and Get Advance" : "For Freelancers: Find Clients, Quote, Get Paid",
     description:
       "Turn a client's request into a clear scope, a professional quote, a signed agreement and an invoice, then track payment. For freelancers and independent professionals.",
-    h1: "Find clients, then turn each request into a signed agreement and a paid invoice",
+    h1: CLIENT_FINDER_HIDDEN ? "Turn each client request into a signed agreement and a paid advance" : "Find clients, then turn each request into a signed agreement and a paid invoice",
     sub: "Paste what the client asked for, see which terms are missing, send a professional quote, get the agreement signed, invoice the client and track payment — one workflow, for freelancers and independent professionals in any country.",
     chips: ["Scope, revisions and deposits", "Protection Check before you send", "Quote → agreement → invoice", "Free plan in every country", "Not legal advice"],
     shortLabel: "For Freelancers",
@@ -1147,7 +1177,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost for a freelance developer?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India with larger allowances, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI outreach drafts, the leads pipeline and the two AI helpers. Starter is ₹${PRICING.starterMonthlyInr} a month in India and Pro ₹${PRICING.proMonthlyInr}, each with larger allowances, paid monthly with no auto-renewal.`,
       },
       {
         q: "Is this a freelance marketplace or a contact database?",
@@ -1217,7 +1247,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan is permanent: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers, no card. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
+        a: `The free plan is permanent: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers, no card. Starter, for one person, is ₹${PRICING.starterMonthlyInr} a month in India: up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI drafts. Pro is ₹${PRICING.proMonthlyInr} a month: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },
@@ -1273,7 +1303,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "Does it send campaigns automatically?",
-        a: "No. DealInSec never sends email, WhatsApp or social messages on its own. Mika drafts; a person approves the exact text and sends it from the agency's own accounts. That is a deliberate product rule, not a missing feature — agency reputation rides on every message.",
+        a: "Only when you start it. With Bulk email, Mika drafts each message, a person looks them over and presses Approve all and start sending; they then go out from the agency's own email address, a few minutes apart and at most 30 a day, each with an unsubscribe link. WhatsApp and social messages are never sent in bulk, and nothing is sent that wasn't approved.",
       },
       {
         q: "Can we prospect for clients abroad as well as in India?",
@@ -1281,7 +1311,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost an agency?",
-        a: `Start free, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts and the pipeline. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats. For a bigger team, Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. Both are paid monthly with no auto-renewal, so a quiet month costs nothing further, and deals stay unlimited on every plan.`,
+        a: `Start free, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts and the pipeline. Starter, for one person, is ₹${PRICING.starterMonthlyInr} a month in India: up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI drafts. Pro is ₹${PRICING.proMonthlyInr} a month: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats. For a bigger team, Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. All are paid monthly with no auto-renewal, so a quiet month costs nothing further, and deals stay unlimited on every plan.`,
       },
     ],
   },
@@ -1345,7 +1375,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `Free to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, with the pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats; Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. Both are paid monthly with no auto-renewal, and deals stay unlimited on every plan.`,
+        a: `Free to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, with the pipeline and the two AI helpers. Starter, for one person, is ₹${PRICING.starterMonthlyInr} a month in India: up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI drafts. Pro is ₹${PRICING.proMonthlyInr} a month: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats; Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. All are paid monthly with no auto-renewal, and deals stay unlimited on every plan.`,
       },
     ],
   },
@@ -1409,7 +1439,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats; Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. Both are paid monthly, with no auto-renewal, and deals stay unlimited on every plan.`,
+        a: `The free plan is permanent and needs no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers. Starter, for one person, is ₹${PRICING.starterMonthlyInr} a month in India: up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI drafts. Pro is ₹${PRICING.proMonthlyInr} a month: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats; Agency is ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month: up to ${OB.agency.monthlyProspects} researched leads, ${OB.agency.monthlyDrafts} drafts and ${AGENCY_INCLUDED_SEATS} seats. All are paid monthly, with no auto-renewal, and deals stay unlimited on every plan.`,
       },
     ],
   },
@@ -1473,7 +1503,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: `Free forever to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers. Pro is ₹${PRICING.proMonthlyInr} a month in India: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
+        a: `Free forever to start, no card: ${OB.free.monthlySearches} search every ${OUTBOUND_WINDOW_DAYS} days with ${OB.free.monthlyProspects} companies researched in full, ${OB.free.monthlyDrafts} AI drafts, the pipeline and the two AI helpers. Starter, for one person, is ₹${PRICING.starterMonthlyInr} a month in India: up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI drafts. Pro is ₹${PRICING.proMonthlyInr} a month: up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days and ${PRO_INCLUDED_SEATS} team seats, paid monthly with no auto-renewal.`,
       },
     ],
   },
@@ -1500,17 +1530,25 @@ const THREAD_HIGHLIGHT: Record<string, ThreadStep> = {
 
 /** Renders any category/comparison page. `siblings` are the pages to show under
  *  "The rest of the thread" (the pillar is always added). */
+/** The page, with the retired client-finding sentences swapped while the one link is the product (server/retired-copy.ts). */
 export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): string {
+  return withoutRetiredCopy(renderCategoryPageRaw(p, siblings));
+}
+
+function renderCategoryPageRaw(p: CategoryPage, siblings: RelatedLink[]): string {
   const url = SITE_ORIGIN + p.path;
   const offers =
     p.region === "IN"
       ? [
+          { "@type": "Offer", name: "DealInSec Starter", price: String(PRICING.starterMonthlyInr), priceCurrency: "INR", description: `Starter plan ₹${PRICING.starterMonthlyInr}/month, for one person: up to ${OB.starter.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days` },
           { "@type": "Offer", name: "DealInSec Pro", price: String(PRICING.proMonthlyInr), priceCurrency: "INR", description: `Pro plan ₹${PRICING.proMonthlyInr}/month: up to ${OB.pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days; free plan available` },
           { "@type": "Offer", name: "DealInSec Agency", price: String(PRICING.agencyMonthlyInr), priceCurrency: "INR", description: `Agency plan ₹${PRICING.agencyMonthlyInr}/month: up to ${OB.agency.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days and ${AGENCY_INCLUDED_SEATS} team members` },
         ]
       : // Never advertise a price that cannot be bought from where the reader is. The description leads with client
         // research, because this is the entity description answer engines read off /about and the global pages.
         [{ "@type": "Offer", name: "Free plan", price: "0", priceCurrency: "USD", description: `${OB.free.monthlySearches} Client Radar search every ${OUTBOUND_WINDOW_DAYS} days, ${OB.free.monthlyDrafts} AI outreach drafts you approve and send yourself, the leads pipeline, and the whole deal-to-invoice flow with no monthly cap. Available in every country.` }];
+  // The one link (shared/flags.ts CLIENT_FINDER_HIDDEN): one free offer, the same description as the homepage.
+  const entityOffers = CLIENT_FINDER_HIDDEN ? [{ "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR", description: "Quote, signature and advance in one link; the advance is paid straight to you. Free, no card needed." }] : offers;
   const jsonLd: object[] = [
     {
       "@context": "https://schema.org",
@@ -1521,9 +1559,9 @@ export function renderCategoryPage(p: CategoryPage, siblings: RelatedLink[]): st
       name: "DealInSec",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      description: ONE_LINER,
+      description: CLIENT_FINDER_HIDDEN ? DEAL_LINK_DESCRIPTION : ONE_LINER,
       url: SITE_ORIGIN + "/",
-      offers,
+      offers: entityOffers,
     },
     {
       "@context": "https://schema.org",
@@ -1610,16 +1648,27 @@ ${footer(p.region)}
 /** Paths for the sitemap (the SW/router exclusion list lives in shared/ssr-paths.ts). */
 export const CATEGORY_PATHS = PAGES.map((p) => p.path);
 
+/** Pages that are only about finding clients. While the one-link deal is the product (shared/flags.ts
+ *  CLIENT_FINDER_HIDDEN) they send visitors to the homepage (302: the switch can be turned back) and leave the
+ *  sitemap and the related-pages lists. */
+export const FINDING_ONLY_PATHS: ReadonlySet<string> = new Set([
+  "/find-local-clients", "/ai-coworkers", "/crm-for-freelancers",
+  "/for-web-developers", "/for-seo-freelancers", "/for-digital-marketing-agencies",
+  "/for-web-development-agencies", "/for-software-agencies", "/for-ai-automation-consultants",
+]);
+const shownPage = (path: string) => !(CLIENT_FINDER_HIDDEN && FINDING_ONLY_PATHS.has(path));
+
 export function categorySitemapPaths(): string[] {
-  return CATEGORY_PATHS;
+  return CATEGORY_PATHS.filter(shownPage);
 }
 
 export function registerCategoryPages(app: Express) {
   for (const p of PAGES) {
+    if (!shownPage(p.path)) { app.get(p.path, (_req, res) => res.redirect(302, "/")); continue; }
     // A global page is related only to other global pages (the pillar is always
     // added): the India pages are written for India and must not appear on a page
     // that carries no India framing. India pages may link to everything.
-    const siblings = p.region === "global" ? PAGES.filter((x) => x.region === "global") : PAGES;
+    const siblings = (p.region === "global" ? PAGES.filter((x) => x.region === "global") : PAGES).filter((x) => shownPage(x.path));
     app.get(p.path, (_req, res) => res.type("html").send(renderCategoryPage(p, siblings)));
   }
 }

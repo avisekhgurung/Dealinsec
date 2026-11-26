@@ -5,7 +5,7 @@ import { z } from "zod";
 import { dealTypeOptions as TAXONOMY_DEAL_TYPES } from "./dealTypeTaxonomy";
 import { AUDIENCES, brandTermsSchema, type BrandTerms } from "./audience";
 import type { EngagementTerms } from "./engagement";
-import { platformOptions, contentTypeOptions, frequencyOptions, deliverableSchema, dealStatusOptions, contractStatusOptions, invoiceStatusOptions, userRoleOptions, CURRENCIES, currencyOptions, DEFAULT_LOCALE_SETTINGS, getCurrency, getLocaleSettings, resolveLocaleSettings, minorUnitFactor, MAX_AMOUNT_MINOR, toMinor, fromMinor, amountMinorSchema, feedbackCategories, planOptions, planTermOptions, hasActivePro, hasActiveAgency, hasActiveDealBoost, TRIAL_DAYS, hasActiveTrial, hasProAccess, getTrialDaysLeft, getSubscriptionType, hasLapsedTrial, getSubscriptionStatus, getDealCredits, deliverableModeOptions, STANDARD_TERMS, termsForPhase, invoiceDocumentCategories, RECORD_PREFIX, recordNo, type Deliverable, type CurrencyMeta, type CurrencyCode, type LocaleSettings, type LocaleFields, type SubscriptionType, type SubscriptionStatus, type StandardTermId, type TermPhase, type InvoiceDocumentCategory } from "./schema-values";
+import { platformOptions, contentTypeOptions, frequencyOptions, deliverableSchema, dealStatusOptions, contractStatusOptions, invoiceStatusOptions, userRoleOptions, CURRENCIES, currencyOptions, DEFAULT_LOCALE_SETTINGS, getCurrency, getLocaleSettings, resolveLocaleSettings, minorUnitFactor, MAX_AMOUNT_MINOR, toMinor, fromMinor, amountMinorSchema, feedbackCategories, planOptions, planTermOptions, hasActivePro, hasActiveAgency, hasActiveStarter, hasActiveDealBoost, TRIAL_DAYS, hasActiveTrial, hasProAccess, getTrialDaysLeft, getSubscriptionType, hasLapsedTrial, getSubscriptionStatus, getDealCredits, deliverableModeOptions, STANDARD_TERMS, termsForPhase, invoiceDocumentCategories, RECORD_PREFIX, recordNo, type Deliverable, type CurrencyMeta, type CurrencyCode, type LocaleSettings, type LocaleFields, type SubscriptionType, type SubscriptionStatus, type StandardTermId, type TermPhase, type InvoiceDocumentCategory } from "./schema-values";
 export * from "./schema-values";
 
 export const dealTypeOptions = TAXONOMY_DEAL_TYPES;
@@ -166,6 +166,12 @@ export const organizations = pgTable("organizations", {
   currency: varchar("currency", { length: 3 }).notNull().default(DEFAULT_LOCALE_SETTINGS.currency),
   locale: varchar("locale", { length: 35 }).notNull().default(DEFAULT_LOCALE_SETTINGS.locale),
   timezone: varchar("timezone", { length: 64 }).notNull().default(DEFAULT_LOCALE_SETTINGS.timezone),
+  // ── Getting paid by the client (script/migrate-deal-link.ts) ──
+  // Shown on the client's deal link so the advance goes STRAIGHT to the freelancer: DealInSec never collects,
+  // holds or verifies client money. Validated by shared/deal-link.ts; all optional.
+  upiId: varchar("upi_id", { length: 100 }),
+  payeeName: varchar("payee_name", { length: 120 }),
+  paymentLink: varchar("payment_link", { length: 500 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -298,6 +304,15 @@ export const deals = pgTable("deals", {
   engagementModel: varchar("engagement_model", { length: 32 }),
   serviceCategory: varchar("service_category", { length: 48 }),
   engagementTerms: jsonb("engagement_terms").$type<EngagementTerms>(),
+  // ── The one-link deal flow (script/migrate-deal-link.ts; shared/deal-link.ts) ──
+  /** Share of the price asked up front, 0–100. NULL/0 = no advance step on the client's link. */
+  advancePercent: integer("advance_percent"),
+  /** The client's WhatsApp number, used only to open WhatsApp with the link ready. Never messaged by DealInSec. */
+  clientPhone: varchar("client_phone", { length: 20 }),
+  /** The client tapped "I have paid" on the link: a claim, never proof. Server-set only. */
+  advanceClaimedAt: timestamp("advance_claimed_at"),
+  /** The freelancer confirmed the advance reached their own account. Server-set only. */
+  advanceReceivedAt: timestamp("advance_received_at"),
 });
 
 
@@ -410,8 +425,12 @@ export const invoices = pgTable("invoices", {
 // naming convention.
 
 export const insertDealSchema = createInsertSchema(deals)
-  .omit({ id: true, status: true })
+  // The two advance timestamps are written only by the server (the client's "I have paid" tap and the owner's
+  // "Advance received"), never by a deal create/edit body.
+  .omit({ id: true, status: true, advanceClaimedAt: true, advanceReceivedAt: true })
   .extend({
+    advancePercent: z.number().int().min(0).max(100).nullable().optional(),
+    clientPhone: z.string().trim().max(20).regex(/^\+?[0-9 ()-]*$/, "Use digits only for the phone number").nullable().optional(),
     dealAmountMinor: amountMinorSchema,
     // Re-stated so the bounds are enforced: drizzle-zod infers an open json
     // schema from a jsonb column.

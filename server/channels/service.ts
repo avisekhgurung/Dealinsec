@@ -33,7 +33,7 @@ import { resolveLocaleSettings } from "@shared/schema";
 import { canMove, type LeadStatus } from "@shared/leads";
 import { siteHost } from "@shared/research";
 import { modelFor, dailyLimit } from "@shared/llm-cost";
-import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, type OutboundTier } from "@shared/outbound-plans";
+import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, type OutboundTier, upgradeHint } from "@shared/outbound-plans";
 import type { ChannelMessageRow, WhatsappConnectionRow, WhatsappContactRow } from "@shared/schema";
 import type { ScoreClaim } from "@shared/lead-score";
 import { ProviderError, type ChatMessage } from "../copilot/provider";
@@ -383,8 +383,8 @@ export async function draftChannelMessage(user: Who, leadId: number, raw: unknow
 }
 
 const draftLimit = (tier: OutboundTier, max: number) => tier === "free"
-  ? fail(402, "NO_CREDITS", `You've used the free plan's ${max} AI drafts for this 30-day period. Upgrade to Pro for more, buy extra AI drafts, or write this message yourself.`, { feature: "outbound", topUp: "draft" })
-  : fail(429, "draft_allowance", `You've used the ${max} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period; you can buy extra AI drafts or write this message yourself.`, { topUp: "draft" });
+  ? fail(402, "NO_CREDITS", `You've used the free plan's ${max} AI drafts for this 30-day period. Upgrade for more, buy extra AI drafts, or write this message yourself.`, { feature: "outbound", topUp: "draft" })
+  : fail(429, "draft_allowance", `You've used the ${max} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period; you can buy extra AI drafts or write this message yourself.${upgradeHint(tier)}`, { topUp: "draft" });
 
 async function aiDraft(user: Who, lead: any, claims: any[], channel: ShortChannel, kind: MessageKind, deps: ChannelDeps, premium = false, confirmFit = false): Promise<{ ok: true; body: string; claimIds: number[]; retried: boolean; style: DraftStyle | null; basis: ReturnType<typeof basisOf> } | ReturnType<typeof fail>> {
   if (kind === "template") return fail(400, "invalid", "A template's wording is fixed by WhatsApp; fill in its values instead.");
@@ -765,8 +765,8 @@ export async function sendWhatsapp(user: Who, id: number, bodyHash: unknown, d: 
   if (!reserved.ok) {
     if (reserved.code === "not_approved") return fail(409, "changed", "That message changed or is already being sent. Reload and try again.");
     return tier === "free"
-      ? fail(402, "NO_CREDITS", `You've used the free plan's ${plan.monthlySends} sends for this 30-day period. Upgrade to Pro for more, or send it from your own phone.`, { feature: "outbound" })
-      : fail(429, "plan_send_limit", `You've used the ${plan.monthlySends} sends included in ${TIER_LABEL[tier]} for this 30-day period.`);
+      ? fail(402, "NO_CREDITS", `You've used the free plan's ${plan.monthlySends} sends for this 30-day period. Upgrade for more, or send it from your own phone.`, { feature: "outbound" })
+      : fail(429, "plan_send_limit", `You've used the ${plan.monthlySends} sends included in ${TIER_LABEL[tier]} for this 30-day period.${upgradeHint(tier)}`);
   }
   const t0 = Date.now();
   try {

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { FirstGoalPicker } from "@/components/first-goal-picker";
-import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { DEAL_SUITE_HIDDEN, CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { OUTBOUND_ALLOWANCE_DEFAULTS } from "@shared/outbound-plans";
 import type { Audience } from "@shared/audience";
 import { cn } from "@/lib/utils";
@@ -188,7 +188,7 @@ export default function OnboardingPage() {
       </header>
 
       <main className="relative flex flex-1 items-start justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-[560px] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <div className={CLIENT_FINDER_HIDDEN ? "w-full max-w-[560px]" : "w-full max-w-[560px] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-10"}>
         <motion.form
           onSubmit={submit}
           noValidate
@@ -200,14 +200,14 @@ export default function OnboardingPage() {
         >
           <motion.div {...motionProps} className="text-center">
             {/* Phones: the two helpers greet them (the laptop shows them in the panel beside the form instead). */}
-            <span className="mx-auto flex w-fit -space-x-3 lg:hidden" aria-hidden>{SHOWN_BOTS.map((b) => <Mascot key={b} bot={b} size={60} className="rounded-full ring-4 ring-background" eager />)}</span>
+            {!CLIENT_FINDER_HIDDEN && <span className="mx-auto flex w-fit -space-x-3 lg:hidden" aria-hidden>{SHOWN_BOTS.map((b) => <Mascot key={b} bot={b} size={60} className="rounded-full ring-4 ring-background" eager />)}</span>}
             <span className="mx-auto hidden h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-lg shadow-emerald-600/30 lg:flex" aria-hidden>
               {firstName ? firstName[0]!.toUpperCase() : <Sparkles className="h-6 w-6" />}
             </span>
             <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-balance text-3xl font-bold tracking-tight outline-none">
               {firstName ? `Welcome, ${firstName}` : "Welcome to DealInSec"}
             </h1>
-            <p className="mt-2 text-muted-foreground">One quick screen, then DealInSec gets to work for you.</p>
+            <p className="mt-2 text-muted-foreground">{CLIENT_FINDER_HIDDEN ? "One quick step. Then send your first quote link." : "One quick screen, then DealInSec gets to work for you."}</p>
           </motion.div>
 
           <div className="relative mt-7 overflow-hidden rounded-3xl border border-border/70 bg-card/95 p-6 shadow-2xl shadow-emerald-950/10 ring-1 ring-emerald-500/10 backdrop-blur sm:p-7">
@@ -270,24 +270,28 @@ export default function OnboardingPage() {
 
               <motion.div {...motionProps}>
                 <Button type="submit" disabled={isLoading} className="gradient-btn dis-cta-shine relative h-12 w-full overflow-hidden text-base font-bold text-white shadow-lg shadow-emerald-600/25" data-testid="button-complete-profile">
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Saving" /> : <>{destination === "find_clients" && <Radar className="mr-2 h-5 w-5" aria-hidden />}{GO_LABEL[destination]}<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></>}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Saving" /> : CLIENT_FINDER_HIDDEN ? <>Make my first link<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></> : <>{destination === "find_clients" && <Radar className="mr-2 h-5 w-5" aria-hidden />}{GO_LABEL[destination]}<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></>}
                 </Button>
               </motion.div>
             </div>
           </div>
 
           <motion.ul {...motionProps} className="mt-5 grid gap-2 text-xs text-muted-foreground sm:grid-cols-3">
-            {[
+            {(CLIENT_FINDER_HIDDEN ? [
+              [ShieldCheck, "Money comes straight to you"],
+              [Sparkles, "Free, no card needed"],
+              [Check, "Phone, tax ID and bank only when a document needs them"],
+            ] : [
               [ShieldCheck, "Nothing is ever sent without you"],
               [Sparkles, `Your first ${OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlyProspects} researched leads are free`],
               [Check, "Phone, tax ID and bank only when a document needs them"],
-            ].map(([Icon, text]) => {
+            ]).map(([Icon, text]) => {
               const I = Icon as typeof Check;
               return <li key={text as string} className="flex items-start gap-1.5"><I className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />{text as string}</li>;
             })}
           </motion.ul>
         </motion.form>
-        <WhatYouGet />
+        {!CLIENT_FINDER_HIDDEN && <WhatYouGet />}
         </div>
       </main>
 

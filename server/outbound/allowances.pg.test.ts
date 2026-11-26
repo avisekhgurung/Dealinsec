@@ -82,6 +82,57 @@ describe.skipIf(!URL_ || !loopback(URL_))("plan allowances and the spend ceiling
     expect(await start(3)).toBe(1);
   });
 
+  it("researched leads are one count: searches, companies researched one by one, and map-listing websites, each company once", async () => {
+    const o = org(), since = new Date(Date.now() - 30 * DAY);
+    const run = async (mode: string, counters: object, quantity = 5) => {
+      const id = `pr_${randomUUID()}`;
+      await q.query(`INSERT INTO prospect_runs (id, organization_id, created_by_user, request, icp, quantity, status, stage, idem_key, mode, counters, created_at, updated_at) VALUES ($1, $2, 'u', 'x', '{}', $3, 'done', 'done', $1, $4, $5, now() - interval '2 days', now())`, [id, o, quantity, mode, JSON.stringify(counters)]);
+      return id;
+    };
+    const company = async (runId: string, code: string | null, researchedDaysAgo: number | null) => {
+      const d = `${randomBytes(5).toString("hex")}.test`;
+      const { rows: [p] } = await q.query(`INSERT INTO prospects (organization_id, domain, name, website, status, researched_at, created_at, updated_at) VALUES ($1, $2, $2, $2, 'verified', $3, now(), now()) RETURNING id`, [o, d, researchedDaysAgo === null ? null : new Date(Date.now() - researchedDaysAgo * DAY).toISOString()]);
+      await q.query(`INSERT INTO prospect_run_items (run_id, organization_id, prospect_id, stage, error_code, updated_at) VALUES ($1, $2, $3, 'done', $4, now())`, [runId, o, p.id, code]);
+      return p.id as number;
+    };
+    const used = () => outbound.outboundStore.prospectsHeldSince(o, since);
+    const list = await run("list", { searched: 3, researched: 0 });
+    await company(list, "not_researched", null);
+    expect(await used()).toBe(0);                                              // found, not researched
+    const listed = await company(list, "not_researched", 1);
+    expect(await used()).toBe(1);                                              // researched by hand from a list
+    await company(list, "not_researched", 31);
+    expect(await used()).toBe(1);                                              // outside the window
+    const deep = await run("deep", { searched: 3, researched: 2 });
+    await company(deep, null, 1); await company(deep, null, 1);
+    expect(await used()).toBe(3);                                              // two researched by the search, counted by the search
+    await company(deep, "not_researched", 1);
+    expect(await used()).toBe(4);                                              // left over from the search, researched by hand
+    await q.query(`INSERT INTO prospect_run_items (run_id, organization_id, prospect_id, stage, updated_at) VALUES ($1, $2, $3, 'done', now())`, [deep, o, listed]);
+    expect(await used()).toBe(3);                                              // the search now covers the listed one: once, not twice
+    await run("deep", { searched: 0, researched: 4 });
+    expect(await used()).toBe(7);                                              // map-listing websites: no web search, still researched
+    const start = (quantity: number) => outbound.outboundStore.createRun({ id: `pr_${randomUUID()}`, orgId: o, userId: "u", by: "user", request: "x", icp: {}, quantity, idemKey: randomUUID(), queries: [], now: new Date(), limits: [], prospects: { since, max: 8 } });
+    expect((await start(5)).quantity).toBe(1);                                 // trimmed to what is really left
+    await expect(start(1)).rejects.toBeInstanceOf(outbound.RunLimitReached);
+    for (const t of ["prospect_run_items", "prospects"]) await q.query(`DELETE FROM ${t} WHERE organization_id = $1`, [o]);
+  });
+
+  it("saved leads: concurrent saves and a restore can't pass the cap together; no cap means no limit", async () => {
+    const o = org();
+    const { leadsStore } = await import("../leads/store");
+    const { LeadCapError } = await import("../leads/types");
+    const lead = () => ({ ownerUserId: "u", companyName: `C ${randomBytes(4).toString("hex")}`, source: "manual", currency: "INR" }) as any;
+    const out = await Promise.all(Array.from({ length: 9 }, () => leadsStore.insert(o, lead(), 4).then((l) => l.id, (e) => (e instanceof LeadCapError ? null : Promise.reject(e)))));
+    const saved = out.filter((x): x is number => x !== null);
+    expect(saved).toHaveLength(4);
+    await leadsStore.archive(o, saved[0]);
+    await leadsStore.insert(o, lead(), 4);
+    await expect(leadsStore.restore(o, saved[0], 4)).rejects.toBeInstanceOf(LeadCapError);
+    expect((await leadsStore.restore(o, saved[0], null))?.id).toBe(saved[0]);
+    await q.query(`DELETE FROM leads WHERE organization_id = $1`, [o]);
+  });
+
   it("AI drafts: concurrent saves can't pass the allowance; template follow-ups and other workspaces don't count", async () => {
     const [o, other] = [org(), org()];
     const allowance = { since: new Date(Date.now() - 30 * DAY), max: 2, prefix: "draft-" };

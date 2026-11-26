@@ -17,7 +17,7 @@ describe("a search blocked by the plan, and unblocked by purchased credits", () 
     expect(searchBlockedReason(usage())).toBeNull();
   });
   it("plan searches used up and no credits: only searching is blocked, with the free plan's upgrade wording", () => {
-    expect(searchBlockedReason(usage({ tier: "free", searches: al(3, 3) }))).toMatch(/used the free plan's 3 Client Radar searches.*Upgrade to Pro/);
+    expect(searchBlockedReason(usage({ tier: "free", searches: al(3, 3) }))).toMatch(/used the free plan's 3 Client Radar searches.*Upgrade for more/);
     expect(searchBlockedReason(usage({ searches: al(10, 10) }))).toMatch(/used the 10 searches included in Pro.*next one frees up/);
   });
   it("plan searches used up but purchased credits cover it: NOT blocked", () => {

@@ -152,7 +152,7 @@ function LiveSearch({ r, cards, elapsed }: { r: RunView | undefined; cards: Pros
 /** After the free leads: what Pro would research every month, from the plan's own numbers. Free plan only. */
 function UpgradeMoment({ found, shown }: { found: number; shown: number }) {
   const [, navigate] = useLocation();
-  const { proMonthlyPrice } = usePlanPrices();
+  const { starterMonthlyPrice, proMonthlyPrice } = usePlanPrices();
   const pro = OUTBOUND_ALLOWANCE_DEFAULTS.pro, free = OUTBOUND_ALLOWANCE_DEFAULTS.free;
   const each = perLeadRupees(proMonthlyPrice, pro.monthlyProspects);
   return (
@@ -170,7 +170,7 @@ function UpgradeMoment({ found, shown }: { found: number; shown: number }) {
         <Button onClick={() => { trackEvent("first_run_upgrade_click"); navigate("/pricing"); }} className="h-11 bg-white px-5 font-bold text-emerald-700 hover:bg-emerald-50" data-testid="start-upgrade-cta">
           Get Pro for ₹{proMonthlyPrice}/month<ArrowRight className="ml-1.5 h-4 w-4" />
         </Button>
-        <span className="text-xs text-emerald-100">Or keep going free: write to the leads above first.</span>
+        <span className="text-xs text-emerald-100">Starting out? Starter is ₹{starterMonthlyPrice}/month for up to {OUTBOUND_ALLOWANCE_DEFAULTS.starter.monthlyProspects} researched leads. Or keep going free: write to the leads above first.</span>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 // The full outreach suite (shared/flags.ts OUTREACH_SUITE_HIDDEN = false) is what this file pins, whatever the flag says
 // today; shared/outreach-hand-over.test.ts pins the hand-over shape.
-vi.mock("./flags", async (orig) => ({ ...(await orig() as object), OUTREACH_SUITE_HIDDEN: false }));
+vi.mock("./flags", async (orig) => ({ ...(await orig() as object), OUTREACH_SUITE_HIDDEN: false, CLIENT_FINDER_HIDDEN: false }));
 import {
   FIRST_GOALS, FIRST_GOAL_META, checklistFor, checklistState, destinationFor, isFirstGoal,
   type ChecklistAccess, type Facts,

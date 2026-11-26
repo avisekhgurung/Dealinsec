@@ -74,3 +74,21 @@ export const SOCIAL_INTENT_HIDDEN = true;
  * it. Marketing copy is written by hand and was edited alongside this flag, not by it.
  */
 export const AI_TEAM_TRIMMED = true;
+
+/**
+ * CLIENT_FINDER_HIDDEN (26 Nov 2026, founder's decision): DealInSec is the ONE LINK that turns a client's "yes" into
+ * a signed agreement and a paid advance (shared/deal-link.ts). Finding clients is out of the product.
+ *
+ * Why: in ten weeks of finding-first DealInSec, no one paid, the founder no longer believed in it, and every search
+ * cost money (Maps, AI drafts, contact lookups) in the most crowded corner of the market. Research pointed the same
+ * way three times: what freelancers feel is "work started on a WhatsApp yes, then the client paid late or never".
+ *
+ * While true:
+ *   - Navigation is the deal side only: Home, Deals, Quotations, Agreements, Invoices (+ Profile, Settings).
+ *     Client Radar, Leads and the AI helpers leave both bars, and their pages send people to Home.
+ *   - Sign-up lands on the quick "New deal" (/deals/new), not the first search (/start).
+ *   - The landing page, the pricing page and the product facts lead with the one link.
+ *
+ * Hidden, not deleted: tables, endpoints, components and the search pipeline stay; `false` restores the finding side.
+ */
+export const CLIENT_FINDER_HIDDEN = true;

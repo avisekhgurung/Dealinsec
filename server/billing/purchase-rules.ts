@@ -2,7 +2,7 @@
  * The rules for buying DealInSec itself (Razorpay, one-time orders, India only), kept pure so they can be tested:
  * which plans can still be bought, whether a paid order may grant its plan, and whether a refund takes the plan back.
  *
- * One subscription: DealInSec Pro, paid monthly. Pro Annual and Deal Boost are no longer sold (orders already
+ * Three monthly plans: Starter, Pro and Agency. Pro Annual and Deal Boost are no longer sold (orders already
  * completed keep everything they bought; their refund path still works), and extra team seats are an add-on for Pro.
  * Credit packs (extra Client Radar searches / AI drafts) are bought independently of the plan, one-time, never renewing.
  *
@@ -12,7 +12,7 @@
  * be paid at the old price weeks later.
  */
 
-export type Sku = "pro_monthly" | "agency_monthly" | "extra_seat" | "credit_pack";
+export type Sku = "starter_monthly" | "pro_monthly" | "agency_monthly" | "extra_seat" | "credit_pack";
 export type RetiredSku = "pro_yearly" | "deal_boost";
 
 /** How long after creation an order may still be paid and granted. Checkout completes in minutes. */
@@ -26,11 +26,15 @@ export type SkuDecision =
  *  `hasAgency` their active Agency plan, which a Pro purchase must not silently downgrade. */
 export function resolveSku(body: { plan?: unknown; credits?: unknown } | null | undefined, hasPro: boolean, hasAgency = false): SkuDecision {
   const plan = body?.plan;
+  if (plan === "starter_monthly") {
+    // Starter sits below Pro: bought on top of Pro or Agency it would only be a confusing way to lose them.
+    if (hasPro || hasAgency) return { ok: false, status: 409, code: "PLAN_CONFLICT", error: "Your workspace already has a plan that includes everything in Starter. You can buy Starter once that plan ends." };
+    return { ok: true, sku: "starter_monthly" };
+  }
   if (plan === "pro_monthly") {
-    // activateProPlan sets the plan column outright, so buying Pro mid-Agency would relabel the Agency days already
-    // paid for as Pro — and a refund of that Pro order would not put Agency back. Refused instead; renewing Agency
-    // (agency_monthly) extends it, and Pro can be bought the day Agency ends.
-    if (hasAgency) return { ok: false, status: 409, code: "PLAN_CONFLICT", error: "Your workspace is on the Agency plan. Buying Pro now would replace Agency time you've already paid for — renew Agency instead, or buy Pro once Agency ends." };
+    // Bought mid-Agency, a Pro month would only add a few Agency days (its value, plan-terms.ts), which nobody choosing
+    // Pro means. Refused instead; renewing Agency (agency_monthly) extends it, and Pro can be bought the day Agency ends.
+    if (hasAgency) return { ok: false, status: 409, code: "PLAN_CONFLICT", error: "Your workspace is on the Agency plan. Renew Agency instead, or buy Pro once Agency ends." };
     return { ok: true, sku: "pro_monthly" };
   }
   if (plan === "agency_monthly") return { ok: true, sku: "agency_monthly" };

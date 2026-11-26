@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect , Component, type ReactNode} from "react";
 import { Switch, Route, Redirect } from "wouter";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { queryClient, apiRequest } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -50,6 +51,8 @@ const StartPage               = lazy(() => import("@/pages/start"));
 const LeadDetailsPage         = lazy(() => import("@/pages/lead-details"));
 const OutreachStudioPage      = lazy(() => import("@/pages/outreach-studio"));
 const CreateDealPage          = lazy(() => import("@/pages/create-deal"));
+const NewDealPage             = lazy(() => import("@/pages/new-deal"));
+const DealHomePage            = lazy(() => import("@/pages/deal-home"));
 const EditDealPage            = lazy(() => import("@/pages/edit-deal"));
 const DealDetailsPage         = lazy(() => import("@/pages/deal-details"));
 const QuotePreviewPage        = lazy(() => import("@/pages/quote-preview"));
@@ -239,18 +242,35 @@ function Router() {
             <Route path="/auth"><Redirect to={home} /></Route>
             <Route path="/forgot-password"><Redirect to={home} /></Route>
             <Route path="/reset-password"><Redirect to={home} /></Route>
-            <Route path="/dashboard" component={DashboardPage} />
+            <Route path="/dashboard" component={CLIENT_FINDER_HIDDEN ? DealHomePage : DashboardPage} />
             {/* Hidden while Agent mode is off (The Nest is the AI surface); only a definite "off" bounces a deep link. */}
             <Route path="/agent/:id?">{agentOn === false ? <Redirect to="/dashboard" /> : <AgentPage />}</Route>
-            <Route path="/ai-league" component={AiLeaguePage} />
-            <Route path="/ai-league/:bot" component={AiLeaguePage} />
-            <Route path="/start" component={StartPage} />
-            <Route path="/outbound" component={OutboundPage} />
-            <Route path="/leads" component={LeadsPage} />
-            <Route path="/leads/:id/outreach" component={OutreachStudioPage} />
-            <Route path="/leads/:id" component={LeadDetailsPage} />
+            {/* Finding clients is out of the product (shared/flags.ts CLIENT_FINDER_HIDDEN): its pages send people to
+                the quick New deal, so an old bookmark or email link never opens a paid search. */}
+            {CLIENT_FINDER_HIDDEN ? (
+              <>
+                <Route path="/ai-league"><Redirect to="/dashboard" /></Route>
+                <Route path="/ai-league/:bot"><Redirect to="/dashboard" /></Route>
+                <Route path="/start"><Redirect to="/deals/new" /></Route>
+                <Route path="/outbound"><Redirect to="/dashboard" /></Route>
+                <Route path="/leads"><Redirect to="/dashboard" /></Route>
+                <Route path="/leads/:id/outreach"><Redirect to="/dashboard" /></Route>
+                <Route path="/leads/:id"><Redirect to="/dashboard" /></Route>
+              </>
+            ) : (
+              <>
+                <Route path="/ai-league" component={AiLeaguePage} />
+                <Route path="/ai-league/:bot" component={AiLeaguePage} />
+                <Route path="/start" component={StartPage} />
+                <Route path="/outbound" component={OutboundPage} />
+                <Route path="/leads" component={LeadsPage} />
+                <Route path="/leads/:id/outreach" component={OutreachStudioPage} />
+                <Route path="/leads/:id" component={LeadDetailsPage} />
+              </>
+            )}
             <Route path="/deals" component={DealsPage} />
-            <Route path="/deals/new" component={CreateDealPage} />
+            <Route path="/deals/new/full" component={CreateDealPage} />
+            <Route path="/deals/new" component={NewDealPage} />
             <Route path="/deals/import" component={DealsImportPage} />
             <Route path="/deals/:id/quote" component={QuotePreviewPage} />
             <Route path="/deals/:id/edit" component={EditDealPage} />
@@ -268,7 +288,7 @@ function Router() {
             <Route path="/wallet" component={WalletPage} />
             <Route path="/admin/credits" component={AdminCreditsPage} />
             <Route path="/invite/:token" component={AcceptInvitePage} />
-            <Route path="/pricing" component={PricingPage} />
+            <Route path="/pricing">{CLIENT_FINDER_HIDDEN ? <Redirect to="/dashboard" /> : <PricingPage />}</Route>
             <Route path="/pitch" component={PitchPage} />
             <Route path="/terms" component={TermsPage} />
             <Route path="/privacy" component={PrivacyPage} />

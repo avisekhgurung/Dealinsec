@@ -29,7 +29,7 @@ import { dailyContactLimit, dailyOutsideLimit, dailyRunLimit, dailySearchLimit, 
 import { workspaceCeilingMicroUsd } from "../billing/spend-ceiling";
 import { billingConfig } from "../billing/config-cache";
 import { outboundTier } from "./plan";
-import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, isRunMode, type RunMode } from "@shared/outbound-plans";
+import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, isRunMode, type RunMode, upgradeHint } from "@shared/outbound-plans";
 import { outboundRunner } from "./runner";
 import { costMicroUsd } from "./providers";
 
@@ -144,11 +144,11 @@ export async function startRun(user: Who, raw: { request?: unknown; icp?: unknow
   const limitReached = (i: number) => i === 0 || i === limits.length
     ? tier === "free"
       ? fail(402, "NO_CREDITS", i === 0
-        ? `You've used the free plan's ${monthly} ${what} for this 30-day period. Upgrade to Pro for more.${topUp}`
-        : `You've used the free plan's ${allowance.monthlyProspects} researched prospects for this 30-day period. Upgrade to Pro for more.${topUp}`, extra)
+        ? `You've used the free plan's ${monthly} ${what} for this 30-day period. Upgrade for more.${topUp}`
+        : `You've used the free plan's ${allowance.monthlyProspects} researched prospects for this 30-day period. Upgrade for more.${topUp}`, extra)
       : fail(429, "monthly_limit", i === 0
-        ? `You've used the ${monthly} ${what} included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier ones pass 30 days.${topUp}`
-        : `You've used the ${allowance.monthlyProspects} researched prospects included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier searches pass 30 days.${topUp}`, credit ? { topUp: "search" } : undefined)
+        ? `You've used the ${monthly} ${what} included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier ones pass 30 days.${upgradeHint(tier)}${topUp}`
+        : `You've used the ${allowance.monthlyProspects} researched prospects included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier searches pass 30 days.${upgradeHint(tier)}${topUp}`, credit ? { topUp: "search" } : undefined)
     : fail(429, "daily_limit", `You've started today's ${dailyRunLimit(orgId)} prospect searches. Try again tomorrow.`);
   // A quick answer before the insert: full plan windows are fine while the purchased credits can pay. createRun decides
   // for real, under the per-workspace lock, so this never lets anything past what it would.
@@ -237,6 +237,11 @@ export interface ProspectCard {
   contact: "verified" | "public" | "none";
   /** Who is likely to read the best address on their site (shared/site-emails.ts mailboxKind); null = no address, or only a form. */
   inbox: MailboxKind | null;
+  /**
+   * Who to contact and how, for the lead list: the best named person (a decision-maker first), the best address (a named
+   * person's own when one was published or verified, otherwise the company's most personal one) and the phone on their site.
+   */
+  reach: { person: { name: string; title: string | null } | null; email: string | null; emailKind: "person" | MailboxKind | null; phone: string | null };
   /** Deterministic observations from their home page's markup (shared/site-signals.ts): hints, never proof of need. */
   siteSignals: string[];
   /** Types of its confirmed signals that are not over a year old: what a saved profile's buying signals are checked against (shared/acquisition-profile.ts profileMatch). */
@@ -293,6 +298,22 @@ function bestMailbox(fs: ProspectFindingRow[]): MailboxKind | null {
   return MAILBOX_ORDER.find((k) => kinds.includes(k)) ?? null;
 }
 
+/** The lead list's contact line (ProspectCard.reach), from confirmed findings only. */
+function reachOf(fs: ProspectFindingRow[], person: ProspectFindingRow | null): ProspectCard["reach"] {
+  const meta = (f: ProspectFindingRow | null) => ((f?.meta ?? {}) as Record<string, unknown>);
+  const withEmail = bestPerson(fs.filter((f) => f.kind === "decision_maker" && typeof meta(f).email === "string" && usableEmailStatus(meta(f).emailStatus)));
+  const who = withEmail ?? person;
+  const name = typeof meta(who).name === "string" ? String(meta(who).name) : null;
+  const mails = fs.filter((f) => f.kind === "fact" && f.type === "business_email" && f.status === "confirmed").map((f) => ({ address: f.value, kind: mailboxKind(f.value) }));
+  const company = MAILBOX_ORDER.map((k) => mails.find((m) => m.kind === k)).find(Boolean) ?? null;
+  return {
+    person: name ? { name, title: typeof meta(who).title === "string" ? String(meta(who).title) : null } : null,
+    email: withEmail ? String(meta(withEmail).email) : company?.address ?? null,
+    emailKind: withEmail ? "person" : company?.kind ?? null,
+    phone: fs.find((f) => f.kind === "fact" && f.type === "business_phone" && f.status === "confirmed")?.value ?? null,
+  };
+}
+
 export function prospectCard(p: ProspectRow, fs: ProspectFindingRow[], now: Date, item?: { id: number; stage: string; errorCode: string | null }): ProspectCard {
   const prof = (p.profile ?? {}) as Record<string, { value: string } | undefined>;
   const reason = (item?.stage === "rejected" ? item.errorCode : p.status === "rejected" ? p.rejectReason : null) as RejectReason | null;
@@ -312,6 +333,7 @@ export function prospectCard(p: ProspectRow, fs: ProspectFindingRow[], now: Date
     contact: fs.some((f) => hasVerifiedEmail(likeOf(f))) ? "verified"
       : fs.some((f) => (f.kind === "fact" && f.type === "business_email" && f.status === "confirmed") || isContactFormRoute(likeOf(f))) ? "public" : "none",
     inbox: bestMailbox(fs),
+    reach: reachOf(fs, person),
     siteSignals: fs.filter((f) => f.kind === "fact" && f.type === "site_signal").map((f) => f.value),
     signalTypes: Array.from(new Set(fs.filter((f) => f.kind === "signal" && f.status === "confirmed" && isSignalType(f.type) && signalDating(likeOf(f), now).band !== "stale").map((f) => f.type))),
   };
@@ -424,6 +446,22 @@ async function runFor(orgId: string, prospectId: number, runId: unknown, deps: P
   return items.some((i) => i.prospectId === prospectId) ? run : null;
 }
 
+/** Companies being researched on demand right now, per workspace: each holds a slot until its result is stored, so several
+ *  asked for at once can't all take the last one. One check at a time per workspace. */
+const researching = new Map<string, Set<number>>();
+const slotChecks = new Map<string, Promise<unknown>>();
+async function claimResearchSlot(orgId: string, id: number, used: () => Promise<number>, max: number): Promise<(() => void) | "busy" | null> {
+  const check = (slotChecks.get(orgId) ?? Promise.resolve()).catch(() => {}).then(async () => {
+    const mine = researching.get(orgId) ?? new Set<number>();
+    if (mine.has(id)) return "busy" as const;
+    if ((await used()) + mine.size >= max) return null;
+    researching.set(orgId, mine.add(id));
+    return () => { mine.delete(id); if (!mine.size) researching.delete(orgId); };
+  });
+  slotChecks.set(orgId, check);
+  try { return await check; } finally { if (slotChecks.get(orgId) === check) slotChecks.delete(orgId); }
+}
+
 /** Research a prospect again, now, ignoring the cache (the person asked). Synchronous: one page set, one model call. */
 export async function researchProspect(user: Who, id: number, runId: unknown, d: Partial<PipelineDeps> = {}): Promise<Result<{ brief: ProspectBrief }>> {
   const deps = { ...pipelineDeps(), ...d };
@@ -436,19 +474,21 @@ export async function researchProspect(user: Who, id: number, runId: unknown, d:
   if (p.status === "rejected") return fail(409, "rejected", `This company was set aside: ${REJECT_LABEL[(p.rejectReason ?? "failed") as RejectReason] ?? "it couldn't be checked"}.`);
   const run = await runFor(orgId, id, runId, deps);
   if (!run) return fail(404, "not_found", "Open this company from one of your searches to research it.");
-  // A deep run reserved its companies when it started; a bulk list reserved nothing (its companies are
-  // "not researched"). So the FIRST research of a list company spends one researched-companies slot here —
-  // without this, three list sweeps quietly out-researched the whole monthly allowance.
-  if (run.mode === "list" && !p.researchedAt) {
+  // The FIRST research of a company nobody researched yet — from a bulk list, or left over from a search — spends one
+  // researched-leads slot, the same count a search is held to. Researching it again later is free.
+  let release = () => {};
+  if (!p.researchedAt) {
     const tier = await outboundTier(user);
     const plan = outboundAllowance(tier);
     const since = new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * DAY);
-    const used = (await deps.store.prospectsHeldSince(orgId, since)) + (await deps.store.listResearchedSince(orgId, since));
-    if (used >= plan.monthlyProspects) {
+    const slot = await claimResearchSlot(orgId, id, () => deps.store.prospectsHeldSince(orgId, since), plan.monthlyProspects);
+    if (slot === "busy") return fail(409, "researching", "This company is being researched now. Open it again in a moment.");
+    if (!slot) {
       return tier === "free"
-        ? fail(402, "NO_CREDITS", `You've researched the free plan's ${plan.monthlyProspects} companies for this 30-day period. Upgrade to Pro for more.`, { feature: "outbound" })
-        : fail(429, "prospect_allowance", `You've researched the ${plan.monthlyProspects} companies included in your plan for this 30-day period. More free up as earlier research passes 30 days.`);
+        ? fail(402, "NO_CREDITS", `You've researched the free plan's ${plan.monthlyProspects} companies for this 30-day period. Upgrade for more.`, { feature: "outbound" })
+        : fail(429, "prospect_allowance", `You've researched the ${plan.monthlyProspects} companies included in your plan for this 30-day period. More free up as earlier research passes 30 days.${upgradeHint(tier)}`);
     }
+    release = slot;
   }
   const icp = run.icp as Icp;
   const ctxRun = { id: run.id, organizationId: orgId, createdByUser: user.id };
@@ -463,6 +503,8 @@ export async function researchProspect(user: Who, id: number, runId: unknown, d:
     if (f) return f;
     agentLog("error", { errorType: (e as Error)?.name ?? "Error", where: "outbound_research" });
     return fail(502, "model_unavailable", "The research didn't finish. Try again in a moment.");
+  } finally {
+    release();
   }
   return getProspect(user, id, d);
 }

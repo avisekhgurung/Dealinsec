@@ -28,6 +28,7 @@ import { searchDiagnosticsDir } from "../../outbound/search-diagnostics";
 import { mkdtempSync, readFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { outboundAllowance } from "../../outbound/limits";
 import { addToLeads, cancelRun, findContacts, generateAngle, getProspect, getRun, listRuns, parseIcp, prospectCard, researchProspect, setProspectFeedback, startRun } from "../../outbound/service";
 import { LeaseLost, MAX_TOKENS, clearPageCache, enrichOne, pipelineDeps, researchOne, stepRun, type PipelineDeps } from "../../outbound/pipeline";
 import { outboundWorkflow } from "../../outbound/runner";
@@ -1332,6 +1333,26 @@ describe("on demand: research, contacts, angle", () => {
     expect(r.ok).toBe(true);
     expect(calls.signals).toBe(before + 1);
     expect(world().outbound.findings.filter((f) => f.prospectId === nw.id && f.kind === "signal")).toHaveLength(2); // replaced, not duplicated
+  });
+  it("the first research of a company spends a researched lead wherever it was found, and asked for at once only one takes the last", async () => {
+    const id = await start(); await drive(id);
+    const run = world().outbound.runs.find((r) => r.id === id)!;
+    const [a, b] = world().outbound.prospects.filter((p) => p.status !== "rejected");
+    const held = (n: number) => { const d = deps(); return { ...d, store: { ...(d.store as any), prospectsHeldSince: async () => n } } as any; };
+    const max = outboundAllowance("pro").monthlyProspects;
+    for (const mode of ["deep", "list"] as const) {
+      run.mode = mode;
+      a.researchedAt = null;
+      expect(await researchProspect(user(), a.id, id, held(max))).toMatchObject({ ok: false, status: 429, code: "prospect_allowance" });
+      a.researchedAt = new Date();
+      expect((await researchProspect(user(), a.id, id, held(max))).ok).toBe(true);       // researching it again is free
+    }
+    a.researchedAt = null; if (b) b.researchedAt = null;
+    const both = await Promise.all([researchProspect(user(), a.id, id, held(max - 1)), researchProspect(user(), (b ?? a).id, id, held(max - 1))]);
+    expect(both.filter((r) => r.ok)).toHaveLength(1);
+    expect(both.find((r) => !r.ok)).toMatchObject({ code: b ? "prospect_allowance" : "researching" });
+    // The slot is given back afterwards: the next one can go.
+    if (b) { const other = both[0].ok ? b : a; expect((await researchProspect(user(), other.id, id, held(max - 1))).ok).toBe(true); }
   });
   it("contacts come only from a connected provider, stay inferred, keep the provider's own email status", async () => {
     const id = await start(); await drive(id);

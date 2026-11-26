@@ -102,6 +102,7 @@ describe("one price everywhere", () => {
     expect(PRICING.proMonthlyInr).toBe(GLOBAL_PLANS.INR.monthly!.amount);
     const hook = read("client/src/hooks/use-plan-prices.ts");
     expect(hook).toContain(`proMonthlyPrice: ${PRICING.proMonthlyInr},`);
+    expect(hook).toContain(`starterMonthlyPrice: ${PRICING.starterMonthlyInr},`);
     // The trial gets Pro's AI allowance; free is smaller.
     expect(OUTBOUND_ALLOWANCE_DEFAULTS.trial.monthlySearches).toBeLessThanOrEqual(OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlySearches);
     expect(OUTBOUND_ALLOWANCE_DEFAULTS.free.monthlySearches).toBeLessThan(OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlySearches);

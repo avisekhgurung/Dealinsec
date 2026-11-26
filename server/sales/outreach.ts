@@ -64,7 +64,7 @@ import { DraftAllowanceReached, DraftExists, messageStore, messagesTablesReady, 
 import { AI_DRAFT_VERSION_PREFIX, outboundTier } from "../outbound/plan";
 import { creditSpec, creditsCover } from "../billing/credit-gate";
 import { outboundAllowance } from "../outbound/limits";
-import { OUTBOUND_WINDOW_DAYS, TIER_LABEL } from "@shared/outbound-plans";
+import { OUTBOUND_WINDOW_DAYS, TIER_LABEL, upgradeHint } from "@shared/outbound-plans";
 import { researchStore, salesTablesReady } from "./research-store";
 
 export interface OutreachDeps {
@@ -373,8 +373,8 @@ async function prepareDraft(user: Who, leadId: number, opts: DraftOpts, deps: Ou
   const plan = outboundAllowance(tier);
   const allowance = { since: new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * 86_400_000), max: plan.monthlyDrafts, prefix: AI_DRAFT_VERSION_PREFIX, credit: creditSpec("draft") };
   const draftLimit = () => tier === "free"
-    ? fail(402, "NO_CREDITS", `You've used the free plan's ${plan.monthlyDrafts} AI drafts for this 30-day period. Upgrade to Pro for more, buy extra AI drafts, or write this message yourself.`, { feature: "outbound", topUp: "draft" })
-    : fail(429, "draft_allowance", `You've used the ${plan.monthlyDrafts} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier drafts pass 30 days; you can buy extra AI drafts or write this message yourself.`, { topUp: "draft" });
+    ? fail(402, "NO_CREDITS", `You've used the free plan's ${plan.monthlyDrafts} AI drafts for this 30-day period. Upgrade for more, buy extra AI drafts, or write this message yourself.`, { feature: "outbound", topUp: "draft" })
+    : fail(429, "draft_allowance", `You've used the ${plan.monthlyDrafts} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period. More become available as earlier drafts pass 30 days; you can buy extra AI drafts or write this message yourself.${upgradeHint(tier)}`, { topUp: "draft" });
   // Over the plan's window is fine while purchased draft credits can pay (the store spends one with the insert).
   if ((await deps.store.countAiDrafts(orgId, allowance.since, allowance.prefix)) >= allowance.max && !(await creditsCover(orgId, "draft", deps.now()))) return draftLimit();
 
@@ -1259,7 +1259,7 @@ export async function answerReply(user: Who, leadId: number, raw: unknown, d: Pa
   const allowance = { since: new Date(deps.now().getTime() - OUTBOUND_WINDOW_DAYS * 86_400_000), max: plan.monthlyDrafts, prefix: AI_DRAFT_VERSION_PREFIX, credit: creditSpec("draft") };
   const draftLimit = () => tier === "free"
     ? { code: "NO_CREDITS", message: `You've used the free plan's ${plan.monthlyDrafts} AI drafts for this 30-day period. Their reply is recorded. Write your answer yourself, upgrade to Pro, or buy extra AI drafts.`, topUp: "draft" }
-    : { code: "draft_allowance", message: `You've used the ${plan.monthlyDrafts} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period. Their reply is recorded. Write your answer yourself, or buy extra AI drafts.`, topUp: "draft" };
+    : { code: "draft_allowance", message: `You've used the ${plan.monthlyDrafts} AI drafts included in ${TIER_LABEL[tier]} for this 30-day period. Their reply is recorded. Write your answer yourself, or buy extra AI drafts.${upgradeHint(tier)}`, topUp: "draft" };
   if ((await deps.store.countAiDrafts(orgId, allowance.since, allowance.prefix)) >= allowance.max && !(await creditsCover(orgId, "draft", deps.now()))) return problem(draftLimit());
   try { await assertWithinCap("draft", orgId); }
   catch (e) { const cf = capFail(e); if (cf) return problem(cf); throw e; }

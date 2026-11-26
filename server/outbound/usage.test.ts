@@ -36,7 +36,7 @@ describe("Client Radar usage: the plan's 30-day allowance (one credit = one sear
 
   it("each plan shows its own allowances, the most companies a search may look for, and the spend share", async () => {
     const free = (n: number) => ({ used: 0, limit: n, remaining: n, nextFreesAt: null });
-    for (const [tier, limit, maxCompanies, label, prospects, drafts, sends, lists] of [["free", 1, 10, "Free plan", 3, 3, 3, 1], ["trial", 20, 10, "Pro trial", 50, 50, 10, 30], ["pro", 20, 10, "Pro", 50, 50, 10, 30], ["agency", 60, 10, "Agency", 200, 200, 30, 60]] as const) {
+    for (const [tier, limit, maxCompanies, label, prospects, drafts, sends, lists] of [["free", 1, 10, "Free plan", 3, 3, 3, 1], ["starter", 5, 10, "Starter", 15, 15, 15, 5], ["trial", 20, 10, "Pro trial", 50, 50, 50, 30], ["pro", 20, 10, "Pro", 50, 50, 50, 30], ["agency", 60, 10, "Agency", 200, 200, 200, 60]] as const) {
       const u = ok(await outboundUsage(ana, deps({ tier: async () => tier }).d));
       expect(u.plan).toEqual({ tier, label, searches: free(limit), maxCompanies, windowDays: 30, prospects: free(prospects), drafts: free(drafts), sends: free(sends), lists: free(lists), spendPercent: 0 });
     }
@@ -64,7 +64,7 @@ describe("Client Radar usage: the plan's 30-day allowance (one credit = one sear
     const u = ok(await outboundUsage(ana, deps({ prospectsHeld: async () => 37, aiDrafts: async () => 10, gmailSends: async () => 4, workspaceSpend: async () => 750_000 }).d));
     expect(u.plan.prospects).toMatchObject({ used: 37, limit: 50, remaining: 13 });
     expect(u.plan.drafts).toMatchObject({ used: 10, limit: 50, remaining: 40 });
-    expect(u.plan.sends).toMatchObject({ used: 4, limit: 10, remaining: 6 });
+    expect(u.plan.sends).toMatchObject({ used: 4, limit: 50, remaining: 46 });
     expect(u.plan.spendPercent).toBe(30); // $0.75 of the $2.50 default
     const unknown = ok(await outboundUsage(ana, deps({ aiDrafts: async () => { throw new Error("db"); } }).d));
     expect(unknown.plan.drafts).toBeNull(); // couldn't be counted: unknown, never "plenty left"

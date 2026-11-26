@@ -8,15 +8,16 @@
  * Model calls have their own per-task allowances (SALES_DAILY_<TASK>_LIMIT, shared/llm-cost.ts).
  *
  * Per plan, over a rolling 30 days (shared/outbound-plans.ts says exactly what each one counts):
- * (_TRIAL mirrors _PRO; defaults are FREE / PRO / AGENCY from shared/outbound-plans.ts, the 20 Nov 2026 repricing)
+ * (_TRIAL mirrors _PRO; each also takes _STARTER, defaults 5 / 5 / 5 / 10 / 15 / 15 / 5; the rest are FREE / PRO / AGENCY from shared/outbound-plans.ts, the 20 Nov 2026 repricing)
  *   OUTBOUND_MONTHLY_SEARCHES_FREE / _PRO / _AGENCY   searches                         (defaults 1 / 20 / 60)
  *   OUTBOUND_MONTHLY_LISTS_FREE / _PRO / _AGENCY      bulk list sweeps                 (defaults 1 / 30 / 60)
  *   SOCIAL_MONTHLY_SCANS_FREE / _PRO / _AGENCY        Social Intent scans              (defaults 1 / 30 / 60)
  *   OUTBOUND_MAX_COMPANIES_FREE / _PRO / _AGENCY      companies one search may look for (defaults 10 / 10 / 10)
  *   OUTBOUND_MONTHLY_PROSPECTS_FREE / _PRO / _AGENCY  researched prospects              (defaults 3 / 50 / 200)
  *   OUTBOUND_MONTHLY_DRAFTS_FREE / _PRO / _AGENCY     AI first-message drafts           (defaults 3 / 50 / 200)
- *   OUTBOUND_MONTHLY_SENDS_FREE / _PRO / _AGENCY      sends through a connected mailbox or the WhatsApp Cloud API, together (defaults 3 / 10 / 30)
+ *   OUTBOUND_MONTHLY_SENDS_FREE / _PRO / _AGENCY      sends through a connected mailbox or the WhatsApp Cloud API, together (defaults 3 / 50 / 200; Starter 15)
  *   WORKSPACE_MONTHLY_SPEND_USD                      model, provider and coworker-chat spend per workspace (default $2.50)
+ *   WORKSPACE_MONTHLY_SPEND_USD_AGENCY               the same on Agency (default $7.50), never below the one above
  *
  * UNLIMITED_ORG_IDS (server/unlimited.ts): workspaces with none of the per-workspace limits above (the founder's own).
  *
@@ -24,7 +25,7 @@
  *   OUTBOUND_GLOBAL_DAILY_SEARCHES search-provider calls                          (default 30: about 900 a month, inside Tavily's 1,000 free credits)
  *   LLM_GLOBAL_DAILY_SPEND_USD     model spend for every sales and outbound task  (default $1.00, shared/llm-cost.ts)
  */
-import { OUTBOUND_ALLOWANCE_DEFAULTS, WORKSPACE_MONTHLY_SPEND_USD_DEFAULT, type OutboundAllowance, type OutboundTier } from "@shared/outbound-plans";
+import { OUTBOUND_ALLOWANCE_DEFAULTS, WORKSPACE_MONTHLY_SPEND_USD_AGENCY_DEFAULT, WORKSPACE_MONTHLY_SPEND_USD_DEFAULT, type OutboundAllowance, type OutboundTier } from "@shared/outbound-plans";
 import { applyAllowanceOverrides } from "@shared/billing-config";
 import { billingConfig } from "../billing/config-cache";
 import { isUnlimitedOrg, UNLIMITED, UNLIMITED_SPEND_MICRO_USD } from "../unlimited";
@@ -51,11 +52,11 @@ export const dailyOutsideLimit = (orgId?: string | null) => (isUnlimitedOrg(orgI
 /**
  * A plan's Client Radar allowance. Precedence, highest first: the admin's override (billing_config, read from the
  * in-memory snapshot, server/billing/config-cache.ts), the plan's environment variable, the shared default. Only the
- * free and pro plans carry overrides; the unlimited grant and the legacy trial tier never do.
+ * free, starter and pro plans carry overrides; the unlimited grant and the legacy trial tier never do.
  */
 export function outboundAllowance(tier: OutboundTier): OutboundAllowance {
   const base = envAllowance(tier);
-  return tier === "free" || tier === "pro" ? applyAllowanceOverrides(base, billingConfig().allowances[tier]) : base;
+  return tier === "free" || tier === "starter" || tier === "pro" ? applyAllowanceOverrides(base, billingConfig().allowances[tier]) : base;
 }
 
 /** A plan's allowance from the shared defaults, each overridable by its environment variable (no admin override). */
@@ -74,8 +75,9 @@ export function envAllowance(tier: OutboundTier): OutboundAllowance {
 
 /** The workspace spend ceiling in millionths of a dollar (WORKSPACE_MONTHLY_SPEND_USD; a missing, zero or unreadable value is the default, never "no limit").
  *  A workspace in UNLIMITED_ORG_IDS has none (the platform's daily caps still apply). */
-export function workspaceMonthlySpendMicroUsd(env: Record<string, string | undefined> = process.env, orgId?: string | null): number {
+export function workspaceMonthlySpendMicroUsd(env: Record<string, string | undefined> = process.env, orgId?: string | null, tier?: OutboundTier): number {
   if (isUnlimitedOrg(orgId, env)) return UNLIMITED_SPEND_MICRO_USD;
-  const n = Number(env.WORKSPACE_MONTHLY_SPEND_USD);
-  return Math.round((Number.isFinite(n) && n > 0 ? n : WORKSPACE_MONTHLY_SPEND_USD_DEFAULT) * 1_000_000);
+  const usd = (v: string | undefined, d: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
+  const base = usd(env.WORKSPACE_MONTHLY_SPEND_USD, WORKSPACE_MONTHLY_SPEND_USD_DEFAULT);
+  return Math.round((tier === "agency" ? Math.max(base, usd(env.WORKSPACE_MONTHLY_SPEND_USD_AGENCY, WORKSPACE_MONTHLY_SPEND_USD_AGENCY_DEFAULT)) : base) * 1_000_000);
 }

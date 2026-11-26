@@ -14,7 +14,8 @@
  *  - A full refund for an order that never granted (its capture hasn't arrived, or it was parked for review) closes
  *    it as refunded, so a capture arriving afterwards can't grant a plan for money already returned.
  *  - If delivering a claimed order throws, the claim is reopened (only while it is still completed by this payment)
- *    and the error is re-thrown, so Razorpay retries the webhook and the money is never kept without delivering.
+ *    and the error is re-thrown, so Razorpay retries the webhook and the money is never kept without delivering. A
+ *    refund whose clawback throws is reopened the same way, so the plan is never kept with the money returned.
  *
  * Routes (server/routes.ts) supply the store, the grant/clawback effects and the Razorpay API calls.
  */
@@ -29,6 +30,7 @@ export interface PaymentOrderStore {
   markFailedIfPending(orderId: string): Promise<void>;
   markReviewIfOpen(orderId: string, paymentId: string): Promise<boolean>;
   markRefundedOnce(orderId: string): Promise<PayuOrder | undefined>;
+  reopenAfterFailedRefund(orderId: string): Promise<boolean>;
   closeUnfulfilledAsRefunded(orderId: string, paymentId: string): Promise<PayuOrder | undefined>;
 }
 
@@ -122,6 +124,13 @@ export async function handleWebhookEvent<G>(event: RazorpayEvent, store: Payment
     if (!decision.grant) return review(order, paymentId, decision, store, fx);
     // An authorized-only payment is captured by the checkout path (or auto-capture); its payment.captured follows.
     if (decision.capture) return { kind: "ignored", reason: "not_captured_yet" };
+    // Money for an order another payment already bought (Razorpay normally refuses it): nothing more is granted, so a
+    // person must see it to refund it.
+    if (order.status === "completed" && order.payuTxnId && order.payuTxnId !== paymentId) {
+      fx.log("Razorpay webhook: a second payment for a completed order, refund it", { orderId, paymentId });
+      await fx.audit(order, { action: "payment_needs_review", reason: "second_payment" });
+      return { kind: "needs_review", orderId, reason: "second_payment" };
+    }
     const done = await claimAndGrant(order, paymentId, { payuTxnId: paymentId, completedAt: now }, "webhook", store, fx);
     return done.kind === "granted" ? { ...done, paymentId } : done;
   }
@@ -167,7 +176,15 @@ export async function handleWebhookEvent<G>(event: RazorpayEvent, store: Payment
     }
     const claimed = await store.markRefundedOnce(order.orderId);
     if (claimed) {
-      const clawback = await fx.clawback(claimed);
+      let clawback: "revoked" | "lapsed";
+      try {
+        clawback = await fx.clawback(claimed);
+      } catch (error) {
+        // Reopen, so Razorpay's retry takes the plan back: left refunded, every retry would see "already refunded" and
+        // the plan would stay although the money went back.
+        await store.reopenAfterFailedRefund(claimed.orderId).catch(() => false);
+        throw error;
+      }
       await fx.audit(claimed, { action: "payment_refunded", clawback });
       return { kind: "refunded", orderId: claimed.orderId, clawback };
     }
@@ -258,6 +275,9 @@ export async function confirmCheckout<G>(input: { userId: string; orderId: strin
     return { kind: "pending" };
   }
   const decision = paymentDecision({ orderId: order.orderId, amount: order.amount, createdAt: order.createdAt }, payment, now);
+  // A signed checkout whose payment Razorpay still lists as "created" is a bank confirmation on its way, not a problem to
+  // review: parked, the order could no longer be granted by the payment.captured webhook that follows.
+  if (!decision.grant && decision.reason === "not_paid" && payment.status === "created") return { kind: "pending" };
   if (!decision.grant) {
     await review(order, input.paymentId, decision, store, fx);
     return { kind: "needs_review", reason: decision.reason };

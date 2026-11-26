@@ -15,7 +15,7 @@
  * MODULE_PERMISSIONS in ./permissions.
  */
 import { canSeeModule } from "./permissions";
-import { AI_TEAM_TRIMMED, DEAL_SUITE_HIDDEN } from "./flags";
+import { AI_TEAM_TRIMMED, CLIENT_FINDER_HIDDEN, DEAL_SUITE_HIDDEN } from "./flags";
 
 export type NavGroup = "home" | "league" | "outbound" | "pipeline" | "documents" | "money" | "account";
 export type NavModule = "finding" | "deals" | "quotations" | "agreements" | "invoices";
@@ -71,8 +71,11 @@ const def = (item: Omit<NavItem, "isActive">): NavItem => ({
   isActive: (path) => isNavItemActive(item, path),
 });
 
+/** The finding side's tabs, which leave both bars while ./flags CLIENT_FINDER_HIDDEN is on. */
+const FINDING_KEYS: readonly NavKey[] = ["league", "outbound", "leads"];
+
 /** Every signed-in destination, in workflow order. */
-export const NAV_ITEMS: readonly NavItem[] = [
+export const ALL_NAV_ITEMS: readonly NavItem[] = [
   def({ key: "home", label: "Home", shortLabel: "Home", href: "/dashboard", group: "home" }),
   // Two helpers, not a team (./flags AI_TEAM_TRIMMED): the label says what they are.
   def({ key: "league", label: AI_TEAM_TRIMMED ? "AI Helpers" : "AI Team", shortLabel: AI_TEAM_TRIMMED ? "Helpers" : "AI Team", href: "/ai-league", group: "league", module: "finding" }),
@@ -85,6 +88,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   def({ key: "profile", label: "Profile", shortLabel: "Profile", href: "/profile", group: "account" }),
   def({ key: "settings", label: "Settings", shortLabel: "Settings", href: "/settings", group: "account" }),
 ];
+export const NAV_ITEMS: readonly NavItem[] = CLIENT_FINDER_HIDDEN ? ALL_NAV_ITEMS.filter((i) => !FINDING_KEYS.includes(i.key)) : ALL_NAV_ITEMS;
 
 export function navItem(key: NavKey): NavItem {
   return NAV_ITEMS.find((i) => i.key === key)!;
@@ -122,23 +126,23 @@ export function desktopNavSections(user: NavUser): NavSection[] {
 /** Mobile bar: four daily destinations, then "More" for the rest. Radar comes right after Home on phones (founder,
  *  12 Nov 2026): finding clients is what people open the app for. The Nest (Nibo, Mika, Zee) is in the bar itself;
  *  Deals moved into More, next to the documents and money it leads to. The desktop bar keeps its own order. */
-export const MOBILE_BAR_KEYS: readonly NavKey[] = ["home", "outbound", "league", "leads"];
+export const MOBILE_BAR_KEYS: readonly NavKey[] = CLIENT_FINDER_HIDDEN ? ["home", "deals", "quotations", "invoices"] : ["home", "outbound", "league", "leads"];
 export function mobileBarItems(user: NavUser): NavItem[] {
-  return MOBILE_BAR_KEYS.map(navItem).filter((i) => canSeeNavItem(user, i));
+  return MOBILE_BAR_KEYS.map(navItem).filter((i) => !!i && canSeeNavItem(user, i));
 }
 
 /** Desktop bar: finding clients IS the product (shared/flags.ts), so the bar holds the finding tabs. While the deal
  *  suite is hidden there is nothing behind them; with the suite visible, Deals, documents and money sit behind
  *  "Workspace" in the same segment (Profile and Settings are the bar's own account controls on the right). */
-export const DESKTOP_BAR_KEYS: readonly NavKey[] = ["home", "league", "outbound", "leads"];
+export const DESKTOP_BAR_KEYS: readonly NavKey[] = CLIENT_FINDER_HIDDEN ? ["home", "deals", "quotations", "agreements", "invoices"] : ["home", "league", "outbound", "leads"];
 export function desktopBarItems(user: NavUser): NavItem[] {
-  return DESKTOP_BAR_KEYS.map(navItem).filter((i) => canSeeNavItem(user, i));
+  return DESKTOP_BAR_KEYS.map(navItem).filter((i) => !!i && canSeeNavItem(user, i));
 }
 /** The Deal Suite: the free, self-contained win-and-bill side. Nothing from the finding side belongs in here. */
 export const DEAL_SUITE_GROUPS: readonly NavGroup[] = ["pipeline", "documents", "money"];
 /** What the menu holding it is called, in both bars. One name, so the two sides read as two things. */
 export const DEAL_SUITE_LABEL = "Deal Suite";
-export const DESKTOP_MORE_GROUPS: readonly NavGroup[] = DEAL_SUITE_HIDDEN ? [] : DEAL_SUITE_GROUPS;
+export const DESKTOP_MORE_GROUPS: readonly NavGroup[] = DEAL_SUITE_HIDDEN || CLIENT_FINDER_HIDDEN ? [] : DEAL_SUITE_GROUPS;
 /** The Deal Suite menu. Pipeline shows only Deals here — Leads is a finding tab and is filtered out below. */
 export function desktopMoreSections(user: NavUser): NavSection[] {
   return sections(user, DESKTOP_MORE_GROUPS)

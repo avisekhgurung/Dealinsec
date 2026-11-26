@@ -18,6 +18,9 @@
  * reading" and the homepage guide list) and, if its body is written for one
  * country, `region: "IN"`; posts with no region are global.
  */
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { PUBLIC_CTA, PUBLIC_FOOTER_LINE } from "@shared/deal-link-copy";
+import { withoutRetiredCopy } from "./retired-copy";
 import type { Express } from "express";
 import { esc, SITE_ORIGIN, LOGO_SVG, gaSnippet, COOKIE_FOOTER_LINKS, DEFAULT_OG_IMAGE, ogImageTags } from "./tools/layout";
 import { ORGANIZATION_ID } from "./site-head";
@@ -416,13 +419,13 @@ function header(intent: CtaIntent = "clients"): string {
     <nav class="nav">
       <a href="/blog" class="active">Blog</a>
       <a href="/">Product</a>
-      <a href="/ai-coworkers">AI Helpers</a>
+      ${CLIENT_FINDER_HIDDEN ? `<a href="/#how">How it works</a>` : `<a href="/ai-coworkers">AI Helpers</a>`}
       <a href="/tools">Free Tools</a>
       <a href="mailto:support@dealinsec.com">Contact</a>
     </nav>
-    <a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>Get started free →</a>
+    <a class="btn" href="${CLIENT_FINDER_HIDDEN ? SIGNUP : SIGNUP_FOR[intent]}" data-cta>${CLIENT_FINDER_HIDDEN ? "Start free →" : "Get started free →"}</a>
   </div>
-  <nav class="mnav" aria-label="Site"><a href="/blog" class="active">Blog</a><a href="/">Product</a><a href="/tools">Free Tools</a><a href="/ai-coworkers">AI Helpers</a><a href="/about">About</a></nav>
+  <nav class="mnav" aria-label="Site"><a href="/blog" class="active">Blog</a><a href="/">Product</a><a href="/tools">Free Tools</a>${CLIENT_FINDER_HIDDEN ? `<a href="/#how">How it works</a>` : `<a href="/ai-coworkers">AI Helpers</a>`}<a href="/about">About</a></nav>
   </header>`;
 }
 
@@ -441,12 +444,19 @@ function footer(): string {
       ${COOKIE_FOOTER_LINKS}
     </div>
     ${consentBanner()}
-    <div class="muted">© 2026 DealInSec — Client Radar, two AI helpers, leads, quotations, agreements signed online and invoices for freelancers, consultants and small agencies. Articles are general information, not legal or tax advice.</div>
+    <div class="muted">© 2026 ${CLIENT_FINDER_HIDDEN ? PUBLIC_FOOTER_LINE : "DealInSec — Client Radar, two AI helpers, leads, quotations, agreements signed online and invoices for freelancers, consultants and small agencies."} Articles are general information, not legal or tax advice.</div>
   </div></footer>`;
 }
 
 /** Bottom-of-page conversion band — every blog page funnels into the app. */
 function ctaBand(intent: CtaIntent = "clients"): string {
+  // One box on every post while the one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN).
+  if (CLIENT_FINDER_HIDDEN) return `<div class="cta-band"><div class="wrap">
+    <h2>${esc(PUBLIC_CTA.title)}</h2>
+    <p>${esc(PUBLIC_CTA.text)}</p>
+    <a class="btn" href="${SIGNUP}" data-cta>${esc(PUBLIC_CTA.button)}</a>
+    <span class="sub-note">Free · No card needed · Money comes straight to you</span>
+  </div></div>`;
   const b = BAND_FOR[intent];
   if (b) return `<div class="cta-band"><div class="wrap">
     <h2>${esc(b.h)}</h2>
@@ -529,6 +539,9 @@ function shot(name: string, alt: string, w: number, h: number, caption?: string)
 }
 
 function ctaInline(heading: string, sub: string, href: string, label: string): string {
+  // Every in-article box points at the one link while it is the product (shared/flags.ts CLIENT_FINDER_HIDDEN):
+  // the older boxes promote client finding, which is no longer offered.
+  if (CLIENT_FINDER_HIDDEN) return `<div class="cta-inline"><div><b>${esc(PUBLIC_CTA.title)}</b><p>${esc(PUBLIC_CTA.text)}</p></div><a class="btn" href="${esc(SIGNUP)}" data-cta>${esc(PUBLIC_CTA.button)}</a></div>`;
   return `<div class="cta-inline"><div><b>${esc(heading)}</b><p>${esc(sub)}</p></div><a class="btn" href="${esc(href)}" data-cta>${esc(label)}</a></div>`;
 }
 
@@ -2105,7 +2118,7 @@ __CTA__
       "__CTA__",
       ctaInline(
         "Let AI do the slow parts",
-        `Describe your ideal client once; Client Radar researches companies with sources shown, and you approve and send every message yourself. Free plan, no card; Pro ₹${PRICING.proMonthlyInr}/month.`,
+        `Describe your ideal client once; Client Radar researches companies with sources shown, and you approve and send every message yourself. Free plan, no card; paid plans from ₹${PRICING.starterMonthlyInr}/month in India.`,
         SIGNUP,
         "Start free →",
       ),
@@ -2519,7 +2532,7 @@ __CTA__
       "__CTA__",
       ctaInline(
         "Build the pipeline you own",
-        `Describe your ideal client once; Client Radar finds and researches companies that fit, with sources shown, and you approve every message. Free plan, no card; Pro ₹${PRICING.proMonthlyInr}/month.`,
+        `Describe your ideal client once; Client Radar finds and researches companies that fit, with sources shown, and you approve every message. Free plan, no card; paid plans from ₹${PRICING.starterMonthlyInr}/month in India.`,
         SIGNUP,
         "Start free →",
       ),
@@ -2870,7 +2883,7 @@ __CTA__
       "__CTA__",
       ctaInline(
         "AI help for the slowest part",
-        `Nibo finds and researches, and Mika writes the first message, against your ideal-client profile — with sources shown, and you sending every message yourself. Free plan, no card; Pro ₹${PRICING.proMonthlyInr}/month.`,
+        `Nibo finds and researches, and Mika writes the first message, against your ideal-client profile — with sources shown, and you sending every message yourself. Free plan, no card; paid plans from ₹${PRICING.starterMonthlyInr}/month in India.`,
         SIGNUP,
         "Start free →",
       ),
@@ -2955,7 +2968,7 @@ ${"__SHOT_DEALS__"}
 <li>Open Home and clear the Today list: follow-ups, approved messages, new leads.</li>
 <li>Run one or two searches with a slightly different wording and compare what comes back.</li>
 <li>Reject leads honestly so the pipeline stays real. A pipeline of 9 true leads beats 90 maybes.</li>
-<li>When the allowance runs out, either wait for it to free up, go Pro (₹${PRICING.proMonthlyInr} a month, up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} drafts every ${OUTBOUND_WINDOW_DAYS} days), or buy a one-time top-up pack for just the next few searches.</li>
+<li>When the allowance runs out, either wait for it to free up, take Starter (₹${PRICING.starterMonthlyInr} a month, up to ${OB.starter.monthlyProspects} researched client leads) or Pro (₹${PRICING.proMonthlyInr} a month, up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} drafts every ${OUTBOUND_WINDOW_DAYS} days), or buy a one-time top-up pack for just the next few searches.</li>
 </ol>
 
 __CTA__
@@ -3376,6 +3389,7 @@ __CTA__
 ${"__SHOT_PRICING__"}
 <ul>
 <li><b>Free, permanently:</b> ${OB.free.monthlySearches} Client Radar search and ${OB.free.monthlyDrafts} AI drafts every ${OUTBOUND_WINDOW_DAYS} days, ${LG.free.monthlyRuns} helper tasks, the lead pipeline, local search on Google Maps, and the entire deal-to-invoice flow with no cap. No card, in every country.</li>
+<li><b>Starter, ₹${PRICING.starterMonthlyInr} a month in India:</b> up to ${OB.starter.monthlyProspects} researched client leads, ${OB.starter.monthlyDrafts} drafts and ${LG.starter.monthlyRuns} helper tasks, for one person.</li>
 <li><b>Pro, ₹${PRICING.proMonthlyInr} a month in India:</b> up to ${OB.pro.monthlyProspects} researched client leads, ${OB.pro.monthlyDrafts} drafts, ${LG.pro.monthlyRuns} helper tasks, up to three team members. One payment for one month through Razorpay (UPI, cards, netbanking), no auto-debit, nothing to cancel.</li>
 <li><b>top-up packs:</b> one-time credits of extra searches or drafts for the month you need more. They never renew, they add capacity to the same features, and they unlock nothing else. A month that runs short does not force a bigger plan; a top-up covers it.</li>
 <li><b>Agency, ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month in India:</b> up to ${OB.agency.monthlyProspects} researched client leads, ${OB.agency.monthlyDrafts} drafts and up to ten team members, for teams that prospect every week.</li>
@@ -3400,7 +3414,7 @@ __CTA__
       "__CTA__",
       ctaInline(
         "See it on your own ideal client",
-        `Free plan, no card. Pro ₹${PRICING.proMonthlyInr}/month in India when you want more; top-up packs for the months in between.`,
+        `Free plan, no card. Paid plans from ₹${PRICING.starterMonthlyInr}/month in India when you want more; top-up packs for the months in between.`,
         SIGNUP,
         "Start free →",
       ),
@@ -3505,10 +3519,18 @@ __CTA__
   ...seoBasicsPosts({ cta: (heading, sub) => ctaInline(heading, sub, SIGNUP, "Start free →") }),
 ];
 
-const LISTED_SLUGS = new Set(ALL_POSTS.filter((p) => !p.noindex).map((p) => p.slug));
+/** Posts about DealInSec's client-finding features. While the one-link deal is the product (shared/flags.ts
+ *  CLIENT_FINDER_HIDDEN) they send readers to the homepage (302: the switch can be turned back) and leave every list,
+ *  the sitemap and llms.txt. General "how to get clients" advice stays: it is still true. */
+export const RETIRED_PRODUCT_POSTS: ReadonlySet<string> = new Set([
+  "ai-team-nibo-mika-zee-beginners-guide", "how-to-use-dealinsec-beginner-guide", "client-research-with-client-radar",
+  "outreach-with-dealinsec-approve-and-send", "what-makes-dealinsec-different", "freelance-lead-pipeline-beginners",
+]);
+const retired = (slug: string) => CLIENT_FINDER_HIDDEN && RETIRED_PRODUCT_POSTS.has(slug);
+const LISTED_SLUGS = new Set(ALL_POSTS.filter((p) => !p.noindex && !retired(p.slug)).map((p) => p.slug));
 /** The posts that are listed and indexed: the blog's lists, the sitemap, related posts and llms.txt read this. Their
  *  "Keep reading" picks never point at a post kept out of search. */
-export const POSTS: BlogPost[] = ALL_POSTS.filter((p) => !p.noindex).map((p) => (p.related ? { ...p, related: p.related.filter((s) => LISTED_SLUGS.has(s)) } : p));
+export const POSTS: BlogPost[] = ALL_POSTS.filter((p) => !p.noindex && !retired(p.slug)).map((p) => (p.related ? { ...p, related: p.related.filter((s) => LISTED_SLUGS.has(s)) } : p));
 
 /* ── Rendering ─────────────────────────────────────────────────────────── */
 
@@ -3635,6 +3657,7 @@ function sideTools(globalOnly: boolean): string {
 }
 
 function sideCta(intent: CtaIntent): string {
+  if (CLIENT_FINDER_HIDDEN) return `<div class="sbox scta"><h3>DealInSec</h3><p class="scta-h">${esc(PUBLIC_CTA.title)}</p><p>${esc(PUBLIC_CTA.text)}</p><a class="btn" href="${SIGNUP}" data-cta>${esc(PUBLIC_CTA.button)}</a></div>`;
   const b = BAND_FOR[intent];
   const h = b ? b.h : "Find clients who fit you";
   const p = b
@@ -3978,6 +4001,7 @@ export function registerBlogPages(app: Express) {
     app.get(r.path, (_req, res) => res.type("html").send(listingPage({ cluster: r.cluster, page: r.page })));
   }
   for (const p of ALL_POSTS) {
-    app.get(`/blog/${p.slug}`, (_req, res) => res.type("html").send(postPage(p)));
+    if (retired(p.slug)) { app.get(`/blog/${p.slug}`, (_req, res) => res.redirect(302, "/")); continue; }
+    app.get(`/blog/${p.slug}`, (_req, res) => res.type("html").send(withoutRetiredCopy(postPage(p))));
   }
 }

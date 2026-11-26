@@ -14,9 +14,9 @@ import { useUpgradeModal } from "@/components/upgrade-modal";
 import { isUpgradeError, parseApiError } from "@/lib/api-error";
 import { NotificationBell } from "@/components/notification-bell";
 import { FlowSteps, flowState } from "@/components/outbound/flow-steps";
-import { ProspectBrief } from "@/components/outbound/prospect-brief";
 import { ProspectCard, ProspectCardSkeleton } from "@/components/outbound/prospect-card";
-import { PickBox, ResearchQueueBar, useResearchQueue } from "@/components/outbound/research-queue";
+import { BulkEmailBar } from "@/components/outbound/bulk-email-bar";
+import { ProspectList } from "@/components/outbound/prospect-list";
 import { ProspectWorkspace } from "@/components/outbound/prospect-workspace";
 import { OutreachQueue, outreachQueueKey, type QueueItem } from "@/components/outbound/outreach-queue";
 import { OutreachOverview } from "@/components/studio/outreach-overview";
@@ -105,8 +105,8 @@ function Funnel({ run }: { run: RunView }) {
 
 /** Each readiness blocker with the one action that clears it (the blockers themselves come from shared/prospect.ts readiness). */
 const BLOCKER_ACTIONS: [RegExp, string, string][] = [
-  [/dated reason/, "a dated reason to get in touch", "Open a company and research it again, or use “Look outside their website” on its brief."],
-  [/way to reach/, "a way to reach someone there", "Open a company’s brief and use Find contact, or pick a person named on their site."],
+  [/dated reason/, "a dated reason to get in touch", "Use a gap on their website as your reason, or write your own first line."],
+  [/way to reach/, "a way to reach someone there", "Save it, then use “Find contact on social” on its lead page."],
   [/fit with who you want/, "a fit with who you want", "Check your ideal client in Settings, or broaden this search’s profile."],
   [/verified website/, "a verified website", "Their site couldn’t be confirmed, so little can be done with them."],
   [/permission to contact/, "permission to contact", "You marked them do-not-contact."],
@@ -162,8 +162,9 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   // A search started from a saved client profile: show only the companies that have everything the profile asks for.
   const [onlyMatches, setOnlyMatches] = useState(false);
   const calm = useCalmMotion();
-  // A bulk list's research queue: the companies the person picks, researched one by one (research-queue.tsx).
-  const queue = useResearchQueue(id);
+  // List (the default) or cards: a person's own choice, remembered in this browser.
+  const [layout, setLayoutState] = useState<"list" | "cards">(() => { try { return localStorage.getItem("dis_radar_layout") === "cards" ? "cards" : "list"; } catch { return "list"; } });
+  const setLayout = (v: "list" | "cards") => { setLayoutState(v); try { localStorage.setItem("dis_radar_layout", v); } catch { /* private mode */ } };
   // How long the search has been working (hooks before the early returns below).
   const elapsed = useElapsed(q.data?.run.createdAt, q.data?.run.status === "running");
   const cancel = useMutation({ mutationFn: () => leadCall("POST", `${runUrl(id)}/cancel`, {}), onSuccess: () => void queryClient.invalidateQueries({ queryKey: [runUrl(id)] }) });
@@ -206,9 +207,6 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
   const hasRequirements = (run.icp.requirements?.length ?? 0) > 0;
   const matching = hasRequirements ? good.filter((p) => matchOf(p)?.meetsAll) : good;
   const shown = hasRequirements && onlyMatches ? matching : good;
-  // Not researched yet and not in Leads: what the queue can take, in the order the cards are shown.
-  const unresearched = running ? [] : shown.filter((p) => p.classification === "not_researched" && !p.rejectReason);
-  const inQueue = (p: Card_) => !!queue.states[p.id] && queue.states[p.id] !== "done";
   return (
     <div className="min-w-0 space-y-4" data-testid="run-panel">
       <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="space-y-4 p-5">
@@ -316,13 +314,22 @@ function RunPanel({ id, canEdit, onOpen }: { id: string; canEdit: boolean; onOpe
         </div>
       )}
       {good.length > 0 && shown.length === 0 && <p className="rounded-3xl border border-dashed bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground" data-testid="run-no-matches">No company has everything your profile asks for yet. Untick "Show only those" to see what was found, and research a company to look for what is missing.</p>}
-      <ResearchQueueBar queue={queue} candidates={unresearched} canEdit={canEdit} />
       {shown.length > 0 && (
+        <div className="flex justify-end" role="group" aria-label="Show results as">
+          <div className="inline-flex rounded-lg border bg-card p-0.5 text-xs shadow-sm">
+            {(["list", "cards"] as const).map((v) => (
+              <button key={v} type="button" onClick={() => setLayout(v)} aria-pressed={layout === v} className={cn("min-h-9 rounded-md px-3 font-medium", layout === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")} data-testid={`layout-${v}`}>{v === "list" ? "List" : "Cards"}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {shown.length > 0 && layout === "list" && <ProspectList prospects={shown} canEdit={canEdit} />}
+      {layout === "cards" && !running && <BulkEmailBar prospects={good} canEdit={canEdit} />}
+      {shown.length > 0 && layout === "cards" && (
         <motion.div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" variants={stagger} initial={calm ? false : "hidden"} animate="visible" data-testid="prospect-grid">
           {shown.map((p, i) => (
             <motion.div key={p.id} className="min-w-0" variants={staggerItem(i)} initial={firstIds.current?.has(p.id) ? undefined : false}>
-              <ProspectCard p={p} canEdit={canEdit} adding={adding === p.id} onOpen={() => onOpen(p)} onEvidence={() => onOpen(p, "evidence")} onAdd={() => add.mutate(p.id)} match={matchOf(p)}
-                pick={canEdit && (unresearched.includes(p) || inQueue(p)) ? <PickBox id={p.id} name={p.name} queue={queue} /> : undefined} />
+              <ProspectCard p={p} canEdit={canEdit} adding={adding === p.id} onOpen={() => onOpen(p)} onAdd={() => add.mutate(p.id)} match={matchOf(p)} />
             </motion.div>
           ))}
         </motion.div>
@@ -411,7 +418,8 @@ export default function OutboundPage() {
   const [routedFrom, setRoutedFrom] = useState<ParsedIcp | null>(null);
   const localReadyRef = useRef(false);
   // The drawer: a prospect, and the search it belongs to (research and contact lookups are tied to a run).
-  const [open, setOpen] = useState<{ id: number; runId: string | null; focus?: "evidence" } | null>(null);
+  // No AI brief any more (founder's call, 24 Nov 2026): a company opens its own website.
+  const openSite = (website: string) => { try { window.open(website, "_blank", "noopener,noreferrer"); } catch { /* blocked: nothing to do */ } };
   const search = useSearch();
   const [location, navigate] = useLocation();
   const viewParam = new URLSearchParams(search).get("view");
@@ -629,7 +637,7 @@ export default function OutboundPage() {
                     </div>
                   </div>
                   {!localReady && usage.data && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" data-testid="local-not-ready">Local business search isn't switched on yet. Search for companies online meanwhile: a city in your request still narrows it.</p>}
-                  <LocalSearch fields={localFields} onChange={setLocalFields} blocked={blocked} maxCompanies={maxCompanies} onOpenProspect={(id) => setOpen({ id, runId: null })}
+                  <LocalSearch fields={localFields} onChange={setLocalFields} blocked={blocked} maxCompanies={maxCompanies}
                     onResearchStarted={(id) => { setRunId(id); if (view !== "searches") setView("searches"); setTimeout(() => document.getElementById("outbound-run")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }} />
                   <UsageNote usage={usage.data?.usage} mode="local" />
                 </> : <>
@@ -741,10 +749,10 @@ export default function OutboundPage() {
                 leave the tabs. Their addresses still open, so a link from an AI Team report or an old notice works. */}
             <SegmentedTabs label={VIEWS_LABEL} value={view} onChange={setView} scroll className="scroll-mt-28"
               tabs={[{ value: "searches", label: "Searches", testId: "view-searches" }, ...(SOCIAL_INTENT_HIDDEN ? [] : [{ value: "social" as const, label: "Social Intent", testId: "view-social" }]), { value: "prospects", label: "All prospects", testId: "view-prospects" },
-                ...(OUTREACH_SUITE_HIDDEN ? [] : [{ value: "outreach" as const, label: "Outreach", testId: "view-outreach" }, { value: "campaigns" as const, label: "Campaigns", testId: "view-campaigns" }, { value: "results" as const, label: "Results", testId: "view-results" }])]} />
-            {OUTREACH_SUITE_HIDDEN && (view === "outreach" || view === "campaigns" || view === "results") && (
+                ...(OUTREACH_SUITE_HIDDEN ? [{ value: "campaigns" as const, label: "Bulk email", testId: "view-campaigns" }] : [{ value: "outreach" as const, label: "Outreach", testId: "view-outreach" }, { value: "campaigns" as const, label: "Campaigns", testId: "view-campaigns" }, { value: "results" as const, label: "Results", testId: "view-results" }])]} />
+            {OUTREACH_SUITE_HIDDEN && (view === "outreach" || view === "results") && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm" role="status" data-testid="hidden-view-note">
-                <span>{view === "outreach" ? "Messages are now written from each company's card: press Write message there." : view === "campaigns" ? "Campaigns are no longer part of the menu. Yours are kept and shown below." : "Results are no longer part of the menu. Yours are kept and shown below."}</span>
+                <span>{view === "outreach" ? "Messages are now written from each company's card: press Write message there." : "Results are no longer part of the menu. Yours are kept and shown below."}</span>
                 <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => setView("prospects")}>Go to All prospects</button>
               </p>
             )}
@@ -753,7 +761,7 @@ export default function OutboundPage() {
               : view === "results" ? <div className="space-y-4"><PlanUsage /><ResultsOverview /><SalesFunnel /><StrategyStats /></div>
               : view === "campaigns" ? <Campaigns canEdit={canEdit} />
               : view === "outreach" ? <div className="space-y-6"><OutreachOverview /><OutreachQueue canEdit={canEdit} onShowReady={() => navigate(`${location}?view=prospects&readiness=ready`, { replace: true })} /></div>
-              : view === "prospects" ? <ProspectWorkspace canExport={canEdit} onOpen={(r, focus) => setOpen({ id: r.id, runId: r.latestRunId, focus })} onPrepared={OUTREACH_SUITE_HIDDEN ? undefined : () => setView("outreach")} /> : <>
+              : view === "prospects" ? <ProspectWorkspace canExport={canEdit} onOpen={(r) => openSite(r.website)} onPrepared={OUTREACH_SUITE_HIDDEN ? undefined : () => setView("outreach")} /> : <>
             {runs.data && runs.data.runs.length > 1 && (
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Recent searches">
                 {runs.data.runs.slice(0, 8).map((r) => (
@@ -767,7 +775,7 @@ export default function OutboundPage() {
             )}
 
             <div id="outbound-run" className="scroll-mt-20" />
-            {runId ? <RunPanel key={runId} id={runId} canEdit={canEdit} onOpen={(p, focus) => setOpen({ id: p.id, runId, focus })} />
+            {runId ? <RunPanel key={runId} id={runId} canEdit={canEdit} onOpen={(p) => openSite(p.website)} />
               : runs.isLoading ? <RunSkeleton />
               : runs.isError && !runs.data ? <Card className="rounded-3xl border bg-card shadow-sm"><CardContent className="p-0"><LoadError what="your searches" onRetry={() => void runs.refetch()} retrying={runs.isFetching} /></CardContent></Card>
               : <FirstSearch canEdit={canEdit} onPick={pickExample} onPreset={applyPreset} />}
@@ -775,7 +783,6 @@ export default function OutboundPage() {
           </>
         )}
       </main>
-      <ProspectBrief id={open?.id ?? null} runId={open?.runId ?? null} open={!!open} onOpenChange={(o) => !o && setOpen(null)} canEdit={canEdit} focus={open?.focus ?? null} />
       <IdealClientDialog open={icOpen} onOpenChange={setIcOpen} />
       <BottomNav />
     </div>
