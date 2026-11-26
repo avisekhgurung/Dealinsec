@@ -237,7 +237,8 @@ export default function OnboardingPage() {
                 </motion.div>
               )}
 
-              <motion.div {...motionProps} className="space-y-2">
+              {/* "I'm a…" fed client finding only; with the one link as the product it changes nothing, so it isn't asked. */}
+              {!CLIENT_FINDER_HIDDEN && <motion.div {...motionProps} className="space-y-2">
                 <p className="flex items-baseline justify-between text-sm font-semibold">I'm a… <span className="text-[11px] font-medium text-muted-foreground">Optional</span></p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="What describes you">
                   {DESCRIBES_YOU.map((label) => {
@@ -253,7 +254,7 @@ export default function OnboardingPage() {
                     );
                   })}
                 </div>
-              </motion.div>
+              </motion.div>}
 
               <motion.div {...motionProps} className="rounded-2xl border bg-muted/30 px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
