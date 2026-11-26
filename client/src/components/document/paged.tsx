@@ -39,6 +39,8 @@ export interface DocBlock {
 
 const PAGE_MM = { h: 297, padTop: 14, padBottom: 10 };
 const BLOCK_GAP_MM = 3.2;
+/** Narrower than this on screen (phones, small tablets): show the flowing reading view. */
+const FLOW_BELOW_PX = 640;
 
 export function PagedDocument({
   blocks,
@@ -68,6 +70,9 @@ export function PagedDocument({
   const footRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<string[][] | null>(null);
   const [scale, setScale] = useState(1);
+  // On a phone an A4 sheet scaled to fit is unreadably small, so the screen shows the same blocks as one flowing,
+  // full-size page instead. The real A4 sheets are still built and are what prints / saves as PDF.
+  const [flow, setFlow] = useState(false);
   const [pxPerMm, setPxPerMm] = useState(0);
   const [fontTick, setFontTick] = useState(0);
 
@@ -143,7 +148,10 @@ export function PagedDocument({
       const pageW = probe ? (probe.offsetHeight / 100) * 210 : 794;
       // A hidden container measures 0 — never scale the document away; it
       // recovers to the right scale the moment the pane becomes visible.
-      if (el.clientWidth > 0) setScale(Math.min(1, el.clientWidth / pageW));
+      if (el.clientWidth > 0) {
+        setScale(Math.min(1, el.clientWidth / pageW));
+        setFlow(el.clientWidth < FLOW_BELOW_PX);
+      }
     };
     update();
     const ro = new ResizeObserver(update);
@@ -161,7 +169,15 @@ export function PagedDocument({
 
   return (
     <DocLocaleProvider settings={locale}>
-    <div ref={wrapRef} className={`doc-pages doc-print-root ${className}`} style={styleVarsForDoc as React.CSSProperties}>
+    <div ref={wrapRef} className={`doc-pages doc-print-root ${flow ? "is-flow" : ""} ${className}`} style={styleVarsForDoc as React.CSSProperties}>
+      {flow && (
+        <div className="doc-flow" data-testid="doc-flow">
+          {blocks.map((b) => (
+            <div key={b.key} className={`doc-block ${b.className ?? ""}`}>{b.node}</div>
+          ))}
+          <div className="doc-foot">{footer(1, 1)}</div>
+        </div>
+      )}
       {/* Offscreen measurer at exact printable width */}
       <div className="doc-measurer" aria-hidden="true">
         <div ref={probeRef} style={{ height: "100mm" }} />

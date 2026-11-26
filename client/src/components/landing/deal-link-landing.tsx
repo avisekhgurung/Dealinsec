@@ -9,6 +9,7 @@
  * No invented customers, numbers or testimonials.
  */
 import { DEAL_LINK_FAQ, DEAL_LINK_LEAD, DEAL_LINK_STEPS } from "@shared/deal-link-copy";
+import { UpiAppLogo } from "@/components/deal-link/upi-app-logos";
 import { ArrowRight, Check, CheckCircle2, FileSignature, IndianRupee, Link2, MessageCircle, PenLine, Receipt, ShieldCheck, Wallet, X } from "lucide-react";
 
 const GRADIENT = "linear-gradient(135deg, #059669 0%, #0D9488 100%)";
@@ -43,9 +44,9 @@ function PhoneMock() {
             <p className="text-[11px] text-neutral-500">Pay to Rahul Designs</p>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            {([["G", "GPay", "#1A73E8"], ["Pe", "PhonePe", "#5F259F"], ["Pt", "Paytm", "#00B9F1"]] as const).map(([b, l, c]) => (
+            {([["gpay", "GPay"], ["phonepe", "PhonePe"], ["paytm", "Paytm"]] as const).map(([id, l]) => (
               <div key={l} className="h-10 rounded-lg border border-neutral-200 dark:border-neutral-700 flex items-center justify-center gap-1 text-[10px] font-bold">
-                <span className="w-5 h-5 rounded text-white text-[8px] font-extrabold flex items-center justify-center" style={{ background: c }}>{b}</span>{l}
+                <UpiAppLogo id={id} size={20} />{l}
               </div>
             ))}
           </div>

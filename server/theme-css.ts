@@ -21,5 +21,7 @@ export const THEME_VARS_CSS = `:root{${LIGHT};color-scheme:light}
   .print-doc,.sample-doc,.paper{${LIGHT};color:var(--ink);color-scheme:light}
   @media print{html.dark{${LIGHT};color-scheme:light}}`;
 
-/** Goes in <head>, before the stylesheet. */
-export const THEME_BOOT = `<script>try{var t=localStorage.getItem('dis_theme');if(t==='dark'||(t==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>`;
+/** Goes in <head>, before the stylesheet. Empty since 26 Nov 2026: dark mode is off everywhere (client/src/lib/theme.ts
+ *  DARK_MODE_ENABLED), so no page turns dark, whatever an old stored `dis_theme` says. The html.dark palette above
+ *  stays for a rollback. */
+export const THEME_BOOT = "";

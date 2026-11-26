@@ -25,7 +25,7 @@ export const SETTINGS_TAB_META: Record<SettingsTab, { label: string; description
   team: { label: "Team", description: "Who works in this workspace and what each person can do." },
   email: { label: "Email", description: "Connect your own email to send messages from DealInSec, one at a time, with a daily limit." },
   subscription: { label: "Plan & billing", description: "Your plan and, for teams, your seats." },
-  preferences: { label: "Preferences", description: "How DealInSec looks and behaves on this device, and your data." },
+  preferences: { label: "Privacy", description: "Cookies, feedback and your data." },
   activity: { label: "Activity log", description: "A record of what was done in this workspace, and by whom." },
 };
 
@@ -49,9 +49,14 @@ const ALIASES: Record<string, SettingsTab> = {
 
 const isTab = (v: string): v is SettingsTab => (SETTINGS_TABS as readonly string[]).includes(v);
 
-/** The tabs this member sees, in display order. The activity log needs the activity.view permission. */
-export function visibleSettingsTabs(p: { canViewActivity: boolean }): SettingsTab[] {
-  return SETTINGS_TABS.filter((t) => t !== "activity" || p.canViewActivity);
+/**
+ * The tabs this member sees, in display order. The activity log needs the activity.view permission and a workspace
+ * with more than one person (alone, it only lists your own clicks). Email (own-mailbox sending) is only used by
+ * client finding, so it hides while that is switched off (shared/flags.ts CLIENT_FINDER_HIDDEN).
+ */
+export function visibleSettingsTabs(p: { canViewActivity: boolean; showEmail?: boolean; hasTeam?: boolean }): SettingsTab[] {
+  return SETTINGS_TABS.filter((t) =>
+    (t !== "activity" || (p.canViewActivity && p.hasTeam !== false)) && (t !== "email" || p.showEmail !== false));
 }
 
 /** A ?tab value (or alias) as a tab key, or null when it names none. */

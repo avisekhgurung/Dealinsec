@@ -6,14 +6,15 @@
  * to reach one — this page never calls an authenticated endpoint.
  */
 import { useState, useEffect, useRef } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, ChevronDown, Loader2, ShieldCheck } from "lucide-react";
 import { PublicDocFooter } from "@/components/public-doc-footer";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
 import { audienceForDealType, brandTermRows, type BrandTerms } from "@shared/audience";
-import PublicSignPage from "@/pages/public-sign";
+import PublicSignPage, { fetchPublicAgreement } from "@/pages/public-sign";
 import { AdvancePay, type AdvancePayInfo } from "@/components/deal-link/advance-pay";
+import { ClientInvoiceList, ClientInvoicePage, type ClientInvoice } from "@/components/deal-link/client-invoice";
 
 interface Snapshot {
   issuerName: string;
@@ -45,6 +46,8 @@ interface Flow {
   pay: AdvancePayInfo | null;
   advanceClaimedAt: string | null;
   advanceReceivedAt: string | null;
+  /** The client's invoices, once the freelancer confirmed the advance (server/dealLink.ts clientInvoicesFor). */
+  invoices?: ClientInvoice[];
 }
 
 function Steps({ current, withPay }: { current: 1 | 2 | 3 | 4; withPay: boolean }) {
@@ -131,7 +134,15 @@ function OneLinkView(props: {
 }) {
   const { s, flow, accepted } = props;
   const withPay = !!s.advanceMinor;
-  const signed = !!flow.agreement?.signed;
+  // Signed on this visit: move to payment at once instead of waiting for the reload (no blink).
+  const [signedNow, setSignedNow] = useState(false);
+  const signed = !!flow.agreement?.signed || signedNow;
+  // Load the agreement while the client reads the quote, so "Accept" opens it instantly.
+  const qc = useQueryClient();
+  const agreementToken = flow.agreement?.token ?? null;
+  useEffect(() => {
+    if (agreementToken && !flow.agreement?.signed) void qc.prefetchQuery({ queryKey: ["/api/public/agreements", agreementToken], queryFn: () => fetchPublicAgreement(agreementToken) });
+  }, [agreementToken]);
   const done = signed && (!withPay || !!flow.advanceReceivedAt);
   const step: 1 | 2 | 3 | 4 = !accepted ? 1 : !signed ? 2 : done ? 4 : 3;
   const [showQuote, setShowQuote] = useState(false);
@@ -183,7 +194,7 @@ function OneLinkView(props: {
               {step === 2 && (
                 <div data-testid="deal-link-sign-step">
                   {flow.agreement?.token ? (
-                    <PublicSignPage token={flow.agreement.token} embedded onSigned={props.onSigned} />
+                    <PublicSignPage token={flow.agreement.token} embedded onSigned={() => { setSignedNow(true); props.onSigned(); }} />
                   ) : (
                     <p className="text-sm text-neutral-600 dark:text-neutral-400">{s.issuerName} is getting the agreement ready. Please open this link again in a little while.</p>
                   )}
@@ -205,7 +216,13 @@ function OneLinkView(props: {
                   />
                 </div>
               )}
-              {step === 3 && !flow.pay && (
+              {step === 3 && !flow.pay && signedNow && (
+                <div className="py-12 flex flex-col items-center justify-center gap-3" data-testid="pay-loading">
+                  <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+                  <p className="text-sm text-neutral-500">Signed. Opening payment…</p>
+                </div>
+              )}
+              {step === 3 && !flow.pay && !signedNow && (
                 <p className="text-sm text-neutral-600 dark:text-neutral-400">{s.issuerName} will tell you how to pay the {s.advanceLabel} advance.</p>
               )}
 
@@ -217,6 +234,7 @@ function OneLinkView(props: {
                     {withPay ? `${s.issuerName} got your ${s.advanceLabel} advance. Work can start.` : `Agreement signed. ${s.issuerName} can start work.`}
                   </p>
                   {withPay && s.balanceLabel && <p className="text-xs text-neutral-500 mt-2">Balance {s.balanceLabel}, as written in the agreement.</p>}
+                  <ClientInvoiceList token={props.token} invoices={flow.invoices ?? []} />
                 </div>
               )}
             </div>
@@ -249,8 +267,16 @@ function tokenFromPath(): string {
   return window.location.pathname.replace(/^\/d\//, "").split(/[/?#]/)[0] ?? "";
 }
 
+/** /d/<token>/invoice/<number>: the client's invoice page. Null on the link itself. */
+function invoiceNumberFromPath(): string | null {
+  const m = window.location.pathname.match(/^\/d\/[^/]+\/invoice\/([^/?#]+)/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
+}
+
 export default function PublicQuotePage() {
   const [token] = useState(tokenFromPath);
+  const [invoiceNumber] = useState(invoiceNumberFromPath);
   const [acceptedNow, setAcceptedNow] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery<{ snapshot: Snapshot; acceptedAt: string | null; flow?: Flow }>({
@@ -304,6 +330,18 @@ export default function PublicQuotePage() {
   const accepted = acceptedNow || !!data.acceptedAt;
   const isBrand = audienceForDealType(s.dealType) === "brand_collaboration";
   const termRows = brandTermRows(s.brandTerms);
+  if (data.flow && invoiceNumber) {
+    const inv = (data.flow.invoices ?? []).find((i) => i.number === invoiceNumber);
+    if (inv) return <ClientInvoicePage token={token} invoice={inv} />;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-neutral-50 px-4 text-center">
+        <DealinsecLogo size="md" withText />
+        <p className="text-lg font-semibold mt-2">This invoice isn&apos;t available</p>
+        <a href={`/d/${token}`} className="text-sm font-semibold text-emerald-700 hover:underline">Open the deal link</a>
+      </div>
+    );
+  }
+
   if (data.flow) {
     return (
       <OneLinkView

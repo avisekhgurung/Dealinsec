@@ -250,3 +250,33 @@
 .doc-tbl-cont thead { display: none; }
 .doc-page-body > .doc-block:first-child .doc-tbl-cont thead { display: table-header-group; }
 .doc-measurer .doc-tbl-cont thead { display: table-header-group !important; }
+
+/* ── Phone reading view (PagedDocument `flow`) ─────────────────────────────
+   The same blocks as one full-size, flowing page: readable text instead of a
+   shrunken A4 sheet. Screen only; printing always uses the A4 sheets. */
+.doc-flow {
+  background: #ffffff;
+  color: var(--doc-ink);
+  border: 1px solid var(--doc-border);
+  border-radius: 14px;
+  padding: 20px 16px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+}
+.doc-flow .doc-block { margin-bottom: 14px; overflow-x: auto; }
+.doc-flow .doc-sig-grid { grid-template-columns: 1fr; gap: 16px; }
+.doc-flow [style*="repeat(4"], .doc-flow [style*="repeat(3"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.doc-flow .doc-table { font-size: 11.5px; }
+.doc-flow .doc-foot { margin-top: 18px; }
+@media screen { .doc-pages.is-flow .doc-scale-outer { display: none; } }
+@media print { .doc-flow { display: none !important; } }
+/* Header: title and dates stack instead of pushing the dates off the right edge. */
+.doc-flow .doc-band > div:first-child,
+.doc-flow .doc-band-formal > div:first-child { flex-wrap: wrap; gap: 10px !important; }
+.doc-flow .doc-band > div:first-child > div[style*="flex: none"],
+.doc-flow .doc-band-formal > div:first-child > div[style*="flex: none"] { flex: 1 1 100% !important; text-align: left !important; }
+.doc-flow .doc-title { font-size: 20pt; }
+/* Tables: let columns size to their words, not to the A4 millimetre widths. */
+.doc-flow .doc-table { table-layout: auto; }
+.doc-flow .doc-table col, .doc-flow .doc-table th, .doc-flow .doc-table td { width: auto !important; }
+.doc-flow .doc-table th, .doc-flow .doc-table td { padding-left: 4px; padding-right: 4px; }
+.doc-flow .doc-table th { letter-spacing: 0.02em; font-size: 10px; }

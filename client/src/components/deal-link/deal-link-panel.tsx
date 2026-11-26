@@ -182,8 +182,18 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
               </div>
               {st.advanceReceivedAt ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"><Check className="w-4 h-4" /> Received {new Date(st.advanceReceivedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</p>
-                  <div className="flex gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"><Check className="w-4 h-4" /> Received {new Date(st.advanceReceivedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5" data-testid="invoice-auto-note">Your client already has the paid invoice on their link (and by email, if they gave one).</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {fullUrl && (
+                      <Button size="sm" className="bg-[#25D366] hover:bg-[#1fb857] text-white" asChild data-testid="button-send-invoice">
+                        <a href={whatsappShareUrl(`Hi ${deal.brandName}, thank you, I received your ${money(st.advanceMinor)} advance for ${deal.dealTitle}. Your invoice is here:\n${fullUrl}`, deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("deal_link_invoice_whatsapp")}>
+                          <MessageCircle className="w-3.5 h-3.5 mr-1.5" />Send invoice on WhatsApp
+                        </a>
+                      </Button>
+                    )}
                     {st.balanceMinor > 0 && (
                       <Button size="sm" variant="outline" asChild data-testid="button-balance-reminder">
                         <a href={whatsappShareUrl(balanceReminderMessage({ clientName: deal.brandName, dealTitle: deal.dealTitle, balanceLabel: money(st.balanceMinor) }), deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer">

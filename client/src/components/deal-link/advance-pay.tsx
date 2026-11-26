@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Check, ChevronDown, Copy, ExternalLink, Loader2, ShieldCheck, Wallet } from "lucide-react";
-import { upiAppLinks, upiPlatform, type UpiAppLink, type UpiPlatform } from "@shared/deal-link";
+import { upiAppLinks, upiPlatform, type UpiPlatform } from "@shared/deal-link";
+import { UpiAppLogo } from "./upi-app-logos";
 import { trackEvent } from "@/lib/analytics";
 
 export interface AdvancePayInfo {
@@ -22,10 +23,6 @@ export interface AdvancePayInfo {
 }
 
 const BRAND_GRADIENT = "linear-gradient(135deg, #059669 0%, #0D9488 100%)";
-
-// Plain coloured letters, not the apps' logos (we don't use other companies' artwork).
-const APP_COLOR: Record<UpiAppLink["id"], string> = { gpay: "#1A73E8", phonepe: "#5F259F", paytm: "#00B9F1", any: "#525252" };
-const APP_BADGE: Record<UpiAppLink["id"], string> = { gpay: "G", phonepe: "Pe", paytm: "Pt", any: "UPI" };
 
 function detectPlatform(): UpiPlatform {
   if (typeof navigator === "undefined") return "computer";
@@ -116,7 +113,7 @@ export function AdvancePay(props: {
               onClick={() => trackEvent("public_advance_upi_open", { app: a.id })}
               className="h-14 rounded-2xl border border-neutral-300 dark:border-white/10 bg-white dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)] flex items-center gap-2.5 px-3 text-sm font-bold active:scale-[0.97] transition hover:border-emerald-500 dark:hover:border-emerald-400/60 dark:hover:bg-white/[0.07]"
             >
-              <span className="w-8 h-8 shrink-0 rounded-[10px] shadow-[inset_0_1px_0_hsl(0_0%_100%/0.3)] text-white text-[11px] font-extrabold flex items-center justify-center" style={{ background: APP_COLOR[a.id] }}>{APP_BADGE[a.id]}</span>
+              <UpiAppLogo id={a.id} />
               <span className="truncate">{a.label}</span>
             </a>
           ))}

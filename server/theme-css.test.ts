@@ -1,6 +1,6 @@
 /**
- * Every server-rendered page is light unless the person chose dark: the palette, the pre-paint script, and that every
- * shell (free tools, blog, audience and comparison pages) actually uses them.
+ * Every server-rendered page is light (dark mode is off since 26 Nov 2026): the palette, the empty pre-paint script, and
+ * that every shell (free tools, blog, audience and comparison pages) actually uses them.
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
@@ -26,24 +26,8 @@ describe("the server pages' theme", () => {
   it("printing a dark page prints light", () => {
     expect(THEME_VARS_CSS).toMatch(/@media print\{html\.dark\{[^}]*--bg:hsl\(210 20% 98%\)/);
   });
-  it("the pre-paint script adds dark only for a stored Dark, or System on a dark device; never by default, never throwing", () => {
-    const run = (stored: string | null, deviceDark: boolean, broken = false) => {
-      const added: string[] = [];
-      const env = {
-        localStorage: { getItem: () => { if (broken) throw new Error("blocked"); return stored; } },
-        window: { matchMedia: true }, matchMedia: () => ({ matches: deviceDark }),
-        document: { documentElement: { classList: { add: (c: string) => added.push(c) } } },
-      };
-      const js = THEME_BOOT.replace(/^<script>|<\/script>$/g, "");
-      new Function("localStorage", "window", "matchMedia", "document", js)(env.localStorage, env.window, env.matchMedia, env.document);
-      return added;
-    };
-    expect(run(null, true)).toEqual([]); // no choice: light, even on a dark device
-    expect(run("light", true)).toEqual([]);
-    expect(run("dark", false)).toEqual(["dark"]);
-    expect(run("system", true)).toEqual(["dark"]);
-    expect(run("system", false)).toEqual([]);
-    expect(run("dark", true, true)).toEqual([]); // storage blocked: light, and no error
+  it("dark mode is off: the pre-paint script is empty, so no server page ever turns dark", () => {
+    expect(THEME_BOOT).toBe("");
   });
   it("every page shell uses the shared palette and the script, and none carries a palette of its own", () => {
     for (const f of ["server/tools/layout.ts", "server/blog.ts", "server/category-pages.ts"]) {
@@ -53,11 +37,10 @@ describe("the server pages' theme", () => {
       expect(src, f).not.toMatch(/:root\{--green/);
     }
   });
-  it("the app's own first paint is dark unless Light (or System on a light device) is stored", () => {
+  it("the app's own first paint is light, and nothing in it can add dark", () => {
     const html = fs.readFileSync(path.join(process.cwd(), "client/index.html"), "utf8");
-    expect(html).toContain('<meta name="color-scheme" content="dark" />');
-    expect(html).toContain("var dark = !(t === 'light'");
-    expect(html).toContain("localStorage.getItem('dis_theme')");
-    expect(html).not.toMatch(/classList\.add\('dark'\);\s*\n\s*var s2/); // never added unconditionally
+    expect(html).toContain('<meta name="color-scheme" content="light" />');
+    expect(html).not.toMatch(/classList\.add\('dark'\)/);
+    expect(html).not.toContain("getItem('dis_theme')");
   });
 });

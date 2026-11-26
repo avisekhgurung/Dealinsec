@@ -15,7 +15,7 @@ import { useLocation, Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
 import { hasActiveTrial, getTrialDaysLeft } from "@shared/schema-values";
 import { bankRoutingLabel, taxIdLabel } from "@shared/invoice-tax";
-import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { CLIENT_FINDER_HIDDEN, DEAL_SUITE_HIDDEN } from "@shared/flags";
 import { cn } from "@/lib/utils";
 import { settingsPlan } from "@/lib/settings-plan";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
@@ -643,7 +643,7 @@ export default function ProfilePage() {
                 hidden with it. The stored values are left untouched. */}
             {!DEAL_SUITE_HIDDEN && (<>
             <div className="border-t border-border/60 pt-5">
-              <GroupHeading title="Deal suite data" note="Only needed for quotations, agreements and invoices. Not needed for finding clients or outreach." />
+              <GroupHeading title="On your quotes and invoices" note="Your client sees these on the quote, agreement and invoice." />
             </div>
             <section id="profile-section-business" className="scroll-mt-24 space-y-4">
               <div className="flex items-center gap-3 pt-1">
@@ -924,7 +924,7 @@ export default function ProfilePage() {
         ) : (
           /* ---- View Mode: Card Grid (stack on mobile, 2-col on desktop) ---- */
           <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:auto-rows-min">
-            <GroupHeading className="lg:col-span-2" title="Personal data" note="Your own details and plan. Not tied to documents." />
+            <GroupHeading className="lg:col-span-2" title="About you" note="Your name, email and phone." />
             {/* Personal Info Card */}
             <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
               <div className="flex items-center gap-3 mb-4">
@@ -962,12 +962,9 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Plan card — plan only; deal limits are enforced server-side
-                and explained by the upgrade modal, not counted in the UI.
-                Pro wears the brand's own pairing (emerald tile + gold seal,
-                like the logo); trial is the same family so it FEELS like Pro
-                but reads distinctly; free/lapsed goes neutral graphite. Paid
-                Pro is checked first — a Pro buyer mid-trial sees "Pro". */}
+            {/* The plan lives in Settings → Plan & billing; while client finding is off this card only repeated it. */}
+            {/* Plan card: Pro in emerald + gold, trial in the same family, free/lapsed in graphite. */}
+            {!CLIENT_FINDER_HIDDEN && (
             <div
               className="relative overflow-hidden rounded-3xl p-5 shadow-lg lg:p-6"
               style={{
@@ -1013,9 +1010,10 @@ export default function ProfilePage() {
                 </div>
               </div>
             </div>
+            )}
 
             {!DEAL_SUITE_HIDDEN && (
-              <GroupHeading className="lg:col-span-2 pt-2" title="Deal suite data" note="Only needed for quotations, agreements and invoices. Not needed for finding clients or outreach." />
+              <GroupHeading className="lg:col-span-2 pt-2" title="On your quotes and invoices" note="Your client sees these on the quote, agreement and invoice." />
             )}
 
             {/* Business, bank, signature and stamp cards belong to the document

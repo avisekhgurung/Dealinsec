@@ -94,3 +94,12 @@ describe("nextTabIndex", () => {
     expect(nextTabIndex(0, "ArrowDown", 0)).toBeNull();
   });
 });
+
+describe("tabs hidden for the one-link product (26 Nov 2026)", () => {
+  it("Email hides while client finding is off; Activity shows only in a workspace with a team", async () => {
+    const { visibleSettingsTabs } = await import("./settings-tabs");
+    expect(visibleSettingsTabs({ canViewActivity: true, showEmail: false, hasTeam: false })).toEqual(["organization", "team", "subscription", "preferences"]);
+    expect(visibleSettingsTabs({ canViewActivity: true, showEmail: false, hasTeam: true })).toEqual(["organization", "team", "subscription", "preferences", "activity"]);
+    expect(visibleSettingsTabs({ canViewActivity: true })).toContain("email");
+  });
+});

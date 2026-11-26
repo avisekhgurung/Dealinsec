@@ -1,6 +1,8 @@
 /**
- * Theme: DARK by default (26 Nov 2026, founder's decision: the premium dark fintech look across the whole app), with
- * Light and System as a choice on this device. History: dark-only 13 to 20 Nov, light default 20 to 26 Nov.
+ * Theme: LIGHT ONLY (26 Nov 2026, founder: "remove dark mode, not professional"; a drawn signature showed black on
+ * black). DARK_MODE_ENABLED is the one switch: false means no page is ever dark and Settings shows no theme choice,
+ * whatever an old stored `dis_theme` says. History: dark-only 13 to 20 Nov, light default 20 to 26 Nov, dark default
+ * for a few hours on 26 Nov, light only since. The .dark CSS stays in index.css, unused, so a rollback is one flag.
  *
  * For a week (13 to 20 Nov 2026) DealInSec was dark on every page with no choice. That read as a developer tool to the
  * people it is for (freelancers, agency owners, clinics, local businesses), made long lead tables and evidence harder
@@ -20,6 +22,8 @@
  * the standalone sign link. The client's one link (/d/) is an app screen, not paper, so it follows the theme. App.tsx calls setDocumentLight() for those routes, and strips the class for the
  * duration of a print, so the whole cascade is light at once instead of 128 variables being overridden one by one.
  */
+export const DARK_MODE_ENABLED = false;
+
 export type ThemePref = "light" | "dark" | "system";
 export const THEME_PREFS: readonly ThemePref[] = ["light", "dark", "system"];
 export const THEME_KEY = "dis_theme";
@@ -33,8 +37,9 @@ const mq = () => window.matchMedia("(prefers-color-scheme: dark)");
 /** A document route is on screen: white, whatever the preference says. */
 let documentLight = false;
 
-/** What a stored value means. Anything unknown, or nothing, is dark. */
+/** What a stored value means. With dark mode off, always light. */
 export function readThemePref(stored: unknown): ThemePref {
+  if (!DARK_MODE_ENABLED) return "light";
   return stored === "light" || stored === "system" ? stored : "dark";
 }
 
@@ -44,7 +49,7 @@ export function prefIsDark(pref: ThemePref, deviceDark: boolean): boolean {
 }
 
 export function getThemePref(): ThemePref {
-  try { return readThemePref(localStorage.getItem(THEME_KEY)); } catch { return "dark"; }
+  try { return readThemePref(localStorage.getItem(THEME_KEY)); } catch { return "light"; }
 }
 
 function isDark(): boolean {

@@ -48,6 +48,7 @@ import { IdealClientCard } from "@/components/settings/ideal-client-card";
 import { EmailSendingCard } from "@/components/settings/email-sending-card";
 import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/settings/section-card";
 import { AppearanceCard } from "@/components/settings/appearance-card";
+import { DARK_MODE_ENABLED } from "@/lib/theme";
 import { SettingsTabsNav, settingsPanelId, settingsTabId, type SettingsTabItem } from "@/components/settings/settings-tabs-nav";
 import { LoadError } from "@/components/load-error";
 import { cn } from "@/lib/utils";
@@ -58,7 +59,7 @@ import {
 } from "@shared/settings-tabs";
 import { normalizeAudience, type Audience } from "@shared/audience";
 import type { LocaleFields } from "@shared/schema";
-import { DEAL_SUITE_HIDDEN } from "@shared/flags";
+import { CLIENT_FINDER_HIDDEN, DEAL_SUITE_HIDDEN } from "@shared/flags";
 import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { trackEvent } from "@/lib/analytics";
 import { consentChoice, openConsentSettings, OPEN_CONSENT_EVENT } from "@/lib/consent";
@@ -168,7 +169,12 @@ export default function SettingsPage() {
   const canEditOrg = memberCan(me, "org.settings");
   const canBilling = memberCan(me, "billing.manage");
   const canActivity = memberCan(me, "activity.view");
-  const visibleTabs = visibleSettingsTabs({ canViewActivity: canActivity });
+  const { data: org, isLoading: orgLoading, error: orgError, refetch: refetchOrg, isFetching: orgFetching } = useQuery<OrgSummary>({ queryKey: ["/api/org"] });
+  const visibleTabs = visibleSettingsTabs({
+    canViewActivity: canActivity,
+    showEmail: !CLIENT_FINDER_HIDDEN,
+    hasTeam: !!org && (org.seatsUsed > 1 || org.pendingInvites > 0),
+  });
   const tab = pickSettingsTab(requestedTab, visibleTabs);
   const tabIdBase = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -187,7 +193,6 @@ export default function SettingsPage() {
     if (panelRef.current && window.scrollY > 0) window.scrollTo({ top: 0 });
   }, [tab]);
 
-  const { data: org, isLoading: orgLoading, error: orgError, refetch: refetchOrg, isFetching: orgFetching } = useQuery<OrgSummary>({ queryKey: ["/api/org"] });
   const { extraSeatPrice, proMonthlyPrice } = usePlanPrices();
   // Seats, like plans, can only be bought from India for now; elsewhere no
   // rupee seat price is quoted (see usePlanCheckoutAvailable). Always true for
@@ -901,7 +906,7 @@ export default function SettingsPage() {
             {/* ── Preferences (per-device) and your data ── */}
             {tab === "preferences" && (
               <>
-                <AppearanceCard />
+                {DARK_MODE_ENABLED && <AppearanceCard />}
 
                 <AnalyticsConsentCard />
 

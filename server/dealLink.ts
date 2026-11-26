@@ -19,6 +19,7 @@ import { storage } from "./storage";
 import { isAuthenticated } from "./auth";
 import { memberCan } from "@shared/permissions";
 import { splitMinor } from "@shared/money";
+import { toClientInvoice, type ClientInvoice } from "./client-invoice";
 import { normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost, upiPayUri, parseAdvancePercent, normalizeClientPhone, linkStageOf, advanceFor } from "@shared/deal-link";
 import type { QuoteShareSnapshot } from "@shared/quoteShare";
 import type { BrandInvoice, Deal, Organization, User } from "@shared/schema";
@@ -28,7 +29,7 @@ import { setInvoicePaymentStatus } from "./services/payments";
 import { invoiceAgreementFor } from "./services/agreement-files";
 import { issuingContext, issuedCurrency, documentLocaleFor } from "./routes";
 import { logOrgActivity } from "./entitlements";
-import { sendEmail, advanceClaimedEmail } from "./emails";
+import { sendEmail, advanceClaimedEmail, clientInvoiceEmail, appUrl } from "./emails";
 import { isoDateInZone } from "@shared/invoice-numbering";
 
 const inOrg = (r: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }) =>
@@ -90,7 +91,48 @@ export async function oneLinkFlow(quote: { dealId: number; acceptedAt: Date | nu
     pay,
     advanceClaimedAt: deal.advanceClaimedAt ?? null,
     advanceReceivedAt: deal.advanceReceivedAt ?? null,
+    invoices: await clientInvoicesFor(deal),
   };
+}
+
+/**
+ * The invoices the client sees on their link: none until the freelancer confirms the advance reached them, then the
+ * advance invoice (paid) and the balance invoice (with its own status). Same deal, same workspace only.
+ */
+export async function clientInvoicesFor(deal: Deal): Promise<ClientInvoice[]> {
+  if (!deal.advanceReceivedAt) return [];
+  const rows = (await storage.getBrandInvoicesByDealId(deal.id))
+    .filter((i) => i.organizationId ? i.organizationId === deal.organizationId : i.userId === deal.userId)
+    .filter((i) => i.invoiceType === "advance" || i.invoiceType === "final")
+    .sort((a, b) => (a.invoiceType === "advance" ? -1 : 1) - (b.invoiceType === "advance" ? -1 : 1));
+  if (!rows.length) return [];
+  const owner = await storage.getUser(deal.userId);
+  return rows.map((r) => toClientInvoice(r, deal, owner));
+}
+
+/** Email the client a link to their paid advance invoice, when they gave an email while signing. Never throws. */
+async function emailClientInvoice(dealId: number) {
+  try {
+    const deal = await storage.getDeal(dealId);
+    const quote = deal ? await storage.getQuoteByDealId(deal.id) : undefined;
+    const contract = deal ? await storage.getContractByDealId(deal.id) : undefined;
+    const to = contract?.clientSignerEmail?.trim();
+    const snap = (quote?.shareSnapshot ?? null) as QuoteShareSnapshot | null;
+    if (!deal || !to || !quote?.shareToken || quote.shareRevokedAt || !snap?.oneLink) return;
+    const advance = (await clientInvoicesFor(deal)).find((i) => i.kind === "advance");
+    if (!advance) return;
+    const { subject, html } = clientInvoiceEmail({
+      clientName: contract?.clientSignerName || deal.brandName,
+      issuerName: advance.from.name,
+      dealTitle: deal.dealTitle,
+      invoiceNumber: advance.number,
+      amountLabel: advance.totalLabel,
+      url: `${appUrl()}/d/${quote.shareToken}/invoice/${encodeURIComponent(advance.number)}`,
+    });
+    await sendEmail({ to, subject, html });
+  } catch {
+    console.error("[deal-link] client invoice email failed");
+  }
 }
 
 /** The owner's view of a deal's link: where the client is, and what's next. */
@@ -330,6 +372,9 @@ export function registerDealLinkRoutes(app: Express) {
       if (invoice && invoice.status !== "Paid") await setInvoicePaymentStatus(user, invoice.id, "Paid");
       if (deal.status === "Pending") await storage.updateDeal(deal.id, { status: "Active" });
       logOrgActivity(user, "recorded", "advance", deal.id, `Advance received for: ${deal.dealTitle || deal.brandName}`);
+      // The client gets their invoice without anyone sending it: it is on their link from now on, and it is emailed
+      // to them when they gave an email while signing. Once only (a second tap or an undo/redo sends nothing new).
+      if (!deal.advanceReceivedAt) void emailClientInvoice(deal.id);
       res.json({ ...(await linkStatus((await storage.getDeal(deal.id)) ?? deal)), invoiceId: invoice?.id ?? null });
     } catch (err) {
       console.error("[deal-link] advance received error:", err);

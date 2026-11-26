@@ -38,6 +38,15 @@ function tokenFromPath(): string {
 
 /** Also rendered INSIDE the one-link deal page (public-quote.tsx) as its signing step: `embedded` drops the page
  *  chrome (full-height background, logo, footer) and `onSigned` lets that page move on to the advance. */
+/** One fetch for an agreement link, shared with the one-link page so it can load the agreement ahead of time. */
+export async function fetchPublicAgreement(token: string) {
+  const res = await fetch(`/api/public/agreements/${token}`);
+  // "STATUS: body", like the app's own queries, so the screen can tell a
+  // dead link (404) from a rate limit (429) from a failure to load.
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text().catch(() => "")}`);
+  return res.json();
+}
+
 export default function PublicSignPage(props: { token?: string; embedded?: boolean; onSigned?: () => void } = {}) {
   const [token] = useState(() => props.token ?? tokenFromPath());
   const embedded = !!props.embedded;
@@ -60,13 +69,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
     documentIntegrity: "verified" | "unavailable" | "mismatch" | null;
   }>({
     queryKey: ["/api/public/agreements", token],
-    queryFn: async () => {
-      const res = await fetch(`/api/public/agreements/${token}`);
-      // "STATUS: body", like the app's own queries, so the screen can tell a
-      // dead link (404) from a rate limit (429) from a failure to load.
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text().catch(() => "")}`);
-      return res.json();
-    },
+    queryFn: () => fetchPublicAgreement(token),
     retry: false,
   });
   useEffect(() => {
@@ -94,8 +97,9 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
 
   if (isLoading) {
     return (
-      <div className={embedded ? "py-10 flex items-center justify-center" : "min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950"}>
+      <div className={embedded ? "py-12 flex flex-col items-center justify-center gap-3" : "min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950"} data-testid="agreement-loading">
         <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+        {embedded && <p className="text-sm text-neutral-500">Getting the agreement ready…</p>}
       </div>
     );
   }

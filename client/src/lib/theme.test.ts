@@ -1,15 +1,11 @@
-/** The theme preference: dark unless the person chose otherwise, and the device is followed only on "system". */
+/** The theme: light only since 26 Nov 2026 (DARK_MODE_ENABLED = false), whatever was stored before. */
 import { describe, expect, it } from "vitest";
-import { THEME_PREFS, prefIsDark, readThemePref } from "./theme";
+import { DARK_MODE_ENABLED, THEME_PREFS, prefIsDark, readThemePref } from "./theme";
 
 describe("the theme preference", () => {
-  it("nothing stored, or anything unknown, is dark (the premium default since 26 Nov 2026)", () => {
-    for (const v of [null, undefined, "", "LIGHT", "auto", "1", 0, {}]) expect(readThemePref(v)).toBe("dark");
-    expect(readThemePref("dark")).toBe("dark");
-  });
-  it("an explicit Light or System is kept", () => {
-    expect(readThemePref("light")).toBe("light");
-    expect(readThemePref("system")).toBe("system");
+  it("dark mode is off: every stored value, an old Dark included, reads as light", () => {
+    expect(DARK_MODE_ENABLED).toBe(false);
+    for (const v of [null, undefined, "", "dark", "system", "light", "auto", 0, {}]) expect(readThemePref(v)).toBe("light");
     expect(THEME_PREFS).toEqual(["light", "dark", "system"]);
   });
   it("light is never dark, dark is always dark, and only System asks the device", () => {

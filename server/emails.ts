@@ -369,6 +369,28 @@ export function advanceClaimedEmail(args: {
   return { subject, html };
 }
 
+/** To the CLIENT, once the freelancer confirmed the advance: their invoice, one tap away. Client-typed names escaped. */
+export function clientInvoiceEmail(args: {
+  clientName: string;
+  issuerName: string;
+  dealTitle: string;
+  invoiceNumber: string;
+  amountLabel: string;
+  url: string;
+}): { subject: string; html: string } {
+  const subject = `Invoice ${args.invoiceNumber} from ${args.issuerName}: advance received`.slice(0, 140);
+  const html = layout({
+    preview: `${escHtml(args.issuerName)} received your ${escHtml(args.amountLabel)} advance for ${escHtml(args.dealTitle)}.`.slice(0, 140),
+    bodyHtml: `
+      ${heading("Advance received, thank you")}
+      ${para(`Hi ${escHtml(args.clientName)}, <strong>${escHtml(args.issuerName)}</strong> received your <strong>${escHtml(args.amountLabel)}</strong> advance for <strong>${escHtml(args.dealTitle)}</strong>.`)}
+      ${para(`Your invoice <strong>${escHtml(args.invoiceNumber)}</strong> is ready. You can view it and save it as a PDF.`)}
+      ${button("View invoice", args.url)}
+    `,
+  });
+  return { subject, html };
+}
+
 // ── The USER's money ───────────────────────────────────────────────────
 // Minor units, formatted in the ORGANISATION's currency — the same locale
 // the agreement and the invoice were printed in. Pass
