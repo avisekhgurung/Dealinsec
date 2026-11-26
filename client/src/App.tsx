@@ -344,7 +344,7 @@ function isEmbedded(): boolean {
 /** Pages that ARE a document (formal, white): the quotation preview, the agreement export, an invoice, and the
  *  public accept / sign links. Everything else follows the person's theme (client/src/lib/theme.ts). */
 const isDocumentRoute = (path: string) =>
-  /^\/(d|s)\//.test(path) || /^\/contracts\/\d+\/export/.test(path) || /^\/deals\/[^/]+\/quote/.test(path) || /^\/brand-invoices\/\d+$/.test(path);
+  /^\/s\//.test(path) || /^\/contracts\/\d+\/export/.test(path) || /^\/deals\/[^/]+\/quote/.test(path) || /^\/brand-invoices\/\d+$/.test(path);
 
 function App() {
   const [docLocation] = useLocation();

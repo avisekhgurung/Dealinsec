@@ -53,9 +53,10 @@ describe("the server pages' theme", () => {
       expect(src, f).not.toMatch(/:root\{--green/);
     }
   });
-  it("the app's own first paint is light unless a choice is stored", () => {
+  it("the app's own first paint is dark unless Light (or System on a light device) is stored", () => {
     const html = fs.readFileSync(path.join(process.cwd(), "client/index.html"), "utf8");
-    expect(html).toContain('<meta name="color-scheme" content="light" />');
+    expect(html).toContain('<meta name="color-scheme" content="dark" />');
+    expect(html).toContain("var dark = !(t === 'light'");
     expect(html).toContain("localStorage.getItem('dis_theme')");
     expect(html).not.toMatch(/classList\.add\('dark'\);\s*\n\s*var s2/); // never added unconditionally
   });

@@ -1,5 +1,6 @@
 /**
- * Theme: light by default, with Dark and System as a choice on this device (20 Nov 2026, founder's decision).
+ * Theme: DARK by default (26 Nov 2026, founder's decision: the premium dark fintech look across the whole app), with
+ * Light and System as a choice on this device. History: dark-only 13 to 20 Nov, light default 20 to 26 Nov.
  *
  * For a week (13 to 20 Nov 2026) DealInSec was dark on every page with no choice. That read as a developer tool to the
  * people it is for (freelancers, agency owners, clinics, local businesses), made long lead tables and evidence harder
@@ -11,11 +12,12 @@
  * nothing flashes; this module is the runtime side: reading, setting, and following the device while "system" is
  * chosen. The server-rendered pages (blog, tools, audience pages) read the same key (server/tools/layout.ts THEME_BOOT).
  *
- * The preference is the old `dis_theme` key, so someone who chose Dark before 13 Nov still has it. No stored choice
- * means light: a person's device setting is followed only when they ask for System.
+ * The preference is the old `dis_theme` key, so a stored Light choice is kept. No stored choice means dark: a
+ * person's device setting is followed only when they ask for System. The server-rendered blog and tool pages are not
+ * the app and keep their own light default (server/theme-css.ts).
  *
  * Paper is the exception either way. Documents are formal and white: the quotation, agreement and invoice pages and
- * the public accept and sign links. App.tsx calls setDocumentLight() for those routes, and strips the class for the
+ * the standalone sign link. The client's one link (/d/) is an app screen, not paper, so it follows the theme. App.tsx calls setDocumentLight() for those routes, and strips the class for the
  * duration of a print, so the whole cascade is light at once instead of 128 variables being overridden one by one.
  */
 export type ThemePref = "light" | "dark" | "system";
@@ -24,16 +26,16 @@ export const THEME_KEY = "dis_theme";
 
 /** The signed-in workspace wears the ink-green of its top and bottom bars in the phone's status bar too; the public
  *  pages keep the plain page colour. Matches the top of .dis-topnav / .dis-bottomnav in index.css. */
-const APP_STATUS_BAR = { light: "#163630", dark: "#12211f" };
-const PAGE_STATUS_BAR = { light: "#FFFFFF", dark: "#0B1220" };
+const APP_STATUS_BAR = { light: "#163630", dark: "#070A12" };
+const PAGE_STATUS_BAR = { light: "#FFFFFF", dark: "#060810" };
 
 const mq = () => window.matchMedia("(prefers-color-scheme: dark)");
 /** A document route is on screen: white, whatever the preference says. */
 let documentLight = false;
 
-/** What a stored value means. Anything unknown, or nothing, is light. */
+/** What a stored value means. Anything unknown, or nothing, is dark. */
 export function readThemePref(stored: unknown): ThemePref {
-  return stored === "dark" || stored === "system" ? stored : "light";
+  return stored === "light" || stored === "system" ? stored : "dark";
 }
 
 /** Whether a preference shows dark right now, given what the device prefers. */
@@ -42,7 +44,7 @@ export function prefIsDark(pref: ThemePref, deviceDark: boolean): boolean {
 }
 
 export function getThemePref(): ThemePref {
-  try { return readThemePref(localStorage.getItem(THEME_KEY)); } catch { return "light"; }
+  try { return readThemePref(localStorage.getItem(THEME_KEY)); } catch { return "dark"; }
 }
 
 function isDark(): boolean {
@@ -65,7 +67,7 @@ export function applyStatusBar() {
 
 function apply() {
   let deviceDark = false;
-  try { deviceDark = mq().matches; } catch { /* no matchMedia: light */ }
+  try { deviceDark = mq().matches; } catch { /* no matchMedia: treat the device as light */ }
   document.documentElement.classList.toggle("dark", !documentLight && prefIsDark(getThemePref(), deviceDark));
   applyStatusBar();
 }

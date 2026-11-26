@@ -9,7 +9,7 @@
  * No invented customers, numbers or testimonials.
  */
 import { DEAL_LINK_FAQ, DEAL_LINK_LEAD, DEAL_LINK_STEPS } from "@shared/deal-link-copy";
-import { ArrowRight, Check, CheckCircle2, FileSignature, IndianRupee, Link2, MessageCircle, PenLine, Receipt, ShieldCheck, Smartphone, Wallet, X } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, FileSignature, IndianRupee, Link2, MessageCircle, PenLine, Receipt, ShieldCheck, Wallet, X } from "lucide-react";
 
 const GRADIENT = "linear-gradient(135deg, #059669 0%, #0D9488 100%)";
 
@@ -42,8 +42,12 @@ function PhoneMock() {
             <p className="text-2xl font-bold text-emerald-600 tabular-nums">₹15,000</p>
             <p className="text-[11px] text-neutral-500">Pay to Rahul Designs</p>
           </div>
-          <div className="h-10 rounded-lg text-white text-xs font-bold flex items-center justify-center gap-1.5" style={{ background: GRADIENT }}>
-            <Smartphone className="w-3.5 h-3.5" />Pay ₹15,000 by UPI
+          <div className="grid grid-cols-3 gap-1.5">
+            {([["G", "GPay", "#1A73E8"], ["Pe", "PhonePe", "#5F259F"], ["Pt", "Paytm", "#00B9F1"]] as const).map(([b, l, c]) => (
+              <div key={l} className="h-10 rounded-lg border border-neutral-200 dark:border-neutral-700 flex items-center justify-center gap-1 text-[10px] font-bold">
+                <span className="w-5 h-5 rounded text-white text-[8px] font-extrabold flex items-center justify-center" style={{ background: c }}>{b}</span>{l}
+              </div>
+            ))}
           </div>
           <p className="text-[9px] text-center text-neutral-400">Money goes straight to Rahul Designs.</p>
         </div>

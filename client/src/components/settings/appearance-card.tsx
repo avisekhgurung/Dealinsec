@@ -1,5 +1,5 @@
 /**
- * Settings → Preferences → Appearance: Light (the default), Dark, or System, for this device only
+ * Settings → Preferences → Appearance: Dark (the default), Light, or System, for this device only
  * (client/src/lib/theme.ts). The choice applies at once; documents stay white whatever is chosen.
  */
 import { useState } from "react";

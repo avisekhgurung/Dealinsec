@@ -22,6 +22,7 @@ import { ukLatePaymentPage, ukLatePaymentMeta } from "./uk-late-payment";
 import { paymentReminderPage, paymentReminderMeta } from "./payment-reminder-email";
 import { invoiceDueDatePage, invoiceDueDateMeta } from "./invoice-due-date";
 import { dealRiskPage, dealRiskMeta } from "./deal-risk";
+import { upiPaymentLinkPage, upiPaymentLinkMeta } from "./upi-payment-link";
 import { registerProgrammaticPages, programmaticSitemapPaths } from "./programmatic";
 import { registerProgrammaticSets, programmaticSetPaths, COLD_EMAIL_HUB, QUOTATION_HUB } from "./programmatic-sets";
 import { PRICING } from "@shared/product-facts";
@@ -63,6 +64,7 @@ export const TOOLS: ToolDef[] = [
   { ...purchaseOrderMeta, render: purchaseOrderPage },
   { ...quotationTemplatesMeta, render: quotationTemplatesPage },
   { ...ukLatePaymentMeta, render: ukLatePaymentPage, country: "GB" },
+  { ...upiPaymentLinkMeta, render: upiPaymentLinkPage, country: "IN" },
   { ...gstInvoiceMeta, render: gstInvoicePage, country: "IN" },
   { ...gstCalculatorMeta, render: gstCalculatorPage, country: "IN" },
 ];

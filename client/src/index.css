@@ -195,42 +195,42 @@
   /* Tell the browser the page is dark, so what it draws itself (scrollbars, checkboxes, select menus, number
      spinners, date pickers) is dark too instead of bright white on a dark page. */
   color-scheme: dark;
-  --button-outline: rgba(255,255,255, .10);
+  --button-outline: rgba(255,255,255, .12);
   --badge-outline: rgba(255,255,255, .05);
   --opaque-button-border-intensity: 0;
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
-  --background: 215 28% 6%;
-  --foreground: 210 20% 96%;
-  --border: 215 20% 16%;
-  --card: 215 28% 9%;
+  --background: 225 42% 4%;
+  --foreground: 210 30% 97%;
+  --border: 222 24% 14%;
+  --card: 224 34% 7.5%;
   --card-foreground: 210 20% 96%;
-  --card-border: 215 20% 14%;
-  --sidebar: 215 28% 9%;
+  --card-border: 222 26% 13%;
+  --sidebar: 224 34% 7%;
   --sidebar-foreground: 210 20% 96%;
-  --sidebar-border: 215 20% 15%;
-  --sidebar-primary: 160 70% 45%;
+  --sidebar-border: 222 24% 13%;
+  --sidebar-primary: 158 80% 47%;
   --sidebar-primary-foreground: 160 84% 6%;
-  --sidebar-accent: 160 30% 18%;
+  --sidebar-accent: 162 50% 13%;
   --sidebar-accent-foreground: 160 30% 92%;
-  --sidebar-ring: 160 70% 45%;
-  --popover: 215 28% 10%;
+  --sidebar-ring: 158 80% 47%;
+  --popover: 224 32% 9%;
   --popover-foreground: 210 20% 96%;
-  --popover-border: 215 20% 16%;
-  --primary: 160 70% 45%;
+  --popover-border: 222 24% 16%;
+  --primary: 158 80% 47%;
   /* Dark ink on the bright green: white was 2.3:1 here. 7.9:1 at rest, 6.6:1 pressed. --primary itself is unchanged,
      so green links, focus rings, tints and charts look as before. */
   --primary-foreground: 160 84% 6%;
-  --secondary: 215 20% 16%;
+  --secondary: 222 24% 13%;
   --secondary-foreground: 210 20% 96%;
-  --muted: 215 20% 14%;
-  --muted-foreground: 215 16% 65%;
-  --accent: 160 30% 18%;
-  --accent-foreground: 160 30% 92%;
+  --muted: 222 26% 11%;
+  --muted-foreground: 218 16% 66%;
+  --accent: 162 50% 12%;
+  --accent-foreground: 156 70% 82%;
   --destructive: 0 75% 55%;
   --destructive-foreground: 0 0% 98%;
-  --input: 215 20% 30%;
-  --ring: 160 70% 45%;
+  --input: 222 20% 24%;
+  --ring: 158 80% 47%;
   --ch-email: 160 70% 45%;
   --ch-whatsapp: 142 70% 49%;
   --ch-linkedin: 210 90% 60%;
@@ -308,8 +308,14 @@
     min-height: 100vh;
   }
 
+  /* Premium dark (26 Nov 2026): near-black navy, lit by two soft emerald / teal glows that stay put while you scroll. */
   .dark body {
-    background: linear-gradient(135deg, hsl(215 28% 5%) 0%, hsl(160 25% 7%) 50%, hsl(215 28% 4%) 100%);
+    background:
+      radial-gradient(1100px 620px at 8% -12%, hsl(158 85% 42% / 0.13), transparent 62%),
+      radial-gradient(900px 520px at 105% 0%, hsl(188 85% 45% / 0.07), transparent 60%),
+      radial-gradient(800px 600px at 50% 115%, hsl(158 80% 40% / 0.05), transparent 60%),
+      hsl(225 42% 4%);
+    background-attachment: fixed;
   }
 }
 
@@ -420,7 +426,11 @@
 /* Dark mode: one shade deeper, so the white label reads at 4.5:1 or better across the whole button, hover and
    pressed included (the lighter corner was 3.8:1, and less under the dark hover tint). Light mode is as it was. */
 .dark .gradient-btn {
-  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+  background: linear-gradient(135deg, #059669 0%, #047857 55%, #065f46 100%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.18), 0 0 0 1px hsl(158 80% 47% / 0.35), 0 10px 30px -10px hsl(158 85% 45% / 0.6);
+}
+.dark .gradient-btn:hover {
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.22), 0 0 0 1px hsl(158 80% 55% / 0.5), 0 14px 36px -10px hsl(158 85% 45% / 0.75);
 }
 
 .gradient-btn:hover {
@@ -850,8 +860,11 @@ button:not(:disabled):active,
 }
 .dark .dis-topnav {
   background:
-    radial-gradient(55% 160% at 8% -60%, hsl(160 84% 42% / 0.26) 0%, transparent 62%),
-    linear-gradient(180deg, hsl(170 30% 10%) 0%, hsl(200 25% 6%) 100%);
+    radial-gradient(55% 160% at 8% -60%, hsl(158 85% 42% / 0.22) 0%, transparent 62%),
+    hsl(225 42% 5% / 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 12px 32px -16px hsl(0 0% 0% / 0.8);
 }
 
 /* Logo tile sits in a bevelled well, so it reads as a raised key. */
@@ -946,8 +959,11 @@ button:not(:disabled):active,
 }
 .dark .dis-bottomnav {
   background:
-    radial-gradient(70% 140% at 50% 160%, hsl(160 84% 40% / 0.20) 0%, transparent 65%),
-    linear-gradient(180deg, hsl(170 30% 11%) 0%, hsl(200 25% 6%) 100%);
+    radial-gradient(70% 140% at 50% 160%, hsl(158 85% 40% / 0.18) 0%, transparent 65%),
+    hsl(225 40% 6% / 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 hsl(158 80% 60% / 0.22), 0 -12px 32px -14px hsl(0 0% 0% / 0.8);
 }
 .dis-bottomnav-item {
   color: hsl(0 0% 100% / 0.6);
@@ -1257,3 +1273,70 @@ html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 16rem; }
 @media (prefers-reduced-motion: reduce) {
   .dis-radar::before, .dis-blip, .dis-rise { animation: none; }
 }
+
+
+/* ── Premium dark surfaces (26 Nov 2026) ─────────────────────────────────────────────────────────────────────────
+   Every card in dark: a faint lit top edge and a deep soft shadow, so cards float on the glowing page instead of
+   sitting flat on it. Only shadow and border change, never the background, so hover tints keep working. */
+.dark .shadcn-card,
+.dark .bg-card {
+  border-color: hsl(222 26% 14%);
+  box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.05), 0 1px 2px hsl(0 0% 0% / 0.4), 0 18px 40px -22px hsl(0 0% 0% / 0.85);
+}
+.dark .shadcn-card:hover { border-color: hsl(222 24% 18%); }
+
+/* Main buttons glow emerald. Buttons and links only: a green dot or progress bar stays flat. */
+.dark button.bg-primary,
+.dark a.bg-primary {
+  background-image: linear-gradient(180deg, hsl(158 80% 52%) 0%, hsl(160 84% 42%) 100%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.25), 0 0 0 1px hsl(158 80% 47% / 0.4), 0 8px 24px -8px hsl(158 85% 45% / 0.6);
+}
+.dark button.bg-primary:hover:not(:disabled),
+.dark a.bg-primary:hover {
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.3), 0 0 0 1px hsl(158 80% 55% / 0.55), 0 10px 30px -8px hsl(158 85% 45% / 0.75);
+}
+
+/* Inputs: a quiet well that lights up emerald when focused. */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark textarea,
+.dark select {
+  background-color: hsl(224 36% 5.5%);
+}
+.dark input:focus-visible:not([type="checkbox"]):not([type="radio"]),
+.dark textarea:focus-visible {
+  box-shadow: 0 0 0 1px hsl(158 80% 47% / 0.6), 0 0 0 4px hsl(158 80% 47% / 0.15);
+}
+
+/* Big money figures: a soft emerald glow behind the green numbers. */
+.dark .money-glow { text-shadow: 0 0 28px hsl(158 85% 50% / 0.45); }
+
+/* Smooth step changes (the client link): fade up, never on reduced motion. */
+@keyframes dis-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dis-rise { animation: dis-rise 320ms cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .dis-rise { animation: none; } }
+
+/* A hero card: lit from its top-left corner with a faint grid fading out of the glow. */
+.dis-hero { position: relative; overflow: hidden; isolation: isolate; }
+.dark .dis-hero {
+  background:
+    radial-gradient(120% 130% at 0% 0%, hsl(158 85% 42% / 0.24), transparent 55%),
+    radial-gradient(80% 100% at 100% 110%, hsl(188 85% 45% / 0.12), transparent 60%),
+    hsl(224 34% 7%);
+  border-color: hsl(158 60% 45% / 0.22);
+}
+.dark .dis-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(hsl(0 0% 100% / 0.04) 1px, transparent 1px), linear-gradient(90deg, hsl(0 0% 100% / 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(90% 90% at 0% 0%, #000, transparent 70%);
+  mask-image: radial-gradient(90% 90% at 0% 0%, #000, transparent 70%);
+}
+
+/* Stat tiles: a small tinted icon key above a big number. */
+.dis-stat-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 0.65rem; }
+.dark .dis-stat-icon { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08), inset 0 0 0 1px hsl(0 0% 100% / 0.06); }
+.dark .dis-stat { background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.025), transparent 60%); }

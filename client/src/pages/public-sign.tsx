@@ -168,9 +168,20 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
           </div>
         )}
 
-        <div className="max-w-2xl mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xl shadow-emerald-900/5 overflow-hidden print:hidden">
-          <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />
-          <div className="p-6 sm:p-8">
+        <div className={embedded ? "print:hidden" : "max-w-2xl mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xl shadow-emerald-900/5 overflow-hidden print:hidden"}>
+          {!embedded && <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />}
+          <div className={embedded ? "" : "p-6 sm:p-8"}>
+            {embedded ? (
+              <>
+                <p className="text-base font-bold">Sign the agreement</p>
+                <p className="text-sm text-neutral-500 mt-0.5">{s.contractName}, between {s.issuerName} and {s.clientName}</p>
+                {s.terms.length > 0 && (
+                  <ul className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 space-y-1 text-sm text-neutral-700 dark:text-neutral-300" data-testid="agreement-terms">
+                    {s.terms.map((t) => <li key={t}>• {t}</li>)}
+                  </ul>
+                )}
+              </>
+            ) : (<>
             <div className="flex items-center justify-between gap-2 mb-1">
               <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Agreement</p>
               <span className="text-[11px] font-semibold text-neutral-400">Version 1</span>
@@ -199,9 +210,12 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                 </ul>
               </div>
             )}
+            </>)}
 
-            <div className="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800">
-              {signed ? (
+            <div className={embedded ? "mt-4" : "mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-800"}>
+              {signed && embedded ? (
+                <p className="flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300" data-testid="agreement-signed-badge"><ShieldCheck className="w-4 h-4" /> Agreement signed</p>
+              ) : signed ? (
                 <div className="space-y-4" data-testid="agreement-signed-badge">
                   <div className="flex items-center gap-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40 p-4">
                     <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
@@ -259,9 +273,11 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold">
-                    <FileSignature className="w-4 h-4 text-emerald-600" /> Sign this agreement
-                  </p>
+                  {!embedded && (
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                      <FileSignature className="w-4 h-4 text-emerald-600" /> Sign this agreement
+                    </p>
+                  )}
                   <div className="grid sm:grid-cols-2 gap-3">
                     <input
                       value={signerName}
@@ -305,7 +321,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
           </div>
         </div>
 
-        {signed && (
+        {signed && !embedded && (
           <div className="max-w-4xl mx-auto mt-8 print:mt-0">
             <p className="text-xs font-semibold text-neutral-500 mb-3 print:hidden">Your copy of the signed agreement</p>
             <PublicAgreementDoc

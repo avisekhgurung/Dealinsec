@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   parseAdvancePercent, normalizeClientPhone, normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost,
-  advanceFor, upiPayUri, dealLinkMessage, whatsappShareUrl, dealLinkStage,
+  advanceFor, upiPayUri, dealLinkMessage, whatsappShareUrl, dealLinkStage, upiPlatform, upiAppLinks,
 } from "./deal-link";
 import { buildQuoteShareSnapshot } from "./quoteShare";
 
@@ -123,5 +123,39 @@ describe("quote snapshot", () => {
     const s = buildQuoteShareSnapshot({ issuerName: "Rahul", deal: { ...deal, advancePercent: 0 }, quoteId: 1, version: 1, settings, oneLink: true });
     expect(s.oneLink).toBe(true);
     expect(s.advanceMinor).toBeUndefined();
+  });
+});
+
+describe("UPI app buttons", () => {
+  const uri = upiPayUri({ upiId: "riya@okicici", payeeName: "Riya Sharma", amountMinor: 600000, currency: "INR", note: "Advance QUO-1" })!;
+  const query = uri.slice("upi://pay?".length);
+
+  it("knows the phone from the user agent", () => {
+    expect(upiPlatform("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe("android");
+    expect(upiPlatform("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe("ios");
+    expect(upiPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("ios");
+    expect(upiPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe("computer");
+    expect(upiPlatform("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("computer");
+  });
+
+  it("Android: GPay, PhonePe, Paytm by package, then any UPI app, all the same payment", () => {
+    const links = upiAppLinks(uri, "android");
+    expect(links.map((l) => l.label)).toEqual(["GPay", "PhonePe", "Paytm", "Other app"]);
+    expect(links[0].href).toBe(`intent://pay?${query}#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end`);
+    expect(links[1].href).toContain("package=com.phonepe.app;end");
+    expect(links[2].href).toContain("package=net.one97.paytm;end");
+    expect(links[3].href).toBe(uri);
+    for (const l of links) expect(l.href).toContain("pa=riya@okicici&pn=Riya%20Sharma&am=6000.00&cu=INR");
+  });
+
+  it("iPhone: each app's own scheme, never a bare upi:// link", () => {
+    const links = upiAppLinks(uri, "ios");
+    expect(links.map((l) => l.href)).toEqual([`gpay://upi/pay?${query}`, `phonepe://pay?${query}`, `paytmmp://upi/pay?${query}`]);
+    expect(links.some((l) => l.href.startsWith("upi:"))).toBe(false);
+  });
+
+  it("computer or a broken link: no app buttons", () => {
+    expect(upiAppLinks(uri, "computer")).toEqual([]);
+    expect(upiAppLinks("https://example.com/?a=1", "android")).toEqual([]);
   });
 });

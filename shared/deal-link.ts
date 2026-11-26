@@ -96,6 +96,41 @@ export function upiPayUri(p: { upiId: string | null | undefined; payeeName: stri
   return `upi://pay?pa=${vpa}&pn=${enc((p.payeeName || vpa).slice(0, 50))}&am=${(p.amountMinor / 100).toFixed(2)}&cu=INR&tn=${enc(p.note.slice(0, 60))}`;
 }
 
+export type UpiPlatform = "android" | "ios" | "computer";
+
+/** Which phone the client is on, from the browser's user agent. iPads that report as a Mac have touch points. */
+export function upiPlatform(userAgent: string, maxTouchPoints = 0): UpiPlatform {
+  if (/android/i.test(userAgent)) return "android";
+  if (/iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && maxTouchPoints > 1)) return "ios";
+  return "computer";
+}
+
+/** The three apps most Indian clients pay with. Android opens them by package, iPhone by each app's own scheme. */
+const UPI_APPS = [
+  { id: "gpay", label: "GPay", android: "com.google.android.apps.nbu.paisa.user", ios: "gpay://upi/pay?" },
+  { id: "phonepe", label: "PhonePe", android: "com.phonepe.app", ios: "phonepe://pay?" },
+  { id: "paytm", label: "Paytm", android: "net.one97.paytm", ios: "paytmmp://upi/pay?" },
+] as const;
+
+export interface UpiAppLink { id: "gpay" | "phonepe" | "paytm" | "any"; label: string; href: string }
+
+/**
+ * One button per UPI app, all carrying the same payment as `upiUri` (from upiPayUri). Android: an intent that opens
+ * that app (or its Play Store page when it isn't installed), plus "Other app" for the system chooser. iPhone:
+ * each app's scheme only, because a plain upi:// link on an iPhone can open WhatsApp instead. A computer gets none:
+ * it shows the QR code.
+ */
+export function upiAppLinks(upiUri: string, platform: UpiPlatform): UpiAppLink[] {
+  const at = upiUri.indexOf("?");
+  if (!upiUri.startsWith("upi://pay?") || at < 0 || platform === "computer") return [];
+  const query = upiUri.slice(at + 1);
+  if (platform === "ios") return UPI_APPS.map((a) => ({ id: a.id, label: a.label, href: a.ios + query }));
+  return [
+    ...UPI_APPS.map((a) => ({ id: a.id, label: a.label, href: `intent://pay?${query}#Intent;scheme=upi;package=${a.android};end` })),
+    { id: "any" as const, label: "Other app", href: upiUri },
+  ];
+}
+
 /** The message WhatsApp opens with. Written as the freelancer, plain, one link. */
 export function dealLinkMessage(p: { clientName: string; dealTitle: string; url: string; advanceLabel?: string | null }): string {
   const hi = p.clientName.trim() ? `Hi ${p.clientName.trim()},` : "Hi,";

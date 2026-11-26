@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { DealLinkPanel } from "@/components/deal-link/deal-link-panel";
+import { linkStageOf } from "@shared/deal-link";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams, Link } from "wouter";
 import { ProtectionFindings, type Finding } from "@/components/protection-findings";
@@ -180,6 +181,9 @@ export default function DealDetailsPage() {
   const isSigned = isAgreementSigned(contract);
   const hasInvoice = dealBrandInvoices.length > 0;
   const hasQuote = !!quote && quote.status === "draft";
+  // A live one link already walks the deal through quote → sign → advance (DealLinkPanel), so the older manual
+  // Workflow card would be a second, competing tracker. Shown only when there is no live link.
+  const oneLinkLive = linkStageOf(deal ?? {}, quote, contract).live;
   const stepsReady = !quoteLoading;
 
   // Where the deal is: Deal → Quotation → Agreement → Invoice → Paid, from its
@@ -333,7 +337,8 @@ export default function DealDetailsPage() {
 
         <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8 lg:items-start">
         <motion.div variants={fadeUp} className="lg:col-span-2 space-y-6">
-        {/* ── Workflow: where the deal is, and the step you can take from here ── */}
+        {/* ── Workflow: where the deal is, and the step you can take from here (not while a one link is live) ── */}
+        {!oneLinkLive && (
         <Card className="rounded-3xl border bg-card shadow-sm">
           <CardContent className="p-5 lg:p-6">
             <div className="flex items-center justify-between gap-3 mb-4">
@@ -558,6 +563,7 @@ export default function DealDetailsPage() {
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* ── Email: the lead and conversation this deal came from (only for a deal won from a lead) ── */}
         <DealEmailActivity dealId={deal.id} locale={fmt.locale} />
@@ -851,6 +857,11 @@ export default function DealDetailsPage() {
                     <Receipt className="w-4 h-4 mr-2 text-muted-foreground" /> Invoice{dealBrandInvoices.length > 1 ? "s" : ""}
                   </Button>
                 </Link>
+              )}
+              {oneLinkLive && deal.status === "Active" && (
+                <Button variant="outline" className="col-span-2 w-full h-10 justify-start font-semibold text-sm" onClick={() => completeDeal.mutate()} disabled={completeDeal.isPending} data-testid="button-complete-deal">
+                  {completeDeal.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-2 text-muted-foreground" />} Mark as completed
+                </Button>
               )}
             </CardContent>
           </Card>

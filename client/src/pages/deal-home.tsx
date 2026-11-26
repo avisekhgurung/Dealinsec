@@ -40,9 +40,9 @@ export default function DealHomePage() {
   return (
     <div className="min-h-screen bg-background pb-24 lg:pb-12">
       <main className="px-4 py-6 lg:py-10 max-w-4xl mx-auto space-y-6">
-        <section className="rounded-3xl border bg-gradient-to-br from-emerald-500/10 via-card to-card p-6 sm:p-8" data-testid="deal-home-hero">
+        <section className="dis-hero rounded-3xl border bg-gradient-to-br from-emerald-500/10 via-card to-card p-6 sm:p-8" data-testid="deal-home-hero">
           <p className="text-sm text-muted-foreground">{first ? `Hi ${first}` : "Welcome"}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1 text-balance">Client said yes? Send one link.</h1>
+          <h1 className="text-[1.7rem] leading-tight sm:text-4xl font-extrabold tracking-tight mt-1 text-balance">Client said yes? Send one link.</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Client accepts, signs and pays the advance to you. Then you start work, safely.</p>
           {canCreate && (
             <Button asChild size="lg" className="gradient-btn text-white mt-5 h-12 px-6" data-testid="button-home-new-deal">
@@ -56,13 +56,15 @@ export default function DealHomePage() {
 
         {deals.length > 0 && (
           <section className="grid grid-cols-2 gap-3" aria-label="This month">
-            <div className="rounded-2xl border bg-card p-4">
-              <p className="text-xs text-muted-foreground flex items-center gap-1.5"><IndianRupee className="w-3.5 h-3.5" />Advance received this month</p>
-              <p className="text-xl font-bold tabular-nums mt-1" data-testid="home-advances-month">{money(advancesThisMonth)}</p>
+            <div className="dis-stat rounded-2xl border bg-card p-4">
+              <span className="dis-stat-icon text-emerald-600 dark:text-emerald-300 bg-emerald-500/10"><IndianRupee className="w-4 h-4" /></span>
+              <p className="text-xs text-muted-foreground mt-3">Advance received this month</p>
+              <p className="money-glow text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums mt-0.5 text-emerald-700 dark:text-emerald-300" data-testid="home-advances-month">{money(advancesThisMonth)}</p>
             </div>
-            <div className="rounded-2xl border bg-card p-4">
-              <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />Advance pending</p>
-              <p className="text-xl font-bold tabular-nums mt-1">{money(waitingAmount)}</p>
+            <div className="dis-stat rounded-2xl border bg-card p-4">
+              <span className="dis-stat-icon text-sky-600 dark:text-sky-300 bg-sky-500/10"><Clock className="w-4 h-4" /></span>
+              <p className="text-xs text-muted-foreground mt-3">Advance pending</p>
+              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums mt-0.5">{money(waitingAmount)}</p>
             </div>
           </section>
         )}
@@ -83,20 +85,20 @@ export default function DealHomePage() {
             return (
               <section key={g.key} className="space-y-2" data-testid={`deal-home-${g.key}`}>
                 <div>
-                  <h2 className="font-semibold flex items-center gap-2"><g.icon className={`w-4 h-4 ${g.tone}`} />{g.title} <span className="text-muted-foreground font-normal">({all.length})</span></h2>
+                  <h2 className="font-bold flex items-center gap-2"><span className="dis-stat-icon !w-7 !h-7 bg-muted"><g.icon className={`w-4 h-4 ${g.tone}`} /></span>{g.title} <span className="text-muted-foreground font-normal">({all.length})</span></h2>
                   <p className="text-xs text-muted-foreground">{g.hint}</p>
                 </div>
                 <ul className="rounded-2xl border bg-card divide-y">
                   {rows.map((d) => (
                     <li key={d.id}>
-                      <Link href={`/deals/${d.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40">
+                      <Link href={`/deals/${d.id}`} className="group flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/40 transition-colors">
                         <div className="min-w-0">
-                          <p className="font-medium truncate">{d.title}</p>
+                          <p className="font-semibold truncate">{d.title}</p>
                           <p className="text-xs text-muted-foreground truncate">{d.client} · {STAGE_LABEL[d.stage]}{d.viewCount > 0 && d.stage === "sent" ? ` · opened ${d.viewCount}×` : ""}</p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-semibold tabular-nums">{money(d.amountMinor)}</span>
-                          <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-sm font-bold tabular-nums">{money(d.amountMinor)}</span>
+                          <ArrowRight className="w-4 h-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                         </div>
                       </Link>
                     </li>

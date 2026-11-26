@@ -9,7 +9,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, Loader2, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Copy, ExternalLink, Globe, Loader2, MessageCircle, Megaphone, PenTool, Plus, Sparkles, Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,8 @@ import { memberCan } from "@shared/permissions";
 import { DEAL_TEMPLATES, buildDealTerms, addDaysIso, type DealTemplate } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
+
+const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, custom: Sparkles };
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
 
 const CreateDealPage = lazy(() => import("@/pages/create-deal"));
@@ -176,9 +178,14 @@ function QuickNewDeal() {
           <div className="grid sm:grid-cols-2 gap-3">
             {DEAL_TEMPLATES.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t)} data-testid={`template-${t.id}`}
-                className="text-left rounded-2xl border bg-card p-4 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 transition-colors min-h-[76px]">
-                <p className="font-semibold">{t.label}</p>
-                <p className="text-sm text-muted-foreground mt-0.5">{t.blurb}</p>
+                className="group text-left rounded-2xl border bg-card p-4 flex items-center gap-3.5 hover:border-emerald-500 dark:hover:border-emerald-400/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-400/[0.05] hover:-translate-y-0.5 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all min-h-[76px]">
+                {(() => { const Icon = TEMPLATE_ICON[t.id] ?? Sparkles; return (
+                  <span className="dis-stat-icon !w-11 !h-11 !rounded-xl shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 transition-colors group-hover:bg-emerald-500/20"><Icon className="w-5 h-5" /></span>
+                ); })()}
+                <span className="min-w-0">
+                  <span className="block font-bold">{t.label}</span>
+                  <span className="block text-sm text-muted-foreground mt-0.5">{t.blurb}</span>
+                </span>
               </button>
             ))}
           </div>

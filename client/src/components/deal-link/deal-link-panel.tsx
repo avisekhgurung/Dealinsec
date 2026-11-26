@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { formatMoney } from "@shared/money";
-import { STAGE_LABEL, dealLinkMessage, whatsappShareUrl, balanceReminderMessage } from "@shared/deal-link";
+import { STAGE_LABEL, dealLinkMessage, whatsappShareUrl, balanceReminderMessage, type DealLinkStage } from "@shared/deal-link";
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
 
 const ADVANCE_CHOICES = [0, 25, 30, 50, 100] as const;
@@ -36,6 +36,28 @@ export function AdvanceChoice({ value, onChange, idBase = "advance" }: { value: 
         </button>
       ))}
     </div>
+  );
+}
+
+/** The same steps the client sees on their link, from the freelancer's side, so both screens tell one story. */
+function LinkProgress({ stage, withAdvance }: { stage: DealLinkStage; withAdvance: boolean }) {
+  const labels = withAdvance ? ["Sent", "Accepted", "Signed", "Advance in"] : ["Sent", "Accepted", "Signed"];
+  const reached = { not_sent: 0, sent: 1, accepted: 2, signed: 3, advance_due: 3, advance_claimed: 3, advance_received: 4 }[stage];
+  return (
+    <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }} data-testid="deal-link-progress">
+      {labels.map((label, i) => {
+        const done = reached > i;
+        const claimed = stage === "advance_claimed" && i === 3;
+        return (
+          <li key={label} className="min-w-0">
+            <span className={`block h-1.5 rounded-full ${done ? "bg-emerald-500 dark:shadow-[0_0_12px_hsl(158_85%_50%/0.7)]" : claimed ? "bg-amber-400 animate-pulse" : "bg-muted"}`} />
+            <span className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold truncate ${done ? "text-emerald-700 dark:text-emerald-300" : claimed ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
+              {done && <Check className="w-3 h-3 shrink-0" />}{claimed ? "Client says paid" : label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -81,11 +103,11 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
   const msg = fullUrl ? dealLinkMessage({ clientName: deal.brandName, dealTitle: deal.dealTitle, url: fullUrl, advanceLabel: st.advanceMinor ? money(st.advanceMinor) : null }) : "";
 
   return (
-    <section className="rounded-2xl border bg-card p-5 sm:p-6 space-y-4" data-testid="deal-link-panel">
+    <section className="dis-hero rounded-3xl border bg-card p-5 sm:p-7 space-y-5" data-testid="deal-link-panel">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Client link</p>
-          <h2 className="text-lg font-bold mt-0.5">Quote, sign and advance in one link</h2>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-1">Quote, sign and advance in one link</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Client opens it, accepts, signs and pays the advance to you. No app, no login.</p>
         </div>
       </div>
@@ -114,6 +136,7 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
         </div>
       ) : (
         <div className="space-y-4">
+          <LinkProgress stage={st.stage} withAdvance={st.advancePercent > 0} />
           <div className="flex flex-wrap items-center gap-2">
             <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${st.stage === "advance_received" || st.stage === "signed" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" : st.stage === "advance_claimed" ? "bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200" : "bg-muted text-foreground"}`} data-testid="deal-link-stage">
               {STAGE_LABEL[st.stage]}
@@ -153,9 +176,9 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
           )}
 
           {st.advancePercent > 0 && (
-            <div className="rounded-xl border p-4 space-y-3" data-testid="deal-link-advance">
+            <div className="rounded-2xl border bg-background/40 p-4 space-y-3" data-testid="deal-link-advance">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm"><span className="font-semibold">Advance {money(st.advanceMinor)}</span> <span className="text-muted-foreground">({st.advancePercent}%)</span>{st.balanceMinor > 0 && <span className="text-muted-foreground"> · balance {money(st.balanceMinor)}</span>}</p>
+                <p className="text-sm"><span className="money-glow text-lg font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">Advance {money(st.advanceMinor)}</span> <span className="text-muted-foreground">({st.advancePercent}%)</span>{st.balanceMinor > 0 && <span className="text-muted-foreground"> · balance {money(st.balanceMinor)}</span>}</p>
               </div>
               {st.advanceReceivedAt ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
