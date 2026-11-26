@@ -83,7 +83,8 @@ export default function OnboardingPage() {
   const [businessName, setBusinessName] = useState("");
   // Finding clients is the product's promise, so it starts selected; someone who signed up from a payments page
   // (intent=get_paid, lib/first-goal.ts) starts on that goal instead. One product, one goal while the deal suite is hidden.
-  const [goal, setGoal] = useState<FirstGoal | null>(() => (DEAL_SUITE_HIDDEN ? null : signupIntent()) ?? "find_clients");
+  // While the one link is the product (CLIENT_FINDER_HIDDEN) there is nothing to choose: getting paid is the only goal.
+  const [goal, setGoal] = useState<FirstGoal | null>(() => CLIENT_FINDER_HIDDEN ? "get_paid" : (DEAL_SUITE_HIDDEN ? null : signupIntent()) ?? "find_clients");
   const [describes, setDescribes] = useState<string | null>(null);
   // Pre-filled from the browser, so an Indian signup is already on India / INR. Nothing is stored until submit.
   const [region, setRegion] = useState<LocaleSettings>(browserRegion);
@@ -228,7 +229,7 @@ export default function OnboardingPage() {
                 </div>
               </motion.div>
 
-              {!DEAL_SUITE_HIDDEN && (
+              {!DEAL_SUITE_HIDDEN && !CLIENT_FINDER_HIDDEN && (
                 <motion.div {...motionProps} className="space-y-2">
                   <h2 id="first-goal-heading" className="text-base font-semibold tracking-tight">What would you like to do first?</h2>
                   <p id="first-goal-hint" className="sr-only">This decides where you start. You can do all three later.</p>
