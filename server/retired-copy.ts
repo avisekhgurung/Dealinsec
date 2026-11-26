@@ -19,6 +19,11 @@ export const RETIRED_PHRASES: readonly [string, string][] = [
   [">Pro ₹999/month · free plan<", ">Free, no card<"],
   [">Pro ₹999/month<", ">Free, no card<"],
   [" Pro (₹999/month) only adds more AI client research and drafts.", ""],
+  [" — one thread per client, ₹999/month.", " — one thread per client, free."],
+  ["The free plan needs no card and is open in every country; paid plans can currently be bought in India only.", "It is free, with no card, in every country."],
+  ["is open in every country, in 50 currencies. Paid plans can currently be bought in India only.", "is free in every country, in 50 currencies."],
+  [": a free plan for quotations with no card, and Pro at ₹999/month.", ": free, with no card."],
+  [": a free plan, then Pro at ₹999/month.", ": free, with no card."],
   [", and Pro (₹999/month) adds more AI client research.", "."],
   // Longer phrase first: the shorter one below sits inside it.
   ["Agreements are free on every plan; Pro (₹999/month in India; paid plans can't be bought from other countries yet) adds more AI client research. The free plan needs no card.", "Agreements are free, with no card needed."],

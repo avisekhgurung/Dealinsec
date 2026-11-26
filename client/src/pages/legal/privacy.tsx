@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 export default function PrivacyPolicy() {
   return (
@@ -15,7 +16,7 @@ export default function PrivacyPolicy() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 21 November 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "26 November 2026" : "21 November 2026"}</p>
 
         <p>
           This Privacy Policy explains how DealInSec, a sole proprietorship of Avisekh Gurung ("we", "us")
@@ -31,6 +32,13 @@ export default function PrivacyPolicy() {
           <li><strong>Account data:</strong> Name, email address, phone number, password (hashed).</li>
           <li><strong>Profile data:</strong> PAN number, GST number, billing address, digital signature image.</li>
           <li><strong>Deal data:</strong> Brand names, deal titles, amounts, deliverables, contract dates.</li>
+          {CLIENT_FINDER_HIDDEN && (
+            <li><strong>Your client's data, when they use your one link:</strong> the name and email they give when
+            they sign, their signature, the time, and their IP address, kept as the agreement's audit record, and
+            whether they tapped "I have paid". We hold it for you, to show your client their quote, agreement and
+            invoices and to show you where the deal stands. DealInSec never receives your client's payment or
+            bank details: they pay you through their own UPI app or your payment link.</li>
+          )}
           <li><strong>Payment data:</strong> Transaction IDs, payment status. We do NOT store credit/debit card numbers — payments are processed securely by Razorpay.</li>
         </ul>
 
@@ -54,7 +62,9 @@ export default function PrivacyPolicy() {
             <tr><td>Displaying your profile data on documents</td><td>Consent</td></tr>
             <tr><td>Platform analytics and improvement (Google Analytics)</td><td>Consent, which you can withdraw at any time</td></tr>
             <tr><td>Communication (transactional emails)</td><td>Consent</td></tr>
-            <tr><td>Finding and researching clients (Nibo) and writing messages (Mika) with AI</td><td>Contract performance</td></tr>
+            {CLIENT_FINDER_HIDDEN
+              ? <tr><td>Showing your quote, agreement and invoices to your client on your one link, and recording their acceptance and signature</td><td>Contract performance</td></tr>
+              : <tr><td>Finding and researching clients (Nibo) and writing messages (Mika) with AI</td><td>Contract performance</td></tr>}
           </tbody>
         </table>
 
@@ -84,7 +94,9 @@ export default function PrivacyPolicy() {
             <tr><td>Google (Analytics)</td><td>Usage analytics, only if you accept analytics cookies</td><td>Page addresses (without document links or record numbers), events such as "signed up" or "created a deal" without names or content, browser and device details, IP address</td></tr>
             <tr><td>Google (Fonts)</td><td>Web fonts</td><td>IP address and browser details when a page loads its fonts</td></tr>
             <tr><td>Your own email provider (for example Google, Zoho or your web host)</td><td>Delivering an email you send from DealInSec, only if you connect your email</td><td>The email you approved and its recipient, sent from your own address through your provider's mail server. See Section 6.</td></tr>
-            <tr><td>DeepSeek</td><td>The AI model behind the two AI helpers: Nibo (finding and researching clients) and Mika (writing messages)</td><td>What the task you started needs: your offer and ideal client, the businesses being researched and what their public websites say, your chat messages, and any client reply you paste. Sent only when you start one of these. See Section 5.</td></tr>
+            {CLIENT_FINDER_HIDDEN
+              ? <tr><td>DeepSeek</td><td>The AI model behind DealInSec's AI features, such as checks and suggestions on a deal page</td><td>The deal details that feature needs, only when it runs. See Section 5.</td></tr>
+              : <tr><td>DeepSeek</td><td>The AI model behind the two AI helpers: Nibo (finding and researching clients) and Mika (writing messages)</td><td>What the task you started needs: your offer and ideal client, the businesses being researched and what their public websites say, your chat messages, and any client reply you paste. Sent only when you start one of these. See Section 5.</td></tr>}
             <tr><td>Sarvam AI (India)</td><td>Turning replies into speech: a reply you choose to have read aloud</td><td>The text of the sentence being spoken, only when you press Read aloud on a reply. Not your records.</td></tr>
             <tr><td>Sarvam AI (India)</td><td>Understanding what you say (speech to text) when you dictate a message with the microphone button</td><td>A short recording of what you just said, only while you dictate, so it can be turned into words. DealInSec doesn't keep the recording; the words become your message, like typing it.</td></tr>
             <tr><td>OpenAI</td><td>Backup voice when Sarvam AI can't make a sentence</td><td>The same: only the text of the sentence being spoken.</td></tr>
@@ -92,6 +104,22 @@ export default function PrivacyPolicy() {
         </table>
         <p>We may also disclose data to law enforcement if required by Indian law or a court order.</p>
 
+        {CLIENT_FINDER_HIDDEN ? (<>
+        <h2>5. AI Features</h2>
+        <ul>
+          <li>
+            Some features use AI, such as checks and suggestions on a deal page. When one runs, the deal
+            details it needs are sent to DeepSeek and the result comes back to you. We never send data
+            belonging to other organisations.
+          </li>
+          <li>
+            Your client's one link does not use AI.
+          </li>
+          <li>
+            AI output may be inaccurate. It is informational, not legal, tax or financial advice.
+          </li>
+        </ul>
+        </>) : (<>
         <h2>5. AI Features (Nibo and Mika)</h2>
         <ul>
           <li>
@@ -126,6 +154,8 @@ export default function PrivacyPolicy() {
             with the helpers; the rest of DealInSec works as usual.
           </li>
         </ul>
+
+        </>)}
 
         <h2>6. Your connected email (optional)</h2>
         <ul>

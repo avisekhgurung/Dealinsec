@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 export default function TermsOfService() {
   return (
@@ -15,7 +16,7 @@ export default function TermsOfService() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 22 November 2026</p>
+        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "26 November 2026" : "22 November 2026"}</p>
 
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -47,6 +48,22 @@ export default function TermsOfService() {
         </ul>
 
         <h2>4. Platform Services</h2>
+        {CLIENT_FINDER_HIDDEN ? (<>
+        <p>DealInSec gives you one link for each deal. Your client opens it on any device, with no account, and in one place:</p>
+        <ul>
+          <li><strong>Quotation</strong> — sees your quotation and accepts it online.</li>
+          <li><strong>Agreement</strong> — signs the agreement made from your deal data. See Section 5 for what our electronic acceptance does and does not mean.</li>
+          <li><strong>Advance</strong> — sees how to pay the advance: your UPI ID (with buttons for UPI apps and a QR code) or your own payment link.</li>
+          <li><strong>Invoices</strong> — once you confirm the advance, sees and downloads the invoices you issued for the deal.</li>
+        </ul>
+        <p>You can also create and track deals, quotations, agreements and invoices in your workspace.</p>
+        <p>
+          <strong>Your client's money goes straight to you.</strong> DealInSec never collects, holds,
+          processes or verifies payments between you and your client, and takes no cut. "I have paid" on
+          the link is your client's own statement; an advance is marked received only when you confirm it.
+          Checking that the money reached you is your responsibility.
+        </p>
+        </>) : (<>
         <p>DealInSec provides tools to find clients and to run the work you win, including:</p>
         <ul>
           <li><strong>Client Radar</strong> — AI research of companies that may need your services, with sources, limited per plan (see Section 7).</li>
@@ -56,6 +73,8 @@ export default function TermsOfService() {
           <li><strong>Agreement Generation</strong> — Create professionally formatted agreement documents from your deal data, on every plan. See Section 5 for what our electronic acceptance does and does not mean.</li>
           <li><strong>Invoice Generation &amp; Payment Tracking</strong> — Generate professional invoices and track payments (included on every plan).</li>
         </ul>
+
+        </>)}
 
         <h2>5. Documents, Electronic Acceptance &amp; Signatures</h2>
         <ul>
@@ -90,6 +109,20 @@ export default function TermsOfService() {
           </li>
         </ul>
 
+        {CLIENT_FINDER_HIDDEN ? (<>
+        <h2>6. AI Features</h2>
+        <ul>
+          <li>
+            Some features, such as checks and suggestions on a deal page, use a third-party large language
+            model. Only what that feature needs is sent to the provider, and only when it runs. AI never
+            sends anything to your client.
+          </li>
+          <li>
+            AI output can be wrong, incomplete or out of date. It is a suggestion, never advice — legal,
+            tax, financial or otherwise. Check it before you rely on it.
+          </li>
+        </ul>
+        </>) : (<>
         <h2>6. AI Features (Nibo and Mika)</h2>
         <ul>
           <li>
@@ -117,6 +150,16 @@ export default function TermsOfService() {
           </li>
         </ul>
 
+        </>)}
+
+        {CLIENT_FINDER_HIDDEN ? (<>
+        <h2>7. Price &amp; Payments</h2>
+        <ul>
+          <li><strong>DealInSec is free</strong>, with no card needed, in every country. There is no free trial and no paid plan on sale.</li>
+          <li>If we offer a paid plan or pack in future, its price and what it includes will be shown before you pay. Payments to DealInSec are processed by Razorpay, are one-time payments for a fixed term, never auto-renew, and are listed in Indian Rupees (INR) inclusive of applicable taxes.</li>
+          <li>A plan or pack bought earlier keeps what it included until its paid term ends. Plans and credits are non-transferable and tied to your account.</li>
+        </ul>
+        </>) : (<>
         <h2>7. Plans, Credits &amp; Payments</h2>
         <ul>
           <li><strong>No free trial</strong> — new accounts start on the free plan; DealInSec no longer offers a trial of DealInSec Pro. A trial granted before 18 October 2026 continues until its original end date: it has no monetary value, is non-transferable and ends automatically, and nothing is charged for it. Accounts created to obtain further trials could have that trial revoked or the account suspended.</li>
@@ -129,6 +172,8 @@ export default function TermsOfService() {
           <li>Plans and credits are non-transferable and tied to your account.</li>
           <li>All prices are listed in Indian Rupees (INR) and inclusive of applicable taxes.</li>
         </ul>
+
+        </>)}
 
         <h2>8. User Responsibilities</h2>
         <p>You agree to:</p>

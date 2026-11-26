@@ -35,12 +35,12 @@ describe("public pages while the one-link deal is the product", () => {
   });
 
   it("guides, comparisons and free tools no longer sell client finding or its plans", () => {
-    const OLD = /Client Radar|Nibo|AI client finder|AI client research|researched leads|Pro ₹999|Pro \(₹999/;
+    const OLD = /Client Radar|Nibo|Mika\b|AI client finder|AI client research|researched (?:client )?leads|₹999\/month|₹999 a month|₹2,999|₹299\/month|Pro \(₹999|[Pp]aid plans can currently be bought/;
     const bad: string[] = [];
     for (const [p, { body, redirect }] of pages) {
       if (redirect || p.startsWith("/blog")) continue;
       const m = body.match(OLD);
-      if (m) bad.push(`${p}: ${m[0]}`);
+      if (m) bad.push(`${p}: ${body.slice(Math.max(0, m.index! - 60), m.index! + 60)}`);
     }
     expect(bad).toEqual([]);
   });

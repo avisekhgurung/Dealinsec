@@ -364,8 +364,8 @@ ${METHODOLOGY(VENDORS)}`,
         a: "On Bonsai's own pricing page on 26 September 2026: Basic $15, Essentials $25, Premium $39 and Elite $59 per user per month, or $9, $19, $29 and $49 per user per month when billed annually. Invoicing, proposals and contracts start on Essentials. Check the page before you buy, as prices change.",
       },
       {
-        q: "Can I use DealInSec's paid plan outside India?",
-        a: "Not yet. The free plan is open in every country, but paid plans can currently be bought in India only. We can't yet take payments from other countries.",
+        q: CLIENT_FINDER_HIDDEN ? "Can I use DealInSec outside India?" : "Can I use DealInSec's paid plan outside India?",
+        a: CLIENT_FINDER_HIDDEN ? "Yes. DealInSec is free in every country. Outside India your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you." : "Not yet. The free plan is open in every country, but paid plans can currently be bought in India only. We can't yet take payments from other countries.",
       },
       {
         q: "Why do other comparison sites show different prices?",
@@ -398,14 +398,14 @@ ${METHODOLOGY(VENDORS)}`,
   ${pricingTable([vendor("bonsai")])}
   <div class="tbl-scroll"><table class="cmp">
     <tr><th>Tool</th><th>Plan</th><th>Price</th><th>What you get</th></tr>
-    <tr><td rowspan="4"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country</td></tr>
-    <tr><td>Starter</td><td>₹${PRICING.starterMonthlyInr}/month (India only)</td><td>Up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days, for one person</td></tr>
+    <tr><td rowspan="${CLIENT_FINDER_HIDDEN ? 1 : 4}"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>${CLIENT_FINDER_HIDDEN ? "One link per deal: quotation, signed agreement, advance paid straight to you by UPI, and invoices, in every country" : "Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country"}</td></tr>
+    ${CLIENT_FINDER_HIDDEN ? "" : `<tr><td>Starter</td><td>₹${PRICING.starterMonthlyInr}/month (India only)</td><td>Up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days, for one person</td></tr>
     <tr><td>Pro</td><td>₹${PRICING.proMonthlyInr}/month (India only)</td><td>Up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${PRO_INCLUDED_SEATS} team members; deals, agreements with a signing link, invoices and payment tracking are free on every plan</td></tr>
-    <tr><td>Agency</td><td>₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}/month (India only)</td><td>Up to ${OB.agency.monthlyProspects} researched client leads and ${OB.agency.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${AGENCY_INCLUDED_SEATS} team members</td></tr>
+    <tr><td>Agency</td><td>₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}/month (India only)</td><td>Up to ${OB.agency.monthlyProspects} researched client leads and ${OB.agency.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${AGENCY_INCLUDED_SEATS} team members</td></tr>`}
   </table></div>
   ${reviewedNote([vendor("bonsai")])}
   ${AVAILABILITY}
-  <p style="margin-top:12px">To compare like with like: Bonsai's invoicing, proposals and contracts start on Essentials ($25 per user per month, $19 billed annually). DealInSec's equivalent is Pro, with a per-account price rather than per user.</p>
+  <p style="margin-top:12px">To compare like with like: Bonsai's invoicing, proposals and contracts start on Essentials ($25 per user per month, $19 billed annually). ${CLIENT_FINDER_HIDDEN ? "DealInSec's quotation, agreement and invoice are free." : "DealInSec's equivalent is Pro, with a per-account price rather than per user."}</p>
 </div></section>
 <section><div class="wrap">
   <h2>Feature by feature</h2>
@@ -460,8 +460,8 @@ ${METHODOLOGY([vendor("bonsai")])}`,
         a: "No. DealInSec tracks payment status. Your client pays you directly and you mark the invoice paid, so it never handles your client's money.",
       },
       {
-        q: "Can I use DealInSec's paid plan outside India?",
-        a: "Not yet. The free plan is open in every country, but paid plans can currently be bought in India only (₹999/month).",
+        q: CLIENT_FINDER_HIDDEN ? "Can I use DealInSec outside India?" : "Can I use DealInSec's paid plan outside India?",
+        a: CLIENT_FINDER_HIDDEN ? "Yes. DealInSec is free in every country. Outside India your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you." : "Not yet. The free plan is open in every country, but paid plans can currently be bought in India only (₹999/month).",
       },
     ],
   },
