@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { STANDARD_TERMS } from "./schema-values";
+import { applyTermEdits, buildDealTerms, defaultDealTerms, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT } from "./deal-templates";
+
+const base = { advancePercent: 25, revisions: 2, notIncluded: "hosting fees." };
+
+describe("quick deal terms", () => {
+  it("the validity line is word for word the standard term it stands for", () => {
+    expect(STANDARD_TERMS.find((t) => t.id === VALIDITY_TERM_ID)?.label).toBe(VALIDITY_TERM_TEXT);
+  });
+
+  it("writes every term the client agrees to, in plain sentences", () => {
+    expect(defaultDealTerms(base).map((t) => t.text)).toEqual([
+      "The client pays 25% advance first. Work starts after this is paid.",
+      "The client pays the other 75% within 7 days of getting the work.",
+      "2 rounds of changes are free. More changes or new work cost extra.",
+      "Not included: hosting fees.",
+      "If the client cancels after work starts, the advance is not returned.",
+      "If payment is late, 1.5% extra may be added each month.",
+      "The final work belongs to the client after full payment.",
+      VALIDITY_TERM_TEXT,
+    ]);
+  });
+
+  it("follows the advance and the changes count", () => {
+    const full = defaultDealTerms({ advancePercent: 100, revisions: 1, notIncluded: "" }).map((t) => t.text);
+    expect(full[0]).toBe("The client pays the full price before work starts.");
+    expect(full).toContain("1 round of changes is free. More changes or new work cost extra.");
+    expect(full.some((l) => l.startsWith("Not included"))).toBe(false);
+    const none = defaultDealTerms({ advancePercent: 0, revisions: 0, notIncluded: "" }).map((t) => t.text);
+    expect(none[0]).toBe("The client pays the full price within 7 days of getting the work.");
+    expect(none).toContain("Changes are not included. Any change costs extra.");
+  });
+
+  it("stores the untouched validity line as the quotation-only standard term", () => {
+    const r = buildDealTerms(base);
+    expect(r.standardTermIds).toEqual([VALIDITY_TERM_ID]);
+    expect(r.customTerms).not.toContain("valid for 30 days");
+    expect(r.customTerms.split("\n")).toHaveLength(7);
+  });
+
+  it("applies edits, removals and added terms", () => {
+    const e = { edited: { late: "No late fee.", validity: "Valid for 15 days." }, removed: ["ownership"], added: [{ key: "added-1", text: "  Work is done in Hindi and English. " }] };
+    const r = buildDealTerms(base, e);
+    expect(r.standardTermIds).toEqual([]);
+    const lines = r.customTerms.split("\n");
+    expect(lines).toContain("No late fee.");
+    expect(lines).toContain("Valid for 15 days.");
+    expect(lines.at(-1)).toBe("Work is done in Hindi and English.");
+    expect(lines.some((l) => l.includes("belongs to the client"))).toBe(false);
+  });
+
+  it("a removed validity line leaves no standard term, and an emptied line is dropped", () => {
+    expect(buildDealTerms(base, { ...NO_TERM_EDITS, removed: ["validity"] }).standardTermIds).toEqual([]);
+    expect(applyTermEdits(defaultDealTerms(base), { ...NO_TERM_EDITS, edited: { late: "   " } }).some((t) => t.key === "late")).toBe(false);
+  });
+
+  it("keeps one term per line even if a person typed a line break", () => {
+    const r = buildDealTerms(base, { ...NO_TERM_EDITS, added: [{ key: "added-1", text: "Two\nlines" }] });
+    expect(r.customTerms.split("\n").at(-1)).toBe("Two lines");
+  });
+});

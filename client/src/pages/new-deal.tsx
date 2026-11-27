@@ -6,10 +6,10 @@
  * itself whenever this page is opened with something to prefill (a ?type= / ?next= link, or a deal started before
  * sign-up), so none of those entry points change.
  */
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, Loader2, MessageCircle, Megaphone, PenTool, Plus, Sparkles, Target, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Plus, RotateCcw, Sparkles, Target, Trash2, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +23,7 @@ import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
 import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
-import { DEAL_TEMPLATES, buildDealTerms, addDaysIso, type DealTemplate } from "@shared/deal-templates";
+import { DEAL_TEMPLATES, MONEY_TERM_KEYS, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
@@ -78,6 +78,12 @@ function QuickNewDeal() {
   const [price, setPrice] = useState("");
   const [advance, setAdvance] = useState(50);
   const [upi, setUpi] = useState("");
+  // The person's changes to the ready terms, made on the "Check and send" step.
+  const [termEdits, setTermEdits] = useState<TermEdits>(NO_TERM_EDITS);
+  const [editingTerm, setEditingTerm] = useState<string | null>(null);
+  const [termDraft, setTermDraft] = useState("");
+  const [addingTerm, setAddingTerm] = useState(false);
+  const [newTerm, setNewTerm] = useState("");
   const [result, setResult] = useState<{ dealId: number; link: DealLinkStatus } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -88,7 +94,41 @@ function QuickNewDeal() {
     setRevisions(t.revisions);
     setNotIncluded(t.notIncluded);
     setAdvance(t.advancePercent);
+    setTermEdits(NO_TERM_EDITS);
     setStep(2);
+  };
+
+  // A changed advance rewrites the payment lines, so a hand edit to them would now say the wrong amount: drop it.
+  useEffect(() => {
+    setTermEdits((e) => {
+      if (!MONEY_TERM_KEYS.some((k) => k in e.edited)) return e;
+      const edited = { ...e.edited };
+      for (const k of MONEY_TERM_KEYS) delete edited[k];
+      return { ...e, edited };
+    });
+  }, [advance]);
+
+  const termInputs = { advancePercent: advance, revisions, notIncluded };
+  const terms = applyTermEdits(defaultDealTerms(termInputs), termEdits);
+  const startEditTerm = (key: string, text: string) => { setEditingTerm(key); setTermDraft(text); setAddingTerm(false); };
+  const removeTerm = (key: string) => setTermEdits((e) => key.startsWith("added-")
+    ? { ...e, added: e.added.filter((a) => a.key !== key) }
+    : { ...e, removed: [...e.removed, key] });
+  const saveTerm = () => {
+    const key = editingTerm;
+    if (!key) return;
+    const text = termDraft.trim();
+    if (!text) removeTerm(key);
+    else setTermEdits((e) => key.startsWith("added-")
+      ? { ...e, added: e.added.map((a) => (a.key === key ? { ...a, text } : a)) }
+      : { ...e, edited: { ...e.edited, [key]: text } });
+    setEditingTerm(null);
+  };
+  const addTerm = () => {
+    const text = newTerm.trim();
+    if (text) setTermEdits((e) => ({ ...e, added: [...e.added, { key: `added-${Date.now()}`, text }] }));
+    setNewTerm("");
+    setAddingTerm(false);
   };
 
   const priceNum = Number(price.replace(/[, ]/g, ""));
@@ -107,7 +147,7 @@ function QuickNewDeal() {
         queryClient.setQueryData(["/api/payment-details"], saved);
       }
       const start = todayIso();
-      const terms = buildDealTerms({ advancePercent: advance, revisions, notIncluded });
+      const terms = buildDealTerms(termInputs, termEdits);
       const deal = await (await apiRequest("POST", "/api/deals", {
         brandName: client.trim(),
         dealTitle: title.trim() || tpl?.titleHint || "Project",
@@ -272,9 +312,51 @@ function QuickNewDeal() {
             <p><span className="text-muted-foreground">Client:</span> <span className="font-semibold">{client}</span></p>
             <p><span className="text-muted-foreground">Project:</span> <span className="font-semibold">{title || tpl?.titleHint}</span></p>
             <p><span className="text-muted-foreground">Price:</span> <span className="font-semibold">{priceMinor ? fmt.money(priceMinor) : "-"}</span>{adv && <> · advance <span className="font-semibold">{fmt.money(adv.advanceMinor)}</span></>}</p>
-            <ul className="text-muted-foreground list-disc pl-5">
-              {buildDealTerms({ advancePercent: advance, revisions, notIncluded }).customTerms.split("\n").map((l) => <li key={l}>{l}</li>)}
+          </div>
+          <div className="space-y-2" data-testid="quick-terms">
+            <div>
+              <p className="font-semibold">Terms your client agrees to</p>
+              <p className="text-xs text-muted-foreground">Change, remove or add anything. Your client sees these on the quote and agrees when they sign.</p>
+            </div>
+            <ul className="space-y-1.5">
+              {terms.map((t) => (
+                <li key={t.key} className="rounded-xl border bg-card px-3 py-2" data-testid={`term-${t.key}`}>
+                  {editingTerm === t.key ? (
+                    <div className="space-y-2">
+                      <Textarea autoFocus rows={2} value={termDraft} onChange={(e) => setTermDraft(e.target.value)} aria-label="Term wording" data-testid="input-term-edit" />
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={saveTerm} data-testid="button-term-save">Save</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setEditingTerm(null)}>Cancel</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-1">
+                      <span className="flex-1 text-sm pt-1">{t.text}</span>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label="Edit this term" onClick={() => startEditTerm(t.key, t.text)} data-testid={`button-term-edit-${t.key}`}><Pencil className="w-3.5 h-3.5" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-rose-600" aria-label="Remove this term" onClick={() => removeTerm(t.key)} data-testid={`button-term-remove-${t.key}`}><X className="w-4 h-4" /></Button>
+                    </div>
+                  )}
+                </li>
+              ))}
             </ul>
+            {addingTerm ? (
+              <div className="rounded-xl border bg-card p-3 space-y-2">
+                <Textarea autoFocus rows={2} value={newTerm} onChange={(e) => setNewTerm(e.target.value)} placeholder="e.g. Work is done in Hindi and English." aria-label="New term" data-testid="input-term-new" />
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={addTerm} disabled={!newTerm.trim()} data-testid="button-term-add-save">Add</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setAddingTerm(false); setNewTerm(""); }}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Button variant="ghost" size="sm" className="-ml-2" onClick={() => { setAddingTerm(true); setEditingTerm(null); }} data-testid="button-term-add"><Plus className="w-4 h-4 mr-1" />Add a term</Button>
+                {termEdits.removed.length > 0 && (
+                  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setTermEdits((e) => ({ ...e, removed: [] }))} data-testid="button-term-restore">
+                    <RotateCcw className="w-3.5 h-3.5 mr-1" />Bring back removed ({termEdits.removed.length})
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
           {needsUpi && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2">
@@ -289,10 +371,11 @@ function QuickNewDeal() {
               )}
             </div>
           )}
+          {(editingTerm || addingTerm) && <p className="text-xs text-amber-700 dark:text-amber-300">Save or cancel the term you're changing first.</p>}
           <p className="text-xs text-muted-foreground">These are simple ready terms, not legal advice. For big projects, ask a lawyer. Your client signs online (not Aadhaar eSign).</p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setStep(3)}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
-            <Button className="gradient-btn text-white" size="lg" disabled={create.isPending || upiBad} onClick={() => create.mutate()} data-testid="button-quick-create">
+            <Button className="gradient-btn text-white" size="lg" disabled={create.isPending || upiBad || !!editingTerm || addingTerm} onClick={() => create.mutate()} data-testid="button-quick-create">
               {create.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}Make my link
             </Button>
           </div>

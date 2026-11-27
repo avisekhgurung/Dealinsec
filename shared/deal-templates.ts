@@ -115,29 +115,84 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
 
 export const templateById = (id: string | null | undefined) => DEAL_TEMPLATES.find((t) => t.id === id) ?? null;
 
+/** What the person chose on the Price step; the terms are written from these. */
+export interface TermInputs { advancePercent: number; revisions: number; notIncluded: string; balanceDays?: number }
+
+/** One term line. `key` is stable for the auto-written lines, so a hand edit survives going back and forth. */
+export interface DealTerm { key: string; text: string }
+
 /**
- * The deal's terms as the quotation and agreement print them. Payment lines are written from the chosen advance
- * (the standard "50% advance" term is fixed at 50, so it is never used here); the cancellation and 30-day validity
- * terms are the standard ones.
+ * The validity term is a STANDARD term (shared/schema-values.ts STANDARD_TERMS "validity_30"), because it belongs on
+ * the quotation only, never on the signed agreement. This text must equal that label (guarded by a test).
  */
-export function buildDealTerms(p: { advancePercent: number; revisions: number; notIncluded: string; balanceDays?: number }): { standardTermIds: string[]; customTerms: string } {
+export const VALIDITY_TERM_ID = "validity_30";
+export const VALIDITY_TERM_TEXT = "This quotation is valid for 30 days from the date of issue.";
+
+/** Lines whose words depend on the advance: a hand edit to them is dropped when the advance or days change. */
+export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance"];
+
+/**
+ * The ready terms for a quick deal, in short, plain sentences, in the order they print. Everything the client
+ * agrees to is here (the quotation shows the validity line too), so the person sees all of it before sending.
+ */
+export function defaultDealTerms(p: TermInputs): DealTerm[] {
   const pct = Math.max(0, Math.min(100, Math.round(p.advancePercent)));
   const days = p.balanceDays ?? 7;
-  const lines: string[] = [];
-  if (pct >= 100) lines.push("Full payment before work starts.");
+  const t: DealTerm[] = [];
+  if (pct >= 100) t.push({ key: "advance", text: "The client pays the full price before work starts." });
   else if (pct > 0) {
-    lines.push(`${pct}% advance to start. Work starts after the advance is paid.`);
-    lines.push(`Balance ${100 - pct}% within ${days} days of delivery.`);
-  } else lines.push(`Full payment within ${days} days of delivery.`);
+    t.push({ key: "advance", text: `The client pays ${pct}% advance first. Work starts after this is paid.` });
+    t.push({ key: "balance", text: `The client pays the other ${100 - pct}% within ${days} days of getting the work.` });
+  } else t.push({ key: "advance", text: `The client pays the full price within ${days} days of getting the work.` });
   const r = Math.max(0, Math.round(p.revisions));
-  lines.push(r === 0
-    ? "No changes included. Changes after delivery cost extra."
-    : `${r} ${r === 1 ? "round" : "rounds"} of changes included. More changes or new work cost extra.`);
+  t.push({ key: "changes", text: r === 0
+    ? "Changes are not included. Any change costs extra."
+    : `${r} ${r === 1 ? "round of changes is" : "rounds of changes are"} free. More changes or new work cost extra.` });
   const ni = p.notIncluded.trim().replace(/\.$/, "");
-  if (ni) lines.push(`Not included: ${ni}.`);
-  lines.push("Late payment may add 1.5% per month (within legal limits).");
-  lines.push("Final work belongs to the client after full payment.");
-  return { standardTermIds: ["validity_30", "cancellation"], customTerms: lines.join("\n") };
+  if (ni) t.push({ key: "not_included", text: `Not included: ${ni}.` });
+  t.push({ key: "cancel", text: "If the client cancels after work starts, the advance is not returned." });
+  t.push({ key: "late", text: "If payment is late, 1.5% extra may be added each month." });
+  t.push({ key: "ownership", text: "The final work belongs to the client after full payment." });
+  t.push({ key: "validity", text: VALIDITY_TERM_TEXT });
+  return t;
+}
+
+/** The person's changes to the ready terms on the "Check and send" step. */
+export interface TermEdits {
+  /** key -> the person's own wording */
+  edited: Record<string, string>;
+  /** keys taken out */
+  removed: string[];
+  /** terms the person added, printed after the ready ones */
+  added: DealTerm[];
+}
+export const NO_TERM_EDITS: TermEdits = { edited: {}, removed: [], added: [] };
+
+/** The terms as they will print: the ready ones with the person's edits and removals, then the added ones. */
+export function applyTermEdits(base: DealTerm[], e: TermEdits): DealTerm[] {
+  const out: DealTerm[] = [];
+  for (const b of base) {
+    if (e.removed.includes(b.key)) continue;
+    const text = (e.edited[b.key] ?? b.text).trim();
+    if (text) out.push({ key: b.key, text });
+  }
+  for (const a of e.added) if (!e.removed.includes(a.key) && a.text.trim()) out.push({ key: a.key, text: a.text.trim() });
+  return out;
+}
+
+/**
+ * What the deal stores. The untouched validity line goes in as the standard term (quotation only); every other line,
+ * the validity line too once reworded, is a custom term, one per line.
+ */
+export function buildDealTerms(p: TermInputs, e: TermEdits = NO_TERM_EDITS): { standardTermIds: string[]; customTerms: string } {
+  const lines = applyTermEdits(defaultDealTerms(p), e);
+  const standardTermIds: string[] = [];
+  const custom: string[] = [];
+  for (const l of lines) {
+    if (l.key === "validity" && l.text === VALIDITY_TERM_TEXT) standardTermIds.push(VALIDITY_TERM_ID);
+    else custom.push(l.text.replace(/\s*\n\s*/g, " "));
+  }
+  return { standardTermIds, customTerms: custom.join("\n") };
 }
 
 /** YYYY-MM-DD, `days` from `from`, in local calendar terms. */
