@@ -368,7 +368,10 @@ export default function EditDealPage() {
           <div className="flex items-start gap-3 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
             <AlertTriangle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
             <p className="text-sm text-yellow-700 dark:text-yellow-400">
-              Saving these changes marks the current quotation as revised. You can then create a new quotation from the deal page.
+              {/* A shared quote is updated in place (server/services/sharing.ts refreshDealDocumentsAfterEdit). */}
+              {existingQuote.shareToken && !existingQuote.shareRevokedAt
+                ? "Your client's link will show these changes, at the same link. If they already accepted the quote, they will accept it again."
+                : "Saving these changes marks the current quotation as revised. You can then create a new quotation from the deal page."}
             </p>
           </div>
         )}
