@@ -4,7 +4,7 @@
  * (React replaces it on mount, same as server/landing-seo.ts), the FAQPage data and the SoftwareApplication data.
  * Every word comes from shared/deal-link-copy.ts, the file the visible page reads, so the two never drift.
  */
-import { DEAL_LINK_DESCRIPTION, DEAL_LINK_FAQ, DEAL_LINK_H1, DEAL_LINK_LEAD, DEAL_LINK_STEPS, DEAL_LINK_TITLE } from "@shared/deal-link-copy";
+import { DEAL_LINK_AUDIENCE, DEAL_LINK_DESCRIPTION, DEAL_LINK_FAQ, DEAL_LINK_MADE_FOR, DEAL_LINK_H1, DEAL_LINK_LEAD, DEAL_LINK_STEPS, DEAL_LINK_TITLE } from "@shared/deal-link-copy";
 import { PRODUCT_NAME, SUPPORT_EMAIL } from "@shared/product-facts";
 import { ORGANIZATION_ID, ORGANIZATION_SAME_AS, SITE_ORIGIN, SOFTWARE_ID } from "./site-head";
 
@@ -50,6 +50,7 @@ export function dealLinkSeoBody(): string {
   return `<div id="seo-fallback">
 <h1>${esc(DEAL_LINK_H1)}</h1>
 <p>${esc(DEAL_LINK_LEAD)}</p>
+<p>${esc(DEAL_LINK_AUDIENCE)}. Made for ${esc(DEAL_LINK_MADE_FOR.join(", "))}.</p>
 <p><a href="/auth?mode=signup&amp;ref=seo">Start free</a></p>
 <h2>Client said "OK" on WhatsApp. Then what?</h2>
 <p>Most payment problems start before the work starts: nothing in writing, no advance, and endless free changes. DealInSec puts your quote, the client's signature and the advance in one link you send on WhatsApp.</p>

@@ -13,8 +13,12 @@ export const DEAL_LINK_SINCE = "2026-11-26";
 
 export const DEAL_LINK_TITLE = "DealInSec: Get advance before you start work | Quote, sign and pay in one link";
 export const DEAL_LINK_DESCRIPTION =
-  "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Free for Indian freelancers.";
+  "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes to you. Free for freelancers and small businesses in India.";
 export const DEAL_LINK_H1 = "Get the advance before you start work.";
+/** Who it is for, on the homepage badge and in the footer: anyone in India who does work for a client. */
+export const DEAL_LINK_AUDIENCE = "For freelancers and small businesses in India";
+/** Named jobs, so a visitor sees their own work; the last item keeps it open to everyone. */
+export const DEAL_LINK_MADE_FOR: readonly string[] = ["photographers", "designers", "website makers", "interior designers", "event planners", "tutors", "anyone who does work for a client"];
 export const DEAL_LINK_LEAD =
   "Send your client one link. They accept your quote, sign, and pay the advance by UPI. All from their phone.";
 
@@ -41,4 +45,4 @@ export const PUBLIC_CTA = {
   text: "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Free, no card needed.",
   button: "Start free →",
 };
-export const PUBLIC_FOOTER_LINE = "DealInSec: quote, sign and advance in one link. For Indian freelancers.";
+export const PUBLIC_FOOTER_LINE = "DealInSec: quote, sign and advance in one link. For freelancers and small businesses in India.";

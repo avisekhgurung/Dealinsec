@@ -32,7 +32,7 @@ export const SITE_ORIGIN = "https://www.dealinsec.com";
  * The site's default social card (1200x630, client/public/brand/og-default.jpg): shown when a link to a page that has
  * no picture of its own is shared on WhatsApp, LinkedIn or X. Before the 21 Nov 2026 SEO audit 56 pages had none.
  */
-export const DEFAULT_OG_IMAGE = { src: "/brand/og-default.jpg", w: 1200, h: 630, alt: CLIENT_FINDER_HIDDEN ? "DealInSec: quote, sign and advance in one link, for Indian freelancers." : "DealInSec: find clients, win deals, get paid. AI client finder for freelancers and small agencies in India." } as const;
+export const DEFAULT_OG_IMAGE = { src: "/brand/og-default.jpg", w: 1200, h: 630, alt: CLIENT_FINDER_HIDDEN ? "DealInSec: quote, sign and advance in one link, for freelancers and small businesses in India." : "DealInSec: find clients, win deals, get paid. AI client finder for freelancers and small agencies in India." } as const;
 /** og:image and twitter:image tags for a picture on this site. */
 export function ogImageTags(img: { src: string; w: number; h: number; alt: string }): string {
   return `<meta property="og:image" content="${SITE_ORIGIN}${esc(img.src)}" />

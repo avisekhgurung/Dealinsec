@@ -8,9 +8,9 @@
  *   - free today; nothing is promised about future prices beyond "we'll tell you first".
  * No invented customers, numbers or testimonials.
  */
-import { DEAL_LINK_FAQ, DEAL_LINK_LEAD, DEAL_LINK_STEPS } from "@shared/deal-link-copy";
+import { DEAL_LINK_AUDIENCE, DEAL_LINK_FAQ, DEAL_LINK_LEAD, DEAL_LINK_MADE_FOR, DEAL_LINK_STEPS } from "@shared/deal-link-copy";
 import { UpiAppLogo } from "@/components/deal-link/upi-app-logos";
-import { ArrowRight, Check, CheckCircle2, FileSignature, IndianRupee, Link2, MessageCircle, PenLine, Receipt, ShieldCheck, Wallet, X } from "lucide-react";
+import { ArrowRight, Briefcase, Check, CheckCircle2, FileSignature, IndianRupee, MessageCircle, PenLine, Receipt, ShieldCheck, Wallet, X } from "lucide-react";
 
 const GRADIENT = "linear-gradient(135deg, #059669 0%, #0D9488 100%)";
 
@@ -61,11 +61,11 @@ const STEP_ICONS = [PenLine, MessageCircle, Wallet];
 const STEPS = DEAL_LINK_STEPS.map((st, i) => ({ ...st, icon: STEP_ICONS[i] ?? PenLine }));
 
 const FEATURES = [
-  { icon: Receipt, title: "Ready formats", text: "Website, logo, video editing, social media, photography. Change anything you want." },
+  { icon: Receipt, title: "Ready formats", text: "Website, design, photos, video, writing, apps, ads, or any other work. Change anything." },
   { icon: ShieldCheck, title: "Everything in writing", text: "How many changes, what is not included, advance, balance, late fee. No confusion later." },
   { icon: FileSignature, title: "Sign on phone", text: "Client signs with a finger. You both get a PDF copy." },
   { icon: IndianRupee, title: "Advance on UPI", text: "Pay button for GPay, PhonePe, Paytm. QR code for laptop. Money comes to you." },
-  { icon: Link2, title: "Foreign clients too", text: "Add your PayPal, Wise or Stripe link. It shows next to UPI." },
+  { icon: Briefcase, title: "Any kind of work", text: "Photos, interiors, events, tuition, repairs. If you quote a price and want an advance, it fits." },
   { icon: MessageCircle, title: "Balance reminder", text: "Work done? One tap sends a polite WhatsApp reminder." },
 ];
 
@@ -88,7 +88,7 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
       <section id="top" className="px-4 pt-10 pb-14 sm:pt-16 sm:pb-20">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[1.1fr_0.9fr] gap-10 lg:gap-14 items-center">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">For Indian freelancers</p>
+            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">{DEAL_LINK_AUDIENCE}</p>
             <h1 className="mt-4 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-balance leading-[1.05]" data-testid="landing-hero-title">
               Get the advance <span className="bg-clip-text text-transparent" style={{ backgroundImage: GRADIENT }}>before</span> you start work.
             </h1>
@@ -106,6 +106,9 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
                 <li key={t} className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />{t}</li>
               ))}
             </ul>
+            <p className="mt-4 text-sm text-neutral-500 dark:text-neutral-400 max-w-xl" data-testid="landing-made-for">
+              <span className="font-semibold text-neutral-700 dark:text-neutral-300">Made for:</span> {DEAL_LINK_MADE_FOR.join(" · ")}
+            </p>
           </div>
           <PhoneMock />
         </div>

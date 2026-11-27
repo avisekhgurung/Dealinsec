@@ -472,10 +472,10 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     updated: REVIEWED_ON,
     metaTitle: "About DealInSec: Who Makes It and How We Write",
     description:
-      CLIENT_FINDER_HIDDEN ? "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for Indian freelancers. Who makes it, what it does and doesn't do, and how our guides are written." : "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
+      CLIENT_FINDER_HIDDEN ? "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for freelancers and small businesses in India. Who makes it, what it does and doesn't do, and how our guides are written." : "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
     h1: "About DealInSec",
     sub: CLIENT_FINDER_HIDDEN ? `${DEAL_LINK_DESCRIPTION} Built and run by an independent founder.` : `${ONE_LINER} It helps freelancers, consultants and small agencies find clients, win deals and get paid — built and run by an independent founder.`,
-    chips: CLIENT_FINDER_HIDDEN ? ["Independent founder", "For Indian freelancers", "Quote, sign and advance in one link", "Money straight to you", "Free, no card"] : ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],
+    chips: CLIENT_FINDER_HIDDEN ? ["Independent founder", "For freelancers and small businesses in India", "Quote, sign and advance in one link", "Money straight to you", "Free, no card"] : ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],
     shortLabel: "About DealInSec",
     extraJsonLd: [
       {

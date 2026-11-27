@@ -35,7 +35,7 @@ export const RETIRED_PHRASES: readonly [string, string][] = [
   ],
   [
     "DealInSec is an AI client finder for freelancers, consultants and small service agencies, built first for India: describe who you want to work with, and it researches real companies with evidence, shows why they fit and writes a personalised first message that you send yourself.",
-    "DealInSec is one link that turns a client's yes into a signed agreement and a paid advance, for Indian freelancers. The client accepts the quote, signs on their phone and pays the advance straight to the freelancer by UPI.",
+    "DealInSec is one link that turns a client's yes into a signed agreement and a paid advance, for freelancers and small businesses in India. The client accepts the quote, signs on their phone and pays the advance straight to the person doing the work, by UPI.",
   ],
 ];
 
