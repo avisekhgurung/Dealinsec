@@ -11,6 +11,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Check, CheckCircle2, ChevronDown, Download, FileSignature, Loader2, RotateCw, ShieldCheck } from "lucide-react";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
+import { isSampleToken } from "@shared/sample-link";
 import { SignatureInput } from "@/components/signature-input";
 import { PublicDocFooter } from "@/components/public-doc-footer";
 import { PublicAgreementDoc, type PublicAgreementSnapshot } from "@/components/document/public-agreement-doc";
@@ -75,7 +76,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
     retry: false,
   });
   useEffect(() => {
-    if (data) trackEvent("public_agreement_view", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
+    if (data && !isSampleToken(token)) trackEvent("public_agreement_view", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
   }, [!!data]);
 
   const sign = useMutation({
@@ -90,8 +91,11 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
     },
     onSuccess: () => {
       setJustSigned(true);
-      trackEvent("public_agreement_sign", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
-      trackEvent("agreement_signed", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
+      // The homepage's sample link signs nothing real, so it never counts as a signature.
+      if (!isSampleToken(token)) {
+        trackEvent("public_agreement_sign", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
+        trackEvent("agreement_signed", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
+      }
       refetch();
       props.onSigned?.();
     },
@@ -306,7 +310,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                     <input
                       value={signerEmail}
                       onChange={(e) => setSignerEmail(e.target.value)}
-                      placeholder="Your email (signed copy goes here)"
+                      placeholder={isSampleToken(token) ? "Any email (sample: nothing is sent)" : "Your email (signed copy goes here)"}
                       type="email"
                       inputMode="email"
                       autoComplete="email"

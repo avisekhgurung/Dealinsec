@@ -14,8 +14,10 @@
 import { DEAL_LINK_AUDIENCE, DEAL_LINK_FAQ, DEAL_LINK_LEAD, DEAL_LINK_MADE_FOR, DEAL_LINK_STEPS } from "@shared/deal-link-copy";
 import { UpiAppLogo } from "@/components/deal-link/upi-app-logos";
 import { onSectionLinkClick } from "@/components/landing-shared";
+import { trackEvent } from "@/lib/analytics";
+import { SAMPLE_LINK_PATH } from "@shared/sample-link";
 import {
-  ArrowRight, BellRing, Briefcase, Camera, Check, CheckCircle2, ChevronDown, Clock3, FileSignature, Globe, GraduationCap,
+  ArrowRight, BellRing, Eye, Briefcase, Camera, Check, CheckCircle2, Clock3, FileSignature, Globe, GraduationCap,
   HandCoins, IndianRupee, MessageCircle, PartyPopper, PenLine, PenTool, Plus, Quote, Receipt, ShieldCheck, Sofa, Sparkles,
   Users, Wallet, X,
 } from "lucide-react";
@@ -251,9 +253,10 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <PrimaryCta onClick={() => onPrimary("hero")} testId="button-hero-primary" className="h-[52px]">Start free</PrimaryCta>
-              <a href="#how" onClick={(e) => onSectionLinkClick(e)}
+              {/* The real client screens with example details (shared/sample-link.ts): nothing saved, no money moves. */}
+              <a href={SAMPLE_LINK_PATH} onClick={() => trackEvent("sample_link_open", { location: "hero" })} data-testid="button-hero-sample"
                 className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl bg-white px-6 text-[15px] font-semibold text-slate-800 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-slate-200 transition hover:-translate-y-px hover:shadow-md hover:ring-slate-300">
-                See how it works <ChevronDown className="h-4 w-4 text-slate-400" />
+                <Eye className="h-4 w-4 text-emerald-600" /> See what your client sees
               </a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-sm font-medium text-slate-600">
@@ -316,6 +319,13 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
               </li>
             ))}
           </ol>
+          <div className="mt-8 text-center">
+            <a href={SAMPLE_LINK_PATH} onClick={() => trackEvent("sample_link_open", { location: "how" })} data-testid="button-how-sample"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-5 py-2.5 text-sm font-bold text-emerald-800 ring-1 ring-inset ring-emerald-600/20 transition hover:bg-emerald-100">
+              <Eye className="h-4 w-4" /> Try it: open a sample link <ArrowRight className="h-4 w-4" />
+            </a>
+            <p className="mt-2 text-xs text-slate-500">Tap through quote, sign and pay, like your client would. Nothing is saved.</p>
+          </div>
         </div>
       </section>
 

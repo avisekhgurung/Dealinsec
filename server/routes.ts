@@ -40,6 +40,7 @@ import { afterInvoiceStatusChange, paidAtFor } from "./services/payments";
 import { registerQuoteShareRoutes } from "./quoteShare";
 import { registerAgreementSignRoutes } from "./agreementSign";
 import { registerDealLinkRoutes } from "./dealLink";
+import { registerSampleLinkRoutes } from "./sampleLink";
 import { getSeatLimit, INVITABLE_ROLES, hasPermission as hasOrgPermission, orgRoleOptions, CUSTOM_ROLE, ASSIGNABLE_PERMISSIONS , canReadModule} from "@shared/permissions";
 import { aiEnabled, reserve, refund, extractInvoice, extractDealDraft } from "./ai";
 import { analyzeDealProtections, flagPriority, protectionPasses } from "./copilot/riskcheck";
@@ -674,6 +675,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerOutreachStudioRoutes(app);
   registerAiLeagueRoutes(app);
   registerGmail(app);
+  // The homepage's sample client link (/d/sample): exact paths, before the real token routes; stores nothing.
+  registerSampleLinkRoutes(app);
   registerQuoteShareRoutes(app);
   registerAgreementSignRoutes(app);
   registerDealLinkRoutes(app);

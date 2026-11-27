@@ -26,6 +26,7 @@ import { issuedCurrency } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { createAgreementSignLink } from "./services/sharing";
 import { clientIp } from "./client-ip";
+import { isValidSignatureDataUrl } from "./signature-data";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -51,12 +52,6 @@ function takeQuota(ip: string): boolean {
 }
 
 
-/** A drawn signature as a small PNG data URL. Capped well under the DB's
- *  practical limits — this is a signature mark, not a photograph. */
-const MAX_SIGNATURE_DATA_URL = 200_000;
-function isValidSignatureDataUrl(v: unknown): v is string {
-  return typeof v === "string" && v.length > 100 && v.length <= MAX_SIGNATURE_DATA_URL && v.startsWith("data:image/png;base64,");
-}
 
 export function registerAgreementSignRoutes(app: Express) {
   // ── Owner side: authenticated, org-scoped ──────────────────────────────

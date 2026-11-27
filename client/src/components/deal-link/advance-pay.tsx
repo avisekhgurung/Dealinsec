@@ -9,7 +9,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { Check, ChevronDown, Copy, ExternalLink, Loader2, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink, Eye, Loader2, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
+import { SAMPLE_LINK_PATH } from "@shared/sample-link";
 import { normalizePaymentRef, paidWhatsappMessage, upiAppLinks, upiPlatform, whatsappShareUrl, type UpiPlatform } from "@shared/deal-link";
 import { UpiAppLogo } from "./upi-app-logos";
 import { trackEvent } from "@/lib/analytics";
@@ -66,15 +67,21 @@ export function AdvancePay(props: {
   dealTitle?: string;
   receivedAt: string | null;
   onClaimed: () => void;
+  /** The homepage's sample link: the pay buttons and QR open no UPI app, and nothing is tracked. */
+  sample?: boolean;
 }) {
   const { pay } = props;
+  const track: typeof trackEvent = (...a) => { if (!props.sample) trackEvent(...a); };
+  // Sample only: which pay button was tapped, to say what a real link would do instead.
+  const [sampleTap, setSampleTap] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [platform] = useState<UpiPlatform>(detectPlatform);
   useEffect(() => {
     let live = true;
-    if (pay.upiUri) QRCode.toDataURL(pay.upiUri, { margin: 1, width: 240, errorCorrectionLevel: "M" }).then((d) => { if (live) setQr(d); }).catch(() => setQr(null));
+    const qrText = props.sample ? `${window.location.origin}${SAMPLE_LINK_PATH}` : pay.upiUri;
+    if (qrText) QRCode.toDataURL(qrText, { margin: 1, width: 240, errorCorrectionLevel: "M" }).then((d) => { if (live) setQr(d); }).catch(() => setQr(null));
     return () => { live = false; };
-  }, [pay.upiUri]);
+  }, [pay.upiUri, props.sample]);
 
   // Optional UPI transaction ID (UTR): sent with "I have paid", or added afterwards. Passed on, never checked.
   const [refInput, setRefInput] = useState("");
@@ -92,7 +99,7 @@ export function AdvancePay(props: {
       return res.json() as Promise<{ advanceClaimRef?: string | null }>;
     },
     onSuccess: (r) => {
-      trackEvent("public_advance_claimed", { with_ref: !!r?.advanceClaimRef });
+      track("public_advance_claimed", { with_ref: !!r?.advanceClaimRef });
       if (r?.advanceClaimRef) setSentRef(r.advanceClaimRef);
       setRefInput("");
       props.onClaimed();
@@ -164,9 +171,10 @@ export function AdvancePay(props: {
           {apps.map((a) => (
             <a
               key={a.id}
-              href={a.href}
+              href={props.sample ? undefined : a.href}
+              role={props.sample ? "button" : undefined}
               data-testid={`button-pay-${a.id}`}
-              onClick={() => { wentToApp.current = true; trackEvent("public_advance_upi_open", { app: a.id }); }}
+              onClick={() => { if (props.sample) { setSampleTap(a.label); return; } wentToApp.current = true; trackEvent("public_advance_upi_open", { app: a.id }); }}
               className="h-14 rounded-2xl border border-neutral-300 dark:border-white/10 bg-white dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)] flex items-center gap-2.5 px-3 text-sm font-bold active:scale-[0.97] transition hover:border-emerald-500 dark:hover:border-emerald-400/60 dark:hover:bg-white/[0.07]"
             >
               <UpiAppLogo id={a.id} />
@@ -176,10 +184,17 @@ export function AdvancePay(props: {
         </div>
       )}
 
+      {props.sample && sampleTap && (
+        <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-300/60" data-testid="sample-pay-note">
+          <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          On a real link, this opens {sampleTap} with {props.advanceLabel} and {pay.payeeName} filled in. This is a sample, so nothing opens. Tap "I have paid" below to see the next step.
+        </p>
+      )}
+
       {hasUpi && !onPhone && qr && (
         <div className="flex flex-col items-center gap-2" data-testid="upi-qr">
           <img src={qr} alt={`UPI QR code to pay ${props.advanceLabel} to ${pay.payeeName}`} width={220} height={220} className="rounded-2xl border border-neutral-200 bg-white p-2.5 dark:shadow-[0_0_60px_-12px_hsl(158_85%_50%/0.5)]" data-testid="img-upi-qr" />
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">Scan with GPay, PhonePe, Paytm or any UPI app</p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">{props.sample ? "On a real link, your client scans this with any UPI app. This sample QR only opens this page." : "Scan with GPay, PhonePe, Paytm or any UPI app"}</p>
         </div>
       )}
 
@@ -245,7 +260,7 @@ export function AdvancePay(props: {
                 {claim.isError && <p className="text-xs text-rose-600">{(claim.error as Error).message}</p>}
               </div>
             )}
-            <a
+            {!props.sample && <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
@@ -254,7 +269,7 @@ export function AdvancePay(props: {
               className="w-full h-11 rounded-xl bg-[#25D366] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4" /> Tell {props.issuerName} on WhatsApp
-            </a>
+            </a>}
           </div>
         ) : (
           <>

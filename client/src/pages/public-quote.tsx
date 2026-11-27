@@ -7,7 +7,8 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Loader2, ShieldCheck } from "lucide-react";
+import { isSampleToken } from "@shared/sample-link";
 import { PublicDocFooter } from "@/components/public-doc-footer";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
@@ -126,12 +127,35 @@ function QuoteDetails({ s }: { s: Snapshot }) {
   );
 }
 
+/** The sample link's top banner: says plainly that nothing here is real, and how to make a real one. */
+function SampleBanner() {
+  return (
+    <div className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-inset ring-amber-300/60" data-testid="sample-banner">
+      <p className="flex items-center gap-2 text-sm font-bold text-amber-900"><Eye className="h-4 w-4" /> Sample link</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-amber-900/80">This is what your client sees. Try every step: nothing is saved or sent, and no money moves.</p>
+    </div>
+  );
+}
+
+/** After the sample's last step: the visitor has seen it all, so offer the real thing. */
+function SampleEnd() {
+  return (
+    <div className="mt-5 rounded-2xl p-5 text-center text-white shadow-[0_16px_36px_-16px_rgb(5_150_105/0.7)]" style={{ background: BRAND_GRADIENT }} data-testid="sample-end">
+      <p className="text-lg font-bold">That's the whole flow for your client.</p>
+      <p className="mt-1 text-sm text-emerald-50/90">Make your own link in about 2 minutes. Free, no card.</p>
+      <a href="/auth?mode=signup&ref=sample_link" data-testid="button-sample-signup" className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-emerald-800 shadow-md">
+        Make my own link <ArrowRight className="h-4 w-4" />
+      </a>
+    </div>
+  );
+}
+
 /**
  * The one-link deal, as the client sees it: ONE card, ONE step at a time (quote → sign → pay → done). Finished
  * steps fold into a single line; the quote stays one tap away under "View quote".
  */
 function OneLinkView(props: {
-  token: string; s: Snapshot; flow: Flow; accepted: boolean;
+  token: string; s: Snapshot; flow: Flow; accepted: boolean; sample?: boolean;
   accepting: boolean; acceptError: string | null; onAccept: () => void; onSigned: () => void; onClaimed: () => void;
 }) {
   const { s, flow, accepted } = props;
@@ -151,6 +175,8 @@ function OneLinkView(props: {
   const done = signed && (!withPay || !!flow.advanceReceivedAt);
   const step: 1 | 2 | 3 | 4 = !accepted ? 1 : !signed ? 2 : done ? 4 : 3;
   const [showQuote, setShowQuote] = useState(false);
+  // The sample's "I have paid" was tapped: show what comes next for a real client, then the sign-up card.
+  const [sampleClaimed, setSampleClaimed] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   const firstStep = useRef(step);
   useEffect(() => {
@@ -161,6 +187,7 @@ function OneLinkView(props: {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-transparent px-4 py-6 sm:py-12">
       <div className="max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto" ref={topRef}>
+        {props.sample && <SampleBanner />}
         <div className="flex items-center justify-between mb-5">
           <DealinsecLogo size="sm" withText />
           <span className="text-[11px] font-semibold text-neutral-400">{s.quoteNumber}</span>
@@ -220,8 +247,10 @@ function OneLinkView(props: {
                     claimRef={flow.advanceClaimRef ?? null}
                     dealTitle={s.dealTitle}
                     receivedAt={flow.advanceReceivedAt}
-                    onClaimed={props.onClaimed}
+                    onClaimed={() => { if (props.sample) setSampleClaimed(true); props.onClaimed(); }}
+                    sample={props.sample}
                   />
+                  {props.sample && sampleClaimed && <SampleEnd />}
                 </div>
               )}
               {step === 3 && !flow.pay && signedNow && (
@@ -253,7 +282,7 @@ function OneLinkView(props: {
                 <button type="button" onClick={() => setShowQuote((v) => !v)} className="font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100" data-testid="button-view-quote">
                   {showQuote ? "Hide quote" : "View quote"}
                 </button>
-                {signed && flow.agreement?.token && (
+                {signed && flow.agreement?.token && !props.sample && (
                   <a href={`/s/${flow.agreement.token}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100" data-testid="link-signed-agreement">Signed agreement</a>
                 )}
               </div>
@@ -297,7 +326,7 @@ export default function PublicQuotePage() {
     retry: false,
   });
   useEffect(() => {
-    if (data) trackEvent("public_document_view", { type: "quote", audience: audienceForDealType(data.snapshot?.dealType) });
+    if (data && !isSampleToken(token)) trackEvent("public_document_view", { type: "quote", audience: audienceForDealType(data.snapshot?.dealType) });
   }, [!!data]);
 
   const accept = useMutation({
@@ -308,7 +337,7 @@ export default function PublicQuotePage() {
     },
     onSuccess: () => {
       setAcceptedNow(true);
-      trackEvent("public_quote_accept", { audience: audienceForDealType(data?.snapshot?.dealType) });
+      if (!isSampleToken(token)) trackEvent("public_quote_accept", { audience: audienceForDealType(data?.snapshot?.dealType) });
       if (data?.flow) refetch();
     },
   });
@@ -357,6 +386,7 @@ export default function PublicQuotePage() {
         s={s}
         flow={data.flow}
         accepted={accepted}
+        sample={isSampleToken(token)}
         accepting={accept.isPending}
         acceptError={accept.isError ? (accept.error as Error).message : null}
         onAccept={() => accept.mutate()}
