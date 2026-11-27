@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeDealProtections, flagPriority, protectionPasses, summarizeProtection } from "./riskcheck";
 import { resolveLocaleSettings } from "@shared/schema";
+import { DEAL_TEMPLATES, buildDealTerms, type TermInputs } from "@shared/deal-templates";
 
 const settings = resolveLocaleSettings({ country: "IN" } as any);
 
@@ -280,5 +281,33 @@ describe("summarizeProtection — the dashboard's figures", () => {
     const s = summarizeProtection([report(clientDeal(""))]);
     expect(s.usageRights).toBe(0);
     expect(s.exclusivity).toBe(0);
+  });
+});
+
+describe("the quick New deal's plain-words terms (shared/deal-templates.ts)", () => {
+  // Found 27 Nov 2026: one-link deals were told "No revision limit", "Ownership isn't stated" and "No late-payment
+  // protection" although their terms say all three, in plain words the check did not recognise.
+  const quickDeal = (t: (typeof DEAL_TEMPLATES)[number], over: Partial<TermInputs> = {}) => {
+    const terms = buildDealTerms({ advancePercent: t.advancePercent, revisions: t.revisions, notIncluded: t.notIncluded, totalMinor: 1_200_000, currency: "INR", locale: "en-IN", ...over });
+    return analyzeDealProtections({ dealType: t.dealType, ...terms } as any, settings);
+  };
+
+  it.each(DEAL_TEMPLATES.filter((t) => t.notIncluded.trim() && t.advancePercent > 0).map((t) => [t.id, t] as const))(
+    "%s: only the acceptance step is left to suggest", (_id, t) => {
+      expect(ids(quickDeal(t))).toEqual(["no_acceptance"]);
+      expect(ids(quickDeal(t, { totalMinor: undefined, currency: undefined }))).toEqual(["no_acceptance"]);
+    });
+
+  it("'Changes are not included' is a revision limit too", () => {
+    expect(ids(quickDeal(DEAL_TEMPLATES[0], { revisions: 0 }))).not.toContain("no_revision_limit");
+  });
+
+  it("still raises a gap the person really left: nothing excluded", () => {
+    expect(ids(quickDeal(DEAL_TEMPLATES[0], { notIncluded: "" }))).toContain("no_exclusions");
+  });
+
+  it("the new words do not pass terms that only look similar", () => {
+    expect(ids(analyzeDealProtections(clientDeal("Please translate the brochure. The changes are listed below."), settings)))
+      .toEqual(expect.arrayContaining(["no_revision_limit", "no_late_protection", "no_ownership"]));
   });
 });

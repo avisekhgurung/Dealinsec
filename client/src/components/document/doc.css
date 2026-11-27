@@ -276,7 +276,10 @@
 .doc-flow .doc-band-formal > div:first-child > div[style*="flex: none"] { flex: 1 1 100% !important; text-align: left !important; }
 .doc-flow .doc-title { font-size: 20pt; }
 /* Tables: let columns size to their words, not to the A4 millimetre widths. */
-.doc-flow .doc-table { table-layout: auto; }
+/* !important: tableBlocks() sets table-layout: fixed inline (A4 needs it), and an inline style beats this rule
+   otherwise. Fixed layout with every width auto splits a phone's width evenly, which squeezed "Category" and
+   "Output" into each other and cut "Frequency" off (found 27 Nov 2026). */
+.doc-flow .doc-table { table-layout: auto !important; }
 .doc-flow .doc-table col, .doc-flow .doc-table th, .doc-flow .doc-table td { width: auto !important; }
 .doc-flow .doc-table th, .doc-flow .doc-table td { padding-left: 4px; padding-right: 4px; }
 .doc-flow .doc-table th { letter-spacing: 0.02em; font-size: 10px; }

@@ -211,7 +211,8 @@ export function analyzeDealProtections(deal: Deal, settings: LocaleSettings): Pr
     "The remaining balance is due within 7 days of final delivery.",
   );
   gapShared(
-    "no_revision_limit", !has(/revision|rework|iteration|round of change/i),
+    // "2 rounds of changes are free" and "Changes are not included" are the plain-words limits the quick New deal writes.
+    "no_revision_limit", !has(/revision|rework|iteration|rounds? of (change|edit|feedback)|changes? (is|are) (not )?(free|included)/i),
     // The org's own glyph, never a hardcoded ₹: this string is pasted into the
     // user's own contract, and a ₹ in a British freelancer's terms is wrong.
     `Two rounds of revisions are included; further revisions are billed at ${pricePlaceholder(settings)} per round.`,
@@ -223,7 +224,7 @@ export function analyzeDealProtections(deal: Deal, settings: LocaleSettings): Pr
     "Anything not listed in the deliverables is excluded and will be quoted separately before execution.",
   );
   gap(
-    "no_late_protection", !has(/late payment|interest|pause|suspend|withhold|stop work/i), "No late-payment protection",
+    "no_late_protection", !has(/late payment|late fee|(payment|paid|pays?)\b[^.\n]{0,20}\blate\b|interest|pause|suspend|withhold|stop work/i), "No late-payment protection",
     `There's no stated consequence for paying late — so late payment costs the ${party} nothing.`,
     "State what happens if a payment is late, such as pausing work.",
     "If a due payment is delayed beyond 7 days, work may be paused until the account is settled.",
@@ -233,7 +234,7 @@ export function analyzeDealProtections(deal: Deal, settings: LocaleSettings): Pr
     "If the project is cancelled after work has started, the advance is non-refundable and any work already delivered is paid for.",
   );
   gapShared(
-    "no_ownership", !has(/ownership|intellectual property|\bIP\b|copyright|rights (to|in)|licen[sc]e|assign/i),
+    "no_ownership", !has(/ownership|intellectual property|\bIP\b|copyright|rights (to|in)|licen[sc]e|assign|work belongs to|belongs to the (client|brand|creator|freelancer)/i),
     brand
       ? "The creator keeps ownership of the content; the brand's right to use it is limited to what is agreed in writing."
       : "Ownership of the final deliverables passes to the client on full payment; until then the work remains the freelancer's.",
