@@ -32,6 +32,16 @@ describe("quick deal terms", () => {
     expect(none).toContain("Changes are not included. Any change is quoted separately.");
   });
 
+  it("the cancel line never mentions an advance the client didn't pay", () => {
+    const cancel = (advancePercent: number) => defaultDealTerms({ advancePercent, revisions: 2, notIncluded: "" }).find((t) => t.key === "cancel")?.text;
+    expect(cancel(50)).toBe("If the client cancels after work starts, the advance is not returned.");
+    expect(cancel(100)).toBe("If the client cancels after work starts, the amount paid is not returned.");
+    expect(cancel(0)).toBe("If the client cancels after work starts, the client pays for the work done until then.");
+    for (const pct of [0, 100]) {
+      expect(defaultDealTerms({ advancePercent: pct, revisions: 2, notIncluded: "" }).some((t) => /advance/i.test(t.text))).toBe(false);
+    }
+  });
+
   it("stores the untouched validity line as the quotation-only standard term", () => {
     const r = buildDealTerms(base);
     expect(r.standardTermIds).toEqual([VALIDITY_TERM_ID]);

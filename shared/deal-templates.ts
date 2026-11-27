@@ -146,8 +146,8 @@ export interface DealTerm { key: string; text: string }
 export const VALIDITY_TERM_ID = "validity_30";
 export const VALIDITY_TERM_TEXT = "This quotation is valid for 30 days from the date of issue.";
 
-/** Lines whose words depend on the price and advance: a hand edit to them is dropped when either changes. */
-export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance"];
+/** Lines whose words depend on the price or advance: a hand edit to them is dropped when either changes. */
+export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance", "cancel"];
 
 /**
  * The ready terms for a quick deal, in short, plain sentences, in the order they print. Everything the client
@@ -179,7 +179,12 @@ export function defaultDealTerms(p: TermInputs): DealTerm[] {
     : `${r} ${r === 1 ? "round of changes is" : "rounds of changes are"} free. More changes or new work are quoted separately.` });
   const ni = p.notIncluded.trim().replace(/\.$/, "");
   if (ni) t.push({ key: "not_included", text: `Not included: ${ni}.` });
-  t.push({ key: "cancel", text: "If the client cancels after work starts, the advance is not returned." });
+  // The cancel line names only money the client has actually paid by then: with no advance there is none to keep.
+  t.push({ key: "cancel", text: pct >= 100
+    ? "If the client cancels after work starts, the amount paid is not returned."
+    : pct > 0
+      ? "If the client cancels after work starts, the advance is not returned."
+      : "If the client cancels after work starts, the client pays for the work done until then." });
   t.push({ key: "late", text: "If a payment is late, 1.5% a month may be added on the unpaid amount." });
   t.push({ key: "ownership", text: "The final work belongs to the client after full payment." });
   t.push({ key: "validity", text: VALIDITY_TERM_TEXT });
