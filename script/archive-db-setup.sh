@@ -2,7 +2,7 @@
 # Sets up an EMPTY database for the archived client-finder copy (branch archive/client-finder, shared/flags.ts
 # ARCHIVE_COPY). Run once, by hand, from this branch's folder:
 #
-#   bash script/archive-db-setup.sh 'postgresql://USER:PASSWORD@HOST/DB?sslmode=require'
+#   bash script/archive-db-setup.sh            (it asks for the connection string, hidden)
 #
 # Use the database's DIRECT (unpooled) connection string. What it does:
 #   1. Refuses unless the database has no tables at all, so it can never touch production or any database in use.
@@ -16,7 +16,12 @@ set -euo pipefail
 
 URL="${1:-}"
 if [[ -z "$URL" ]]; then
-  echo "Usage: bash script/archive-db-setup.sh 'postgresql://...'" >&2
+  # Asked for here rather than typed on the command line, so the password stays out of shell history and chat.
+  read -rsp "Paste the database's direct connection string (it won't show), then press Enter: " URL
+  echo
+fi
+if [[ "$URL" != postgres* ]]; then
+  echo "That doesn't look like a postgresql:// connection string." >&2
   exit 1
 fi
 command -v psql >/dev/null || { echo "psql is needed (brew install libpq, or postgresql)" >&2; exit 1; }
