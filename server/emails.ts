@@ -15,6 +15,7 @@
 import { Resend } from "resend";
 import { getLocaleSettings, toMinor, type LocaleFields } from "@shared/schema";
 import { formatMoney } from "@shared/money";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 let _resend: Resend | null = null;
 
@@ -141,7 +142,7 @@ function layout(opts: { preview: string; bodyHtml: string }): string {
         <tr>
           <td style="padding:20px 28px;border-top:1px solid ${COLORS.border};">
             <p style="margin:0 0 6px;color:${COLORS.muted};font-size:12px;line-height:1.5;">
-              DealInSec · Find clients. Win deals. Get paid.
+              DealInSec · ${CLIENT_FINDER_HIDDEN ? "Quote. Sign. Get the advance." : "Find clients. Win deals. Get paid."}
             </p>
             <p style="margin:0;color:${COLORS.muted};font-size:12px;">
               <a href="${base}" style="color:${COLORS.primary};text-decoration:none;">dealinsec.com</a>
@@ -218,6 +219,26 @@ export function welcomeEmail(args: { firstName?: string }): { subject: string; h
   // (invited members see this too).
   const name = args.firstName ? `, ${args.firstName}` : "";
   const subject = "Welcome to DealInSec — let's close your first deal 🎉";
+  // One-link mode: the welcome says what the product is now (no Client Radar, which is hidden).
+  if (CLIENT_FINDER_HIDDEN) {
+    return {
+      subject: "Welcome to DealInSec: send your first link",
+      html: layout({
+        preview: "Make a quote, send one link, get it signed and get the advance.",
+        bodyHtml: `
+      ${heading(`Welcome${name}!`)}
+      ${para("DealInSec gives you one link for each job. Your client opens it, accepts your quote, signs and pays the advance to your UPI. Free, no card.")}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;">
+        <tr><td style="padding:6px 0;color:#334155;font-size:14px;">1️⃣ &nbsp;Make your quote (about 2 minutes)</td></tr>
+        <tr><td style="padding:6px 0;color:#334155;font-size:14px;">2️⃣ &nbsp;Send the link on WhatsApp</td></tr>
+        <tr><td style="padding:6px 0;color:#334155;font-size:14px;">3️⃣ &nbsp;Client signs and pays the advance to you</td></tr>
+      </table>
+      ${button("Make your first link", `${appUrl()}/deals/new`)}
+      ${para("Questions? Just reply to this email. We read every one.")}
+    `,
+      }),
+    };
+  }
   const html = layout({
     preview: "Your free plan is ready: create a deal and send your first quotation.",
     bodyHtml: `

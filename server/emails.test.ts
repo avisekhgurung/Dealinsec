@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const send = vi.fn();
 vi.mock("resend", () => ({ Resend: class { emails = { send }; } }));
 
-import { resetEmailClientForTests, sendEmail, sendProblem } from "./emails";
+import { resetEmailClientForTests, sendEmail, sendProblem, welcomeEmail } from "./emails";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 const MAIL = { to: "Priya.Sharma@Example-Client.in", subject: "Reset your password, Priya", html: "<p>secret link</p>" };
 let lines: string[] = [];
@@ -128,6 +129,19 @@ describe("clientInvoiceEmail: paid, full payment and balance", () => {
     const bal = clientInvoiceEmail({ ...base, kind: "final", dueDate: "2026-12-04" });
     expect(bal.subject).toBe("Invoice INV-2627-0002 from Rahul Sharma: balance for Logo for Mehta Bakery");
     expect(bal.html).toContain("due by <strong>4 December 2026</strong>");
-    expect(bal.html).not.toContain("advance");
+    // The message itself never calls the balance an advance (the shared footer line, "Quote. Sign. Get the advance.", is not the message).
+    expect(bal.html.split("<!-- Footer -->")[0]).not.toContain("advance");
+  });
+});
+
+describe("the line at the foot of every email", () => {
+  it("says what the product does now", () => {
+    const { html } = welcomeEmail({ firstName: "Priya" });
+    if (CLIENT_FINDER_HIDDEN) {
+      expect(html).toContain("Quote. Sign. Get the advance.");
+      expect(html).not.toMatch(/Find clients|Client Radar/);
+    } else {
+      expect(html).toContain("Find clients. Win deals. Get paid.");
+    }
   });
 });
