@@ -13,7 +13,7 @@ import { STANDARD_TERMS } from "@shared/schema";
 const PATH = "/tools/quotation-maker";
 const TITLE = "Free Online Quotation Maker — Make a Quotation PDF | DealInSec";
 const DESC =
-  "Make a quotation online free in any currency: line items, optional GST, VAT or sales tax, standard terms and an instant PDF — no sign-up. The online quotation maker for freelancers.";
+  "Make a quotation online free in any currency: line items, optional GST, VAT or sales tax, standard terms and an instant PDF. No sign-up. Made for freelancers.";
 
 const FAQ: { q: string; a: string }[] = [
   {

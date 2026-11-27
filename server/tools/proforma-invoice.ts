@@ -11,7 +11,7 @@ import { REGION_JS, regionFieldsHtml, intlTaxFieldsHtml } from "./region-lib";
 const PATH = "/tools/proforma-invoice-generator";
 const TITLE = "Free Proforma Invoice Generator — Download PDF | DealInSec";
 const DESC =
-  "Create a professional proforma invoice online free, in any currency. Optional GST, VAT or sales tax, validity date and an instant PDF — no sign-up. Made for freelancers.";
+  "Create a proforma invoice online free, in any currency. Optional GST, VAT or sales tax, validity date and an instant PDF. No sign-up. Made for freelancers.";
 
 const FAQ: { q: string; a: string }[] = [
   {

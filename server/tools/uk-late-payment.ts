@@ -35,9 +35,9 @@
 import { renderToolPage } from "./layout";
 
 const PATH = "/tools/uk-late-payment-calculator";
-const TITLE = "UK Late Payment Interest Calculator — Statutory Interest & Compensation | DealInSec";
+const TITLE = "UK Late Payment Interest & Compensation Calculator | DealInSec";
 const DESC =
-  "Free UK late payment calculator: work out statutory interest (8% over base) and the £40/£70/£100 compensation you can claim on an overdue invoice, then copy a letter before action. No sign-up.";
+  "Free UK late payment calculator: statutory interest (8% over base) and the £40/£70/£100 compensation on an overdue invoice, plus a letter before action.";
 
 const GOV_RATE_URL =
   "https://www.gov.uk/late-commercial-payments-interest-debt-recovery/charging-interest-commercial-debt";

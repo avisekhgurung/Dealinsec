@@ -16,6 +16,12 @@ describe("toClientInvoice", () => {
     expect(inv.lines).toEqual([{ description: "Advance for Logo", quantity: 1, amountLabel: "₹6,000" }]);
     expect(inv).toMatchObject({ number: "INV-2627-0003", kind: "advance", status: "Paid", totalLabel: "₹6,000", billTo: "Chai Point Cafe" });
   });
+  it("never shows the PAN on the client's copy (the GSTIN stays)", () => {
+    const inv = toClientInvoice({ ...base, issuerSnapshot: { name: "Rahul Designs", taxIds: [{ field: "gstNumber", label: "GSTIN", number: "27ABC" }, { field: "panNumber", label: "PAN", number: "ABCDE1234F" }] } }, { dealTitle: "Logo" }, null);
+    expect(inv.from.taxIds).toEqual(["GSTIN: 27ABC"]);
+    const old = toClientInvoice(base, { dealTitle: "Logo" }, { firstName: "R", lastName: null, email: null, phone: null, billingAddress: null, gstNumber: null, panNumber: "ABCDE1234F" } as any);
+    expect(JSON.stringify(old)).not.toContain("ABCDE1234F");
+  });
   it("older invoices without a snapshot use the owner's profile; the balance invoice says Balance", () => {
     const inv = toClientInvoice({ ...base, invoiceType: "final", status: "Unpaid", paidAt: null }, { dealTitle: "Logo" },
       { firstName: "Rahul", lastName: "S", email: "rahul@example.com", phone: null, billingAddress: null, gstNumber: "27X", panNumber: null } as any);

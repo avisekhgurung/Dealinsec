@@ -9,6 +9,8 @@ import { createServer } from "http";
 import { setupGoogleAuth } from './googleAuth';
 import { getSession } from './auth';
 import { storage } from './storage';
+import type { QuoteShareSnapshot } from '@shared/quoteShare';
+import type { AgreementShareSnapshot } from '@shared/contractSign';
 import { registerToolPages, toolSitemapPaths } from './tools';
 import { registerBlogPages, blogSitemapPaths } from './blog';
 import { registerCategoryPages, categorySitemapPaths } from './category-pages';
@@ -156,7 +158,8 @@ process.on("uncaughtException", (e) => {
       // The homepage's lastmod is the day its content last really changed: the prices, or (CLIENT_FINDER_HIDDEN) the
       // day it became the one-link page.
       ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: CLIENT_FINDER_HIDDEN ? DEAL_LINK_SINCE : PRICING.pricesFrom } : p)),
-      { loc: "/pricing", lastmod: PRICING.pricesFrom },
+      // /pricing redirects to the homepage while CLIENT_FINDER_HIDDEN is on, so it leaves the sitemap until it is a page again.
+      ...(CLIENT_FINDER_HIDDEN ? [] : [{ loc: "/pricing", lastmod: PRICING.pricesFrom }]),
       ...categorySitemapPaths(), ...comparisonSitemapPaths(), ...toolSitemapPaths(), ...blogSitemapPaths(),
     ];
     const urls = entries
@@ -513,7 +516,20 @@ process.on("uncaughtException", (e) => {
   });
 
   if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
+    // A client's link (/d/, /q/, /s/) gets a link preview naming who it is from (server/link-preview.ts), read from the
+    // frozen share snapshot the client sees. A revoked or unknown link gets the generic preview.
+    serveStatic(app, undefined, undefined, {
+      linkPreview: async (kind, token) => {
+        if (kind === "agreement") {
+          const contract = await storage.getContractByShareToken(token);
+          const snap = contract && !contract.clientShareRevokedAt ? (contract.clientSignShareSnapshot as AgreementShareSnapshot | null) : null;
+          return snap ? { issuerName: snap.issuerName, title: snap.contractName } : null;
+        }
+        const quote = await storage.getQuoteByShareToken(token);
+        const snap = quote && !quote.shareRevokedAt ? (quote.shareSnapshot as QuoteShareSnapshot | null) : null;
+        return snap ? { issuerName: snap.issuerName, title: snap.dealTitle } : null;
+      },
+    });
   } else {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);

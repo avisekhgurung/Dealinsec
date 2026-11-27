@@ -7,7 +7,7 @@ import { storage } from "./storage";
 import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, brandInvoices as brandInvoicesTable, organizations as organizationsTable, newsletterSubscribers, invoiceDocumentCategories, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveStarter, hasActiveAgency, hasActiveDealBoost, hasProAccess, hasActiveTrial, getTrialDaysLeft, getDealCredits, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type PayuOrder, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
 import { documentLocaleSettings, formatMoney, splitMinor } from "@shared/money";
 import { isCountryCode, normalizeTimeZone } from "@shared/region";
-import { parseAdvancePercent, normalizeClientPhone } from "@shared/deal-link";
+import { parseAdvancePercent, normalizeClientPhone, dealEditable, dealLockedReason } from "@shared/deal-link";
 import { brandTermsForDeal, isAudience, normalizeAudience } from "@shared/audience";
 import { isoDateInZone, wouldRenumberIssuedInvoice, withoutInvoiceNumber } from "@shared/invoice-numbering";
 import { bankRoutingLabel, invoiceTaxProfile } from "@shared/invoice-tax";
@@ -76,6 +76,10 @@ import { resolveSku } from "./billing/purchase-rules";
 import { confirmCheckout, handleWebhookEvent, parseWebhook } from "./billing/razorpay-events";
 import { paymentEffects, paymentOrderStore, type GrantResult } from "./billing/payment-deps";
 import { createCreditPackOrder, describePack } from "./billing/credit-orders";
+import { refreshDealDocumentsAfterEdit } from "./services/sharing";
+import { clientFacingName } from "@shared/issuer-name";
+import { refreshMoneyTerms } from "@shared/deal-templates";
+import { clientIp } from "./client-ip";
 import {
   sendEmail,
   paymentReceiptEmail,
@@ -427,9 +431,10 @@ function issuerFieldLabels(country: string): { gstNumber: string; panNumber: str
 /** The org issuer's details as documents print them. The exact body of
  *  GET /api/org/issuer — kept flat, because that response is a contract four
  *  document screens already render from. */
-function issuerProfile(owner: User) {
+/** `orgName`: the workspace's name, used as the business name clients see when one was typed (shared/issuer-name.ts). */
+function issuerProfile(owner: User, orgName?: string | null) {
   return {
-    name: [owner.firstName, owner.lastName].filter(Boolean).join(" ") || owner.email || "",
+    name: clientFacingName(owner, orgName),
     email: owner.email ?? "",
     phone: owner.phone ?? "",
     panNumber: owner.panNumber ?? "",
@@ -447,8 +452,8 @@ function issuerProfile(owner: User) {
 /** Values are copied verbatim, untrimmed: the snapshot must render exactly what
  *  the live profile rendered on the day, and the document screens test these
  *  fields for truthiness, not for trimmed content. */
-function buildIssuerSnapshot(owner: User, settings: LocaleSettings): IssuerSnapshot {
-  const p = issuerProfile(owner);
+function buildIssuerSnapshot(owner: User, settings: LocaleSettings, orgName?: string | null): IssuerSnapshot {
+  const p = issuerProfile(owner, orgName);
   const labels = issuerFieldLabels(settings.country);
   const taxIds: IssuerTaxId[] = [
     { field: "gstNumber" as const, label: labels.gstNumber, number: p.gstNumber },
@@ -490,11 +495,12 @@ function buildIssuerSnapshot(owner: User, settings: LocaleSettings): IssuerSnaps
  */
 export async function issuingContext(reqUser: User) {
   const [owner, settings] = await Promise.all([getBillingUser(reqUser), documentLocaleFor(reqUser)]);
+  const org = owner.organizationId ? await storage.getOrganization(owner.organizationId) : undefined;
   return {
     owner,
     settings,
     issued: {
-      issuerSnapshot: buildIssuerSnapshot(owner, settings),
+      issuerSnapshot: buildIssuerSnapshot(owner, settings, org?.name),
       currency: settings.currency,
     },
   };
@@ -810,15 +816,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Edit a deal (only Pending deals)
+  // Edit a deal: until the client signs (dealEditable). Before 28 Nov 2026 only a Pending deal could be edited, and
+  // making the one link set it Active, so a typo in the price meant a new deal. After the edit the unsigned
+  // agreement and the link the client already has show the new details (refreshDealDocumentsAfterEdit).
   app.patch("/api/deals/:id", isAuthenticated, requireOrgPermission("deals.edit"), async (req: any, res) => {
     try {
       const dealId = parseInt(req.params.id);
       const deal = await storage.getDeal(dealId);
       if (!deal) return res.status(404).json({ error: "Deal not found" });
       if (!inOrg(deal, req.user)) return res.status(403).json({ error: "Not authorized" });
-      if (deal.status !== "Pending") {
-        return res.status(400).json({ error: "Only pending deals can be edited" });
+      const lockContract = await storage.getContractByDealId(dealId);
+      const lockInvoices = (await storage.getBrandInvoicesByDealId(dealId)).length > 0;
+      if (!dealEditable(deal, lockContract, lockInvoices)) {
+        return res.status(400).json({ error: dealLockedReason(deal, lockContract, lockInvoices) });
+      }
+      // The issuer's signature is on the agreement, so only that person may change what it says (the same rule as
+      // an agreement revision, server/services/revisions.ts).
+      if (lockContract && lockContract.signerUserId && lockContract.signerUserId !== req.user.id) {
+        return res.status(403).json({ error: `Only ${lockContract.signerName || "the person who made this link"} can change this deal now, because their signature is on the agreement.` });
       }
 
       // This destructure is invisible to the compiler (`updates: any`): when the
@@ -888,12 +903,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.engagementTerms = eng.engagementTerms;
       }
 
+      // The ready payment lines name the money: a new price or advance rewrites them (refreshMoneyTerms).
+      const termsBase = updates.customTerms !== undefined ? updates.customTerms : deal.customTerms;
+      const termsMoney = await documentLocaleFor(req.user);
+      const moneyTerms = refreshMoneyTerms(
+        termsBase,
+        { totalMinor: deal.dealAmountMinor, advancePercent: deal.advancePercent ?? 0 },
+        { totalMinor: updates.dealAmountMinor ?? deal.dealAmountMinor, advancePercent: updates.advancePercent ?? deal.advancePercent ?? 0 },
+        termsMoney,
+      );
+      if (moneyTerms !== termsBase) updates.customTerms = moneyTerms;
+
       const updated = await storage.updateDeal(dealId, updates);
 
-      // If a quote exists, mark it as revised so user can regenerate
-      await reviseDraftQuote(dealId);
+      // A quotation already shared (the one link, or a plain quotation link) is refreshed IN PLACE, same token, so
+      // the link the client has keeps working and shows the new details. Only an unshared draft is marked revised
+      // for regeneration: a new quotation version would leave the shared link pointing at an old row.
+      const sharedQuote = await storage.getQuoteByDealId(dealId);
+      if (!sharedQuote?.shareToken || sharedQuote.shareRevokedAt) await reviseDraftQuote(dealId);
+      const refreshed = await refreshDealDocumentsAfterEdit(req.user, dealId);
+      if (!refreshed.ok) return res.status(refreshed.status).json({ error: refreshed.error });
 
-      res.json(updated);
+      res.json({ ...updated, quoteChanged: refreshed.quoteChanged });
     } catch (error) {
       console.error("Deal update error:", error);
       res.status(500).json({ error: "Failed to update deal" });
@@ -2183,7 +2214,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/org/issuer", isAuthenticated, async (req: any, res) => {
     try {
       const owner = await getBillingUser(req.user);
-      res.json(issuerProfile(owner));
+      const org = owner.organizationId ? await storage.getOrganization(owner.organizationId) : undefined;
+      res.json(issuerProfile(owner, org?.name));
     } catch (error) {
       console.error("Org issuer fetch error:", error);
       res.status(500).json({ error: "Failed to load issuer details" });
@@ -3012,11 +3044,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const text = String(req.body?.text || "").trim();
       if (text.length < 4) return res.status(400).json({ error: "Please describe your invoice in a sentence." });
       if (text.length > 600) return res.status(400).json({ error: "That's a bit long — keep it to a sentence or two." });
-      // True per-user IP: behind Cloudflare, CF-Connecting-IP is set by Cloudflare
-      // and CANNOT be spoofed by the client (unlike the leftmost X-Forwarded-For).
-      const cf = req.headers["cf-connecting-ip"];
-      const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-      const ip = (cf ? String(cf) : xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
+      // The one IP rule (server/client-ip.ts): CF-Connecting-IP only when the peer is Cloudflare, else the rightmost
+      // X-Forwarded-For hop nginx wrote (the left ones are the sender's own and can be faked).
+      const ip = clientIp(req);
       // Reserve the slot BEFORE the paid call so concurrent bursts can't bypass the caps.
       const rl = reserve(ip);
       if (!rl.ok) {
@@ -3054,9 +3084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const text = String(req.body?.text || "").trim();
       if (text.length < 8) return res.status(400).json({ error: "Paste a bit more of the conversation." });
       if (text.length > 600) return res.status(400).json({ error: "That's a bit long — keep it to a paragraph." });
-      const cf = req.headers["cf-connecting-ip"];
-      const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-      const ip = (cf ? String(cf) : xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
+      const ip = clientIp(req);
       const rl = reserve(ip);
       if (!rl.ok) {
         return res.status(429).json({

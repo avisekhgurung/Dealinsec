@@ -203,7 +203,7 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
                   <div className="flex flex-wrap gap-2">
                     {fullUrl && (
                       <Button size="sm" className="bg-[#25D366] hover:bg-[#1fb857] text-white" asChild data-testid="button-send-invoice">
-                        <a href={whatsappShareUrl(`Hi ${deal.brandName}, thank you, I received your ${money(st.advanceMinor)} advance for ${deal.dealTitle}. Your invoice is here:\n${fullUrl}`, deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("deal_link_invoice_whatsapp")}>
+                        <a href={whatsappShareUrl(`Hi ${deal.brandName}, thank you, I received your ${money(st.advanceMinor)} ${st.advancePercent >= 100 ? "payment" : "advance"} for ${deal.dealTitle}. Your invoice is here:\n${fullUrl}`, deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("deal_link_invoice_whatsapp")}>
                           <MessageCircle className="w-3.5 h-3.5 mr-1.5" />Send invoice on WhatsApp
                         </a>
                       </Button>

@@ -5,6 +5,7 @@ import { registerComparisonPages } from "./comparison-pages";
 import { registerToolPages } from "./tools";
 import { registerBlogPages, RETIRED_PRODUCT_POSTS, POSTS } from "./blog";
 import { RETIRED_BLOG_PHRASES } from "./retired-blog-copy";
+import { DESCRIPTION_MAX, TITLE_MAX } from "./seo-title";
 import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 
@@ -78,6 +79,38 @@ describe("public pages while the one-link deal is the product", () => {
       for (const m of body.matchAll(/href="([^"#?]+)/g)) if (gone.has(m[1])) bad.push(`${p} -> ${m[1]}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it("every page's title and description fit in a search result (65 and 160 characters; audit 27 Nov 2026)", () => {
+    const dec = (x: string) => x.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    const long: string[] = [];
+    const titles = new Map<string, string>();
+    for (const [p, { body, redirect }] of pages) {
+      if (redirect || p.includes(":") || !body.includes("<title>")) continue;
+      const title = dec(body.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? "");
+      const desc = dec(body.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "");
+      if (Array.from(title).length > TITLE_MAX) long.push(`${p} title ${Array.from(title).length}: ${title}`);
+      if (Array.from(desc).length > DESCRIPTION_MAX) long.push(`${p} description ${Array.from(desc).length}: ${desc}`);
+      if (titles.has(title)) long.push(`${p} has the same title as ${titles.get(title)}`);
+      titles.set(title, p);
+    }
+    expect(long).toEqual([]);
+  });
+
+  it("the legal pages say what the one-link product does with a client's data, and nothing about switched-off features", () => {
+    const src = (f: string) => readFileSync(join(__dirname, "..", "client", "src", "pages", "legal", f), "utf8");
+    const privacy = src("privacy.tsx"), terms = src("terms.tsx"), refund = src("refund.tsx");
+    // The section for people who open and sign a link, and the payment details the freelancer saves.
+    expect(privacy).toContain("If You Opened or Signed a DealInSec Link");
+    expect(privacy).toMatch(/UPI transaction ID \(UTR\)/);
+    expect(privacy).toMatch(/UPI ID, payee name and payment link/);
+    // Hosting is said once and truly: the Mumbai server, and which providers work from other countries.
+    expect(privacy).toContain("Our server and database are in Mumbai, India.");
+    for (const f of [privacy, terms, refund]) expect(f).toContain('CLIENT_FINDER_HIDDEN ? "28 November 2026"');
+    // Clients have no profile; "brands" is old wording.
+    expect(terms).toContain("who signs on your link without an account");
+    expect(terms).toContain('{CLIENT_FINDER_HIDDEN ? "your clients" : "brands"}');
+    expect(refund).toContain("No paid plan is sold right now, so we charge you nothing");
   });
 
   it("every blog swap still matches the post it was written for (a post edit can't bring old words back unseen)", () => {

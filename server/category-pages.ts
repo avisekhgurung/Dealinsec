@@ -204,7 +204,7 @@ function footer(region: "IN" | "global"): string {
     <div class="links">
       <a href="/">Product</a>
       <a href="/freelance-business-management-software">Freelance Business Management</a>
-      <a href="/crm-for-freelancers">CRM for Freelancers</a>
+      ${CLIENT_FINDER_HIDDEN ? "" : `<a href="/crm-for-freelancers">CRM for Freelancers</a>`}
       <a href="/for-freelancers">For Freelancers</a>
       ${CLIENT_FINDER_HIDDEN ? "" : `<a href="/find-local-clients">Find Local Clients</a>
       <a href="/ai-coworkers">AI Helpers</a>`}
@@ -337,9 +337,9 @@ export const PAGES: CategoryPage[] = [
   {
     path: "/freelancer-invoice-software",
     region: "IN",
-    metaTitle: "Freelancer Invoice Software for India — Quote, Sign, Get Paid",
+    metaTitle: "Freelancer Invoice Software for India: Quote to Paid",
     description:
-      "For India's freelancers: quotation, e-signed scope, advance & milestone invoices with your PAN/GSTIN, and payment reminders drafted in English or Hinglish — on one thread per client. Free plan; Pro ₹999/month.",
+      CLIENT_FINDER_HIDDEN ? "Freelancer invoice software for India: quotation, e-signed scope, advance and milestone invoices with your PAN/GSTIN, and payment reminders. Free, no card." : "For India's freelancers: quotation, e-signed scope, advance & milestone invoices with your PAN/GSTIN, and payment reminders drafted in English or Hinglish — on one thread per client. Free plan; Pro ₹999/month.",
     h1: "Invoice software for Indian freelancers who are tired of chasing payments",
     sub: "For India's freelancers — designers, developers, writers, video editors & photographers, marketers and consultants. Quote the work, get the scope accepted in writing, bill the advance and milestones, and follow up on late payments — one thread per client, ₹999/month.",
     chips: ["Advance + milestone billing", "Signed, timestamped scope", "Reminders in English or Hinglish", "Pro ₹999/month · free plan", "No card needed"],
@@ -436,7 +436,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Refrens Alternative for Freelancers in India",
     description:
-      "A Refrens alternative for Indian freelancers who want the whole client deal on one thread: quotation → e-signed scope → advance & milestone invoices → payment follow-up. Honest comparison. Pro ₹999/month; free plan, no card.",
+      CLIENT_FINDER_HIDDEN ? "A Refrens alternative for Indian freelancers: quotation, e-signed scope, advance and milestone invoices and payment follow-up on one thread. Free, no card." : "A Refrens alternative for Indian freelancers who want the whole client deal on one thread: quotation → e-signed scope → advance & milestone invoices → payment follow-up. Honest comparison. Pro ₹999/month; free plan, no card.",
     h1: "Looking for a Refrens alternative?",
     sub: "Refrens is a solid invoicing and quotation platform. DealInSec is built for a different job — running each client deal a freelancer takes on, from quotation to accepted scope to milestone invoices to getting paid, on one thread.",
     chips: ["Built for freelancers", "Quote → signed scope → invoice", "Pro ₹999/month", "Free plan · no card"],
@@ -488,7 +488,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Vyapar Alternative for Freelancers (India)",
     description:
-      "A Vyapar alternative for freelancers, not shops: DealInSec runs client deals — quotation, e-signed scope, milestone invoices and payment follow-up — instead of inventory-based GST billing. Honest comparison. Pro ₹999/month; free plan, no card.",
+      CLIENT_FINDER_HIDDEN ? "A Vyapar alternative for freelancers, not shops: quotation, e-signed scope, milestone invoices and payment follow-up, not inventory billing. Free, no card." : "A Vyapar alternative for freelancers, not shops: DealInSec runs client deals — quotation, e-signed scope, milestone invoices and payment follow-up — instead of inventory-based GST billing. Honest comparison. Pro ₹999/month; free plan, no card.",
     h1: "Looking for a Vyapar alternative?",
     sub: "Vyapar is excellent GST billing and inventory software for shops and product businesses. If you're a freelancer — you sell design, code, words, edits or advice, not stock — DealInSec is built for the way you actually get paid.",
     chips: ["For freelancers, not shops", "Quote → signed scope → invoice", "Pro ₹999/month", "Free plan · no card"],
@@ -539,7 +539,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Quotation Software for Freelancers in India",
     description:
-      "Quotation software for Indian freelancers: itemised quotations with revision rounds and advance terms, a link your client can accept online, and the agreement and invoice from the same deal. Free plan; Pro ₹999/month.",
+      CLIENT_FINDER_HIDDEN ? "Quotation software for Indian freelancers: itemised quotes with advance terms, a link your client accepts online, then the agreement and invoice. Free, no card." : "Quotation software for Indian freelancers: itemised quotations with revision rounds and advance terms, a link your client can accept online, and the agreement and invoice from the same deal. Free plan; Pro ₹999/month.",
     h1: "Send clear quotations that help you win work",
     sub: "Make professional, numbered quotations for your clients in minutes and share a link they can open and accept online. When they say yes, create the agreement and the invoice from the same deal, with the same figures.",
     chips: ["Made for freelancers", "Accepted online", "Free plan · no monthly cap", "Pro ₹999/month"],
@@ -597,7 +597,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Contract Management Software for Freelancers in India",
     description:
-      "Contract management for Indian freelancers: agreements generated from accepted quotations, electronic acceptance with an audit record, statuses, and linked invoices. Pro ₹999/month; free plan, no card.",
+      CLIENT_FINDER_HIDDEN ? "Contract management for Indian freelancers: agreements from accepted quotes, e-acceptance with an audit record, statuses and linked invoices. Free, no card." : "Contract management for Indian freelancers: agreements generated from accepted quotations, electronic acceptance with an audit record, statuses, and linked invoices. Pro ₹999/month; free plan, no card.",
     h1: "Contract management software for freelancers",
     sub: "Your agreement is generated from the accepted quotation — same scope, same figures — accepted electronically by your client with an audit record, and linked to the invoices it authorises.",
     chips: ["Electronic acceptance + audit record", "Made for freelancers", "Free plan · no card"],
@@ -644,7 +644,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Proposal Management Software for Freelancers",
     description:
-      "Proposal management for Indian freelancers: itemised, priced proposals (quotations) with revision rounds and advance terms, tracked to acceptance and converted into e-signed agreements and invoices. Free plan, no card.",
+      CLIENT_FINDER_HIDDEN ? "Proposal management for Indian freelancers: priced proposals (quotations) with advance terms, tracked to acceptance, then e-signed agreements and invoices." : "Proposal management for Indian freelancers: itemised, priced proposals (quotations) with revision rounds and advance terms, tracked to acceptance and converted into e-signed agreements and invoices. Free plan, no card.",
     h1: "Proposal management, the quotation-first way",
     sub: "For a freelancer, your proposal is a priced scope with terms — a quotation. DealInSec manages that proposal from first draft to accepted, signed and invoiced.",
     chips: ["Priced proposals with terms", "Tracked to acceptance", "Free plan · no card"],
@@ -687,7 +687,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "Invoice Management Software for Freelancers in India",
     description:
-      "Invoice management for Indian freelancers: invoices generated from agreements, consecutive numbering per financial year, paid/unpaid tracking with dates, and a dashboard of what to bill and chase. Pro ₹999/month; free plan.",
+      CLIENT_FINDER_HIDDEN ? "Invoice management for Indian freelancers: invoices from agreements, numbering per financial year, paid/unpaid tracking and what to bill next. Free, no card." : "Invoice management for Indian freelancers: invoices generated from agreements, consecutive numbering per financial year, paid/unpaid tracking with dates, and a dashboard of what to bill and chase. Pro ₹999/month; free plan.",
     h1: "Create invoices. Track payments. Follow up professionally.",
     sub: "Invoices generated from the agreement — never more than it's worth — numbered consecutively per financial year, tracked from sent to paid, with a dashboard of what to bill and what to chase today.",
     chips: ["INV-series per financial year", "Paid/unpaid with dates", "Made for freelancers", "Free plan"],
@@ -734,7 +734,7 @@ export const PAGES: CategoryPage[] = [
     region: "IN",
     metaTitle: "E-Signature for Freelancers in India",
     description:
-      "E-signature for Indian freelancers: your client accepts the agreement electronically with an audit record — who signed, when, with which signature — built into the quotation-to-invoice workflow. Honest about what it is. Pro ₹999/month; free plan.",
+      CLIENT_FINDER_HIDDEN ? "E-signature for Indian freelancers: your client signs the agreement online, with an audit record of who signed and when, inside the quote-to-invoice flow. Free." : "E-signature for Indian freelancers: your client accepts the agreement electronically with an audit record — who signed, when, with which signature — built into the quotation-to-invoice workflow. Honest about what it is. Pro ₹999/month; free plan.",
     h1: "E-signature built into the deal, not bolted on",
     sub: "Your client accepts the agreement electronically with an audit record — who, when, which signature — and the signed document links straight to the quotation before it and the invoices after it.",
     chips: ["Audit record on the document", "Section 10A, IT Act 2000", "Free plan · no card"],
@@ -1011,7 +1011,7 @@ export const PAGES: CategoryPage[] = [
     updated: "2026-09-30",
     metaTitle: CLIENT_FINDER_HIDDEN ? "For Freelancers: Quote, Sign and Get Advance" : "For Freelancers: Find Clients, Quote, Get Paid",
     description:
-      "Turn a client's request into a clear scope, a professional quote, a signed agreement and an invoice, then track payment. For freelancers and independent professionals.",
+      "Turn a client's request into a clear scope, a quote, a signed agreement and an invoice, then track payment. For freelancers and independent professionals.",
     h1: CLIENT_FINDER_HIDDEN ? "Turn each client request into a signed agreement and a paid advance" : "Find clients, then turn each request into a signed agreement and a paid invoice",
     sub: "Paste what the client asked for, see which terms are missing, send a professional quote, get the agreement signed, invoice the client and track payment — one workflow, for freelancers and independent professionals in any country.",
     chips: ["Scope, revisions and deposits", "Protection Check before you send", "Quote → agreement → invoice", "Free plan in every country", "Not legal advice"],
@@ -1281,8 +1281,8 @@ export const PAGES: CategoryPage[] = [
         a: "No. The advance goes straight to your UPI ID. DealInSec never touches the money and takes no cut.",
       },
       {
-        q: "Do I need GST?",
-        a: "No. If you have a GST number, add it in your profile and it shows on your invoices. If not, your invoice is a simple bill without GST.",
+        q: "Do I need GST to use DealInSec?",
+        a: "Not to use DealInSec. If you have a GST number, add it in Settings and it is printed on your invoices. Whether you need GST registration depends on your income and work. Ask a CA.",
       },
       {
         q: "Is the client's signature valid?",

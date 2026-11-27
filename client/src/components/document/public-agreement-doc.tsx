@@ -20,6 +20,7 @@ import {
   DocHeader, docFooter, SectionTitle, TwoParties, Party, KV, tableBlocks,
   SignatureCell, docMoney, docDate, Clause, renderClauseBody,
 } from "./primitives";
+import { amountInWords } from "@shared/amount-words";
 
 export interface PublicAgreementSnapshot {
   issuerName: string;
@@ -155,7 +156,7 @@ export function PublicAgreementDoc({
       exclusive: s.exclusive,
       dealTitle: s.contractName,
       amountLabel: docMoney(s.amountMinor, loc),
-      amountWordsLabel: docMoney(s.amountMinor, loc),
+      amountWordsLabel: amountInWords(s.amountMinor, loc.currency),
       startDateLabel: docDate(s.startDate, loc),
       endDateLabel: docDate(s.endDate, loc),
       hasOwnPaymentTerms: s.hasOwnPaymentTerms,

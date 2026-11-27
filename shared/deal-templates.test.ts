@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STANDARD_TERMS } from "./schema-values";
-import { DEAL_TEMPLATES, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT } from "./deal-templates";
+import { DEAL_TEMPLATES, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT, refreshMoneyTerms } from "./deal-templates";
 
 const base = { advancePercent: 25, revisions: 2, notIncluded: "hosting fees." };
 
@@ -18,6 +18,7 @@ describe("quick deal terms", () => {
       "The client pays 25% advance first. Work starts after this is paid.",
       "The client pays the other 75% within 7 days of getting the work.",
       "2 rounds of changes are free. More changes or new work are quoted separately.",
+      "The work is accepted if the client asks for no changes within 7 days of getting it.",
       "Not included: hosting fees.",
       "If the client cancels after work starts, the advance is not returned.",
       "If a payment is late, work pauses until it is paid.",
@@ -50,7 +51,7 @@ describe("quick deal terms", () => {
     const r = buildDealTerms(base);
     expect(r.standardTermIds).toEqual([VALIDITY_TERM_ID]);
     expect(r.customTerms).not.toContain("valid for 30 days");
-    expect(r.customTerms.split("\n")).toHaveLength(7);
+    expect(r.customTerms.split("\n")).toHaveLength(8);
   });
 
   it("applies edits, removals and added terms", () => {
@@ -102,5 +103,28 @@ describe("the project name when it is left empty", () => {
     expect(defaultDealTitle(card("logo"), "")).toBe("Logo");
     expect(defaultDealTitle(card("custom"), "  ")).toBe("Project");
     expect(defaultDealTitle(null, "")).toBe("Project");
+  });
+});
+
+describe("refreshMoneyTerms", () => {
+  const money = { currency: "INR", locale: "en-IN" };
+  it("rewrites the ready payment lines for a new price, and leaves the person's own lines", () => {
+    const { customTerms } = buildDealTerms({ advancePercent: 50, revisions: 2, notIncluded: "printing", totalMinor: 1_200_000, ...money });
+    const own = `${customTerms}\nMy own line about ₹6,000.`;
+    const next = refreshMoneyTerms(own, { totalMinor: 1_200_000, advancePercent: 50 }, { totalMinor: 2_000_000, advancePercent: 50 }, money)!;
+    expect(next).toContain("₹10,000 advance (50%)");
+    expect(next).not.toContain("₹6,000 advance");
+    expect(next).toContain("My own line about ₹6,000.");
+    expect(next.split("\n").length).toBe(own.split("\n").length);
+  });
+  it("a full-payment deal changed to 50% gets its balance line", () => {
+    const { customTerms } = buildDealTerms({ advancePercent: 100, revisions: 2, notIncluded: "", totalMinor: 1_000_000, ...money });
+    const next = refreshMoneyTerms(customTerms, { totalMinor: 1_000_000, advancePercent: 100 }, { totalMinor: 1_000_000, advancePercent: 50 }, money)!;
+    expect(next).toContain("₹5,000 advance (50%)");
+    expect(next).toContain("The client pays the other ₹5,000");
+    expect(next).toContain("the advance is not returned");
+  });
+  it("leaves terms alone when the money didn't change", () => {
+    expect(refreshMoneyTerms("a\nb", { totalMinor: 1, advancePercent: 50 }, { totalMinor: 1, advancePercent: 50 }, money)).toBe("a\nb");
   });
 });

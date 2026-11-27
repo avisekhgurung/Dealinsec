@@ -82,9 +82,11 @@ export default function QuotePreviewPage() {
   const dealId = parseInt(params.id || "0");
   // Stable identity from the quote row; legacy date-based fallback only when
   // no quote row exists yet.
-  const quoteNumber = quote
+  // The number the client was given, when the quote was shared (the workspace's own series since 28 Nov 2026).
+  const sharedNumber = (quote?.shareSnapshot as { quoteNumber?: string } | null | undefined)?.quoteNumber;
+  const quoteNumber = sharedNumber || (quote
     ? recordNo("quotation", quote.id)
-    : `QT-D${dealId}`;
+    : `QT-D${dealId}`);
   const issuedOn = quote?.createdAt ? new Date(quote.createdAt) : new Date();
   const validUntil = new Date(issuedOn.getTime() + 30 * 86400000);
 
@@ -439,9 +441,11 @@ export default function QuotePreviewPage() {
           <QuoteSharePanel dealId={deal.id} party={dealAudienceLabels(deal.dealType).partyLower} />
         </div>
 
-        <p className="text-xs text-muted-foreground px-1 pt-4 print:hidden">
-          Your quotation is ready. Next, create the agreement from this deal, get it signed online and raise the invoices, free on every plan.
-        </p>
+        {!sharedNumber && (
+          <p className="text-xs text-muted-foreground px-1 pt-4 print:hidden">
+            Your quotation is ready. Next, create the agreement from this deal, get it signed online and raise the invoices, free on every plan.
+          </p>
+        )}
 
         {/* Stacked on narrow phones: side by side, the two labels need ~420px. */}
         <div className="flex flex-col min-[440px]:flex-row gap-3 pb-2 print:hidden pt-2">

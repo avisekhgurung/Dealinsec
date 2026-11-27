@@ -116,7 +116,10 @@ const PERMISSION_GROUPS = DEAL_SUITE_HIDDEN
       g.module === "Deals" ? [{ ...g, module: "Pipeline" }]
       : ["Quotations", "Agreements", "Invoices"].includes(g.module) ? []
       : [g])
-  : PERMISSION_MATRIX;
+  // The one-link product has no client finding: its group goes (28 Nov 2026 audit). Permissions a role holds stay.
+  : CLIENT_FINDER_HIDDEN
+    ? PERMISSION_MATRIX.filter((g) => g.module !== "Client finding")
+    : PERMISSION_MATRIX;
 
 /** The permission checkboxes, shared by the role editor and the invite dialog. */
 function PermissionChecklist({ selected, onToggle }: { selected: string[]; onToggle: (perm: Permission) => void }) {
@@ -565,7 +568,8 @@ export default function SettingsPage() {
                 {!DEAL_SUITE_HIDDEN && <DocumentStyleCard canEdit={memberCan(user as any, "org.settings")} />}
 
                 {/* The saved ideal client and offer: same record and dialog as the Leads page, made findable here. */}
-                <IdealClientCard canEdit={memberCan(user as any, "leads.manage")} />
+                {/* It only feeds Client Radar searches and AI messages, both off in the one-link product. */}
+                {!CLIENT_FINDER_HIDDEN && <IdealClientCard canEdit={memberCan(user as any, "leads.manage")} />}
               </>
             )}
 

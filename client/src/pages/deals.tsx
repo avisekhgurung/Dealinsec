@@ -34,6 +34,7 @@ import { motion } from "framer-motion";
 import { fadeIn, useCalmMotion } from "@/lib/motion";
 import { DealsBoard } from "@/components/deals/deals-board";
 import { WorkflowChip } from "@/components/deals/workflow-chip";
+import { STAGE_LABEL, type DealLinkStage } from "@shared/deal-link";
 
 type FilterType = "all" | "pending" | "active" | "completed";
 
@@ -48,7 +49,21 @@ function uuid(): string {
  *  matches raw row keys, and the stored key is minor units — searching
  *  "650000" would find a ₹6,500 deal (650000 paise). This key is what the
  *  search looks at instead. */
-type DealRow = Deal & { amountMajor: string; workflow: WorkflowPosition | null; engagementText: string; serviceText: string };
+type DealRow = Deal & { amountMajor: string; workflow: WorkflowPosition | null; engagementText: string; serviceText: string; linkStage?: DealLinkStage };
+
+/** A deal with a client link reads the same words here as on Home (STAGE_LABEL, 28 Nov 2026 audit), not Pending/Active. */
+function DealStatus({ deal }: { deal: Deal & { linkStage?: DealLinkStage } }) {
+  if (deal.linkStage && deal.linkStage !== "not_sent") {
+    const done = deal.linkStage === "advance_received" || deal.linkStage === "signed";
+    const warn = deal.linkStage === "advance_claimed";
+    return (
+      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${done ? "bg-emerald-100 text-emerald-800" : warn ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"}`} data-testid={`deal-stage-${deal.id}`}>
+        {STAGE_LABEL[deal.linkStage]}
+      </span>
+    );
+  }
+  return <StatusBadge status={deal.status} size="compact" />;
+}
 
 /** The engagement model and service as read (and searched, and exported), never as raw ids. */
 const engagementText = (d: Deal) => engagementLabel(d.engagementModel, d.engagementTerms) ?? "";
@@ -176,7 +191,7 @@ const makeColumns = (fmt: MoneyFormat, party = "Client", withWorkflow = false): 
     accessorKey: "status",
     header: "Status",
     meta: { label: "Status" },
-    cell: ({ row }) => <StatusBadge status={row.original.status} size="compact" />,
+    cell: ({ row }) => <DealStatus deal={row.original} />,
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
   },
   {
@@ -224,6 +239,9 @@ export default function DealsPage() {
   const quotesQ = useQuery<Quote[]>({ queryKey: ["/api/quotes"], enabled: !!user && readQuotes });
   const contractsQ = useQuery<Contract[]>({ queryKey: ["/api/contracts"], enabled: !!user && readAgreements });
   const invoicesQ = useQuery<BrandInvoice[]>({ queryKey: ["/api/brand-invoices"], enabled: !!user && readInvoices });
+  // Where each deal's client link stands, as Home shows it.
+  const linksQ = useQuery<{ deals: { id: number; stage: DealLinkStage }[] }>({ queryKey: ["/api/deal-links"], enabled: !!user });
+  const linkStageById = useMemo(() => new Map((linksQ.data?.deals ?? []).map((d) => [d.id, d.stage] as const)), [linksQ.data]);
   const known = <T,>(q: { isError: boolean; data?: T }, readable: boolean): T | null => (readable && !q.isError && q.data != null ? q.data : null);
   const positions = useMemo(
     () => workflowPositions(deals, {
@@ -270,8 +288,8 @@ export default function DealsPage() {
   const tableRows = useMemo<DealRow[]>(
     () => deals
       .filter((d) => inRange(d.startDate, dateRange))
-      .map((d) => ({ ...d, amountMajor: String(fmt.major(d.dealAmountMinor)), workflow: positions?.get(d.id) ?? null, engagementText: engagementText(d), serviceText: serviceText(d) })),
-    [deals, dateRange, fmt, positions],
+      .map((d) => ({ ...d, amountMajor: String(fmt.major(d.dealAmountMinor)), workflow: positions?.get(d.id) ?? null, engagementText: engagementText(d), serviceText: serviceText(d), linkStage: linkStageById.get(d.id) })),
+    [deals, dateRange, fmt, positions, linkStageById],
   );
   // Only the models and services the workspace actually uses are offered.
   const engagementFacets = useMemo(() => {
@@ -477,7 +495,7 @@ export default function DealsPage() {
                               </div>
                               <p className="text-sm text-muted-foreground truncate">{deal.dealTitle}</p>
                             </div>
-                            <StatusBadge status={deal.status} size="compact" />
+                            <DealStatus deal={{ ...deal, linkStage: linkStageById.get(deal.id) }} />
                           </div>
                           <div className="flex items-center justify-between gap-3 mt-3">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">

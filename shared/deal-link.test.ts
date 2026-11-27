@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   parseAdvancePercent, normalizeClientPhone, normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost,
-  advanceFor, upiPayUri, dealLinkMessage, whatsappShareUrl, dealLinkStage, upiPlatform, upiAppLinks,
+  advanceFor, upiPayUri, dealLinkMessage, whatsappShareUrl, dealLinkStage, upiPlatform, upiAppLinks, dealEditable, dealLockedReason, parsePriceInput,
 } from "./deal-link";
 import { buildQuoteShareSnapshot } from "./quoteShare";
 
@@ -186,5 +186,32 @@ describe("addDaysIsoDate: the balance invoice's due date", () => {
     expect(addDaysIsoDate("2026-11-27", 7)).toBe("2026-12-04");
     expect(addDaysIsoDate("2026-12-28", 7)).toBe("2027-01-04");
     expect(addDaysIsoDate("2028-02-25", 7)).toBe("2028-03-03");
+  });
+});
+
+describe("dealEditable", () => {
+  it("can change until the client signs, then never", () => {
+    expect(dealEditable({ status: "Pending" }, null)).toBe(true);
+    // Making the link sets the deal Active: still editable while nobody signed.
+    expect(dealEditable({ status: "Active" }, { signedByBrand: false, clientSignedAt: null })).toBe(true);
+    expect(dealEditable({ status: "Active" }, { signedByBrand: true })).toBe(false);
+    expect(dealEditable({ status: "Active" }, { signedByBrand: false, clientSignedAt: new Date() })).toBe(false);
+    expect(dealEditable({ status: "Active", advanceReceivedAt: new Date() }, null)).toBe(false);
+    expect(dealEditable({ status: "Active" }, null, true)).toBe(false);
+    expect(dealEditable({ status: "Completed" }, null)).toBe(false);
+    expect(dealLockedReason({ status: "Active" }, { signedByBrand: true })).toMatch(/already signed/);
+  });
+});
+
+describe("parsePriceInput", () => {
+  it("reads prices the way people type them", () => {
+    expect(parsePriceInput("30000")).toBe(30000);
+    expect(parsePriceInput("₹30,000")).toBe(30000);
+    expect(parsePriceInput("Rs 30000/-")).toBe(30000);
+    expect(parsePriceInput("30k")).toBe(30000);
+    expect(parsePriceInput("1.5 lakh")).toBe(150000);
+    expect(parsePriceInput("45999.50")).toBe(45999.5);
+    expect(parsePriceInput("thirty")).toBeNaN();
+    expect(parsePriceInput("")).toBeNaN();
   });
 });

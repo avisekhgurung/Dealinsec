@@ -14,6 +14,7 @@
  * The data lives in server/tools/data/*.ts and is written per page; programmatic-sets.test.ts checks that no
  * page is a copy of another with a word swapped (the reason Google demotes "scaled content").
  */
+import { fitTitle } from "../seo-title";
 import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import type { Express } from "express";
 import { renderToolPage, SITE_ORIGIN, esc } from "./layout";
@@ -95,7 +96,7 @@ function emailCard(id: string, name: string, when: string | null, subject: strin
 
 function coldEmailPage(s: ColdEmailSpec): string {
   const path = coldEmailPath(s.slug);
-  const title = `Cold Email Templates for ${s.plural}: 3 First Emails + a Follow-Up | DealInSec`;
+  const title = fitTitle(`Cold Email Templates for ${s.plural} (+ Follow-Up) | DealInSec`, `Cold Email Templates for ${s.plural} | DealInSec`);
   const guide = getClientsGuide(s.slug);
   const prof = professionBySlug.get(s.slug);
 
@@ -185,7 +186,7 @@ const COLD_HUB_FAQ = [
 ];
 
 function coldEmailHub(): string {
-  const title = "Cold Email Templates by Service: Free Examples for Freelancers and Agencies | DealInSec";
+  const title = "Cold Email Templates by Service: Free Examples | DealInSec";
   const description = "Free cold email templates for 20 services, from web design and SEO to bookkeeping and translation: three first emails, a follow-up and subject lines for each.";
   const body = `
   <div class="hero"><div class="wrap">
@@ -231,7 +232,7 @@ const inr = (n: number) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
 function quotationPage(q: QuotationSpec, p: ProfessionSpec): string {
   const path = quotationPath(q.slug);
-  const title = `${p.name} Quotation Format: Free Sample with GST | DealInSec`;
+  const title = fitTitle(`${p.name} Quotation Format: Free Sample with GST | DealInSec`, `${p.name} Quotation Format: Free GST Sample | DealInSec`, `${p.name} Quotation Format (GST Sample) | DealInSec`);
   const lower = p.name.toLowerCase();
   const terms = `Advance: ${q.advanceNorm}\nValidity: this quotation is valid for ${q.validityDays} days from its date.\nRevisions: ${q.revisionsNote}\nNot included: ${q.exclusions.join("; ")}.`;
   // Merges into the quotation maker's own saved draft: only the line items, tax and notes change.
@@ -327,7 +328,7 @@ const QUOTE_HUB_FAQ = [
 ];
 
 function quotationHub(): string {
-  const title = "Quotation Format by Profession: Free Samples with GST (India) | DealInSec";
+  const title = "Quotation Format by Profession: Free GST Samples | DealInSec";
   const description = "Free quotation formats for 18 professions in India, from photographers and web developers to CAs and makeup artists, with scope, exclusions, validity and GST.";
   const body = `
   <div class="hero"><div class="wrap">

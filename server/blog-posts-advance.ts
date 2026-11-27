@@ -194,7 +194,7 @@ ${oneLinkCta()}
       title: "50% Advance Payment Terms and Conditions: Samples for Quotes, Agreements and Invoices",
       metaTitle: "50% Advance Payment Terms and Conditions (Samples)",
       description:
-        "Ready-to-use 50% advance payment terms for your quotation, agreement and invoice: 50% advance and 50% on delivery, milestones, refunds and late payment. Simple samples for India.",
+        "Ready-to-use 50% advance payment terms for your quotation, agreement and invoice: 50% advance, 50% on delivery, milestones, refunds and late payment. India.",
       date: D,
       readMins: 7,
       excerpt: "\"50% advance, 50% on delivery\" is the most common payment term for freelance work in India. Here is exactly how to write it in your quote, your agreement and your invoice, with samples for refunds, delays and changes.",
@@ -285,7 +285,7 @@ Status: Paid on 26 November 2026 by UPI`, "Send it after the advance reaches you
       title: "Quotation Acceptance Letter Format: Sample Letter, Email and Online Acceptance",
       metaTitle: "Quotation Acceptance Letter Format (Samples)",
       description:
-        "How a client accepts a quotation: a quotation acceptance letter format, an email sample, a short WhatsApp reply, and how online acceptance with a signature works. Simple samples for India.",
+        "How a client accepts a quotation: an acceptance letter format, an email sample, a short WhatsApp reply, and how online acceptance with a signature works.",
       date: D,
       readMins: 6,
       excerpt: "A \"yes\" on a phone call is easy to forget. A quotation acceptance letter, email or online acceptance puts it in writing. Here are samples for each, and what the acceptance should include.",

@@ -25,7 +25,7 @@ export const DEAL_LINK_LEAD =
 export const DEAL_LINK_STEPS: readonly { title: string; text: string }[] = [
   { title: "Make your quote", text: "Choose the work, add client name, price and advance. Simple ready terms are filled in for you. Takes 2 minutes." },
   { title: "Send it on WhatsApp", text: "One tap opens WhatsApp with the link ready. Your client needs no app and no login." },
-  { title: "Get signed and paid", text: "Client accepts, signs with a finger and pays the advance to your UPI. You check your bank and tap Advance received. The invoice is made for you." },
+  { title: "Get signed and paid", text: "Client accepts, signs by typing their name and pays the advance to your UPI. You check your bank and tap Advance received. The invoice is made for you." },
 ];
 
 export const DEAL_LINK_FAQ: readonly { q: string; a: string }[] = [
@@ -34,7 +34,8 @@ export const DEAL_LINK_FAQ: readonly { q: string; a: string }[] = [
   { q: "Is the signature valid?", a: "Your client signs online. DealInSec saves their name, email, time and IP address as proof. It is not Aadhaar eSign. For big projects, ask a lawyer." },
   { q: "Does my client need an app or login?", a: "No. They just open the link on their phone or laptop." },
   { q: "Can I change the terms?", a: "Yes. The ready terms are simple and you can edit everything before sending. They are not legal advice." },
-  { q: "Do I need GST?", a: "No. If you have a GST number, add it in your profile. If not, your invoice is a simple bill without GST." },
+  // Not tax advice (28 Nov 2026 audit: "No." alone read as "you don't need GST", and AI assistants repeat this FAQ).
+  { q: "Do I need GST to use DealInSec?", a: "Not to use DealInSec. If you have a GST number, add it in Settings and it is printed on your invoices. Whether you need GST registration depends on your income and work. Ask a CA." },
   { q: "How much does it cost?", a: "Free to start, no card needed. If we add paid plans later, we will tell you first." },
   { q: "My client is outside India. Will it work?", a: "Yes. Quote in their currency and add your PayPal, Wise or Stripe link in Settings. They will see it instead of UPI." },
 ];

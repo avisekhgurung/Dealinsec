@@ -33,8 +33,12 @@ describe("suggested next step for a deal sent with the one link", () => {
       { id: 41, dealId: 7, invoiceType: "final", status: "Unpaid", dealAmountMinor: 1000000 },
     ];
     const n = next(deal({ status: "Active" }), { links: new Map([[7, "advance_received"]]), contracts: [signedContract], invoices });
-    expect(n.action).toMatch(/^Advance received\. Do the work, then collect the ₹10,000(\.00)? balance$/);
+    expect(n.action).toMatch(/^Balance invoice sent\. Collect the ₹10,000(\.00)? balance$/);
     expect(n.route).toBe("/brand-invoices/41");
+    // Before "Work delivered" made the balance invoice: point at that button on the deal page.
+    const before = next(deal({ status: "Active" }), { links: new Map([[7, "advance_received"]]), contracts: [signedContract], invoices: [invoices[0]] });
+    expect(before.action).toMatch(/tap "Work delivered" to send the ₹10,000(\.00)? balance invoice$/);
+    expect(before.route).toBe("/deals/7");
     const paid = invoices.map((i) => ({ ...i, status: "Paid" }));
     expect(next(deal({ status: "Active" }), { links: new Map([[7, "advance_received"]]), contracts: [signedContract], invoices: paid }).action).toBe("Mark the deal completed");
   });

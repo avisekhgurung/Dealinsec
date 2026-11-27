@@ -194,6 +194,9 @@ export function defaultDealTerms(p: TermInputs): DealTerm[] {
   t.push({ key: "changes", text: r === 0
     ? "Changes are not included. Any change is quoted separately."
     : `${r} ${r === 1 ? "round of changes is" : "rounds of changes are"} free. More changes or new work are quoted separately.` });
+  // An acceptance step, so the work can't stay "not approved" forever (28 Nov 2026 audit: every ready deal got
+  // "No acceptance step" from the Protection Check). Same window as the balance.
+  t.push({ key: "acceptance", text: `The work is accepted if the client asks for no changes within ${days} days of getting it.` });
   const ni = p.notIncluded.trim().replace(/\.$/, "");
   if (ni) t.push({ key: "not_included", text: `Not included: ${ni}.` });
   // The cancel line names only money the client has actually paid by then: with no advance there is none to keep.
@@ -253,4 +256,40 @@ export function addDaysIso(fromIso: string, days: number): string {
   const [y, m, d] = fromIso.split("-").map(Number);
   const t = new Date(Date.UTC(y, (m || 1) - 1, d || 1) + days * 86_400_000);
   return t.toISOString().slice(0, 10);
+}
+
+/**
+ * A deal edited after it was made (dealEditable, shared/deal-link.ts): its ready payment lines name amounts ("The
+ * client pays ₹6,000 advance (50%) first"), so a new price or advance would leave them saying the old money. Every
+ * line that is still EXACTLY the ready wording for the old price and advance is rewritten for the new ones; a line the
+ * person wrote or changed themselves is left as it is. Returns the terms unchanged when nothing matches.
+ */
+export function refreshMoneyTerms(
+  customTerms: string | null | undefined,
+  before: { totalMinor: number; advancePercent: number },
+  after: { totalMinor: number; advancePercent: number },
+  money: { currency: string; locale: string },
+): string | null | undefined {
+  if (!customTerms || (before.totalMinor === after.totalMinor && before.advancePercent === after.advancePercent)) return customTerms;
+  const lines = (p: { totalMinor: number; advancePercent: number }) =>
+    defaultDealTerms({ advancePercent: p.advancePercent, revisions: 0, notIncluded: "", totalMinor: p.totalMinor, currency: money.currency, locale: money.locale })
+      .filter((t) => MONEY_TERM_KEYS.includes(t.key));
+  const old = lines(before);
+  const next = new Map(lines(after).map((t) => [t.key, t.text] as const));
+  const used = new Set<string>();
+  const out: string[] = [];
+  for (const line of customTerms.split("\n")) {
+    const hit = old.find((t) => t.text === line.trim());
+    if (!hit) { out.push(line); continue; }
+    used.add(hit.key);
+    const text = next.get(hit.key);
+    if (text) out.push(text);
+  }
+  // A line the new advance needs and the old didn't have (no advance → 50% adds the balance line): after its partner.
+  for (const t of lines(after)) {
+    if (used.has(t.key) || out.includes(t.text) || !used.size) continue;
+    const at = out.indexOf(next.get("advance") ?? "");
+    out.splice(at >= 0 ? at + 1 : out.length, 0, t.text);
+  }
+  return out.join("\n");
 }

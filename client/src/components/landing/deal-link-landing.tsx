@@ -185,7 +185,7 @@ const PROBLEMS: [Icon, string, string][] = [
 const FEATURES: { icon: Icon; title: string; text: string }[] = [
   { icon: Receipt, title: "Ready formats", text: "Website, design, photos, video, writing, apps, ads, or any other work. Change anything." },
   { icon: ShieldCheck, title: "Everything in writing", text: "How many changes, what is not included, advance, balance, late payment. No confusion later." },
-  { icon: FileSignature, title: "Sign on phone", text: "Client signs with a finger. You both get a PDF copy." },
+  { icon: FileSignature, title: "Sign on phone", text: "Client types their name to sign, or draws it. You both get a PDF copy." },
   { icon: IndianRupee, title: "Advance on UPI", text: "Pay button for GPay, PhonePe, Paytm. QR code for laptop. Money comes to you." },
   { icon: Briefcase, title: "Any kind of work", text: "Photos, interiors, events, tuition, repairs. If you quote a price and want an advance, it fits." },
   { icon: MessageCircle, title: "Balance reminder", text: "Work done? One tap sends a polite WhatsApp reminder." },

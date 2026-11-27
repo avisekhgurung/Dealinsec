@@ -175,7 +175,7 @@ function toolsIndexPage(): string {
   return renderToolPage({
     title: "Free Invoice, Quotation & Agreement Tools | DealInSec",
     description:
-      "Free, no-sign-up tools for freelancers, agencies and consultants in any country — a deal risk checker for client messages, quotation maker, invoice generator, payment reminder email generator, service agreement, proforma invoice and purchase order in your own currency, plus GST tools for India and a UK late-payment calculator.",
+      "Free no-sign-up tools for freelancers and agencies in any country: deal risk checker, quotation maker, invoice and bill generator, agreements and GST tools.",
     canonicalPath: "/tools",
     bodyHtml: body,
     jsonLd: [

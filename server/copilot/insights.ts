@@ -12,7 +12,7 @@ import { storage } from "../storage";
 import { resolveLocaleSettings, type User, type Deal, type Contract, type BrandInvoice, type LocaleSettings } from "@shared/schema";
 import { formatMoney } from "@shared/money";
 import { narrowToReadable } from "./readAccess";
-import { advanceFor, linkStageOf, type DealLinkStage } from "@shared/deal-link";
+import { advanceFor, linkStageOf, dealEditable, type DealLinkStage } from "@shared/deal-link";
 
 const DAY = 86_400_000;
 
@@ -292,7 +292,12 @@ function oneLinkStep(
       return { ...base, action: `Client says they paid ${advance}. Check your bank, then tap "Advance received"`, route: self, urgency: "red" };
     case "advance_received": {
       const balance = data.invoices.find((i) => i.dealId === deal.id && i.invoiceType === "final" && i.status !== "Paid");
-      if (balance) return { ...base, action: `Advance received. Do the work, then collect the ${money(invAmountMinor(balance))} balance`, route: `/brand-invoices/${balance.id}`, urgency: "green" };
+      if (balance) return { ...base, action: `Balance invoice sent. Collect the ${money(invAmountMinor(balance))} balance`, route: `/brand-invoices/${balance.id}`, urgency: "green" };
+      // No balance invoice yet: it is made by "Work delivered" on the deal page (due in 7 days, emailed to the
+      // client), not by the old invoice screen, which skipped both (28 Nov 2026).
+      if (adv && adv.balanceMinor > 0 && !data.invoices.some((i) => i.dealId === deal.id && i.invoiceType === "final")) {
+        return { ...base, action: `Advance received. Do the work, then tap "Work delivered" to send the ${money(adv.balanceMinor)} balance invoice`, route: self, urgency: "green" };
+      }
       return null;
     }
     default:
@@ -334,11 +339,16 @@ export async function computeBriefing(user: User): Promise<Briefing> {
   };
 }
 
-export async function computeDealIntel(dealId: number, user: User): Promise<{ health: DealHealth; nextAction: NextBestAction | null; protection: ProtectionReport & { passes: string[] }; dealStatus: string } | null> {
+export async function computeDealIntel(dealId: number, user: User): Promise<{ health: DealHealth; nextAction: NextBestAction | null; protection: ProtectionReport & { passes: string[] }; dealStatus: string; editable: boolean; signed: boolean } | null> {
   const data = await loadOrg(user);
   const deal = data.deals.find((d) => d.id === dealId);
   if (!deal) return null;
   const report = analyzeDealProtections(deal, data.settings);
+  // Whether "Fix these in my deal" can still change anything: until the client signs (shared/deal-link.ts).
+  // From what loadOrg already read: no extra queries (the agent's read tools run this with writes made to throw).
+  const contract = data.contracts.find((c) => c.dealId === deal.id);
+  const hasInvoices = data.invoices.some((i) => i.dealId === deal.id);
+  const signed = !!(contract && (contract.signedByBrand || contract.clientSignedAt));
   return {
     health: computeDealHealth(deal, data),
     nextAction: computeNextBestAction(deal, data),
@@ -346,5 +356,7 @@ export async function computeDealIntel(dealId: number, user: User): Promise<{ he
     // beside the findings so a clean check reads as one, not as silence.
     protection: { ...report, passes: protectionPasses(report) },
     dealStatus: deal.status,
+    editable: dealEditable(deal, contract, hasInvoices),
+    signed,
   };
 }

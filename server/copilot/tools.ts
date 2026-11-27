@@ -596,7 +596,10 @@ export async function buildAgreementCandidate(rawArgs: any, user: User) {
   };
 }
 
-export async function executeCreateAgreement(rawArgs: any, user: User) {
+/** `opts.viaLink`: made by the one-link flow (server/dealLink.ts) while making the client's link. The freelancer is
+ *  not emailed "Agreement created… send it to your client from the agreement page" (old flow; the link already
+ *  carries it), and the activity says so instead of "(via Copilot)". */
+export async function executeCreateAgreement(rawArgs: any, user: User, opts: { viaLink?: boolean } = {}) {
   const built = await buildAgreementCandidate(rawArgs, user);
   if (!built.ok) return built;
 
@@ -629,10 +632,10 @@ export async function executeCreateAgreement(rawArgs: any, user: User) {
   } as any);
   if (!once.created) return { ok: false as const, message: "An agreement already exists for this deal now." };
   const contract = once.contract;
-  logOrgActivity(user, "created", "agreement", contract.id, `Agreement: ${contract.brandName} (via Copilot)`);
+  logOrgActivity(user, "created", "agreement", contract.id, `Agreement: ${contract.brandName}${opts.viaLink ? "" : " (via Copilot)"}`);
   await storage.updateDeal(contract.dealId, { status: "Active" });
-  // The same contract-signed email POST /api/contracts sends the creator.
-  notifyAgreementCreated(user, contract, settings);
+  // The same contract-signed email POST /api/contracts sends the creator (not when the client link made it).
+  if (!opts.viaLink) notifyAgreementCreated(user, contract, settings);
 
   return {
     ok: true as const,

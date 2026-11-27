@@ -226,7 +226,7 @@ export function AdvancePay(props: {
         {claimed ? (
           <div className="rounded-2xl bg-neutral-50 dark:bg-emerald-400/[0.06] border border-neutral-200 dark:border-emerald-400/25 p-4 space-y-3" data-testid="advance-claimed">
             <div>
-              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Payment sent. {props.issuerName} is informed.</p>
+              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Done. {props.issuerName} is told you paid.</p>
               <p className="text-xs text-neutral-500 mt-1">DealInSec does not check bank payments. {props.issuerName} confirms here after checking their UPI app.</p>
               {sentRef && <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1" data-testid="text-sent-ref">Transaction ID sent: <span className="font-semibold tabular-nums">{sentRef}</span></p>}
             </div>

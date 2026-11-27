@@ -81,8 +81,10 @@ describe("the page and its scripts always belong to the same build", () => {
       expect(r.type).not.toMatch(/html/);
       expect(r.text).not.toContain("<div id=\"root\">");
     }
-    // An unknown app address is still the app (it has its own "not found" screen).
-    expect((await s.get("/some/unknown/page")).status).toBe(200);
+    // An unknown address is still the app (it has its own "not found" screen), not a bare text 404; since 28 Nov 2026
+    // it says 404 too (see the unknown-address test below).
+    const unknown = await s.get("/some/unknown/page");
+    expect([unknown.status, unknown.type.includes("html"), unknown.text.includes('<div id="root">')]).toEqual([404, true, true]);
   });
 
   it("any other missing file is a 404 too, never a 200 page (a soft 404 to search engines)", async () => {
@@ -101,8 +103,10 @@ describe("the page and its scripts always belong to the same build", () => {
       const r = await s.get(p);
       expect([p, r.status, r.type.includes("json"), r.robots, r.text]).toEqual([p, 404, true, "noindex, nofollow", '{"message":"Not found"}']);
     }
-    // An app screen whose name merely starts with "api" is still the app.
-    expect((await s.get("/apis-guide")).status).toBe(200);
+    // An address whose name merely starts with "api" gets the app's page, not the API's JSON answer (it is no app
+    // screen, so that page says 404: see the unknown-address test below).
+    const notApi = await s.get("/apis-guide");
+    expect([notApi.status, notApi.type.includes("html"), notApi.text.includes('<div id="root">')]).toEqual([404, true, true]);
   });
 
   it("a guide or tool address the server doesn't have says 404, and shows the app's not-found screen", async () => {
@@ -111,6 +115,55 @@ describe("the page and its scripts always belong to the same build", () => {
       const r = await s.get(p);
       expect([p, r.status, r.type.includes("html"), r.robots]).toEqual([p, 404, true, "noindex, nofollow"]);
     }
+  });
+
+  it("an address that is no page of the app says 404 but still shows the app; the app's own addresses stay 200", async () => {
+    const s = await serve(build());
+    for (const p of ["/", "/?signup=google", "/index.html", "/dashboard", "/deals/12", "/deals/12/quote", "/deals/new", "/d/abc", "/s/abc-123", "/q/xyz",
+      "/contracts/4/export", "/invoices", "/brand-invoices/9", "/settings", "/settings?tab=payments", "/auth", "/onboarding", "/invite/tok", "/terms", "/privacy",
+      "/refund", "/cookies", "/pitch", "/pricing", "/leads/12", "/wallet", "/admin/credits", "/dashboard/"]) {
+      const r = await s.get(p);
+      expect([p, r.status, r.type.includes("text/html")]).toEqual([p, 200, true]);
+    }
+    for (const p of ["/this-does-not-exist", "/wp-login", "/old-page/deep/path", "/DealInSec"]) {
+      const r = await s.get(p);
+      expect([p, r.status, r.type.includes("text/html"), r.robots, r.text.includes('<div id="root">')]).toEqual([p, 404, true, "noindex, nofollow", true]);
+    }
+  });
+
+  it("a client's link gets its own preview (who it is from), noindex, and never the homepage advert", async () => {
+    const dir = build();
+    // The shell a real build has: the homepage's advert in its head.
+    fs.writeFileSync(path.join(dir, "index.html"), page("index-OLD.js").replace("<title>DealInSec</title>",
+      '<title>DealInSec: Get advance before you start work</title><meta property="og:title" content="DealInSec: Get advance before you start work" /><link rel="canonical" href="https://www.dealinsec.com/" />'));
+    const good = "t".repeat(32), asked: string[] = [];
+    const app = express();
+    serveStatic(app, dir, undefined, { linkPreview: async (kind, token) => { asked.push(`${kind}:${token}`); if (token !== good) return null; return { issuerName: "Asha <Rao>", title: "Logo design" }; } });
+    const server = app.listen(0); servers.push(server);
+    await new Promise((r) => server.once("listening", r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const get = async (p: string) => { const r = await fetch(base + p); return { status: r.status, robots: r.headers.get("x-robots-tag"), text: await r.text() }; };
+
+    const d = await get(`/d/${good}`);
+    expect([d.status, d.robots]).toEqual([200, "noindex, nofollow"]);
+    expect(d.text).toContain("<title>Quote from Asha &lt;Rao&gt;: Logo design</title>");
+    expect(d.text).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(d.text).not.toContain("Get advance before you start work");
+    expect(d.text).toMatch(/<script type="module" src="\/assets\/index-OLD\.js">/); // the app still loads
+    expect((await get(`/s/${good}`)).text).toContain("<title>Agreement from Asha &lt;Rao&gt;</title>");
+    expect((await get(`/q/${good}`)).text).toContain("<title>Quote from Asha &lt;Rao&gt;: Logo design</title>");
+    expect((await get(`/d/${good}/invoice/INV-1`)).text).toContain("<title>Invoice from Asha &lt;Rao&gt;</title>");
+    // Unknown, and too short to be a token (never looked up): the generic preview.
+    expect((await get(`/d/${"u".repeat(32)}`)).text).toContain("<title>A quote for you</title>");
+    expect((await get("/d/abc")).text).toContain("<title>A quote for you</title>");
+    expect(asked).not.toContain("quote:abc");
+    // A lookup that fails is the generic preview too, never an error page.
+    const app2 = express();
+    serveStatic(app2, dir, undefined, { linkPreview: async () => { throw new Error("db down"); } });
+    const server2 = app2.listen(0); servers.push(server2);
+    await new Promise((r) => server2.once("listening", r));
+    const r2 = await fetch(`http://127.0.0.1:${(server2.address() as AddressInfo).port}/s/${good}`);
+    expect([r2.status, (await r2.text()).includes("<title>An agreement for you</title>")]).toEqual([200, true]);
   });
 
   it("a legal page carries its prerendered text for crawlers, inside #root; without the file it is the shell", async () => {

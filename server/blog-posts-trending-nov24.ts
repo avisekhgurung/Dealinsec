@@ -135,7 +135,7 @@ ${note("General information, not tax, legal or financial advice. The November 20
       region: "IN",
       related: ["year-end-budgets-best-time-to-pitch-clients", "advance-payment-terms", "client-not-paying"],
       title: "Stock Market Fall: Will Clients Cut Freelance Budgets? What to Do This Week",
-      metaTitle: "Stock Market Fall: Will Clients Cut Freelance Budgets?",
+      metaTitle: "Stock Market Fall: Will Clients Cut Your Budget?",
       description:
         "The Sensex fell 1.77% on 23 November 2026. What a market fall does and doesn't mean for freelance clients, and six steps to protect your income this week.",
       date: D,

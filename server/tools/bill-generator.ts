@@ -20,7 +20,7 @@ import { REGION_JS, regionFieldsHtml, intlTaxFieldsHtml } from "./region-lib";
 const PATH = "/tools/bill-generator";
 const TITLE = "Free Bill & Invoice Generator — Create a Bill Online | DealInSec";
 const DESC =
-  "Create a bill online free in any currency: item-wise bill with total, optional GST, VAT or sales tax, logo, signature and a PAID stamp — instant PDF, no sign-up. The online bill maker for freelancers and small sellers.";
+  "Create a bill online free in any currency: item-wise bill with total, optional GST, VAT or sales tax, logo, signature and a PAID stamp. Instant PDF, no sign-up.";
 
 const FAQ: { q: string; a: string }[] = [
   {

@@ -44,7 +44,8 @@ export function RowActions({ viewHref, deal }: { viewHref?: string; deal?: Deal 
   const { user } = useAuth();
   if (deal) {
     const mayEdit = memberCan(user as any, "deals.edit");
-    const editable = deal.status === "Pending" && mayEdit;
+    // Until the client signs (shared/deal-link.ts dealEditable); the edit page itself says so if they already have.
+    const editable = (deal.status === "Pending" || (deal.status === "Active" && !deal.advanceReceivedAt)) && mayEdit;
     return (
       <div className="flex items-center justify-end gap-0.5">
         <IconLink href={`/deals/${deal.id}`} label="View deal" testid={`row-view-${deal.id}`}>
@@ -61,13 +62,13 @@ export function RowActions({ viewHref, deal }: { viewHref?: string; deal?: Deal 
                 // Not a way into the deal: the row's own click must not fire from the lock.
                 onClick={(e) => e.stopPropagation()}
                 className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground/40 cursor-not-allowed"
-                aria-label="Locked — this deal has moved past Pending"
+                aria-label="Locked — this deal is signed or paid"
               >
                 <Lock className="w-3.5 h-3.5" />
               </span>
             </TooltipTrigger>
             <TooltipContent side="top" className="text-xs max-w-[220px]">
-              Locked — the agreement is built from these terms. Amend the agreement instead of editing the deal.
+              Locked: your client signed or paid, so this deal can't change. Make a new deal for new work.
             </TooltipContent>
           </Tooltip>
         )}

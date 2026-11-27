@@ -435,8 +435,8 @@ describe("invoice due date calculator page", () => {
   it("has one H1, its own canonical, title and meta description, and the calculator markup", () => {
     expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
     expect(html).toContain(`<link rel="canonical" href="https://www.dealinsec.com${PATH}" />`);
-    expect(html).toMatch(/<title>Invoice Due Date Calculator — Net 15, Net 30, Net 45 &amp; Net 60 \| DealInSec<\/title>/);
-    expect(html).toMatch(/<meta name="description" content="Calculate an invoice due date from the invoice date and payment terms/);
+    expect(html).toMatch(/<title>Invoice Due Date Calculator — Net 15, 30, 45 &amp; 60 \| DealInSec<\/title>/);
+    expect(html).toMatch(/<meta name="description" content="Calculate an invoice due date from the invoice date and terms/);
     for (const id of ["dd-date", "dd-due", "dd-reset", "dd-explain"]) expect(html, id).toContain(`id="${id}"`);
     for (const v of ["0", "7", "15", "30", "45", "60"]) expect(html).toContain(`name="terms" value="${v}"`);
     expect(html).toContain('value="next-business-day"');
@@ -521,7 +521,7 @@ describe("deal risk checker page", () => {
     expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
     expect(html).toContain(`<link rel="canonical" href="https://www.dealinsec.com${PATH}" />`);
     expect(html).toMatch(/<title>Deal Risk Checker: Check a Client&#39;s Message \| DealInSec<\/title>|<title>Deal Risk Checker: Check a Client's Message \| DealInSec<\/title>/);
-    expect(html).toMatch(/<meta name="description" content="Paste a client request or a brand offer/);
+    expect(html).toMatch(/<meta name="description" content="Paste a client request or brand offer/);
     for (const id of ["dr-text", "dr-run", "dr-result", "dr-summary", "dr-missing", "dr-findings", "dr-questions", "dr-copy", "dr-ai-run", "dr-cta"]) {
       expect(html, id).toContain(`id="${id}"`);
     }

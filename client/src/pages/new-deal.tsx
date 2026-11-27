@@ -6,7 +6,7 @@
  * itself whenever this page is opened with something to prefill (a ?type= / ?next= link, or a deal started before
  * sign-up), so none of those entry points change.
  */
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronRight, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, IndianRupee, Link2, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Phone, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
@@ -24,7 +24,7 @@ import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
 import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { DEAL_TEMPLATES, MONEY_TERM_KEYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
-import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId } from "@shared/deal-link";
+import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId, parsePriceInput } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
 const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, interior: Sofa, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
@@ -66,12 +66,14 @@ function StepDots({ step }: { step: number }) {
   );
 }
 
-function QuickNewDeal() {
+function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
   const fmt = useMoney();
-  const canCreate = memberCan(user as any, "deals.create");
+  // A link needs all three (28 Nov 2026 audit: with deals only, the link step failed with 403 after the deal was
+  // made, and each retry made another deal).
+  const canCreate = memberCan(user as any, "deals.create") && memberCan(user as any, "quotations.create") && memberCan(user as any, "agreements.create");
   const canEditOrg = memberCan(user as any, "org.settings");
   const { data: pay } = useQuery<PaymentDetails>({ queryKey: ["/api/payment-details"] });
 
@@ -108,8 +110,9 @@ function QuickNewDeal() {
     setStep(2);
   };
 
-  const priceNum = Number(price.replace(/[, ]/g, ""));
+  const priceNum = parsePriceInput(price);
   const priceOk = Number.isFinite(priceNum) && priceNum > 0;
+  const priceBad = price.trim() !== "" && !priceOk;
   const priceMinor = useMemo(() => { try { return priceOk && fmt.ready ? fmt.minor(priceNum) : 0; } catch { return 0; } }, [priceOk, priceNum, fmt]);
 
   // A changed price or advance rewrites the payment lines, so a hand edit to them would now say the wrong amount: drop it.
@@ -122,7 +125,7 @@ function QuickNewDeal() {
     });
   }, [advance, priceMinor]);
 
-  const termInputs = { advancePercent: advance, revisions, notIncluded, totalMinor: priceMinor, currency: fmt.currency, locale: fmt.locale };
+  const termInputs = { advancePercent: advance, revisions: Number.isNaN(revisions) ? 0 : revisions, notIncluded, totalMinor: priceMinor, currency: fmt.currency, locale: fmt.locale };
   const terms = applyTermEdits(defaultDealTerms(termInputs), termEdits);
   const startEditTerm = (key: string, text: string) => { setEditingTerm(key); setTermDraft(text); setAddingTerm(false); };
   const removeTerm = (key: string) => setTermEdits((e) => key.startsWith("added-")
@@ -151,6 +154,10 @@ function QuickNewDeal() {
   const upiBad = upi.trim() !== "" && normalizeUpiId(upi) === undefined;
   const rowsOk = rows.length > 0 && rows.every((r) => r.contentType.trim() && r.quantity >= 1);
 
+  // The deal made by a first try whose link step then failed: a retry fixes that deal instead of making another.
+  const madeDealId = useRef<number | null>(null);
+  useEffect(() => { dirtyRef.current = step > 1 && !result; }, [step, result, dirtyRef]);
+
   const create = useMutation({
     mutationFn: async () => {
       if (needsUpi && upi.trim() && canEditOrg) {
@@ -159,7 +166,7 @@ function QuickNewDeal() {
       }
       const start = todayIso();
       const terms = buildDealTerms(termInputs, termEdits);
-      const deal = await (await apiRequest("POST", "/api/deals", {
+      const body = {
         brandName: client.trim(),
         dealTitle: title.trim() || defaultDealTitle(tpl, client),
         dealType: tpl?.dealType ?? "Custom",
@@ -174,9 +181,16 @@ function QuickNewDeal() {
         customTerms: terms.customTerms,
         advancePercent: advance,
         clientPhone: phone.trim() || null,
-      })).json();
-      const link = await (await apiRequest("POST", `/api/deals/${deal.id}/deal-link`, {})).json() as DealLinkStatus;
-      return { dealId: deal.id as number, link };
+      };
+      let dealId = madeDealId.current;
+      if (dealId) await apiRequest("PATCH", `/api/deals/${dealId}`, body);
+      else {
+        const deal = await (await apiRequest("POST", "/api/deals", body)).json();
+        dealId = deal.id as number;
+        madeDealId.current = dealId;
+      }
+      const link = await (await apiRequest("POST", `/api/deals/${dealId}/deal-link`, {})).json() as DealLinkStatus;
+      return { dealId, link };
     },
     onSuccess: (r) => {
       setResult(r);
@@ -188,7 +202,7 @@ function QuickNewDeal() {
   });
 
   if (!canCreate) {
-    return <p className="text-sm text-muted-foreground">You can't create deals. Ask your account owner.</p>;
+    return <p className="text-sm text-muted-foreground">Your role can't make client links (it needs deals, quotations and agreements). Ask your account owner.</p>;
   }
 
   if (result) {
@@ -232,7 +246,7 @@ function QuickNewDeal() {
         <div className="space-y-4">
           <div>
             <h2 className="text-xl font-bold">What's the work?</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">Pick one. You can change anything later.</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Pick one. You can change anything until your client signs.</p>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             {DEAL_TEMPLATES.map((t) => (
@@ -287,8 +301,10 @@ function QuickNewDeal() {
             <Label>What you will deliver</Label>
             {rows.map((r, i) => (
               <div key={r.id} className="flex items-center gap-2">
-                <Input aria-label="Quantity" type="number" min={1} className="w-20" value={r.quantity} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, quantity: Math.max(1, parseInt(e.target.value) || 1) } : x))} />
-                <Input aria-label="Deliverable" value={r.contentType} placeholder="e.g. Landing page design" onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, contentType: e.target.value } : x))} data-testid={`input-deliverable-${i}`} />
+                {/* Empty while typing (0), so clearing and typing 7 gives 7, not 17; back to 1 on leaving the field. */}
+                <Input aria-label="Quantity" type="number" min={1} className="w-20 self-start" value={r.quantity || ""} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, quantity: e.target.value === "" ? 0 : Math.max(1, Math.min(999, parseInt(e.target.value) || 1)) } : x))} onBlur={() => setRows(rows.map((x, j) => j === i && !x.quantity ? { ...x, quantity: 1 } : x))} />
+                {/* Wraps on a phone instead of cutting long text off. */}
+                <Textarea aria-label="Deliverable" rows={1} className="min-h-10 resize-none py-2 leading-snug [field-sizing:content]" value={r.contentType} placeholder="e.g. Landing page design" onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, contentType: e.target.value.replace(/\n/g, " ") } : x))} data-testid={`input-deliverable-${i}`} />
                 {rows.length > 1 && <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></Button>}
               </div>
             ))}
@@ -297,11 +313,11 @@ function QuickNewDeal() {
           <div className="grid grid-cols-2 gap-3 max-w-md">
             <div className="space-y-1.5">
               <Label htmlFor="qd-days">Delivery in (days)</Label>
-              <IconField icon={CalendarDays}><Input id="qd-days" className="!pl-9" type="number" min={1} max={365} value={days} onChange={(e) => setDays(Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} /></IconField>
+              <IconField icon={CalendarDays}><Input id="qd-days" className="!pl-9" type="number" min={1} max={365} value={days || ""} onChange={(e) => setDays(e.target.value === "" ? 0 : Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} onBlur={() => { if (!days) setDays(1); }} /></IconField>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="qd-rev">Changes included</Label>
-              <IconField icon={RotateCcw}><Input id="qd-rev" className="!pl-9" type="number" min={0} max={10} value={revisions} onChange={(e) => setRevisions(Math.max(0, Math.min(10, parseInt(e.target.value) || 0)))} /></IconField>
+              <IconField icon={RotateCcw}><Input id="qd-rev" className="!pl-9" type="number" min={0} max={10} value={Number.isNaN(revisions) ? "" : revisions} onChange={(e) => setRevisions(e.target.value === "" ? NaN : Math.max(0, Math.min(10, parseInt(e.target.value) || 0)))} onBlur={() => { if (Number.isNaN(revisions)) setRevisions(0); }} /></IconField>
             </div>
           </div>
           <div className="space-y-1.5">
@@ -310,7 +326,8 @@ function QuickNewDeal() {
           </div>
           <div className="space-y-1.5 max-w-xs">
             <Label htmlFor="qd-price">Total price ({fmt.currency})</Label>
-            <IconField icon={fmt.currency === "INR" ? IndianRupee : Wallet}><Input id="qd-price" className="!pl-9 text-[15px] font-semibold tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" data-testid="input-quick-price" /></IconField>
+            <IconField icon={fmt.currency === "INR" ? IndianRupee : Wallet}><Input id="qd-price" className="!pl-9 text-[15px] font-semibold tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" aria-invalid={priceBad || undefined} data-testid="input-quick-price" /></IconField>
+            {priceBad && <p className="text-xs text-rose-600" data-testid="text-price-bad">Type the price in numbers, like 30000 or 30k.</p>}
           </div>
           <div className="space-y-1.5">
             <Label>Advance before you start</Label>
@@ -319,7 +336,7 @@ function QuickNewDeal() {
           </div>
           <div className="flex gap-2 pt-2">
             <Button variant="outline" onClick={() => setStep(2)}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
-            <Button className="gradient-btn text-white" disabled={!priceOk || !rowsOk || !fmt.ready} onClick={() => setStep(4)} data-testid="button-quick-next-3">Review<ArrowRight className="w-4 h-4 ml-1.5" /></Button>
+            <Button className="gradient-btn text-white" disabled={!priceOk || !rowsOk || !fmt.ready || !days} onClick={() => setStep(4)} data-testid="button-quick-next-3">Review<ArrowRight className="w-4 h-4 ml-1.5" /></Button>
           </div>
         </div>
       )}
@@ -415,6 +432,8 @@ function QuickNewDeal() {
 
 export default function NewDealPage() {
   const [, setLocation] = useLocation();
+  // Set by the wizard once something is typed: the back arrow asks first (it used to drop everything silently).
+  const dirtyRef = useRef(false);
   // Anything to prefill belongs to the full form, which knows how to read it.
   const [full] = useState(() => typeof window !== "undefined" && (window.location.pathname.endsWith("/full") || !!window.location.search || hasPendingDealPrefill()));
   if (full) {
@@ -424,15 +443,15 @@ export default function NewDealPage() {
     <div className="min-h-screen bg-background pb-24 lg:pb-12">
       <header className="glass-header sticky top-0 z-40">
         <div className="px-4 py-4 flex items-center gap-3 max-w-3xl mx-auto">
-          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => setLocation("/deals")}><ArrowLeft className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => { if (!dirtyRef.current || window.confirm("Leave this page? What you typed here will be lost.")) setLocation("/deals"); }}><ArrowLeft className="w-5 h-5" /></Button>
           <div className="min-w-0">
-            <h1 className="text-lg font-bold">New deal</h1>
+            <h1 className="text-lg font-bold">New link</h1>
             <p className="text-xs text-muted-foreground">Quote, sign and advance in one link</p>
           </div>
         </div>
       </header>
       <main className="px-4 py-6 max-w-3xl mx-auto">
-        <QuickNewDeal />
+        <QuickNewDeal dirtyRef={dirtyRef} />
       </main>
       <BottomNav />
     </div>

@@ -41,6 +41,7 @@ import {
 } from "@/components/document/checks";
 import { buildAgreementClauses, executionRecordDisclosure } from "@shared/agreementClauses";
 import { taxIdLabel } from "@shared/invoice-tax";
+import { amountInWords } from "@shared/amount-words";
 
 function slugify(s: string): string {
   return (s || "").normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
@@ -282,7 +283,7 @@ export default function ContractPdfPage() {
       exclusive: c.exclusive,
       dealTitle: deal?.dealTitle || c.contractName,
       amountLabel: docMoney(c.contractValueMinor, loc),
-      amountWordsLabel: `${currencyProseName(loc.currency)} ${formatAmount(c.contractValueMinor, loc.currency, loc.locale)}`,
+      amountWordsLabel: amountInWords(c.contractValueMinor, loc.currency),
       startDateLabel: docDate(c.startDate, loc),
       endDateLabel: docDate(c.endDate, loc),
       hasOwnPaymentTerms,

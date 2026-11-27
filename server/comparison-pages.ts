@@ -204,7 +204,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
     ogImage: HERO_IMAGE,
     metaTitle: "Freelance Business Management Software: Deal to Paid",
     description:
-      "What freelance business management software should do — quotes, agreements, invoices and payment tracking on one record per client — and where DealInSec fits, and where it doesn't.",
+      "What freelance business management software should do: quotes, agreements, invoices and payment tracking on one record per client, and where DealInSec fits.",
     h1: "Freelance business management software, built around the client deal",
     sub: "Freelancers don't need an enterprise CRM. They need every client deal — quotation, agreement, invoice, payment — on one record that stays consistent. Here is what to look for, and where DealInSec fits.",
     chips: ["Quote → agreement → invoice → payment", "50 currencies", "Free plan in every country", "No card needed"],
@@ -301,7 +301,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
     ogImage: HERO_IMAGE,
     metaTitle: "Bonsai Alternatives for Freelancers: Pricing Compared",
     description:
-      "Bonsai alternatives for freelancers — Moxie, HoneyBook, Dubsado, Indy and DealInSec — with prices read from each vendor's own page (reviewed 26 Sep 2026) and honest trade-offs.",
+      "Bonsai alternatives for freelancers: Moxie, HoneyBook, Dubsado, Indy and DealInSec, with prices from each vendor's own page (26 Sep 2026) and honest trade-offs.",
     h1: "Bonsai alternatives for freelancers: features, pricing and workflow",
     sub: "Bonsai is a capable all-in-one suite. If its per-user pricing, its feature spread or its workflow isn't the right fit, here are five ways to run your client work — compared from each vendor's own pricing page.",
     chips: ["Prices from vendors' own pages", "Reviewed 26 Sep 2026", "Honest trade-offs", "No 'best' claims"],
@@ -474,7 +474,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     updated: REVIEWED_ON,
     metaTitle: "About DealInSec: Who Makes It and How We Write",
     description:
-      CLIENT_FINDER_HIDDEN ? "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for freelancers and small businesses in India. Who makes it, what it does and doesn't do, and how our guides are written." : "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
+      CLIENT_FINDER_HIDDEN ? "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for freelancers in India. Who makes it and how we write guides." : "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
     h1: "About DealInSec",
     sub: CLIENT_FINDER_HIDDEN ? `${DEAL_LINK_DESCRIPTION} Built and run by an independent founder.` : `${ONE_LINER} It helps freelancers, consultants and small agencies find clients, win deals and get paid — built and run by an independent founder.`,
     chips: CLIENT_FINDER_HIDDEN ? ["Independent founder", "For freelancers and small businesses in India", "Quote, sign and advance in one link", "Money straight to you", "Free, no card"] : ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],

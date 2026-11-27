@@ -23,9 +23,9 @@ import { COMMON_JS } from "./client-lib";
 import { REGION_JS, regionFieldsHtml } from "./region-lib";
 
 const PATH = "/tools/payment-reminder-email-generator";
-const TITLE = "Payment Reminder Email Generator — Free Invoice Reminder | DealInSec";
+const TITLE = "Payment Reminder Email Generator — Free Reminder | DealInSec";
 const DESC =
-  "Free payment reminder email generator: enter your invoice details and get a polite reminder — friendly, firm or final — in your currency. Copy it or open it in your email app. No sign-up.";
+  "Free payment reminder email generator: enter your invoice details and get a polite reminder (friendly, firm or final) in your currency. Copy it. No sign-up.";
 const SIGNUP = "/auth?mode=signup&ref=tool_payment_reminder&intent=get_paid";
 
 const FAQ: { q: string; a: string }[] = [

@@ -8,6 +8,7 @@
  *
  * PROFESSION_SPECS is generated + SAC-fact-checked by a workflow.
  */
+import { fitTitle } from "../seo-title";
 import type { Express } from "express";
 import { renderToolPage, SITE_ORIGIN, esc } from "./layout";
 
@@ -88,7 +89,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "GST registration is mandatory once your annual turnover crosses Rs. 20 lakh (Rs. 10 lakh in some special-category states). Below that you can invoice without charging GST, but many corporate and wedding-planner clients prefer a GST invoice so they can claim input tax credit, so voluntary registration is common for full-time photographers."
       }
     ],
-    "metaDescription": "Photography invoice format for India with the correct SAC code 998383, 18% GST, advance/booking terms, and real sample line items for wedding, event and studio shoots."
+    "metaDescription": "Photography invoice format for India with SAC code 998383, 18% GST, advance/booking terms, and sample line items for wedding, event and studio shoots."
   },
   {
     "slug": "graphic-designers",
@@ -332,7 +333,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Yes. Business clients usually deduct TDS at 10% under Section 194J on professional/consultancy fees (on the fee amount, not the GST). Show your PAN clearly so they can deposit it correctly — you claim that TDS as credit when filing your income tax return."
       }
     ],
-    "metaDescription": "Consulting invoice format for Indian management & business consultants: correct SAC code 998311, 18% GST, sample line items, retainer/advance handling, TDS and payment norms."
+    "metaDescription": "Consulting invoice format for Indian business consultants: SAC code 998311, 18% GST, sample line items, retainer/advance handling, TDS and payment norms."
   },
   {
     "slug": "video-editors",
@@ -393,7 +394,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Yes. Business and production-house clients typically treat editing as professional/technical services under Section 194J and deduct 10% TDS if your annual billing to them exceeds Rs 30,000. Put your PAN on every invoice, show GST separately (TDS is computed on the pre-GST amount), and claim the deducted TDS back when you file your income-tax return."
       }
     ],
-    "metaDescription": "Video editing invoice format for India with correct SAC code 998386, 18% GST, sample per-minute and per-reel line items, advance-payment norms, and editor-specific FAQs."
+    "metaDescription": "Video editing invoice format for India with SAC code 998386, 18% GST, sample per-minute and per-reel line items, advance-payment norms and editor FAQs."
   },
   {
     "slug": "social-media-managers",
@@ -454,7 +455,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "For services, GST is due on advances the moment you receive them. If you're GST-registered, issue a receipt voucher for the advance and pay GST in that month, then adjust it against the final tax invoice for the completed work. This is why many SMMs simply issue the full tax invoice at the start of the retainer period once the advance is received."
       }
     ],
-    "metaDescription": "Social media manager invoice format for India: correct SAC code 998361, 18% GST, sample line items with real rates, retainer & advance norms, and SMM-specific FAQs."
+    "metaDescription": "Social media manager invoice format for India: SAC code 998361, 18% GST, sample line items with real rates, retainer & advance norms, and SMM FAQs."
   },
   {
     "slug": "freelancers",
@@ -637,7 +638,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "It is cleaner to list them as separate line items, because printed books can attract different GST treatment (many books are exempt or zero-rated) while your coaching service is 18%. Bundling everything as one 'course fee' means the whole amount is taxed at the service rate, so itemising material, test series and tuition separately can be both more accurate and more tax-efficient."
       }
     ],
-    "metaDescription": "Free tutoring & coaching invoice format for India with the correct SAC code 999293, 18% GST, sample fee line items, advance/monthly billing norms and tutor GST FAQs."
+    "metaDescription": "Free tutoring & coaching invoice format for India with SAC code 999293, 18% GST, sample fee line items, advance/monthly billing norms and tutor GST FAQs."
   },
   {
     "slug": "chartered-accountants",
@@ -698,7 +699,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "It depends on place of supply. If your client is in the same state as your firm, split the 18% as 9% CGST + 9% SGST. If the client is registered in another state, charge 18% IGST instead. Always capture the client's GSTIN and state so the split — and their input tax credit — is correct."
       }
     ],
-    "metaDescription": "Free CA & accounting invoice format for India with the correct SAC code (998222), 18% GST, sample line items, payment terms and FAQs on RCM, ITC and CGST/SGST split."
+    "metaDescription": "Free CA & accounting invoice format for India with SAC code 998222, 18% GST, sample line items, payment terms and FAQs on RCM, ITC and CGST/SGST split."
   },
   {
     "slug": "lawyers",
@@ -759,7 +760,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Use SAC 998212 for legal advisory and representation services (998211 for criminal-law matters). The applicable rate is 18%. Even when the tax is paid by the client under RCM, quoting the SAC code and the 18% RCM note on your invoice keeps it compliant and audit-ready."
       }
     ],
-    "metaDescription": "Free legal invoice format for Indian advocates, lawyers and law firms. Correct SAC code 998212, 18% GST under reverse charge (RCM), sample fee items and billing FAQs."
+    "metaDescription": "Free legal invoice format for Indian advocates and law firms. SAC code 998212, 18% GST under reverse charge (RCM), sample fee items and billing FAQs."
   },
   {
     "slug": "translators",
@@ -820,7 +821,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Per word of the source text is the industry standard for translation (typically Rs. 1-3/word depending on language pair and subject), while certified work is often per standard page and interpretation is charged per hour or per day. Always state the rate basis and word/page count on the invoice so the client can verify the total."
       }
     ],
-    "metaDescription": "Free GST-ready translation invoice format for Indian freelance translators & interpreters. Correct SAC code 998395, 18% GST, export-of-service (zero-rated) rules, sample per-word rates and payment terms."
+    "metaDescription": "Free translation invoice format for Indian translators & interpreters: SAC code 998395, 18% GST, export-of-service (zero-rated) rules and per-word rates."
   },
   {
     "slug": "makeup-artists",
@@ -881,7 +882,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Yes — trial sessions, saree/dupatta draping, extra guest looks and outstation travel or stay are best shown as separate line items rather than bundled into one 'bridal package' figure. It makes your pricing transparent for the client and, if you're GST-registered, the same 5% rate applies uniformly across all these beauty-service line items."
       }
     ],
-    "metaDescription": "Free Makeup Artistry Invoice Format for Indian freelance makeup artists — correct GST SAC code 999721, the new 5% GST rate, bridal & event sample line items, advance-payment norms and FAQs."
+    "metaDescription": "Free makeup artist invoice format for India: GST SAC code 999721, the new 5% GST rate, bridal & event sample line items, advance-payment norms and FAQs."
   },
   {
     "slug": "fitness-trainers",
@@ -942,7 +943,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "For packages, describe the block clearly (e.g. \"12 personal training sessions - valid 30 days\") with the total fee, then apply 18% GST on that amount. Issue the tax invoice when payment is received. For pay-as-you-go clients, raise a separate invoice per session or a monthly consolidated invoice listing each session date."
       }
     ],
-    "metaDescription": "Free GST-ready fitness training invoice format for Indian personal trainers and coaches. Includes SAC code 999723, correct 18% GST rate, sample line items, and rates."
+    "metaDescription": "Free GST-ready fitness training invoice format for Indian personal trainers and coaches, with SAC code 999723, the 18% GST rate and sample line items."
   },
   {
     "slug": "astrologers",
@@ -1003,7 +1004,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Yes, but separately. A consultation is a service (SAC 999799, 18%), while a physical gemstone is goods with its own HSN code and GST rate. List them as distinct line items so the correct rate applies to each — do not bundle the stone into the consultation charge."
       }
     ],
-    "metaDescription": "Free astrology invoice format for Indian astrologers and consultants. Correct GST (18%, SAC 999799), sample line items, payment norms, and FAQs on export of services."
+    "metaDescription": "Free astrology invoice format for Indian astrologers: GST (18%, SAC 999799), sample line items, payment norms, and FAQs on export of services."
   },
   {
     "slug": "dj-services",
@@ -1064,7 +1065,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Yes — corporate and business clients often deduct TDS at 2% under Section 194C (contractor/entertainment services) if the single payment exceeds Rs 30,000 or annual payments cross Rs 1 lakh. This TDS is on the base amount, is separate from GST, and you can claim it back against your income tax. Give the client your PAN so they don't deduct at the higher 20% rate."
       }
     ],
-    "metaDescription": "Free DJ & event entertainment invoice format for India with the correct SAC code 998596, 18% GST, sample line items, booking-advance norms and DJ-specific tax FAQs."
+    "metaDescription": "Free DJ & event entertainment invoice format for India with SAC code 998596, 18% GST, sample line items, booking-advance norms and DJ tax FAQs."
   },
   {
     "slug": "voice-over-artists",
@@ -1125,7 +1126,7 @@ export const PROFESSION_SPECS: ProfessionSpec[] = [
         "a": "Voice-over is treated as a professional service, so companies deduct 10% TDS under Section 194J on the fee (they deduct on the base amount, not the GST). It is not a loss — it is credited against your income tax. Reconcile it in your Form 26AS/AIS and claim it when filing your return; mentioning your PAN on the invoice ensures the credit reaches you."
       }
     ],
-    "metaDescription": "Free voice-over artist invoice format for India with the correct GST SAC code (999631, 18%), sample line items with realistic rates, usage-rights billing, TDS guidance, and FAQs."
+    "metaDescription": "Free voice-over artist invoice format for India with GST SAC code 999631 (18%), sample line items and rates, usage-rights billing, TDS guidance and FAQs."
   }
 ];
 
@@ -1148,7 +1149,7 @@ const STYLE = `<style>
 
 function professionInvoicePage(s: ProfessionSpec): string {
   const path = PATH_PREFIX + s.slug;
-  const title = `${s.name} Invoice Format in Word, Excel & PDF — Free GST Download | DealInSec`;
+  const title = fitTitle(`${s.name} Invoice Format: Word, Excel & PDF (GST) | DealInSec`, `${s.name} Invoice Format: Word, Excel, PDF | DealInSec`, `${s.name} Invoice Format (Free, GST) | DealInSec`);
   const lower = s.name.toLowerCase();
 
   const itemsRows = s.sampleItems

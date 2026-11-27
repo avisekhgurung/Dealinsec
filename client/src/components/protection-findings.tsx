@@ -58,7 +58,10 @@ export function ProtectionFindings({
   onContinue,
   continueLabel = "Continue anyway",
   disclaimer = true,
+  signed = false,
 }: {
+  /** The client already signed: the findings are for next time, not "before you say yes" (28 Nov 2026 audit). */
+  signed?: boolean;
   findings: Finding[];
   passes?: string[];
   /** Adds one finding's suggested term. Omit to hide the per-finding button. */
@@ -124,11 +127,15 @@ export function ProtectionFindings({
           {clean
             ? "No missing or risky terms found."
             : clarify.length > 0
-              ? `Before you say yes, clarify ${clarify.length === 1 ? "this" : "these"} ${things(clarify.length)}.`
+              ? signed
+                ? `Signed. For your next deal, think about ${clarify.length === 1 ? "this" : "these"} ${things(clarify.length)}.`
+                : `Before you say yes, clarify ${clarify.length === 1 ? "this" : "these"} ${things(clarify.length)}.`
               : "Nothing important is missing."}
         </h3>
         {!clean && clarify.length > 0 && (
-          <p className="mt-0.5 text-xs text-muted-foreground">DealInSec found some terms worth clarifying before you proceed.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {signed ? "Your client has signed, so this deal's terms stay as they are." : "DealInSec found some terms worth clarifying before you proceed."}
+          </p>
         )}
       </div>
 

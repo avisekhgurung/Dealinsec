@@ -19,9 +19,9 @@
 import { renderToolPage, esc, SITE_ORIGIN } from "./layout";
 
 const PATH = "/tools/upi-payment-link-generator";
-const TITLE = "UPI Payment Link Generator with Amount and QR Code (Free) | DealInSec";
+const TITLE = "UPI Payment Link Generator with Amount & QR (Free) | DealInSec";
 const DESC =
-  "Make a UPI payment link and QR code with your UPI ID and amount, free and without sign-up. Works with GPay, PhonePe, Paytm and BHIM. Copy it, share it on WhatsApp or add a Pay button to your site.";
+  "Make a free UPI payment link and QR code with your UPI ID and amount. Works with GPay, PhonePe, Paytm and BHIM. Share it on WhatsApp or add it to your site.";
 const SIGNUP = "/auth?mode=signup&ref=tool_upi_link&intent=get_paid";
 export const QR_LIB = "/vendor/qrcode-1.5.4.min.js";
 

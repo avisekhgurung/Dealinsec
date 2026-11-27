@@ -5,6 +5,7 @@
 import { formatMoney } from "@shared/money";
 import { readInvoiceTaxLines } from "@shared/invoice-tax";
 import type { BrandInvoice, Deal, User } from "@shared/schema";
+import { businessNameOf, personNameOf } from "@shared/issuer-name";
 
 /** The client's copy of an invoice: only what is printed on the invoice itself, nothing else from the account. */
 export interface ClientInvoice {
@@ -24,19 +25,23 @@ export interface ClientInvoice {
 
 const moneyLocale = (currency: string) => (currency === "INR" ? "en-IN" : "en-US");
 
-export function toClientInvoice(inv: BrandInvoice, deal: Pick<Deal, "dealTitle">, owner: Pick<User, "firstName" | "lastName" | "email" | "phone" | "billingAddress" | "gstNumber" | "panNumber"> | null | undefined): ClientInvoice {
+/** `orgName`: the workspace's name, the business name the client sees when one was typed (shared/issuer-name.ts). */
+export function toClientInvoice(inv: BrandInvoice, deal: Pick<Deal, "dealTitle">, owner: Pick<User, "firstName" | "lastName" | "email" | "phone" | "billingAddress" | "gstNumber" | "panNumber"> | null | undefined, orgName?: string | null): ClientInvoice {
   const currency = inv.currency || "INR";
   const money = (m: number) => formatMoney(m, currency, moneyLocale(currency));
   // The issuer as frozen on the invoice when it was issued; older rows fall back to the owner's profile.
-  const snap = (inv as { issuerSnapshot?: { name?: string; email?: string; phone?: string; billingAddress?: string; taxIds?: { label?: string; number?: string }[] } | null }).issuerSnapshot;
+  const snap = (inv as { issuerSnapshot?: { name?: string; email?: string; phone?: string; billingAddress?: string; taxIds?: { field?: string; label?: string; number?: string }[] } | null }).issuerSnapshot;
+  // No PAN on this copy (28 Nov 2026 audit): the link has no expiry and is easy to forward, and a PAN is not needed on
+  // a client's invoice; the GSTIN stays, because a GST invoice must show it. The freelancer's own PDF keeps both.
+  const isPan = (t: { field?: string; label?: string }) => t.field === "panNumber" || /^pan\b/i.test(t.label ?? "");
   const from = snap?.name
-    ? { name: snap.name, email: snap.email ?? "", phone: snap.phone ?? "", address: snap.billingAddress ?? "", taxIds: (snap.taxIds ?? []).filter((t) => t?.number).map((t) => `${t.label}: ${t.number}`) }
+    ? { name: snap.name, email: snap.email ?? "", phone: snap.phone ?? "", address: snap.billingAddress ?? "", taxIds: (snap.taxIds ?? []).filter((t) => t?.number && !isPan(t)).map((t) => `${t.label}: ${t.number}`) }
     : {
-        name: [owner?.firstName, owner?.lastName].filter(Boolean).join(" ") || inv.influencerName,
+        name: businessNameOf(orgName) || personNameOf(owner) || inv.influencerName,
         email: owner?.email ?? inv.influencerEmail ?? "",
         phone: owner?.phone ?? "",
         address: owner?.billingAddress ?? "",
-        taxIds: [owner?.gstNumber && `GSTIN: ${owner.gstNumber}`, owner?.panNumber && `PAN: ${owner.panNumber}`].filter(Boolean) as string[],
+        taxIds: [owner?.gstNumber && `GSTIN: ${owner.gstNumber}`].filter(Boolean) as string[],
       };
   const taxLines = readInvoiceTaxLines(inv);
   const taxTotal = taxLines.reduce((n, t) => n + (t.amountMinor ?? 0), 0);

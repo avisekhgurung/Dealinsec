@@ -16,7 +16,7 @@ export default function RefundPolicy() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "26 November 2026" : "22 November 2026"}</p>
+        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "28 November 2026" : "22 November 2026"}</p>
 
         <p>
           This Refund Policy applies to all purchases made on DealInSec ("Platform"),
@@ -92,8 +92,8 @@ export default function RefundPolicy() {
         {CLIENT_FINDER_HIDDEN ? (<>
         <h2>3. Free Use</h2>
         <p>
-          DealInSec's free features are given at no charge, have no monetary value and cannot be exchanged
-          for cash, so nothing about them is refundable.
+          DealInSec is free. No paid plan is sold right now, so we charge you nothing and there is nothing to
+          refund. The free features have no money value and cannot be exchanged for cash.
         </p>
         </>) : (<>
         <h2>3. Free Plan Allowance</h2>
@@ -103,7 +103,6 @@ export default function RefundPolicy() {
           agreements and invoices are free on every plan.
           Unused monthly allowance does not roll over.
         </p>
-        </>)}
         <p>
           DealInSec no longer offers a trial of Pro. A trial granted before 18 October 2026
           was free of charge and has no monetary value — nothing was billed for it, so
@@ -111,6 +110,7 @@ export default function RefundPolicy() {
           unused trial days are not credited against a later purchase. Documents created
           during it remain accessible after it ends.
         </p>
+        </>)}
 
         <h2>4. How to Request a Refund</h2>
         <ol>

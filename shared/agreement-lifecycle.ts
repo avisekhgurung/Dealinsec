@@ -113,7 +113,9 @@ export function assertNoProtectedContractFields(updates: object): void {
 }
 
 /** The only fields a revision of an unsigned agreement may change (server/services/revisions.ts). */
-export const REVISABLE_CONTRACT_FIELDS = ["contractName", "exclusive", "contractValueMinor", "startDate", "endDate"] as const;
+/** brandName (the client's name) since 28 Nov 2026: a deal edited before the client signs carries its new client name
+ *  into the agreement (server/services/sharing.ts refreshDealDocumentsAfterEdit). */
+export const REVISABLE_CONTRACT_FIELDS = ["contractName", "brandName", "exclusive", "contractValueMinor", "startDate", "endDate"] as const;
 export function assertRevisableOnly(updates: object): void {
   const allowed = new Set<string>(REVISABLE_CONTRACT_FIELDS);
   const bad = Object.keys(updates).filter((k) => !allowed.has(k));

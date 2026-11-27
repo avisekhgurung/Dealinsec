@@ -83,7 +83,7 @@ function BottomNavBar() {
             <div className="safe-area-pb">
               <div className="max-w-lg mx-auto px-4 pt-5 pb-4">
                 <SheetTitle className="text-lg font-bold text-white">More</SheetTitle>
-                <SheetDescription className="sr-only">Documents, money and your account</SheetDescription>
+                <SheetDescription className="sr-only">Your documents and your account</SheetDescription>
 
                 <div className="mt-3 space-y-4">
                   {sections.map((section) => (

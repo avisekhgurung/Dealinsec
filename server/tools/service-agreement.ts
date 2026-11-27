@@ -11,9 +11,9 @@ import { COMMON_JS, MEDIA_JS, EXPORT_JS } from "./client-lib";
 import { REGION_JS, regionFieldsHtml } from "./region-lib";
 
 const PATH = "/tools/service-agreement-template";
-const TITLE = "Free Freelance Contract & Service Agreement Template — PDF | DealInSec";
+const TITLE = "Free Freelance Contract & Service Agreement Template | DealInSec";
 const DESC =
-  "Create a free freelance contract (service agreement) between a freelancer and their client, in any country and currency — scope, deliverables, fees, revisions, cancellation, governing law and signatures. Download as PDF, no sign-up.";
+  "Create a free freelance contract (service agreement) with your client, in any country: scope, fees, revisions, cancellation and signatures. PDF, no sign-up.";
 
 const FAQ: { q: string; a: string }[] = [
   {

@@ -22,6 +22,7 @@ import { documentLocaleSettings } from "@shared/money";
 import { sendEmail, quoteAcceptedEmail } from "./emails";
 import { createQuoteShareLink } from "./services/sharing";
 import { oneLinkFlow } from "./dealLink";
+import { clientIp } from "./client-ip";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -51,16 +52,6 @@ function takeQuota(ip: string): boolean {
   return true;
 }
 
-/** Real client IP behind Cloudflare — see the identical comment on
- *  POST /api/ai/invoice in routes.ts for why CF-Connecting-IP is the one
- *  header here that cannot be spoofed by the client. */
-function clientIp(req: any): string {
-  const cf = req.headers["cf-connecting-ip"];
-  if (cf) return String(cf).trim();
-  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-  return (xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
-}
-
 export function registerQuoteShareRoutes(app: Express) {
   // ── Owner side: authenticated, org-scoped ──────────────────────────────
 
@@ -75,6 +66,8 @@ export function registerQuoteShareRoutes(app: Express) {
       }
       res.json({
         active: true,
+        // Part of the deal's one client link (server/dealLink.ts): managed on the deal page, not here.
+        oneLink: !!(quote.shareSnapshot as { oneLink?: boolean } | null)?.oneLink,
         token: quote.shareToken,
         url: `/d/${quote.shareToken}`,
         sharedAt: quote.sharedAt,
@@ -87,8 +80,19 @@ export function registerQuoteShareRoutes(app: Express) {
     }
   });
 
+  // A deal's one client link is managed on the deal page only (28 Nov 2026 audit: this older control made a
+  // quote-only link that replaced the one the client already had, and its one-tap revoke left signing open).
+  const oneLinkLive = async (dealId: number, user: any) => {
+    const deal = await storage.getDeal(dealId);
+    if (!deal || !inOrg(deal, user)) return false;
+    const q = await storage.getQuoteByDealId(deal.id);
+    return !!(q?.shareToken && !q.shareRevokedAt && (q.shareSnapshot as { oneLink?: boolean } | null)?.oneLink);
+  };
+  const ONE_LINK_HERE = "This quote is part of your client link. Change or share it on the deal page.";
+
   app.post("/api/deals/:id/quote/share", isAuthenticated, async (req: any, res) => {
     try {
+      if (await oneLinkLive(parseInt(req.params.id, 10), req.user)) return res.status(409).json({ error: ONE_LINK_HERE });
       const r = await createQuoteShareLink(req.user, parseInt(req.params.id, 10));
       if (!r.ok) return res.status(r.status).json({ error: r.error });
       res.json({ active: true, token: r.token, url: r.url, sharedAt: r.sharedAt });
@@ -107,6 +111,7 @@ export function registerQuoteShareRoutes(app: Express) {
       if (!deal || !inOrg(deal, req.user)) return res.status(404).json({ error: "Deal not found" });
       const quote = await storage.getQuoteByDealId(deal.id);
       if (!quote) return res.status(404).json({ error: "No quotation for this deal." });
+      if (await oneLinkLive(deal.id, req.user)) return res.status(409).json({ error: ONE_LINK_HERE });
       await storage.updateQuote(quote.id, { shareRevokedAt: new Date() });
       res.json({ active: false });
     } catch (err) {
@@ -128,8 +133,13 @@ export function registerQuoteShareRoutes(app: Express) {
       if (!quote || quote.shareRevokedAt || !quote.shareSnapshot) {
         return res.status(404).json({ error: "This quotation link is no longer available." });
       }
-      // Best-effort: a lost view count is not worth failing the request over.
-      storage.updateQuote(quote.id, { shareViewCount: (quote.shareViewCount ?? 0) + 1 }).catch(() => {});
+      // Best-effort: a lost view count is not worth failing the request over. The freelancer's own Preview (signed
+      // in to the workspace that owns the quote) is not the client opening it, so it isn't counted.
+      // No passport here: the session only carries the user id (server/auth.ts isAuthenticated), so read the user.
+      const sessionUserId = (req.session as { userId?: string } | undefined)?.userId;
+      const viewer = sessionUserId ? await storage.getUser(sessionUserId).catch(() => undefined) : undefined;
+      const ownerLooking = !!viewer && inOrg(quote, viewer);
+      if (!ownerLooking) storage.updateQuote(quote.id, { shareViewCount: (quote.shareViewCount ?? 0) + 1 }).catch(() => {});
       // A one-link deal also carries where the client is in signing and paying (server/dealLink.ts); a plain
       // quotation link gets exactly the response it always had.
       const flow = await oneLinkFlow(quote);

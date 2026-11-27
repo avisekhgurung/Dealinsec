@@ -29,7 +29,7 @@ import { findingTextTable } from "@shared/findingCopy";
 const PATH = "/tools/deal-risk-checker";
 const TITLE = "Deal Risk Checker: Check a Client's Message | DealInSec";
 const DESC =
-  "Paste a client request or a brand offer and see what's missing before you agree: unclear scope, usage rights, exclusivity, payment timing and more, with the questions to ask. Free, no sign-up.";
+  "Paste a client request or brand offer and see what's missing before you agree: scope, usage rights, exclusivity, payment timing, and the questions to ask. Free.";
 const SIGNUP = "/auth?mode=signup&ref=tool_deal_risk";
 
 /**

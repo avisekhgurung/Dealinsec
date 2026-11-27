@@ -25,6 +25,7 @@ import { sendEmail, agreementSignedByClientEmail, signedAgreementCopyEmail, appU
 import { issuedCurrency } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { createAgreementSignLink } from "./services/sharing";
+import { clientIp } from "./client-ip";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -49,12 +50,6 @@ function takeQuota(ip: string): boolean {
   return true;
 }
 
-function clientIp(req: any): string {
-  const cf = req.headers["cf-connecting-ip"];
-  if (cf) return String(cf).trim();
-  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-  return (xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
-}
 
 /** A drawn signature as a small PNG data URL. Capped well under the DB's
  *  practical limits — this is a signature mark, not a photograph. */

@@ -16,7 +16,7 @@ export default function PrivacyPolicy() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "26 November 2026" : "21 November 2026"}</p>
+        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "28 November 2026" : "21 November 2026"}</p>
 
         <p>
           This Privacy Policy explains how DealInSec, a sole proprietorship of Avisekh Gurung ("we", "us")
@@ -31,15 +31,22 @@ export default function PrivacyPolicy() {
         <ul>
           <li><strong>Account data:</strong> Name, email address, phone number, password (hashed).</li>
           <li><strong>Profile data:</strong> PAN number, GST number, billing address, digital signature image.</li>
-          <li><strong>Deal data:</strong> Brand names, deal titles, amounts, deliverables, contract dates.</li>
+          {CLIENT_FINDER_HIDDEN && (
+            <li><strong>How your clients pay you:</strong> the UPI ID, payee name and payment link you save in
+            Settings. We show them to your client on your one link so they can pay you. We do not use them for
+            anything else.</li>
+          )}
+          <li><strong>Deal data:</strong> {CLIENT_FINDER_HIDDEN ? "Client names and contact details you type in, deal titles, amounts, deliverables, contract dates." : "Brand names, deal titles, amounts, deliverables, contract dates."}</li>
           {CLIENT_FINDER_HIDDEN && (
             <li><strong>Your client's data, when they use your one link:</strong> the name and email they give when
-            they sign, their signature, the time, and their IP address, kept as the agreement's audit record, and
-            whether they tapped "I have paid". We hold it for you, to show your client their quote, agreement and
-            invoices and to show you where the deal stands. DealInSec never receives your client's payment or
-            bank details: they pay you through their own UPI app or your payment link.</li>
+            they sign, their signature, the time, their IP address and a fingerprint (hash) of the agreement, kept
+            as the agreement's audit record; whether they tapped "I have paid"; and the UPI transaction ID (UTR) if
+            they choose to type it. We hold it for you, to show your client their quote, agreement and invoices and
+            to show you where the deal stands. See Section 6.</li>
           )}
-          <li><strong>Payment data:</strong> Transaction IDs, payment status. We do NOT store credit/debit card numbers — payments are processed securely by Razorpay.</li>
+          <li><strong>Payment data:</strong> {CLIENT_FINDER_HIDDEN
+            ? "Payments your clients make go straight to you, so DealInSec never sees their card, bank or UPI app details. For a plan bought from DealInSec in the past, we keep its transaction ID and status; card and bank details were entered on Razorpay, not with us."
+            : "Transaction IDs, payment status. We do NOT store credit/debit card numbers — payments are processed securely by Razorpay."}</li>
         </ul>
 
         <h3>b) Information Collected Automatically</h3>
@@ -58,7 +65,7 @@ export default function PrivacyPolicy() {
           <tbody>
             <tr><td>Account creation and authentication</td><td>Consent &amp; Contract performance</td></tr>
             <tr><td>Generating agreements, quotes, and invoices</td><td>Contract performance</td></tr>
-            <tr><td>Processing subscription payments via Razorpay</td><td>Contract performance</td></tr>
+            <tr><td>{CLIENT_FINDER_HIDDEN ? "Keeping records of plans bought earlier through Razorpay (no plan is on sale now)" : "Processing subscription payments via Razorpay"}</td><td>{CLIENT_FINDER_HIDDEN ? "Legal obligation" : "Contract performance"}</td></tr>
             <tr><td>Displaying your profile data on documents</td><td>Consent</td></tr>
             <tr><td>Platform analytics and improvement (Google Analytics)</td><td>Consent, which you can withdraw at any time</td></tr>
             <tr><td>Communication (transactional emails)</td><td>Consent</td></tr>
@@ -70,7 +77,7 @@ export default function PrivacyPolicy() {
 
         <h2>3. Data Storage & Security</h2>
         <ul>
-          <li>Your data is stored in a PostgreSQL database on our own server in Mumbai, India (hosted by MilesWeb), and served from that same server over encrypted connections (HTTPS).</li>
+          <li>Your data is stored in a PostgreSQL database on our own server in Mumbai, India (hosted by MilesWeb), and served from that same server over encrypted connections (HTTPS). Uploaded files may be kept with our file-storage provider instead (see Section 4).</li>
           <li>Passwords are hashed using industry-standard algorithms (bcrypt).</li>
           <li>All data transmission is encrypted via HTTPS/TLS.</li>
           <li>We implement access controls so only authorised personnel can access your data.</li>
@@ -88,18 +95,21 @@ export default function PrivacyPolicy() {
             <tr><th>Provider</th><th>Function</th><th>Data shared</th></tr>
           </thead>
           <tbody>
-            <tr><td>Razorpay</td><td>Subscription payments</td><td>Name, email, phone, transaction details. Card and bank credentials are entered on Razorpay's own systems — DealInSec never receives or stores them.</td></tr>
+            <tr><td>Razorpay</td><td>{CLIENT_FINDER_HIDDEN ? "Payments for plans bought from DealInSec in the past. No plan is on sale now, and Razorpay is never used for your clients' payments to you." : "Subscription payments"}</td><td>Name, email, phone, transaction details. Card and bank credentials are entered on Razorpay's own systems — DealInSec never receives or stores them.</td></tr>
             <tr><td>MilesWeb (India)</td><td>Server hosting in Mumbai: the application and its PostgreSQL database</td><td>All account and deal data at rest and in transit through the application, server logs</td></tr>
-            <tr><td>Resend</td><td>Transactional email delivery</td><td>Recipient name, email address, message content</td></tr>
+            <tr><td>Resend</td><td>Transactional email delivery{CLIENT_FINDER_HIDDEN ? ", including the signed agreement and invoices we email to your client" : ""}</td><td>Recipient name, email address, message content</td></tr>
+            <tr><td>ImageKit</td><td>File storage for files uploaded to DealInSec, such as signed copies, invoice documents, profile photos, seals and signature images</td><td>The file itself, stored privately and shown only through short-lived links after we check who is asking</td></tr>
+            <tr><td>Google (Sign-in)</td><td>Signing in, only if you choose "Continue with Google"</td><td>Your name, email address and profile photo from your Google account</td></tr>
             <tr><td>Google (Analytics)</td><td>Usage analytics, only if you accept analytics cookies</td><td>Page addresses (without document links or record numbers), events such as "signed up" or "created a deal" without names or content, browser and device details, IP address</td></tr>
-            <tr><td>Google (Fonts)</td><td>Web fonts</td><td>IP address and browser details when a page loads its fonts</td></tr>
-            <tr><td>Your own email provider (for example Google, Zoho or your web host)</td><td>Delivering an email you send from DealInSec, only if you connect your email</td><td>The email you approved and its recipient, sent from your own address through your provider's mail server. See Section 6.</td></tr>
+            {!CLIENT_FINDER_HIDDEN && <tr><td>Your own email provider (for example Google, Zoho or your web host)</td><td>Delivering an email you send from DealInSec, only if you connect your email</td><td>The email you approved and its recipient, sent from your own address through your provider's mail server. See Section 6.</td></tr>}
             {CLIENT_FINDER_HIDDEN
               ? <tr><td>DeepSeek</td><td>The AI model behind DealInSec's AI features, such as checks and suggestions on a deal page</td><td>The deal details that feature needs, only when it runs. See Section 5.</td></tr>
               : <tr><td>DeepSeek</td><td>The AI model behind the two AI helpers: Nibo (finding and researching clients) and Mika (writing messages)</td><td>What the task you started needs: your offer and ideal client, the businesses being researched and what their public websites say, your chat messages, and any client reply you paste. Sent only when you start one of these. See Section 5.</td></tr>}
+            {!CLIENT_FINDER_HIDDEN && (<>
             <tr><td>Sarvam AI (India)</td><td>Turning replies into speech: a reply you choose to have read aloud</td><td>The text of the sentence being spoken, only when you press Read aloud on a reply. Not your records.</td></tr>
             <tr><td>Sarvam AI (India)</td><td>Understanding what you say (speech to text) when you dictate a message with the microphone button</td><td>A short recording of what you just said, only while you dictate, so it can be turned into words. DealInSec doesn't keep the recording; the words become your message, like typing it.</td></tr>
             <tr><td>OpenAI</td><td>Backup voice when Sarvam AI can't make a sentence</td><td>The same: only the text of the sentence being spoken.</td></tr>
+            </>)}
           </tbody>
         </table>
         <p>We may also disclose data to law enforcement if required by Indian law or a court order.</p>
@@ -157,6 +167,48 @@ export default function PrivacyPolicy() {
 
         </>)}
 
+        {CLIENT_FINDER_HIDDEN ? (<>
+        <h2>6. If You Opened or Signed a DealInSec Link</h2>
+        <p>
+          This part is for you if a freelancer or business sent you a DealInSec link, so you could accept their
+          quote, sign their agreement or pay them an advance. You do not need an account.
+        </p>
+        <ul>
+          <li>
+            <strong>Who you deal with.</strong> Your deal is with the freelancer or business who sent the link, not
+            with DealInSec. They made the quote and the agreement, and they decide what to do with your details.
+            DealInSec keeps the data for them, so the link works and they can see where the deal stands.
+          </li>
+          <li>
+            <strong>What we keep.</strong> The name and email you give when you sign; your signature (typed or
+            drawn); the time you signed; your IP address; and a fingerprint (hash) of the agreement you signed.
+            Together these are the agreement's audit record. We also keep whether you tapped "I have paid" and the
+            UPI transaction ID (UTR) if you chose to type it. We only pass the UTR on to the freelancer; we never
+            check it. We also keep any details about you that the freelancer typed into the deal, such as your
+            name, email or phone.
+          </li>
+          <li>
+            <strong>What we never get.</strong> Your money goes straight from your UPI app or the freelancer's
+            payment link to the freelancer. DealInSec never sees your card, bank or UPI PIN details, and never
+            holds or checks the payment.
+          </li>
+          <li>
+            <strong>Emails to you.</strong> If you gave your email while signing, we send you your signed copy and,
+            later, the invoices the freelancer issues, through our email provider (Resend). We do not send you
+            marketing.
+          </li>
+          <li>
+            <strong>How long we keep it.</strong> As long as the freelancer keeps the deal in DealInSec. The signed
+            agreement's audit record and the invoices may be kept for up to 8 years, the period in Section 7, as
+            proof of what was agreed and billed.
+          </li>
+          <li>
+            <strong>Seeing, fixing or deleting it.</strong> Ask the freelancer who sent you the link first. You can
+            also email us at support@dealinsec.com with the link or the freelancer's name. We will tell the
+            freelancer, and delete or correct what the law allows us to, within 30 days.
+          </li>
+        </ul>
+        </>) : (<>
         <h2>6. Your connected email (optional)</h2>
         <ul>
           <li>
@@ -187,12 +239,14 @@ export default function PrivacyPolicy() {
             advertising, never sold, and never used to train AI models.
           </li>
         </ul>
+        </>)}
 
         <h2>7. Data Retention</h2>
         <ul>
           <li>Account data is retained as long as your account is active.</li>
           <li>Upon account deletion, personal data is erased within 30 days.</li>
           <li>Financial records (invoices, transactions) are retained for 8 years as required under the Income Tax Act, 1961.</li>
+          {CLIENT_FINDER_HIDDEN && <li>Your clients' data from your one link is kept as described in Section 6.</li>}
         </ul>
 
         <h2>8. Your Rights (under DPDP Act)</h2>
@@ -213,9 +267,10 @@ export default function PrivacyPolicy() {
 
         <h2>10. Cross-Border Data Transfer</h2>
         <p>
-          Some of the providers listed in Section 4 — including our hosting, database, email and AI
-          providers — operate infrastructure outside India, so your data may be processed abroad. We
-          transfer data only to providers bound by their own data-protection commitments, only for the
+          {CLIENT_FINDER_HIDDEN
+            ? "Our server and database are in Mumbai, India. Some providers in Section 4 work from other countries: the email provider (Resend), the file-storage provider (ImageKit), Google, and the AI provider (DeepSeek). So the data each one needs may be processed outside India."
+            : "Some of the providers listed in Section 4 — including our hosting, database, email and AI providers — operate infrastructure outside India, so your data may be processed abroad."}{" "}
+          We transfer data only to providers bound by their own data-protection commitments, only for the
           functions described above, and in accordance with the DPDP Act, 2023.
         </p>
 

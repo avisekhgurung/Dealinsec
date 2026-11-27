@@ -229,3 +229,46 @@ export function addDaysIsoDate(isoDate: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Whether a deal can still be changed: until the client signs (online, or a signed copy was uploaded), and before any
+ * invoice exists or the advance is confirmed. Before 28 Nov 2026 only a Pending deal could be edited, and making the
+ * link set the deal to Active, so "You can change anything later" in the wizard was not true. After an edit the
+ * agreement takes the new details and the link the client already has shows them (server/services/sharing.ts).
+ */
+export function dealEditable(
+  deal: { status?: string | null; advanceReceivedAt?: unknown },
+  contract?: { signedByBrand?: boolean | null; clientSignedAt?: unknown } | null,
+  hasInvoices = false,
+): boolean {
+  if (deal.status !== "Pending" && deal.status !== "Active") return false;
+  if (deal.advanceReceivedAt || hasInvoices) return false;
+  return !(contract && (contract.signedByBrand || contract.clientSignedAt));
+}
+
+/** Why a deal can't be changed, in the words the edit screens show. */
+export function dealLockedReason(
+  deal: { status?: string | null; advanceReceivedAt?: unknown },
+  contract?: { signedByBrand?: boolean | null; clientSignedAt?: unknown } | null,
+  hasInvoices = false,
+): string {
+  if (contract && (contract.signedByBrand || contract.clientSignedAt)) return "Your client has already signed this deal, so it can't be changed. Make a new deal for new work.";
+  if (deal.advanceReceivedAt || hasInvoices) return "This deal already has an invoice, so it can't be changed.";
+  return "This deal is finished, so it can't be changed.";
+}
+
+/**
+ * A price as people type it: "30000", "30,000", "₹30,000", "Rs 30000", "30k", "1.5 lakh", "1.2L". NaN when it isn't a
+ * price (28 Nov 2026 audit: "30k" or "₹30000" silently kept Review switched off).
+ */
+export function parsePriceInput(raw: string): number {
+  let s = raw.trim().toLowerCase().replace(/^(₹|rs\.?|inr|\$|usd|€|£)\s*/, "").replace(/[,\s]/g, "").replace(/\/-$/, "");
+  let mult = 1;
+  const m = s.match(/^(\d*\.?\d+)(k|thousand|l|lac|lakh|lakhs|cr|crore)$/);
+  if (m) {
+    s = m[1];
+    mult = m[2] === "k" || m[2] === "thousand" ? 1_000 : m[2] === "cr" || m[2] === "crore" ? 10_000_000 : 100_000;
+  }
+  if (!/^\d*\.?\d+$/.test(s)) return NaN;
+  return Math.round(Number(s) * mult * 100) / 100;
+}

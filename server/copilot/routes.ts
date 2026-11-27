@@ -37,6 +37,7 @@ import { takeQuota } from "./quota";
 import { draftChaserMessage } from "./chaser";
 import { getLocaleSettings } from "@shared/schema";
 import { formatDate, formatMoney } from "@shared/money";
+import { clientIp } from "../client-ip";
 
 /** The visitor's country, for the public guide's idioms only. There is no
  *  account to read one from, so this is Cloudflare's IP geolocation. It picks
@@ -168,11 +169,8 @@ export function registerCopilotRoutes(app: Express) {
   app.post("/api/copilot/public", async (req: any, res) => {
     try {
       if (!copilotConfigured()) return res.status(503).json({ error: "The assistant is offline right now." });
-      // Same IP resolution the AI tool uses: Cloudflare first, else the
-      // rightmost X-Forwarded-For hop (the left ones are spoofable).
-      const cf = req.headers["cf-connecting-ip"];
-      const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x: string) => x.trim()).filter(Boolean);
-      const ip = (cf ? String(cf) : xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
+      // The one IP rule (server/client-ip.ts): Cloudflare's header only from Cloudflare, else the rightmost hop.
+      const ip = clientIp(req);
       if (!takePublicQuota(ip)) {
         return res.status(429).json({ error: "That's all the questions I can take right now — create a free account and the in-app Copilot has no such limit." });
       }

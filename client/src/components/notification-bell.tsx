@@ -44,6 +44,8 @@ function iconFor(a: Activity, MoneyIcon: LucideIcon) {
   if (isPayment) return { Icon: MoneyIcon, cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400" };
   switch (a.entityType) {
     case "deal": return { Icon: a.action === "completed" ? CheckCircle2 : Briefcase, cls: "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400" };
+    case "deal link": return { Icon: FileText, cls: "bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-400" };
+    case "advance": return { Icon: MoneyIcon, cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400" };
     case "quotation": return { Icon: FileText, cls: "bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-400" };
     case "agreement": return { Icon: FileCheck, cls: "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400" };
     case "invoice": return { Icon: MoneyIcon, cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400" };
@@ -56,6 +58,9 @@ function iconFor(a: Activity, MoneyIcon: LucideIcon) {
 function linkFor(a: Activity): string {
   switch (a.entityType) {
     case "deal": return a.entityId ? `/deals/${a.entityId}` : "/deals";
+    // The one-link flow (server/dealLink.ts) logs these with the deal's id: open that deal, not Home.
+    case "deal link": case "advance": return a.entityId && a.entityId !== "0" ? `/deals/${a.entityId}` : "/dashboard";
+    case "payment details": return "/settings";
     case "quotation": return "/quotations";
     case "agreement": return a.entityId ? `/contracts/${a.entityId}` : "/contracts";
     case "invoice": return a.entityId ? `/brand-invoices/${a.entityId}` : "/invoices";

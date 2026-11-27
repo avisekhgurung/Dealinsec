@@ -39,6 +39,7 @@ export const ORGANIZATION_SAME_AS: readonly string[] = [
 
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { PRO_INCLUDED_SEATS } from "@shared/permissions";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const json = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
@@ -89,10 +90,10 @@ export const SPA_PAGE_HEADS: Readonly<Record<string, PageHead>> = {
     // A printable sales overview with illustrative figures, not a page to rank: kept out of search and the sitemap.
     robots: "noindex, follow",
   },
-  "/terms": { title: "Terms of Service | DealInSec", description: "The terms that govern your use of DealInSec, its plans and its free tools." },
-  "/privacy": { title: "Privacy Policy | DealInSec", description: "What DealInSec collects, why, who processes it, how long it is kept, and your choices, including the email address you connect for sending and analytics consent." },
+  "/terms": { title: "Terms of Service | DealInSec", description: CLIENT_FINDER_HIDDEN ? "The terms for using DealInSec: one link for your quote, signed agreement and UPI advance, and our free tools." : "The terms that govern your use of DealInSec, its plans and its free tools." },
+  "/privacy": { title: "Privacy Policy | DealInSec", description: CLIENT_FINDER_HIDDEN ? "What DealInSec collects from you and from clients who sign your link, why, who processes it, how long it is kept, and your choices." : "What DealInSec collects, why, who processes it, how long it is kept, and your choices, including the email address you connect for sending and analytics consent." },
   "/cookies": { title: "Cookie Policy | DealInSec", description: "The cookies DealInSec uses, which are optional, and how to change your choice." },
-  "/refund": { title: "Refund Policy | DealInSec", description: "When DealInSec refunds a plan payment, how to ask within 7 days, and how long a refund takes to reach your account." },
+  "/refund": { title: "Refund Policy | DealInSec", description: CLIENT_FINDER_HIDDEN ? "DealInSec is free and sells no paid plan now. How refunds work for a plan bought earlier, and how to ask." : "When DealInSec refunds a plan payment, how to ask within 7 days, and how long a refund takes to reach your account." },
 };
 
 /** The SPA pages that belong in sitemap.xml: "/" and every public page that isn't noindex. */

@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { storage } from "./storage";
 import { sendEmail, welcomeEmail, passwordResetEmail } from "./emails";
+import { clientIp } from "./client-ip";
 
 const SALT_ROUNDS = 10;
 
@@ -72,11 +73,6 @@ export function getSession() {
 const attempts = new Map<string, { n: number; first: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
 
-function clientIp(req: any): string {
-  const cf = req.headers["cf-connecting-ip"];
-  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-  return (cf ? String(cf) : xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
-}
 
 /** Returns true when the caller is over budget for this key. */
 function throttled(key: string, limit: number): boolean {

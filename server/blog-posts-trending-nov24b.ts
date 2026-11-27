@@ -45,7 +45,7 @@ export function trendingNov24bPosts(h: TrendingHelpers): BlogPost[] {
       region: "IN",
       related: ["freelance-payment-terms", "advance-payment-terms", "freelance-invoice-guide"],
       title: "UPI Charges for Freelancers: Will the 0.4% Merchant Fee Cut Your Client Payments?",
-      metaTitle: "UPI Charges for Freelancers: Will the 0.4% Fee Hit You?",
+      metaTitle: "UPI Charges for Freelancers: Will a 0.4% Fee Hit You?",
       description:
         "UPI's 0.4% merchant fee was postponed and has no new start date. Who pays it, when a freelancer's UPI payments stay free, and how to take large payments.",
       date: D,
@@ -139,7 +139,7 @@ ${note("General information, not tax, legal or financial advice. The rates are f
       region: "IN",
       related: ["how-to-follow-up-on-unpaid-invoice", "payment-reminder-message-to-client", "freelance-payment-terms"],
       title: "Bank Holiday Today: Will Your Client's Payment Still Reach You? NEFT, RTGS, UPI and Cheques",
-      metaTitle: "Bank Holiday: Will Your Client's Payment Still Arrive?",
+      metaTitle: "Bank Holiday: Will Your Client's Payment Arrive?",
       description:
         "24 November 2026 is a bank holiday in many states. NEFT, RTGS and UPI still run every day, but cheques wait. What freelancers should do about client payments.",
       date: D,

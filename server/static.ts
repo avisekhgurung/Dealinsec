@@ -6,6 +6,8 @@ import { SPA_PAGE_HEADS, withHomeHead, withPageHead } from "./site-head";
 import { withDealLinkHome } from "./deal-link-seo";
 import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { precompressed } from "./precompressed";
+import { SSR_PATH_PREFIXES } from "@shared/ssr-paths";
+import { clientLink, linkPreviewText, plausibleToken, withLinkPreview, type LinkPreviewFacts, type LinkPreviewLookup } from "./link-preview";
 
 /**
  * Something built from a file, kept in memory and rebuilt when the file on disk changes.
@@ -55,6 +57,34 @@ const SERVER_ONLY_SECTION = /^\/(blog|tools)\/./;
 const TOKEN_ROUTES = /^\/(d|s|q|invite|sample|unsubscribe)\//;
 
 /**
+ * The first part of every address the app answers (client/src/App.tsx, signed in or out, including the client-finder
+ * routes that only redirect while it is switched off), the signed links from emails and documents, and the
+ * server-rendered sections (shared/ssr-paths.ts), which normally answer before the app ever sees them. Kept broad on
+ * purpose: an address under any of these is left at 200, because the app may still have a page there.
+ * Add a section here when you add a top-level <Route> to App.tsx, or its address will say 404.
+ */
+const APP_SECTIONS: ReadonlySet<string> = new Set([
+  // signed out
+  "auth", "forgot-password", "reset-password", "pitch", "terms", "privacy", "cookies", "refund", "invite",
+  // signed in
+  "onboarding", "dashboard", "agent", "ai-league", "start", "outbound", "leads", "deals", "quotations", "contracts",
+  "invoices", "brand-invoices", "profile", "settings", "wallet", "admin", "pricing",
+  // a client's private links and other signed links (no account needed)
+  "d", "s", "q", "sample", "unsubscribe", "u", "uploads", "files",
+  ...SSR_PATH_PREFIXES,
+]);
+
+/**
+ * An address no page answers: its first part is none of the app's sections. It still gets the app (which shows its
+ * own "not found" screen), but with a 404, so a mistyped or retired address is not a soft 404 copy of the homepage.
+ */
+export function unknownAppPath(url: string): boolean {
+  if (url === "/" || url === "/index.html") return false;
+  const first = url.split("/")[1]?.toLowerCase() ?? "";
+  return !APP_SECTIONS.has(first);
+}
+
+/**
  * An address that names a file (its last part has an extension, or it is under /.well-known/) and that no file
  * answered: the build does not have it. App screens never have an extension; "/index.html" is the home page.
  */
@@ -75,7 +105,16 @@ export function withPrerendered(html: string, fragment: string | null): string {
   return fragment && html.includes(marker) ? html.replace(marker, `<div id="root"><div id="seo-fallback">${fragment}</div></div>`) : html;
 }
 
-export function serveStatic(app: Express, distPath: string = path.resolve(__dirname, "public"), prerenderDir: string = path.resolve(distPath, "..", "prerender")) {
+export interface ServeStaticOptions {
+  /** Reads who a client's link (/d/, /q/, /s/) is from, for its link preview (server/link-preview.ts). Without it, or
+   *  when it fails or is slow, the preview is the generic one: never the homepage's advert. */
+  linkPreview?: LinkPreviewLookup;
+}
+
+/** How long a link preview may wait for its lookup before the generic preview is sent instead. */
+const LINK_PREVIEW_WAIT_MS = 1500;
+
+export function serveStatic(app: Express, distPath: string = path.resolve(__dirname, "public"), prerenderDir: string = path.resolve(distPath, "..", "prerender"), opts: ServeStaticOptions = {}) {
   if (!fs.existsSync(distPath)) {
     throw new Error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`,
@@ -115,7 +154,7 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
   }));
   const CRAWLABLE = new Set(["/", "/index.html"]);
 
-  app.use("*", (req, res) => {
+  app.use("*", async (req, res) => {
     const url = req.originalUrl.split("?")[0].replace(/\/+$/, "") || "/";
     res.setHeader("Cache-Control", "no-cache");
     // A build file that isn't there is "not found", never the page: a script tag handed HTML with a 200 fails
@@ -132,9 +171,25 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
     // links) or a mistyped URL: all of them get the homepage's shell, so they are kept out of search rather than
     // indexed as copies of the homepage. Public marketing pages are server-rendered elsewhere with their own head.
     if (!CRAWLABLE.has(url) && !pageHtml.has(url)) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    // A client's private link: the preview a chat app shows says who it is from and what it is for, nothing more.
+    const link = clientLink(url);
+    if (link) {
+      let facts: LinkPreviewFacts | null = null;
+      if (opts.linkPreview && plausibleToken(link.token)) {
+        try {
+          facts = await Promise.race([
+            opts.linkPreview(link.kind, link.token),
+            new Promise<null>((r) => setTimeout(() => r(null), LINK_PREVIEW_WAIT_MS).unref?.()),
+          ]);
+        } catch { facts = null; }
+      }
+      return res.type("html").send(withLinkPreview(shell, linkPreviewText(link.kind, facts)));
+    }
     // A guide or a tool address the server doesn't have is a page that doesn't exist (the app has none under these),
     // so it says 404 while still showing the app's own "not found" screen.
     if (SERVER_ONLY_SECTION.test(url)) res.status(404);
+    // Any other address outside the app's sections is a page that doesn't exist either: the same 404 with the app.
+    else if (unknownAppPath(url) && !pageHtml.has(url)) res.status(404);
     res.type("html").send(CRAWLABLE.has(url) ? landingHtml : pageHtml.get(url) ?? shell);
   });
 }

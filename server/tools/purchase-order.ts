@@ -10,7 +10,7 @@ import { REGION_JS, regionFieldsHtml, intlTaxFieldsHtml } from "./region-lib";
 const PATH = "/tools/purchase-order-generator";
 const TITLE = "Free Purchase Order Generator — Download PDF | DealInSec";
 const DESC =
-  "Create a professional purchase order (PO) online free, in any currency. Vendor details, delivery date, totals with GST, VAT or sales tax, and an instant PDF — no sign-up.";
+  "Create a purchase order (PO) online free, in any currency. Vendor details, delivery date, totals with GST, VAT or sales tax, and an instant PDF. No sign-up.";
 
 const FAQ: { q: string; a: string }[] = [
   {

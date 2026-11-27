@@ -16,6 +16,8 @@ import { Link } from "wouter";
 
 interface ShareStatus {
   active: boolean;
+  /** Part of the deal's one client link: managed on the deal page. */
+  oneLink?: boolean;
   token?: string;
   url?: string;
   sharedAt?: string | null;
@@ -60,6 +62,24 @@ export function QuoteSharePanel({ dealId, party = "client" }: { dealId: number; 
   };
 
   if (isLoading) return null;
+
+  if (data?.oneLink) {
+    return (
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4" data-testid="quote-share-panel-one-link">
+        <p className="flex items-center gap-1.5 text-sm font-semibold mb-1">
+          <Link2 className="w-4 h-4 text-emerald-600" /> Part of your client link
+        </p>
+        <p className="text-xs text-muted-foreground mb-3">
+          Your {party} sees this quote on the one link you sent. Change or share it on the deal page.
+        </p>
+        <Link href={`/deals/${dealId}`}>
+          <Button size="sm" variant="outline" className="h-8" data-testid="button-open-deal-link">
+            Open the deal <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4" data-testid="quote-share-panel">

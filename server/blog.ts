@@ -18,6 +18,7 @@
  * reading" and the homepage guide list) and, if its body is written for one
  * country, `region: "IN"`; posts with no region are global.
  */
+import { fitTitle } from "./seo-title";
 import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { PUBLIC_CTA, PUBLIC_FOOTER_LINE } from "@shared/deal-link-copy";
 import { withoutRetiredCopy } from "./retired-copy";
@@ -623,7 +624,7 @@ export const ALL_POSTS: BlogPost[] = [
     region: "IN",
     related: ["quotation-acceptance-letter-format", "50-percent-advance-payment-terms", "quotation-vs-proposal", "how-to-make-a-quotation-online"],
     title: "Quotation Format: What to Include, With a Free Sample (India)",
-    metaTitle: "Quotation Format (India) — What to Include + Free Sample",
+    metaTitle: "Quotation Format (India): What to Include + Sample",
     description:
       "The quotation format Indian freelancers use: the 9 fields every quote needs, a filled-in sample, GST treatment and free templates to download as PDF.",
     date: "2026-08-13",
@@ -723,7 +724,7 @@ ${ctaInline("Skip the formatting — use the free maker", "Line items, GST, term
     cluster: "client-workflow",
     region: "IN",
     title: "How to Make a Quotation Online — Free, in Under 5 Minutes",
-    metaTitle: "How to Make a Quotation Online Free (India, Step-by-Step)",
+    metaTitle: "How to Make a Quotation Online Free (India, Steps)",
     description:
       "Make a professional quotation online free: a step-by-step guide for Indian freelancers — line items, GST, terms, instant PDF, no sign-up.",
     date: "2026-08-13",
@@ -814,7 +815,7 @@ ${ctaInline("Make yours now — it's free", "Line items, GST split and amount-in
     cluster: "client-workflow",
     region: "IN",
     title: "\u201CFake Quotation\u201D: When a Sample Quote Is Fine — and When It's Fraud",
-    metaTitle: "Fake Quotation vs Sample Quotation — What's Legal (India)",
+    metaTitle: "Fake Quotation vs Sample Quotation: What's Legal",
     description:
       "Need a fake or sample quotation? What's legal in India (samples, mock-ups, practice documents), what counts as fraud, and how to spot a fake quote.",
     date: "2026-08-13",
@@ -891,7 +892,7 @@ ${ctaInline("Need the real thing?", "Make a genuine, professional quotation in f
     updated: "2026-09-26",
     cluster: "business",
     title: "What Is Deal Management Software? A Plain-English Guide",
-    metaTitle: "What Is Deal Management Software? (Plain-English Guide)",
+    metaTitle: "What Is Deal Management Software? A Plain Guide",
     description:
       "What is deal management software? It runs a client deal after the yes: quotation, agreement, invoice and payment on one thread. How it differs from a CRM.",
     date: "2026-08-17",
@@ -1045,7 +1046,7 @@ ${ctaInline("Replace the template first — it's free", "The free quotation make
     cluster: "business",
     region: "IN",
     title: "Best Quotation Software for Small Businesses in India: A Buyer's Guide",
-    metaTitle: "Best Quotation Software for Small Businesses in India (2026)",
+    metaTitle: "Best Quotation Software for Small Businesses in India",
     description:
       "Best quotation software in India for small businesses: a 7-point checklist (GST, numbering, PDF quality), plus Zoho, Refrens, Vyapar and DealInSec.",
     date: "2026-08-17",
@@ -1192,7 +1193,7 @@ ${ctaInline("Send one document that does both", "Itemised scope with notes, term
     updated: "2026-09-26",
     cluster: "client-workflow",
     title: "How to Manage a Deal From Quotation to Invoice (Without Dropping It)",
-    metaTitle: "Manage a Deal From Quotation to Invoice — Step by Step",
+    metaTitle: "Manage a Deal From Quotation to Invoice: Step by Step",
     description:
       "How to manage a deal from quotation to invoice: the six steps, the three points where freelance deals get dropped, and how to run it by hand or in software.",
     date: "2026-08-17",
@@ -1257,7 +1258,7 @@ ${ctaInline("Run the thread automatically", "DealInSec generates each document f
     cluster: "getting-paid",
     region: "IN",
     title: "The MSME 45-Day Payment Rule and Samadhaan: How Delayed-Payment Claims Work",
-    metaTitle: "MSME 45-Day Payment Rule & Samadhaan: A Practical Guide",
+    metaTitle: "MSME 45-Day Payment Rule & Samadhaan: Practical Guide",
     description: "The MSME 45-day payment rule for Indian freelancers: compound interest on late payments, and how to file on MSME Samadhaan with the right documents.",
     date: "2026-08-27",
     readMins: 7,
@@ -1825,9 +1826,9 @@ ${ctaInline("Invoices drawn from the agreement", "In DealInSec the invoice comes
     cluster: "getting-paid",
     related: ["50-percent-advance-payment-terms", "freelance-invoice-guide", "advance-payment-terms", "freelance-contract-terms", "how-to-follow-up-on-unpaid-invoice"],
     title: "Freelance Payment Terms: What to Include in Your Client Agreement",
-    metaTitle: "Freelance Payment Terms: What to Put in Your Agreement",
+    metaTitle: "Freelance Payment Terms: What to Put in an Agreement",
     description:
-      "Freelance payment terms explained: deposits, milestones, due dates, late fees, currency and payment methods — with sample clauses you can adapt. Not legal advice.",
+      "Freelance payment terms explained: deposits, milestones, due dates, late fees, currency and payment methods, with sample clauses to adapt. Not legal advice.",
     date: "2026-09-26",
     readMins: 9,
     excerpt: "Deposits, milestones, due dates, late fees and currency: what to put in your freelance payment terms, with sample clauses to adapt.",
@@ -2001,7 +2002,7 @@ ${ctaInline("Catch it before you send", "DealInSec's Protection Check reads your
     title: "Freelance Contract Terms: 10 Clauses That Protect You",
     metaTitle: "Freelance Contract Terms: 10 Clauses That Protect You",
     description:
-      "The freelance contract terms that matter most — scope, payment, revisions, cancellation, ownership, confidentiality and more — explained plainly. Not legal advice.",
+      "The freelance contract terms that matter most: scope, payment, revisions, cancellation, ownership and confidentiality, explained plainly. Not legal advice.",
     date: "2026-09-26",
     readMins: 8,
     excerpt: "Ten clauses every freelance contract should cover, in plain English, with what each one protects and where to get a template.",
@@ -2333,7 +2334,7 @@ __CTA__`.replace(
     region: "IN",
     related: ["how-to-research-a-company-before-outreach", "how-to-find-clients-as-a-freelancer-in-india", "find-international-clients-from-india"],
     title: "How to Write a Personalized Cold Email That Gets Replies",
-    metaTitle: "How to Write a Personalized Cold Email (With Examples)",
+    metaTitle: "How to Write a Personalized Cold Email (+ Examples)",
     description:
       "How to write a personalized cold email that gets replies: one observed fact, one link to your service and a small ask, with examples and mistakes to avoid.",
     date: "2026-11-12",
@@ -2471,7 +2472,7 @@ __CTA__
     region: "IN",
     related: ["how-to-find-clients-as-a-freelancer-in-india", "find-international-clients-from-india", "how-to-find-web-development-clients"],
     title: "Best Freelancing Sites in India (2026) — and What None of Them Give You",
-    metaTitle: "Best Freelancing Sites in India (2026): Honest Comparison",
+    metaTitle: "Best Freelancing Sites in India (2026), Compared",
     description:
       "Best freelancing sites in India for 2026: Upwork, Fiverr, Freelancer, Truelancer and Toptal compared, who each suits, and why to build your own pipeline too.",
     date: "2026-11-16",
@@ -3801,7 +3802,7 @@ function listingPage(o: { cluster?: Cluster; page: number }): string {
   const body = `${top}<div class="wrap bl-wide"><div class="bl-layout">${main}${side}</div></div>`;
   const path = pagePath(base, o.page);
   const title = o.cluster
-    ? `${label}: Guides for Freelancers${o.page > 1 ? ` (Page ${o.page})` : ""} | DealInSec Blog`
+    ? fitTitle(`${label}: Guides for Freelancers${o.page > 1 ? ` (Page ${o.page})` : ""} | DealInSec Blog`, `${label}: Guides${o.page > 1 ? ` (Page ${o.page})` : ""} | DealInSec`)
     : o.page > 1
       ? `Blog, Page ${o.page}: Guides for Freelancers | DealInSec`
       : "Blog: Find Clients, Quotations & Getting Paid | DealInSec";
@@ -3958,7 +3959,7 @@ ${side}
 
   return shell({
     intent,
-    title: `${p.metaTitle} | DealInSec Blog`,
+    title: fitTitle(`${p.metaTitle} | DealInSec Blog`, `${p.metaTitle} | DealInSec`),
     description: p.description,
     canonicalPath: `/blog/${p.slug}`,
     jsonLd,

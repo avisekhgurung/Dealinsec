@@ -279,7 +279,7 @@ ${NOTE}`.replace("__CTA__", cta),
       region: "IN",
       related: ["find-international-clients-from-india", "gta-6-launch-facts-lessons-for-freelancers", "how-to-find-clients-as-a-freelancer-in-india"],
       title: "Part of GTA 6 Was Built in Bengaluru: What Rockstar India Means for Indian Freelancers",
-      metaTitle: "Rockstar India and GTA 6: Lessons for Indian Freelancers",
+      metaTitle: "Rockstar India and GTA 6: Lessons for Freelancers",
       description:
         "Rockstar India in Bengaluru is reported to be one of the largest teams behind GTA 6. What's confirmed, what's only reported, and what it means for you.",
       date: D,

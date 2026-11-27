@@ -535,14 +535,15 @@ export function contractSignedEmail(args: {
   contractId: number;
   locale?: LocaleFields | null;
 }): { subject: string; html: string } {
+  const client = escHtml(args.brandName);
   const subject = `Agreement created — ${args.brandName}`;
   const html = layout({
-    preview: `Your agreement with ${args.brandName} is ready to send for signature.`,
+    preview: `Your agreement with ${client} is ready to send for signature.`,
     bodyHtml: `
       ${heading("Agreement created ✍️")}
-      ${para(`Your agreement with <strong>${args.brandName}</strong> has been created and signed by you. It's a draft until your client signs it.`)}
+      ${para(`Your agreement with <strong>${client}</strong> has been created and signed by you. It's a draft until your client signs it.`)}
       ${infoCard(
-        infoRow("Client / Brand", args.brandName) +
+        infoRow("Client", client) +
         infoRow("Contract value", money(args.contractValueMinor, args.locale)),
       )}
       ${button("View agreement", `${appUrl()}/contracts/${args.contractId}`)}

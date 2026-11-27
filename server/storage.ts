@@ -477,6 +477,32 @@ export class DatabaseStorage implements IStorage {
     return formatInvoiceNumber(series, period, row.lastNo);
   }
 
+  /**
+   * A quotation number of the workspace's own, like its invoices: QUO-2627-0001 (28 Nov 2026 audit: the number was
+   * the database id, so a new account's first quote read "QUO-0035" and showed how many quotes exist site-wide).
+   * Same series and period as the invoices; its counter row lives in invoice_counters under a "Q"-prefixed key, which
+   * resolveInvoiceSeries ignores (seriesModeOfCounterKey → null), so invoice numbering is untouched. The legacy
+   * QUO-0035 shape has one segment fewer, so the two can never coincide.
+   */
+  async generateOrgQuoteNumber(orgId: string | null | undefined): Promise<string | null> {
+    if (!orgId) return null;
+    const [org, counters] = await Promise.all([
+      this.getOrganization(orgId),
+      db.select({ key: invoiceCounters.fy }).from(invoiceCounters).where(eq(invoiceCounters.organizationId, orgId)),
+    ]);
+    const series = resolveInvoiceSeries(org, counters.map((c) => c.key));
+    const period = invoiceSeriesPeriod(series, new Date());
+    const [row] = await db
+      .insert(invoiceCounters)
+      .values({ organizationId: orgId, fy: `Q${period.counterKey}`, lastNo: 1 })
+      .onConflictDoUpdate({
+        target: [invoiceCounters.organizationId, invoiceCounters.fy],
+        set: { lastNo: sql`${invoiceCounters.lastNo} + 1` },
+      })
+      .returning();
+    return formatInvoiceNumber({ ...series, prefix: "QUO" }, period, row.lastNo);
+  }
+
   async generateBrandInvoiceNumber(): Promise<string> {
     this.invoiceCounter++;
     return `BINV-${Date.now()}-${this.invoiceCounter}`;

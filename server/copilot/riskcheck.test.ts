@@ -293,9 +293,9 @@ describe("the quick New deal's plain-words terms (shared/deal-templates.ts)", ()
   };
 
   it.each(DEAL_TEMPLATES.filter((t) => t.notIncluded.trim() && t.advancePercent > 0).map((t) => [t.id, t] as const))(
-    "%s: only the acceptance step is left to suggest", (_id, t) => {
-      expect(ids(quickDeal(t))).toEqual(["no_acceptance"]);
-      expect(ids(quickDeal(t, { totalMinor: undefined, currency: undefined }))).toEqual(["no_acceptance"]);
+    "%s: nothing is left to suggest (the acceptance line came 28 Nov 2026)", (_id, t) => {
+      expect(ids(quickDeal(t))).toEqual([]);
+      expect(ids(quickDeal(t, { totalMinor: undefined, currency: undefined }))).toEqual([]);
     });
 
   it("'Changes are not included' is a revision limit too", () => {
@@ -303,7 +303,7 @@ describe("the quick New deal's plain-words terms (shared/deal-templates.ts)", ()
   });
 
   it("a 'No advance' deal is told it has no advance, and nothing else new", () => {
-    expect(ids(quickDeal(DEAL_TEMPLATES[0], { advancePercent: 0 })).sort()).toEqual(["no_acceptance", "no_advance"]);
+    expect(ids(quickDeal(DEAL_TEMPLATES[0], { advancePercent: 0 })).sort()).toEqual(["no_advance"]);
   });
 
   it("still raises a gap the person really left: nothing excluded", () => {

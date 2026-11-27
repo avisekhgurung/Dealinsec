@@ -21,7 +21,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { PlatformIcon } from "@/components/platform-icon";
 import { BottomNav } from "@/components/bottom-nav";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, FileText, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, FileText, Pencil, Lock } from "lucide-react";
 import { frequencyOptions, STANDARD_TERMS } from "@shared/schema-values";
 import type { Deal, Deliverable } from "@shared/schema";
 import {
@@ -95,6 +95,11 @@ export default function EditDealPage() {
 
   const { data: brands = [] } = useQuery<BrandOption[]>({
     queryKey: ["/api/brands"],
+  });
+
+  // Signed or paid: nothing here can change any more (shared/deal-link.ts dealEditable); say so before any typing.
+  const { data: linkState } = useQuery<{ signedAt?: string | null; advanceReceivedAt?: string | null }>({
+    queryKey: [`/api/deals/${params.id}/deal-link`],
   });
 
   const form = useForm<FormData>({
@@ -240,12 +245,17 @@ export default function EditDealPage() {
       });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (saved: { quoteChanged?: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/deals", params.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/deal-links"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/copilot/deal-intel/${params.id}`] });
       toast({
         title: "Deal updated",
-        description: "Your changes are saved.",
+        // The link the client already has shows the change (server/services/sharing.ts refreshDealDocumentsAfterEdit).
+        description: saved?.quoteChanged
+          ? "Your client's link now shows the changes. If they had accepted the quote, they will accept it again."
+          : "Your changes are saved.",
       });
       setLocation(`/deals/${params.id}`);
     },
@@ -258,7 +268,7 @@ export default function EditDealPage() {
       }
       toast({
         title: "Couldn't save your changes",
-        description: err instanceof MoneyCurrencyPendingError ? err.message : "Nothing was saved. Please try again.",
+        description: err instanceof MoneyCurrencyPendingError ? err.message : parsed.error || "Nothing was saved. Please try again.",
         variant: "destructive",
       });
     },
@@ -315,6 +325,22 @@ export default function EditDealPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (deal && (linkState?.signedAt || deal.advanceReceivedAt || deal.status === "Completed")) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="max-w-sm text-center space-y-3" data-testid="edit-deal-locked">
+          <Lock className="w-6 h-6 mx-auto text-muted-foreground" />
+          <p className="text-sm">
+            {linkState?.signedAt
+              ? "Your client has already signed this deal, so it can't be changed. Make a new deal for new work."
+              : deal.advanceReceivedAt ? "This deal already has an invoice, so it can't be changed." : "This deal is finished, so it can't be changed."}
+          </p>
+          <Button variant="outline" onClick={() => setLocation(`/deals/${params.id}`)}>Back to the deal</Button>
+        </div>
       </div>
     );
   }

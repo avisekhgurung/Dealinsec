@@ -33,7 +33,9 @@ import { issuingContext, issuedCurrency, documentLocaleFor } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { sendEmail, advanceClaimedEmail, clientInvoiceEmail, appUrl } from "./emails";
 import { isoDateInZone } from "@shared/invoice-numbering";
-import { BALANCE_DUE_DAYS } from "@shared/deal-templates";
+import { BALANCE_DUE_DAYS, refreshMoneyTerms } from "@shared/deal-templates";
+import { upiPayeeName } from "@shared/issuer-name";
+import { clientIp } from "./client-ip";
 
 const inOrg = (r: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }) =>
   !!r && (r.organizationId ? r.organizationId === user.organizationId : r.userId === user.id);
@@ -52,12 +54,6 @@ function takeQuota(ip: string): boolean {
   if (hit.n >= PER_IP_PER_DAY) return false;
   hit.n++;
   return true;
-}
-function clientIp(req: any): string {
-  const cf = req.headers["cf-connecting-ip"];
-  if (cf) return String(cf).trim();
-  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-  return (xff.length ? xff[xff.length - 1] : req.ip || "unknown").trim() || "unknown";
 }
 
 export interface PaymentDetails { upiId: string | null; payeeName: string | null; paymentLink: string | null }
@@ -80,10 +76,11 @@ export async function oneLinkFlow(quote: { dealId: number; acceptedAt: Date | nu
   if (signed && snap.advanceMinor) {
     const org = deal.organizationId ? await storage.getOrganization(deal.organizationId) : undefined;
     const d = paymentDetailsOf(org);
-    const payeeName = d.payeeName || snap.issuerName;
+    // Never an email address as the UPI payee (28 Nov 2026 audit); upiPayUri then names the UPI ID itself.
+    const payeeName = upiPayeeName(d.payeeName, snap.issuerName);
     pay = {
       upiId: snap.currency === "INR" ? d.upiId : null,
-      payeeName,
+      payeeName: payeeName ?? d.upiId ?? snap.issuerName,
       upiUri: upiPayUri({ upiId: d.upiId, payeeName, amountMinor: snap.advanceMinor, currency: snap.currency, note: `Advance ${snap.quoteNumber}` }),
       paymentLink: d.paymentLink,
       paymentHost: d.paymentLink ? paymentLinkHost(d.paymentLink) : null,
@@ -112,7 +109,8 @@ export async function clientInvoicesFor(deal: Deal): Promise<ClientInvoice[]> {
     .sort((a, b) => (a.invoiceType === "final" ? 1 : 0) - (b.invoiceType === "final" ? 1 : 0));
   if (!rows.length) return [];
   const owner = await storage.getUser(deal.userId);
-  return rows.map((r) => toClientInvoice(r, deal, owner));
+  const org = deal.organizationId ? await storage.getOrganization(deal.organizationId) : undefined;
+  return rows.map((r) => toClientInvoice(r, deal, owner, org?.name));
 }
 
 /** Email the client a link to one of their invoices (the paid advance or full invoice, or the balance invoice), when
@@ -183,12 +181,12 @@ async function documentLocaleForDeal(deal: Deal) {
 /** The paid invoice for a signed deal's advance (or the full invoice on a 100% deal), the same split as
  *  POST /api/deals/:id/split-invoices. Reuses an existing one instead of minting a second. The balance invoice is
  *  NOT made here: see ensureBalanceInvoice. */
-async function ensureAdvanceInvoices(user: User, deal: Deal): Promise<BrandInvoice | null> {
+async function ensureAdvanceInvoices(user: User, deal: Deal): Promise<{ invoice: BrandInvoice; created: boolean } | null> {
   const pct = deal.advancePercent ?? 0;
   if (pct <= 0) return null;
   const existing = (await storage.getBrandInvoicesByDealId(deal.id)).filter((i) => inOrg(i, user));
   const already = existing.find((i) => i.invoiceType === (pct >= 100 ? "full" : "advance"));
-  if (already) return already;
+  if (already) return { invoice: already, created: false };
   if (!memberCan(user, "invoices.create")) return null;
   const eligible = await invoiceAgreementFor(user, deal.id, undefined);
   if (!eligible.ok) return null;
@@ -212,12 +210,31 @@ async function ensureAdvanceInvoices(user: User, deal: Deal): Promise<BrandInvoi
   if (pct >= 100) {
     const full = await storage.createBrandInvoice({ ...base, invoiceNumber: await storage.generateOrgInvoiceNumber(user.organizationId), dealAmountMinor: deal.dealAmountMinor, invoiceType: "full" } as any);
     logOrgActivity(user, "created", "invoice", full.id, `Invoice for: ${deal.brandName} (paid in advance)`);
-    return full;
+    return { invoice: full, created: true };
   }
   const { advanceMinor } = splitMinor(deal.dealAmountMinor, pct, settings.currency);
   const advance = await storage.createBrandInvoice({ ...base, invoiceNumber: await storage.generateOrgInvoiceNumber(user.organizationId), dealAmountMinor: advanceMinor, invoiceType: "advance", splitPercentage: pct } as any);
   logOrgActivity(user, "created", "invoice", advance.id, `Advance invoice for: ${deal.brandName}`);
-  return advance;
+  return { invoice: advance, created: true };
+}
+
+/**
+ * One at a time per deal: two quick taps (or two devices) on "Advance received" or "Work delivered" each read "no
+ * invoice yet" and both made one (28 Nov 2026 audit). Every invoice-making step of this flow runs through here.
+ * In-process, which holds because production runs ONE Node process (script/deploy.sh, systemd); a second process
+ * would need a database lock instead.
+ */
+const dealLocks = new Map<number, Promise<unknown>>();
+async function oneAtATime<T>(dealId: number, fn: () => Promise<T>): Promise<T> {
+  const prev = dealLocks.get(dealId) ?? Promise.resolve();
+  const run = prev.catch(() => undefined).then(fn);
+  const tail = run.catch(() => undefined);
+  dealLocks.set(dealId, tail);
+  try {
+    return await run;
+  } finally {
+    if (dealLocks.get(dealId) === tail) dealLocks.delete(dealId);
+  }
 }
 
 /**
@@ -369,6 +386,12 @@ export function registerDealLinkRoutes(app: Express) {
         updates.clientPhone = phone;
       }
       const fresh = req.body?.fresh === true;
+      if (updates.advancePercent !== undefined && updates.advancePercent !== (deal.advancePercent ?? 0)) {
+        // The ready payment lines name the advance: rewrite them for the new one (shared/deal-templates.ts).
+        const loc = await documentLocaleFor(user);
+        const terms = refreshMoneyTerms(deal.customTerms, { totalMinor: deal.dealAmountMinor, advancePercent: deal.advancePercent ?? 0 }, { totalMinor: deal.dealAmountMinor, advancePercent: updates.advancePercent ?? 0 }, loc);
+        if (terms !== deal.customTerms) updates.customTerms = terms ?? null;
+      }
       if (Object.keys(updates).length) deal = (await storage.updateDeal(deal.id, updates)) ?? deal;
 
       // 1. The quotation record.
@@ -381,7 +404,7 @@ export function registerDealLinkRoutes(app: Express) {
       // 2. The agreement, made from the deal (the same builder the assistant uses: one rule for both).
       let contract = await storage.getContractByDealId(deal.id);
       if (!contract) {
-        const made = await executeCreateAgreement({ dealId: deal.id }, user);
+        const made = await executeCreateAgreement({ dealId: deal.id }, user, { viaLink: true });
         if (!made.ok) return res.status(409).json({ error: made.message });
         contract = await storage.getContractByDealId(deal.id);
         if (!contract) return res.status(500).json({ error: "Couldn't create the agreement." });
@@ -410,7 +433,7 @@ export function registerDealLinkRoutes(app: Express) {
   });
 
   /** The freelancer confirms the advance reached their own account. Marks the advance invoice paid (making the
-   *  advance + balance pair if it doesn't exist yet). Idempotent. */
+   *  advance (or full) invoice if it doesn't exist yet). Idempotent. */
   app.post("/api/deals/:id/advance-received", isAuthenticated, async (req: any, res) => {
     try {
       const user: User = req.user;
@@ -422,16 +445,22 @@ export function registerDealLinkRoutes(app: Express) {
       // the invoice and its email then never came). The invoice is made first; "received" is saved only once it exists.
       const contract = await storage.getContractByDealId(deal.id);
       if (!contract?.signedByBrand) return res.status(409).json({ error: "Your client hasn't signed yet. Confirm the advance after they sign." });
-      const invoice = await ensureAdvanceInvoices(user, deal);
-      if (!invoice) return res.status(409).json({ error: "The invoice couldn't be made, so nothing was saved. Check that your role can create invoices, and that the agreement's currency matches yours." });
-      if (!deal.advanceReceivedAt) await storage.updateDeal(deal.id, { advanceReceivedAt: new Date() } as Partial<Deal>);
-      if (invoice.status !== "Paid") await setInvoicePaymentStatus(user, invoice.id, "Paid");
-      if (deal.status === "Pending") await storage.updateDeal(deal.id, { status: "Active" });
+      const made = await oneAtATime(deal.id, async () => {
+        const fresh = (await storage.getDeal(deal.id)) ?? deal;
+        const got = await ensureAdvanceInvoices(user, fresh);
+        if (!got) return null;
+        if (!fresh.advanceReceivedAt) await storage.updateDeal(deal.id, { advanceReceivedAt: new Date() } as Partial<Deal>);
+        if (got.invoice.status !== "Paid") await setInvoicePaymentStatus(user, got.invoice.id, "Paid");
+        if (fresh.status === "Pending") await storage.updateDeal(deal.id, { status: "Active" });
+        return got;
+      });
+      if (!made) return res.status(409).json({ error: "The invoice couldn't be made, so nothing was saved. Check that your role can create invoices, and that the agreement's currency matches yours." });
       logOrgActivity(user, "recorded", "advance", deal.id, `Advance received for: ${deal.dealTitle || deal.brandName}`);
       // The client gets their invoice without anyone sending it: it is on their link from now on, and it is emailed
-      // to them when they gave an email while signing. Once only (a second tap or an undo/redo sends nothing new).
-      if (!deal.advanceReceivedAt) void emailClientInvoice(deal.id);
-      res.json({ ...(await linkStatus((await storage.getDeal(deal.id)) ?? deal)), invoiceId: invoice.id });
+      // to them when they gave an email while signing. Once only: when the invoice is first made, so a second tap or
+      // an undo and redo sends nothing new (the invoice is kept by undo).
+      if (made.created) void emailClientInvoice(deal.id);
+      res.json({ ...(await linkStatus((await storage.getDeal(deal.id)) ?? deal)), invoiceId: made.invoice.id });
     } catch (err) {
       console.error("[deal-link] advance received error:", err);
       res.status(500).json({ error: "Couldn't record the advance. Please try again." });
@@ -463,7 +492,7 @@ export function registerDealLinkRoutes(app: Express) {
       const user: User = req.user;
       const deal = await storage.getDeal(parseInt(req.params.id));
       if (!deal || !inOrg(deal, user)) return res.status(404).json({ error: "Deal not found" });
-      const made = await ensureBalanceInvoice(user, deal);
+      const made = await oneAtATime(deal.id, async () => ensureBalanceInvoice(user, (await storage.getDeal(deal.id)) ?? deal));
       if (!made.ok) return res.status(made.status).json({ error: made.error });
       if (made.created) void emailClientInvoice(deal.id, "balance");
       res.json(await linkStatus(deal));

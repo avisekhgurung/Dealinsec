@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { DealLinkPanel } from "@/components/deal-link/deal-link-panel";
-import { linkStageOf } from "@shared/deal-link";
+import { linkStageOf, dealEditable } from "@shared/deal-link";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams, Link } from "wouter";
 import { ProtectionFindings, type Finding } from "@/components/protection-findings";
@@ -180,6 +181,8 @@ export default function DealDetailsPage() {
   // An uploaded proof file alone was the old test, which missed online signatures.
   const isSigned = isAgreementSigned(contract);
   const hasInvoice = dealBrandInvoices.length > 0;
+  // Until the client signs (shared/deal-link.ts): making the link no longer locks the deal.
+  const editable = !!deal && dealEditable(deal, contract, hasInvoice);
   const hasQuote = !!quote && quote.status === "draft";
   // A live one link already walks the deal through quote → sign → advance (DealLinkPanel), so the older manual
   // Workflow card would be a second, competing tracker. Shown only when there is no live link.
@@ -266,7 +269,7 @@ export default function DealDetailsPage() {
   return (
     <div className="min-h-screen bg-background pb-20">
       {header(
-        deal.status === "Pending" && (
+        editable && (
           <Button variant="outline" size="icon" aria-label="Edit deal" onClick={() => setLocation(`/deals/${deal.id}/edit`)} data-testid="button-edit-deal">
             <Pencil className="w-4 h-4" />
           </Button>
@@ -809,7 +812,8 @@ export default function DealDetailsPage() {
                           <Pencil className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                         </span>
                         <span className="text-muted-foreground leading-relaxed">
-                          {t} <span className="text-[10px] uppercase tracking-wide text-amber-600/80 dark:text-amber-400/80 font-semibold ml-1">custom</span>
+                          {/* No "custom" tag: on a one-link deal these ARE the ready terms (28 Nov 2026 audit). */}
+                          {t}{!CLIENT_FINDER_HIDDEN && <span className="text-[10px] uppercase tracking-wide text-amber-600/80 dark:text-amber-400/80 font-semibold ml-1">custom</span>}
                         </span>
                       </li>
                     ))}
@@ -830,7 +834,7 @@ export default function DealDetailsPage() {
           </h3>
           <Card className="rounded-3xl border bg-card shadow-sm">
             <CardContent className="p-3 grid grid-cols-2 gap-2">
-              {deal.status === "Pending" && (
+              {editable && (
                 <Link href={`/deals/${deal.id}/edit`} className="col-span-1">
                   <Button variant="outline" className="w-full h-10 justify-start font-semibold text-sm" data-testid="qa-edit-deal">
                     <Pencil className="w-4 h-4 mr-2 text-muted-foreground" /> Edit deal
@@ -891,6 +895,9 @@ interface DealIntel {
     gaps: number;
   };
   dealStatus?: string;
+  /** Until the client signs (shared/deal-link.ts dealEditable). */
+  editable?: boolean;
+  signed?: boolean;
 }
 
 /** One cached read shared by the header's suggestion and the rail's cards. */
@@ -990,7 +997,7 @@ function DealIntelCards({ dealId, existingTerms }: { dealId: number; existingTer
 
   if (!data) return null;
   const { health, nextAction, protection } = data;
-  const canEdit = data.dealStatus === "Pending";
+  const canEdit = data.editable ?? data.dealStatus === "Pending";
   const scoreCls = health.score >= 80 ? "text-emerald-600 dark:text-emerald-400" : health.score >= 55 ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400";
   const ringCls = health.score >= 80 ? "border-emerald-500/50" : health.score >= 55 ? "border-amber-500/50" : "border-rose-500/50";
   return (
@@ -1036,7 +1043,8 @@ function DealIntelCards({ dealId, existingTerms }: { dealId: number; existingTer
                 passes={protection.passes}
                 // "Fix these" opens the existing suggest → review → add flow, so
                 // nothing is written to the deal without being read first.
-                onFix={suggested === null && protection.gaps > 0 ? () => { trackEvent("protection_issue_opened", { action: "fix", surface: "deal_page" }); suggest.mutate(); } : undefined}
+                signed={!!data.signed}
+                onFix={canEdit && suggested === null && protection.gaps > 0 ? () => { trackEvent("protection_issue_opened", { action: "fix", surface: "deal_page" }); suggest.mutate(); } : undefined}
                 fixing={suggest.isPending}
                 onContinue={nextAction ? () => setLocation(nextAction.route) : undefined}
               />
@@ -1055,7 +1063,7 @@ function DealIntelCards({ dealId, existingTerms }: { dealId: number; existingTer
                       </Button>
                     )}
                   </div>
-                  {!canEdit && <p className="text-[10px] text-muted-foreground mt-1.5">Only pending deals can be edited. Copy these terms to use them later.</p>}
+                  {!canEdit && <p className="text-[10px] text-muted-foreground mt-1.5">This deal is signed, so it can't be changed. Copy these terms to use them next time.</p>}
                 </div>
               )}
             </CardContent>

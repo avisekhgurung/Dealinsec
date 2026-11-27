@@ -14,9 +14,9 @@
 import { renderToolPage, esc, SITE_ORIGIN } from "./layout";
 
 const PATH = "/tools/quotation-templates";
-const TITLE = "Free Quotation Templates for Freelancers — Word & Excel | DealInSec";
+const TITLE = "Free Quotation Templates for Freelancers: Word, Excel | DealInSec";
 const DESC =
-  "Download free quotation templates for freelancers: a simple service quotation, a GST quotation (India) and a freelancer one-pager in Word, plus an Excel format with auto-totals. No sign-up — or edit online in any currency and export a PDF.";
+  "Free quotation templates for freelancers: service, GST (India) and one-page quotations in Word, plus Excel with auto-totals. Or edit online and export a PDF.";
 
 interface Tpl {
   key: string;

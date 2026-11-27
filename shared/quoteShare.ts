@@ -64,6 +64,8 @@ export function buildQuoteShareSnapshot(args: {
   now?: Date;
   /** Set by the one-link flow only. */
   oneLink?: boolean;
+  /** The workspace's own number (storage.generateOrgQuoteNumber); the old id-based number when absent. */
+  quoteNumber?: string;
 }): QuoteShareSnapshot {
   const { issuerName, deal, quoteId, version, settings } = args;
   const now = args.now ?? new Date();
@@ -87,7 +89,7 @@ export function buildQuoteShareSnapshot(args: {
     currency: settings.currency,
     amountLabel: formatMoney(deal.dealAmountMinor, settings.currency, settings.locale),
     terms: [...standardLabels, ...customLines],
-    quoteNumber: `QUO-${String(quoteId).padStart(4, "0")}`,
+    quoteNumber: args.quoteNumber || `QUO-${String(quoteId).padStart(4, "0")}`,
     version,
     validUntil: formatDate(validUntil, settings.locale, { day: "numeric", month: "long", year: "numeric" }),
     validUntilIso: validUntil.toISOString(),

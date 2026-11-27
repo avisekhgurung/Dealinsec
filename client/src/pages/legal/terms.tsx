@@ -16,7 +16,7 @@ export default function TermsOfService() {
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "26 November 2026" : "22 November 2026"}</p>
+        <p className="text-muted-foreground text-xs">Last updated: {CLIENT_FINDER_HIDDEN ? "28 November 2026" : "22 November 2026"}</p>
 
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -84,12 +84,23 @@ export default function TermsOfService() {
             legal enforceability, adequacy or tax treatment of any document you generate. Have
             important agreements reviewed by a qualified professional.
           </li>
+          {CLIENT_FINDER_HIDDEN ? (
+          <li>
+            <strong>What our e-signature is.</strong> Signing an agreement in DealInSec is an
+            <em>electronic acceptance recorded with an audit record</em>. For you, we store the signature saved in
+            your Settings when you sign. For your client, who signs on your link without an account, we store the
+            name and email they give, the signature they type or draw, the time, their IP address and a
+            fingerprint (hash) of the agreement they signed. Acceptance may also be recorded by uploading a
+            signed copy.
+          </li>
+          ) : (
           <li>
             <strong>What our e-signature is.</strong> Marking an agreement as signed in DealInSec is an
             <em>electronic acceptance recorded with an audit record</em>: we store who accepted it, when,
             and the signature image held on that person's profile at that moment. Recipient acceptance
             may also be recorded by uploading a signed copy.
           </li>
+          )}
           <li>
             <strong>What it is not.</strong> It is <em>not</em> a Digital Signature Certificate issued by a
             Certifying Authority under Section 3 of the Information Technology Act, 2000, and it is not an
@@ -157,7 +168,7 @@ export default function TermsOfService() {
         <ul>
           <li><strong>DealInSec is free</strong>, with no card needed, in every country. There is no free trial and no paid plan on sale.</li>
           <li>If we offer a paid plan or pack in future, its price and what it includes will be shown before you pay. Payments to DealInSec are processed by Razorpay, are one-time payments for a fixed term, never auto-renew, and are listed in Indian Rupees (INR) inclusive of applicable taxes.</li>
-          <li>A plan or pack bought earlier keeps what it included until its paid term ends. Plans and credits are non-transferable and tied to your account.</li>
+          <li>A plan bought earlier keeps what it included until its paid term ends. It is non-transferable and tied to your account.</li>
         </ul>
         </>) : (<>
         <h2>7. Plans, Credits &amp; Payments</h2>
@@ -182,7 +193,7 @@ export default function TermsOfService() {
           <li>Not impersonate any person or entity or misrepresent your affiliation.</li>
           <li>Not upload harmful, offensive, or illegal content.</li>
           <li>Not attempt to reverse-engineer, hack, or disrupt the Platform.</li>
-          <li>Ensure that all deal information, brand details, and financial data you enter are accurate.</li>
+          <li>Ensure that all deal information, {CLIENT_FINDER_HIDDEN ? "client details, payment details (such as your UPI ID)" : "brand details"}, and financial data you enter are accurate.</li>
         </ul>
 
         <h2>9. Intellectual Property</h2>
@@ -198,7 +209,7 @@ export default function TermsOfService() {
           <li>The Platform is provided on an "as-is" and "as-available" basis.</li>
           <li>We do not guarantee uninterrupted or error-free service.</li>
           <li>
-            DealInSec is not a party to any agreement between you and brands. We provide
+            DealInSec is not a party to any agreement between you and {CLIENT_FINDER_HIDDEN ? "your clients" : "brands"}. We provide
             tools to generate documents but do not guarantee their legal enforceability.
           </li>
           <li>
@@ -214,7 +225,7 @@ export default function TermsOfService() {
             We may suspend or terminate your account if you violate these Terms, engage in
             fraudulent activity, or if required by law.
           </li>
-          <li>Upon termination, any remaining plan term or unused credits are forfeited and non-refundable.</li>
+          <li>{CLIENT_FINDER_HIDDEN ? "Upon termination, any remaining term of a plan bought earlier is forfeited and non-refundable." : "Upon termination, any remaining plan term or unused credits are forfeited and non-refundable."}</li>
         </ul>
 
         <h2>12. Dispute Resolution</h2>
