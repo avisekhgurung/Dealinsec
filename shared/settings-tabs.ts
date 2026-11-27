@@ -54,9 +54,10 @@ const isTab = (v: string): v is SettingsTab => (SETTINGS_TABS as readonly string
  * with more than one person (alone, it only lists your own clicks). Email (own-mailbox sending) is only used by
  * client finding, so it hides while that is switched off (shared/flags.ts CLIENT_FINDER_HIDDEN).
  */
-export function visibleSettingsTabs(p: { canViewActivity: boolean; showEmail?: boolean; hasTeam?: boolean }): SettingsTab[] {
+export function visibleSettingsTabs(p: { canViewActivity: boolean; showEmail?: boolean; hasTeam?: boolean; showPlan?: boolean }): SettingsTab[] {
   return SETTINGS_TABS.filter((t) =>
-    (t !== "activity" || (p.canViewActivity && p.hasTeam !== false)) && (t !== "email" || p.showEmail !== false));
+    (t !== "activity" || (p.canViewActivity && p.hasTeam !== false)) && (t !== "email" || p.showEmail !== false)
+    && (t !== "subscription" || p.showPlan !== false));
 }
 
 /** A ?tab value (or alias) as a tab key, or null when it names none. */

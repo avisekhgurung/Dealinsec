@@ -98,7 +98,8 @@ export function buildQuoteShareSnapshot(args: {
           advancePercent: advance.percent,
           advanceMinor: advance.advanceMinor,
           advanceLabel: formatMoney(advance.advanceMinor, settings.currency, settings.locale),
-          balanceLabel: formatMoney(advance.balanceMinor, settings.currency, settings.locale),
+          // No balance line on a Full payment deal ("Balance ₹0" told the client about a balance that doesn't exist).
+          ...(advance.balanceMinor > 0 ? { balanceLabel: formatMoney(advance.balanceMinor, settings.currency, settings.locale) } : {}),
         }
       : {}),
   };

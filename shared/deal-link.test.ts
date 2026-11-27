@@ -179,3 +179,12 @@ describe("the payment reference with 'I have paid'", () => {
     expect(paidWhatsappMessage({ advanceLabel: "₹6,000", dealTitle: "Logo" })).not.toContain("transaction");
   });
 });
+
+describe("addDaysIsoDate: the balance invoice's due date", () => {
+  it("adds whole days across month and year ends", async () => {
+    const { addDaysIsoDate } = await import("./deal-link");
+    expect(addDaysIsoDate("2026-11-27", 7)).toBe("2026-12-04");
+    expect(addDaysIsoDate("2026-12-28", 7)).toBe("2027-01-04");
+    expect(addDaysIsoDate("2028-02-25", 7)).toBe("2028-03-03");
+  });
+});

@@ -163,7 +163,7 @@ interface FeatureRow {
 /** "—" = not listed on the vendor's pricing page on the review date. */
 const FEATURES: FeatureRow[] = [
   { label: "Proposals / quotations", cells: { bonsai: "Proposals (Essentials)", moxie: "Proposals, quotes (Starter)", honeybook: "Proposals (Starter)", indy: "Proposals", dealinsec: "Quotations, with a client acceptance link (Free)" } },
-  { label: "Contracts / e-signature", cells: { bonsai: "Contracts (Essentials)", moxie: "Contracts (Starter)", honeybook: "Contracts (Starter)", indy: "Contracts", dealinsec: "Agreements with a public signing link (Pro)" } },
+  { label: "Contracts / e-signature", cells: { bonsai: "Contracts (Essentials)", moxie: "Contracts (Starter)", honeybook: "Contracts (Starter)", indy: "Contracts", dealinsec: CLIENT_FINDER_HIDDEN ? "Agreements signed online on the same link (free)" : "Agreements with a public signing link (Pro)" } },
   { label: "Invoicing", cells: { bonsai: "Invoices (Essentials)", moxie: "Invoicing (Starter)", honeybook: "Invoices (Starter)", indy: "Invoices", dealinsec: "Invoices from the agreement (free, every plan)" } },
   { label: "Collects payments online", cells: { bonsai: "Yes — invoices & payments", moxie: "Yes — invoicing & payments", honeybook: "Yes — card fees listed", indy: "—", dealinsec: "No — tracks payment status; your client pays you directly" } },
   { label: "Time tracking", cells: { bonsai: "Yes (Basic)", moxie: "Yes", honeybook: "—", indy: "Yes", dealinsec: "No" } },
@@ -353,7 +353,9 @@ ${METHODOLOGY(VENDORS)}`,
     faq: [
       {
         q: "What is the best alternative to Bonsai?",
-        a: "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers who need new clients as well as the paperwork: it researches companies to contact, then keeps each won deal on one record. This page compares them without ranking them.",
+        a: CLIENT_FINDER_HIDDEN
+          ? "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers and small businesses in India who want the advance before they start: one link where the client accepts the quote, signs and pays the advance by UPI straight to them, free. This page compares them without ranking them."
+          : "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers who need new clients as well as the paperwork: it researches companies to contact, then keeps each won deal on one record. This page compares them without ranking them.",
       },
       {
         q: "Is there a free alternative to Bonsai?",
@@ -517,7 +519,9 @@ ${METHODOLOGY([vendor("bonsai")])}`,
 </div></section>
 <section><div class="wrap">
   <h2>Where it is available</h2>
-  <p class="sec-sub">The free plan (deals, quotations, agreements, invoices and payment tracking, with no monthly cap) is open in every country, with no card. The paid plans, from ₹${PRICING.starterMonthlyInr} a month, can currently be bought in India only. We can't yet take payments from other countries, and we will say so on this page when that changes. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.</p>
+  <p class="sec-sub">${CLIENT_FINDER_HIDDEN
+    ? `DealInSec is free, with no card, in every country: the quote, the agreement signed online, the advance paid straight to you and the invoices. There are no paid plans right now, and DealInSec takes no cut of what your client pays you. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.`
+    : `The free plan (deals, quotations, agreements, invoices and payment tracking, with no monthly cap) is open in every country, with no card. The paid plans, from ₹${PRICING.starterMonthlyInr} a month, can currently be bought in India only. We can't yet take payments from other countries, and we will say so on this page when that changes. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.`}</p>
 </div></section>
 <section><div class="wrap">
   <h2>How we write our guides</h2>
@@ -540,7 +544,9 @@ ${METHODOLOGY([vendor("bonsai")])}`,
       },
       {
         q: "Can I use DealInSec outside India?",
-        a: "Yes. The free plan is open in every country, and documents follow your currency and country. The paid Pro plan can currently be bought in India only.",
+        a: CLIENT_FINDER_HIDDEN
+          ? "Yes. It is free in every country, and documents follow your currency and country. Outside India your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you."
+          : "Yes. The free plan is open in every country, and documents follow your currency and country. The paid Pro plan can currently be bought in India only.",
       },
       {
         q: "Does DealInSec handle my clients' payments?",
@@ -548,7 +554,9 @@ ${METHODOLOGY([vendor("bonsai")])}`,
       },
       {
         q: "Is DealInSec a freelance marketplace?",
-        a: "No. It researches companies for you to contact; it does not hand you projects or take a cut. When you win the work, it turns the client's request into clear terms, a quotation, an agreement and an invoice.",
+        a: CLIENT_FINDER_HIDDEN
+          ? "No. It does not hand you projects or take a cut. When a client says yes, you send them one link: they accept your quote, sign and pay the advance by UPI straight to you, and the invoice is made for you."
+          : "No. It researches companies for you to contact; it does not hand you projects or take a cut. When you win the work, it turns the client's request into clear terms, a quotation, an agreement and an invoice.",
       },
       {
         q: "How do I report a mistake in a guide or comparison?",

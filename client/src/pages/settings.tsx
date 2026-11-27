@@ -173,6 +173,9 @@ export default function SettingsPage() {
   const visibleTabs = visibleSettingsTabs({
     canViewActivity: canActivity,
     showEmail: !CLIENT_FINDER_HIDDEN,
+    // Paid plans and top-ups belong to the switched-off client finder (shared/flags.ts): DealInSec is free, so there
+    // is no plan to show or buy (found in the 27 Nov 2026 audit: Pro ₹999 and packs were still on sale here).
+    showPlan: !CLIENT_FINDER_HIDDEN,
     hasTeam: !!org && (org.seatsUsed > 1 || org.pendingInvites > 0),
   });
   const tab = pickSettingsTab(requestedTab, visibleTabs);
@@ -428,7 +431,7 @@ export default function SettingsPage() {
               {org.seatsUsed} / {org.seatLimit}
             </div>
           )}
-          {plan && (
+          {plan && !CLIENT_FINDER_HIDDEN && (
             <button
               type="button"
               onClick={() => setRequestedTab("subscription")}

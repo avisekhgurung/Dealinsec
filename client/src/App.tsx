@@ -285,7 +285,8 @@ function Router() {
             <Route path="/brand-invoices/:id" component={BrandInvoiceDetailsPage} />
             <Route path="/profile" component={ProfilePage} />
             <Route path="/settings" component={SettingsPage} />
-            <Route path="/wallet" component={WalletPage} />
+            {/* Credits and top-up packs belong to the switched-off client finder: nothing to buy while it is off. */}
+            <Route path="/wallet">{CLIENT_FINDER_HIDDEN ? <Redirect to="/dashboard" /> : <WalletPage />}</Route>
             <Route path="/admin/credits" component={AdminCreditsPage} />
             <Route path="/invite/:token" component={AcceptInvitePage} />
             <Route path="/pricing">{CLIENT_FINDER_HIDDEN ? <Redirect to="/dashboard" /> : <PricingPage />}</Route>

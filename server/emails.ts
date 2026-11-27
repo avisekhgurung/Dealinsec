@@ -384,14 +384,35 @@ export function clientInvoiceEmail(args: {
   invoiceNumber: string;
   amountLabel: string;
   url: string;
+  /** advance (paid), full (a Full payment deal, paid) or final (the balance, due by dueDate). Default advance. */
+  kind?: "advance" | "full" | "final";
+  /** YYYY-MM-DD, for the balance invoice. */
+  dueDate?: string | null;
 }): { subject: string; html: string } {
-  const subject = `Invoice ${args.invoiceNumber} from ${args.issuerName}: advance received`.slice(0, 140);
+  const e = escHtml;
+  const kind = args.kind ?? "advance";
+  if (kind === "final") {
+    const due = args.dueDate ? new Date(`${args.dueDate}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null;
+    const subject = `Invoice ${args.invoiceNumber} from ${args.issuerName}: balance for ${args.dealTitle}`.slice(0, 140);
+    const html = layout({
+      preview: `The ${e(args.amountLabel)} balance for ${e(args.dealTitle)}${due ? `, due by ${due}` : ""}.`.slice(0, 140),
+      bodyHtml: `
+        ${heading("Your balance invoice")}
+        ${para(`Hi ${e(args.clientName)}, <strong>${e(args.issuerName)}</strong> has delivered the work for <strong>${e(args.dealTitle)}</strong>.`)}
+        ${para(`Your balance invoice <strong>${e(args.invoiceNumber)}</strong> is for <strong>${e(args.amountLabel)}</strong>${due ? `, due by <strong>${due}</strong>, as your agreement says` : ""}. You can view it and save it as a PDF.`)}
+        ${button("View invoice", args.url)}
+      `,
+    });
+    return { subject, html };
+  }
+  const what = kind === "full" ? "payment" : "advance";
+  const subject = `Invoice ${args.invoiceNumber} from ${args.issuerName}: ${what} received`.slice(0, 140);
   const html = layout({
-    preview: `${escHtml(args.issuerName)} received your ${escHtml(args.amountLabel)} advance for ${escHtml(args.dealTitle)}.`.slice(0, 140),
+    preview: `${e(args.issuerName)} received your ${e(args.amountLabel)} ${what} for ${e(args.dealTitle)}.`.slice(0, 140),
     bodyHtml: `
-      ${heading("Advance received, thank you")}
-      ${para(`Hi ${escHtml(args.clientName)}, <strong>${escHtml(args.issuerName)}</strong> received your <strong>${escHtml(args.amountLabel)}</strong> advance for <strong>${escHtml(args.dealTitle)}</strong>.`)}
-      ${para(`Your invoice <strong>${escHtml(args.invoiceNumber)}</strong> is ready. You can view it and save it as a PDF.`)}
+      ${heading(`${kind === "full" ? "Payment" : "Advance"} received, thank you`)}
+      ${para(`Hi ${e(args.clientName)}, <strong>${e(args.issuerName)}</strong> received your <strong>${e(args.amountLabel)}</strong> ${what} for <strong>${e(args.dealTitle)}</strong>.`)}
+      ${para(`Your invoice <strong>${e(args.invoiceNumber)}</strong> is ready. You can view it and save it as a PDF.`)}
       ${button("View invoice", args.url)}
     `,
   });
@@ -434,14 +455,15 @@ export function quoteAcceptedEmail(args: {
   oneLink?: boolean;
 }): { subject: string; html: string } {
   const subject = `${args.clientName} accepted your quotation`;
+  const client = escHtml(args.clientName), title = escHtml(args.dealTitle);
   const html = layout({
-    preview: `${args.clientName} accepted the quotation for ${args.dealTitle}.`,
+    preview: `${client} accepted the quotation for ${title}.`,
     bodyHtml: `
       ${heading("Quotation accepted ✅")}
-      ${para(`<strong>${args.clientName}</strong> accepted your quotation for <strong>${args.dealTitle}</strong>.`)}
+      ${para(`<strong>${client}</strong> accepted your quotation for <strong>${title}</strong>.`)}
       ${infoCard(
-        infoRow("Client", args.clientName) +
-        infoRow("Project", args.dealTitle) +
+        infoRow("Client", client) +
+        infoRow("Project", title) +
         infoRow("Amount", money(args.amountMinor, args.locale)),
       )}
       ${button("Open deal", `${appUrl()}/deals/${args.dealId}`)}
@@ -463,14 +485,17 @@ export function agreementSignedByClientEmail(args: {
   locale?: LocaleFields | null;
 }): { subject: string; html: string } {
   const subject = `${args.clientName} signed your agreement`;
+  // The signer's name is typed by whoever holds the link, so every value is escaped: a "name" with a link in it must
+  // never become a working link inside a real DealInSec email (27 Nov 2026 audit).
+  const signer = escHtml(args.signerName), client = escHtml(args.clientName), contract = escHtml(args.contractName);
   const html = layout({
-    preview: `${args.signerName} signed ${args.contractName} online.`,
+    preview: `${signer} signed ${contract} online.`,
     bodyHtml: `
       ${heading("Agreement signed ✍️")}
-      ${para(`<strong>${args.signerName}</strong>, on behalf of <strong>${args.clientName}</strong>, signed your agreement online.`)}
+      ${para(`<strong>${signer}</strong>, on behalf of <strong>${client}</strong>, signed your agreement online.`)}
       ${infoCard(
-        infoRow("Agreement", args.contractName) +
-        infoRow("Signed by", args.signerName) +
+        infoRow("Agreement", contract) +
+        infoRow("Signed by", signer) +
         infoRow("Value", money(args.amountMinor, args.locale)),
       )}
       ${button("View agreement", `${appUrl()}/contracts/${args.contractId}`)}

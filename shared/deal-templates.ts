@@ -27,6 +27,19 @@ export interface DealTemplate {
   notIncluded: string;
 }
 
+/**
+ * The project name when the person leaves it empty: "<work> for <client>". Never the card's titleHint, which is an
+ * example with another business's name in it (27 Nov 2026 audit: a blank name put "Logo for Chai Point" on the quote,
+ * agreement and WhatsApp message of a different client).
+ */
+const TITLE_WORK: Record<string, string> = { app: "App", custom: "Work" };
+export function defaultDealTitle(tpl: Pick<DealTemplate, "id" | "label"> | null | undefined, client: string): string {
+  const work = tpl ? TITLE_WORK[tpl.id] ?? tpl.label : "Work";
+  const who = client.trim();
+  if (who) return `${work} for ${who}`;
+  return work === "Work" ? "Project" : work;
+}
+
 export const DEAL_TEMPLATES: readonly DealTemplate[] = [
   {
     id: "website", label: "Website", blurb: "Design and build a website",
@@ -146,6 +159,10 @@ export interface DealTerm { key: string; text: string }
 export const VALIDITY_TERM_ID = "validity_30";
 export const VALIDITY_TERM_TEXT = "This quotation is valid for 30 days from the date of issue.";
 
+/** Days the client has to pay the balance after getting the work: the ready terms say it, and the balance invoice
+ *  made at "Work delivered" (server/dealLink.ts) is due this many days later, so the two never disagree. */
+export const BALANCE_DUE_DAYS = 7;
+
 /** Lines whose words depend on the price or advance: a hand edit to them is dropped when either changes. */
 export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance", "cancel"];
 
@@ -155,7 +172,7 @@ export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance", "cancel
  */
 export function defaultDealTerms(p: TermInputs): DealTerm[] {
   const pct = Math.max(0, Math.min(100, Math.round(p.advancePercent)));
-  const days = p.balanceDays ?? 7;
+  const days = p.balanceDays ?? BALANCE_DUE_DAYS;
   const t: DealTerm[] = [];
   // The amounts exactly as the link collects them (shared/deal-link.ts advanceFor), when the price is known.
   const total = p.totalMinor && p.totalMinor > 0 && p.currency ? p.totalMinor : 0;

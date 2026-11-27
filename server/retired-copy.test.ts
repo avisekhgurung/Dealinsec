@@ -35,7 +35,9 @@ describe("public pages while the one-link deal is the product", () => {
   });
 
   it("guides, comparisons and free tools no longer sell client finding or its plans", () => {
-    const OLD = /Client Radar|Nibo|Mika\b|AI client finder|AI client research|researched (?:client )?leads|₹999\/month|₹999 a month|₹2,999|₹299\/month|Pro \(₹999|[Pp]aid plans can currently be bought/;
+    // 27 Nov 2026 audit added the last five: /about's "paid plans, from ₹299 a month", its FAQ's "paid Pro plan" and
+    // "researches companies", and the comparison table's "signing link (Pro)" all passed the older list.
+    const OLD = /Client Radar|Nibo|Mika\b|AI client finder|AI client research|researched (?:client )?leads|₹999\/month|₹999 a month|₹2,999|₹299\/month|Pro \(₹999|[Pp]aid plans can currently be bought|₹299 a month|[Pp]aid plans, from|paid Pro plan|DealInSec[^.]{0,40}research(?:es)? companies|researches companies (?:for you )?to contact|signing link \(Pro\)/;
     const bad: string[] = [];
     for (const [p, { body, redirect }] of pages) {
       if (redirect || p.startsWith("/blog")) continue;
@@ -43,6 +45,12 @@ describe("public pages while the one-link deal is the product", () => {
       if (m) bad.push(`${p}: ${body.slice(Math.max(0, m.index! - 60), m.index! + 60)}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it("the pages the audit found are really checked", () => {
+    for (const p of ["/about", "/bonsai-vs-dealinsec", "/bonsai-alternatives", "/tools/cold-email-templates/for-ai-automation-consultants", "/tools/cold-email-templates/for-digital-marketing-agencies"]) {
+      expect(pages.get(p)?.body?.length ?? 0, p).toBeGreaterThan(1000);
+    }
   });
 
   it("every page's sign-up box is the one-link box", () => {

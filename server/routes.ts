@@ -1,4 +1,5 @@
 import type { Permission } from "@shared/permissions";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { dealTypeForService, isEngagementModel, validateEngagement } from "@shared/engagement";
 import type { Express } from "express";
 import { createServer, type Server } from "http";
@@ -2793,6 +2794,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // swapped for another price. Live prices are env-driven (see razorpayClient.ts).
   app.post("/api/payments/razorpay/order", isAuthenticated, requireOrgPermission("billing.manage"), async (req: any, res) => {
     try {
+      // Every plan and top-up pack buys client-finder allowances (searches, researched leads, AI drafts), which are
+      // switched off (shared/flags.ts CLIENT_FINDER_HIDDEN). No new order, so nobody pays for something that no longer
+      // runs. Verify and the webhook stay open, so an order started before this still completes.
+      if (CLIENT_FINDER_HIDDEN) {
+        return res.status(410).json({ code: "PLANS_SWITCHED_OFF", error: "DealInSec is free right now. There are no plans or top-ups to buy." });
+      }
       const userId = req.user.id;
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ error: "User not found" });

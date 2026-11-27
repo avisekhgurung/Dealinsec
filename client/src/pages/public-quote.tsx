@@ -51,8 +51,8 @@ interface Flow {
   invoices?: ClientInvoice[];
 }
 
-function Steps({ current, withPay }: { current: 1 | 2 | 3 | 4; withPay: boolean }) {
-  const steps = withPay ? ["Quote", "Sign", "Pay advance"] : ["Quote", "Sign"];
+function Steps({ current, withPay, fullPay }: { current: 1 | 2 | 3 | 4; withPay: boolean; fullPay?: boolean }) {
+  const steps = withPay ? ["Quote", "Sign", fullPay ? "Pay" : "Pay advance"] : ["Quote", "Sign"];
   return (
     <ol className="flex items-center gap-2 mb-5" data-testid="deal-link-steps">
       {steps.map((label, i) => {
@@ -136,6 +136,9 @@ function OneLinkView(props: {
 }) {
   const { s, flow, accepted } = props;
   const withPay = !!s.advanceMinor;
+  // Full payment up front: the whole price, so the client is never told about an "advance" or a ₹0 balance.
+  const fullPay = withPay && (s.advancePercent ?? 0) >= 100;
+  const payWord = fullPay ? "payment" : "advance";
   // Signed on this visit: move to payment at once instead of waiting for the reload (no blink).
   const [signedNow, setSignedNow] = useState(false);
   const signed = !!flow.agreement?.signed || signedNow;
@@ -166,13 +169,13 @@ function OneLinkView(props: {
         <div className="relative rounded-3xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-[hsl(224_34%_7%/0.72)] dark:backdrop-blur-xl shadow-xl shadow-emerald-900/5 dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06),0_30px_80px_-30px_hsl(158_85%_40%/0.35)] overflow-hidden" data-testid="deal-link-card">
           <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />
           <div className="p-5 sm:p-7 lg:p-10">
-            <Steps current={step} withPay={withPay} />
+            <Steps current={step} withPay={withPay} fullPay={fullPay} />
 
             <p className="text-xs text-neutral-500">{s.issuerName} · for {s.clientName}</p>
             <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-balance mt-0.5">{s.dealTitle}</h1>
             <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1" data-testid="quote-advance-line">
               Total <span className="font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">{s.amountLabel}</span>
-              {withPay && <> · Advance <span className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{s.advanceLabel}</span></>}
+              {withPay && !fullPay && <> · Advance <span className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{s.advanceLabel}</span></>}
             </p>
 
             <div key={step} className="dis-rise mt-5 pt-5 border-t border-neutral-200 dark:border-white/[0.07]">
@@ -189,7 +192,7 @@ function OneLinkView(props: {
                     {props.accepting ? "Accepting…" : "Accept quote"} {!props.accepting && <ArrowRight className="w-4 h-4" />}
                   </button>
                   {props.acceptError && <p className="text-xs text-rose-600">{props.acceptError}</p>}
-                  <p className="text-xs text-neutral-500 text-center">Next: sign{withPay ? `, then pay ${s.advanceLabel} advance` : ""}. All here.</p>
+                  <p className="text-xs text-neutral-500 text-center">Next: sign{withPay ? `, then pay ${s.advanceLabel}${fullPay ? "" : " advance"}` : ""}. All here.</p>
                 </div>
               )}
 
@@ -210,7 +213,8 @@ function OneLinkView(props: {
                     pay={flow.pay}
                     advanceLabel={s.advanceLabel ?? ""}
                     advanceAmount={s.currency === "INR" || !s.currency ? ((s.advanceMinor ?? 0) / 100).toFixed(2) : s.advanceLabel ?? ""}
-                    balanceLabel={s.balanceLabel}
+                    balanceLabel={fullPay ? undefined : s.balanceLabel}
+                    full={fullPay}
                     issuerName={s.issuerName}
                     claimedAt={flow.advanceClaimedAt}
                     claimRef={flow.advanceClaimRef ?? null}
@@ -227,7 +231,7 @@ function OneLinkView(props: {
                 </div>
               )}
               {step === 3 && !flow.pay && !signedNow && (
-                <p className="text-sm text-neutral-600 dark:text-neutral-400">{s.issuerName} will tell you how to pay the {s.advanceLabel} advance.</p>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">{s.issuerName} will tell you how to pay the {s.advanceLabel} {payWord}.</p>
               )}
 
               {step === 4 && (
@@ -235,9 +239,9 @@ function OneLinkView(props: {
                   <span className="mx-auto w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-400/40 dark:shadow-[0_0_40px_-6px_hsl(158_85%_50%/0.6)] flex items-center justify-center"><Check className="w-7 h-7 text-emerald-600 dark:text-emerald-300" /></span>
                   <p className="text-lg font-bold mt-3">All done</p>
                   <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
-                    {withPay ? `${s.issuerName} got your ${s.advanceLabel} advance. Work can start.` : `Agreement signed. ${s.issuerName} can start work.`}
+                    {withPay ? `${s.issuerName} got your ${s.advanceLabel} ${payWord}. Work can start.` : `Agreement signed. ${s.issuerName} can start work.`}
                   </p>
-                  {withPay && s.balanceLabel && <p className="text-xs text-neutral-500 mt-2">Balance {s.balanceLabel}, as written in the agreement.</p>}
+                  {withPay && !fullPay && s.balanceLabel && <p className="text-xs text-neutral-500 mt-2">Balance {s.balanceLabel}, as written in the agreement.</p>}
                   <ClientInvoiceList token={props.token} invoices={flow.invoices ?? []} />
                 </div>
               )}

@@ -72,7 +72,11 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
 
   const refresh = (d: DealLinkStatus) => {
     queryClient.setQueryData(key, d);
+    // The deal page's own queries (["/api/deals", id, …]), its invoices and Home's list all change with these actions.
     void queryClient.invalidateQueries({ queryKey: [`/api/deals/${deal.id}`] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/deal-links"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/brand-invoices"] });
   };
   const make = useMutation({
     mutationFn: async (body: Record<string, unknown>) => (await apiRequest("POST", `/api/deals/${deal.id}/deal-link`, body)).json() as Promise<DealLinkStatus>,
@@ -84,10 +88,19 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
     onSuccess: (d) => {
       refresh(d);
       void queryClient.invalidateQueries({ queryKey: ["/api/brand-invoices"] });
-      toast({ title: "Advance saved", description: "Advance invoice marked paid. Balance invoice is ready for later." });
+      toast({ title: "Advance saved", description: d.advancePercent >= 100 ? "Invoice marked paid. Your client sees it on their link." : "Advance invoice marked paid. Your client sees it on their link." });
       trackEvent("deal_link_advance_received");
     },
     onError: (e) => toast({ title: "Not recorded", description: errorText(e), variant: "destructive" }),
+  });
+  const balance = useMutation({
+    mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/balance-invoice`)).json() as Promise<DealLinkStatus>,
+    onSuccess: (d) => {
+      refresh(d);
+      toast({ title: "Balance invoice sent", description: "It is on your client's link, due in 7 days, and emailed if they gave an email." });
+      trackEvent("deal_link_balance_invoice");
+    },
+    onError: (e) => toast({ title: "Balance invoice not made", description: errorText(e), variant: "destructive" }),
   });
   const undo = useMutation({
     mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/advance-received/undo`)).json() as Promise<DealLinkStatus>,
@@ -194,17 +207,35 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
                         </a>
                       </Button>
                     )}
-                    {st.balanceMinor > 0 && (
+                    {st.balanceMinor > 0 && st.balanceInvoice && !st.balanceInvoice.paid && (
                       <Button size="sm" variant="outline" asChild data-testid="button-balance-reminder">
-                        <a href={whatsappShareUrl(balanceReminderMessage({ clientName: deal.brandName, dealTitle: deal.dealTitle, balanceLabel: money(st.balanceMinor) }), deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer">
+                        <a href={whatsappShareUrl(balanceReminderMessage({ clientName: deal.brandName, dealTitle: deal.dealTitle, balanceLabel: money(st.balanceMinor), url: fullUrl }), deal.clientPhone ?? phone)} target="_blank" rel="noopener noreferrer">
                           <MessageCircle className="w-3.5 h-3.5 mr-1.5" />Remind for balance
                         </a>
                       </Button>
                     )}
                     <Button size="sm" variant="ghost" onClick={() => undo.mutate()} disabled={undo.isPending} data-testid="button-undo-advance"><Undo2 className="w-3.5 h-3.5 mr-1.5" />Undo</Button>
                   </div>
+                  {st.balanceMinor > 0 && (
+                    <div className="w-full border-t pt-3 mt-1" data-testid="deal-link-balance">
+                      {st.balanceInvoice ? (
+                        <p className="text-sm" data-testid="text-balance-invoice">
+                          Balance invoice <span className="font-semibold">{st.balanceInvoice.number}</span> · {money(st.balanceMinor)}
+                          {st.balanceInvoice.paid ? <span className="text-emerald-700 dark:text-emerald-300 font-semibold"> · paid</span>
+                            : st.balanceInvoice.dueDate ? <span className="text-muted-foreground"> · due {new Date(`${st.balanceInvoice.dueDate}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span> : null}
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <Button size="sm" onClick={() => balance.mutate()} disabled={balance.isPending} className="gradient-btn text-white" data-testid="button-work-delivered">
+                            {balance.isPending ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Check className="w-3.5 h-3.5 mr-1.5" />}Work delivered: send balance invoice
+                          </Button>
+                          <p className="text-xs text-muted-foreground">Tap after you hand over the work. Your client gets the {money(st.balanceMinor)} balance invoice, due in 7 days, as the agreement says.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-              ) : (
+              ) : st.stage === "advance_due" || st.stage === "advance_claimed" ? (
                 <div className="space-y-2">
                   {st.advanceClaimedAt && <p className="text-sm text-amber-800 dark:text-amber-200">Client says they paid. Check your bank or UPI app first.</p>}
                   {st.advanceClaimedAt && st.advanceClaimRef && (
@@ -217,6 +248,8 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
                   </Button>
                   <p className="text-xs text-muted-foreground">Tap only after the money reaches your bank.</p>
                 </div>
+              ) : (
+                <p className="text-sm text-muted-foreground" data-testid="text-advance-after-sign">You can confirm the advance after your client signs.</p>
               )}
             </div>
           )}

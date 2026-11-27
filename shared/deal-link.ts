@@ -222,3 +222,10 @@ export const STAGE_LABEL: Record<DealLinkStage, string> = {
 };
 
 export const fmtAdvance = (minor: number, currency: string, locale: string) => formatMoney(minor, currency, locale);
+
+/** YYYY-MM-DD plus whole days, for an invoice's due date (dates only, so no time zone can shift the day). */
+export function addDaysIsoDate(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

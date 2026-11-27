@@ -23,7 +23,7 @@ import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
 import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
-import { DEAL_TEMPLATES, MONEY_TERM_KEYS, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
+import { DEAL_TEMPLATES, MONEY_TERM_KEYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
@@ -151,7 +151,7 @@ function QuickNewDeal() {
       const terms = buildDealTerms(termInputs, termEdits);
       const deal = await (await apiRequest("POST", "/api/deals", {
         brandName: client.trim(),
-        dealTitle: title.trim() || tpl?.titleHint || "Project",
+        dealTitle: title.trim() || defaultDealTitle(tpl, client),
         dealType: tpl?.dealType ?? "Custom",
         ...(tpl?.serviceCategory ? { serviceCategory: tpl.serviceCategory } : {}),
         dealAmountMinor: fmt.minor(priceNum),
@@ -183,7 +183,7 @@ function QuickNewDeal() {
 
   if (result) {
     const url = result.link.url ? absoluteUrl(result.link.url) : "";
-    const msg = dealLinkMessage({ clientName: client, dealTitle: title || tpl?.titleHint || "the project", url, advanceLabel: adv ? fmt.money(adv.advanceMinor) : null });
+    const msg = dealLinkMessage({ clientName: client, dealTitle: title.trim() || defaultDealTitle(tpl, client), url, advanceLabel: adv ? fmt.money(adv.advanceMinor) : null });
     return (
       <div className="space-y-5" data-testid="quick-deal-done">
         <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/60 dark:bg-emerald-950/20 p-5">
@@ -248,7 +248,7 @@ function QuickNewDeal() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="qd-title">Project name</Label>
-            <Input id="qd-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tpl?.titleHint} data-testid="input-quick-title" />
+            <Input id="qd-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={client.trim() ? defaultDealTitle(tpl, client) : tpl?.titleHint} data-testid="input-quick-title" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="qd-phone">Client's WhatsApp number <span className="text-muted-foreground font-normal">(optional)</span></Label>
@@ -311,7 +311,7 @@ function QuickNewDeal() {
           <h2 className="text-xl font-bold">Check and send</h2>
           <div className="rounded-2xl border bg-card p-4 space-y-2 text-sm">
             <p><span className="text-muted-foreground">Client:</span> <span className="font-semibold">{client}</span></p>
-            <p><span className="text-muted-foreground">Project:</span> <span className="font-semibold">{title || tpl?.titleHint}</span></p>
+            <p><span className="text-muted-foreground">Project:</span> <span className="font-semibold">{title.trim() || defaultDealTitle(tpl, client)}</span></p>
             <p><span className="text-muted-foreground">Price:</span> <span className="font-semibold">{priceMinor ? fmt.money(priceMinor) : "-"}</span>{adv && <> · advance <span className="font-semibold">{fmt.money(adv.advanceMinor)}</span></>}</p>
           </div>
           <div className="space-y-2" data-testid="quick-terms">

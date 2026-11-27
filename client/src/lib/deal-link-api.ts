@@ -29,6 +29,8 @@ export interface DealLinkStatus {
   /** The UPI transaction ID the client typed with "I have paid": theirs to look up, never checked. */
   advanceClaimRef?: string | null;
   advanceReceivedAt: string | null;
+  /** The balance invoice, made at "Work delivered" (due 7 days later). */
+  balanceInvoice?: { number: string; dueDate: string | null; paid: boolean } | null;
   stale: boolean;
   currency: string;
   locale: string;

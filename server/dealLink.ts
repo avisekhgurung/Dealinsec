@@ -7,8 +7,10 @@
  *   - Accept is the quotation's own accept endpoint;
  *   - signing is the agreement's own sign endpoint (server/agreementSign.ts), reached with the agreement's token,
  *     which the one-link view hands to whoever holds the deal link (they are the person meant to sign);
- *   - "Advance received" creates the advance + balance invoices with the same split rule as
- *     POST /api/deals/:id/split-invoices and records the payment through setInvoicePaymentStatus.
+ *   - "Advance received" (only after the client signed) creates the advance invoice, or the full invoice on a 100%
+ *     deal, with the same split rule as POST /api/deals/:id/split-invoices, and records the payment through
+ *     setInvoicePaymentStatus. The BALANCE invoice is made later, when the freelancer taps "Work delivered", due
+ *     BALANCE_DUE_DAYS after that, as the signed terms say ("within 7 days of getting the work").
  *
  * MONEY: the advance goes from the client straight to the freelancer's own UPI ID or payment link. DealInSec never
  * collects, holds, processes or verifies it. "I have paid" is the client's claim (it only emails the freelancer);
@@ -20,7 +22,7 @@ import { isAuthenticated } from "./auth";
 import { memberCan } from "@shared/permissions";
 import { splitMinor } from "@shared/money";
 import { toClientInvoice, type ClientInvoice } from "./client-invoice";
-import { normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost, upiPayUri, parseAdvancePercent, normalizeClientPhone, linkStageOf, advanceFor, normalizePaymentRef } from "@shared/deal-link";
+import { normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost, upiPayUri, parseAdvancePercent, normalizeClientPhone, linkStageOf, advanceFor, normalizePaymentRef, addDaysIsoDate } from "@shared/deal-link";
 import type { QuoteShareSnapshot } from "@shared/quoteShare";
 import type { BrandInvoice, Deal, Organization, User } from "@shared/schema";
 import { createQuoteShareLink, createAgreementSignLink } from "./services/sharing";
@@ -31,6 +33,7 @@ import { issuingContext, issuedCurrency, documentLocaleFor } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { sendEmail, advanceClaimedEmail, clientInvoiceEmail, appUrl } from "./emails";
 import { isoDateInZone } from "@shared/invoice-numbering";
+import { BALANCE_DUE_DAYS } from "@shared/deal-templates";
 
 const inOrg = (r: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }) =>
   !!r && (r.organizationId ? r.organizationId === user.organizationId : r.userId === user.id);
@@ -104,15 +107,17 @@ export async function clientInvoicesFor(deal: Deal): Promise<ClientInvoice[]> {
   if (!deal.advanceReceivedAt) return [];
   const rows = (await storage.getBrandInvoicesByDealId(deal.id))
     .filter((i) => i.organizationId ? i.organizationId === deal.organizationId : i.userId === deal.userId)
-    .filter((i) => i.invoiceType === "advance" || i.invoiceType === "final")
-    .sort((a, b) => (a.invoiceType === "advance" ? -1 : 1) - (b.invoiceType === "advance" ? -1 : 1));
+    // "full" = a Full payment deal's one invoice (27 Nov 2026 audit: it was left out, so those clients got none).
+    .filter((i) => i.invoiceType === "advance" || i.invoiceType === "final" || i.invoiceType === "full")
+    .sort((a, b) => (a.invoiceType === "final" ? 1 : 0) - (b.invoiceType === "final" ? 1 : 0));
   if (!rows.length) return [];
   const owner = await storage.getUser(deal.userId);
   return rows.map((r) => toClientInvoice(r, deal, owner));
 }
 
-/** Email the client a link to their paid advance invoice, when they gave an email while signing. Never throws. */
-async function emailClientInvoice(dealId: number) {
+/** Email the client a link to one of their invoices (the paid advance or full invoice, or the balance invoice), when
+ *  they gave an email while signing. Never throws. */
+async function emailClientInvoice(dealId: number, kind: "paid" | "balance" = "paid") {
   try {
     const deal = await storage.getDeal(dealId);
     const quote = deal ? await storage.getQuoteByDealId(deal.id) : undefined;
@@ -120,15 +125,17 @@ async function emailClientInvoice(dealId: number) {
     const to = contract?.clientSignerEmail?.trim();
     const snap = (quote?.shareSnapshot ?? null) as QuoteShareSnapshot | null;
     if (!deal || !to || !quote?.shareToken || quote.shareRevokedAt || !snap?.oneLink) return;
-    const advance = (await clientInvoicesFor(deal)).find((i) => i.kind === "advance");
-    if (!advance) return;
+    const inv = (await clientInvoicesFor(deal)).find((i) => (kind === "balance" ? i.kind === "final" : i.kind === "advance" || i.kind === "full"));
+    if (!inv) return;
     const { subject, html } = clientInvoiceEmail({
       clientName: contract?.clientSignerName || deal.brandName,
-      issuerName: advance.from.name,
+      issuerName: inv.from.name,
       dealTitle: deal.dealTitle,
-      invoiceNumber: advance.number,
-      amountLabel: advance.totalLabel,
-      url: `${appUrl()}/d/${quote.shareToken}/invoice/${encodeURIComponent(advance.number)}`,
+      invoiceNumber: inv.number,
+      amountLabel: inv.totalLabel,
+      url: `${appUrl()}/d/${quote.shareToken}/invoice/${encodeURIComponent(inv.number)}`,
+      kind: inv.kind,
+      dueDate: inv.dueDate,
     });
     await sendEmail({ to, subject, html });
   } catch {
@@ -144,6 +151,7 @@ async function linkStatus(deal: Deal) {
   const { live, stage } = linkStageOf(deal, quote, contract);
   const settings = await documentLocaleForDeal(deal);
   const adv = advanceFor(deal.dealAmountMinor, deal.advancePercent, settings.currency);
+  const balance = (await storage.getBrandInvoicesByDealId(deal.id)).find((i) => inOrg(i, { id: deal.userId, organizationId: deal.organizationId }) && i.invoiceType === "final");
   return {
     url: live ? `/d/${quote!.shareToken}` : null,
     stage,
@@ -158,6 +166,8 @@ async function linkStatus(deal: Deal) {
     advanceClaimedAt: deal.advanceClaimedAt ?? null,
     advanceClaimRef: deal.advanceClaimRef ?? null,
     advanceReceivedAt: deal.advanceReceivedAt ?? null,
+    // The balance invoice, once "Work delivered" made it (older deals made it with the advance).
+    balanceInvoice: balance ? { number: balance.invoiceNumber, dueDate: balance.dueDate ?? null, paid: balance.status === "Paid" } : null,
     // Stale when the deal changed after the link was made (price, advance): the owner may send a fresh one.
     stale: live && !!snap && (snap.amountMinor !== deal.dealAmountMinor || (snap.advancePercent ?? 0) !== (adv?.percent ?? 0)),
     currency: settings.currency,
@@ -170,8 +180,9 @@ async function documentLocaleForDeal(deal: Deal) {
   return documentLocaleFor(owner as User);
 }
 
-/** Advance + balance invoices for a signed deal, the same split as POST /api/deals/:id/split-invoices. Reuses
- *  an existing advance invoice instead of minting a second pair. */
+/** The paid invoice for a signed deal's advance (or the full invoice on a 100% deal), the same split as
+ *  POST /api/deals/:id/split-invoices. Reuses an existing one instead of minting a second. The balance invoice is
+ *  NOT made here: see ensureBalanceInvoice. */
 async function ensureAdvanceInvoices(user: User, deal: Deal): Promise<BrandInvoice | null> {
   const pct = deal.advancePercent ?? 0;
   if (pct <= 0) return null;
@@ -203,11 +214,49 @@ async function ensureAdvanceInvoices(user: User, deal: Deal): Promise<BrandInvoi
     logOrgActivity(user, "created", "invoice", full.id, `Invoice for: ${deal.brandName} (paid in advance)`);
     return full;
   }
-  const { advanceMinor, finalMinor } = splitMinor(deal.dealAmountMinor, pct, settings.currency);
+  const { advanceMinor } = splitMinor(deal.dealAmountMinor, pct, settings.currency);
   const advance = await storage.createBrandInvoice({ ...base, invoiceNumber: await storage.generateOrgInvoiceNumber(user.organizationId), dealAmountMinor: advanceMinor, invoiceType: "advance", splitPercentage: pct } as any);
-  await storage.createBrandInvoice({ ...base, invoiceNumber: await storage.generateOrgInvoiceNumber(user.organizationId), dealAmountMinor: finalMinor, invoiceType: "final", splitPercentage: 100 - pct } as any);
-  logOrgActivity(user, "created", "invoice", advance.id, `Advance and balance invoices for: ${deal.brandName}`);
+  logOrgActivity(user, "created", "invoice", advance.id, `Advance invoice for: ${deal.brandName}`);
   return advance;
+}
+
+/**
+ * The balance invoice, made when the freelancer says the work is delivered, due BALANCE_DUE_DAYS from that day: the
+ * signed terms say "within 7 days of getting the work". Before 27 Nov 2026 it was made with the advance, dated that
+ * day and "due on receipt", so the client saw a balance demand before any work. Reuses an existing one.
+ */
+async function ensureBalanceInvoice(user: User, deal: Deal): Promise<{ ok: true; invoice: BrandInvoice; created: boolean } | { ok: false; status: number; error: string }> {
+  const pct = deal.advancePercent ?? 0;
+  if (pct <= 0 || pct >= 100) return { ok: false, status: 400, error: "This deal has no balance to invoice." };
+  if (!deal.advanceReceivedAt) return { ok: false, status: 409, error: "Confirm the advance first." };
+  const existing = (await storage.getBrandInvoicesByDealId(deal.id)).filter((i) => inOrg(i, user));
+  const already = existing.find((i) => i.invoiceType === "final");
+  if (already) return { ok: true, invoice: already, created: false };
+  const advanceInv = existing.find((i) => i.invoiceType === "advance");
+  if (!advanceInv) return { ok: false, status: 409, error: "The advance invoice is missing. Undo and confirm the advance again." };
+  if (!memberCan(user, "invoices.create")) return { ok: false, status: 403, error: "Your role doesn't allow creating invoices." };
+  const { owner: issuer, settings, issued } = await issuingContext(user);
+  const today = isoDateInZone(settings.timezone);
+  const { finalMinor } = splitMinor(deal.dealAmountMinor, pct, settings.currency);
+  const invoice = await storage.createBrandInvoice({
+    ...issued,
+    userId: user.id,
+    organizationId: user.organizationId,
+    invoiceDate: today,
+    dueDate: addDaysIsoDate(today, BALANCE_DUE_DAYS),
+    dealId: deal.id,
+    contractId: advanceInv.contractId ?? null,
+    brandName: deal.brandName,
+    influencerName: [issuer.firstName, issuer.lastName].filter(Boolean).join(" ") || issuer.email || "Freelancer",
+    influencerEmail: issuer.email || null,
+    status: "Unpaid",
+    invoiceNumber: await storage.generateOrgInvoiceNumber(user.organizationId),
+    dealAmountMinor: finalMinor,
+    invoiceType: "final",
+    splitPercentage: 100 - pct,
+  } as any);
+  logOrgActivity(user, "created", "invoice", invoice.id, `Balance invoice for: ${deal.brandName}`);
+  return { ok: true, invoice, created: true };
 }
 
 export function registerDealLinkRoutes(app: Express) {
@@ -369,15 +418,20 @@ export function registerDealLinkRoutes(app: Express) {
       const deal = await storage.getDeal(parseInt(req.params.id));
       if (!deal || !inOrg(deal, user)) return res.status(404).json({ error: "Deal not found" });
       if (!deal.advancePercent) return res.status(400).json({ error: "This deal doesn't ask for an advance." });
-      if (!deal.advanceReceivedAt) await storage.updateDeal(deal.id, { advanceReceivedAt: new Date() } as Partial<Deal>);
+      // Only after the client signed (27 Nov 2026 audit: a tap before signing saved "received" with no invoice, and
+      // the invoice and its email then never came). The invoice is made first; "received" is saved only once it exists.
+      const contract = await storage.getContractByDealId(deal.id);
+      if (!contract?.signedByBrand) return res.status(409).json({ error: "Your client hasn't signed yet. Confirm the advance after they sign." });
       const invoice = await ensureAdvanceInvoices(user, deal);
-      if (invoice && invoice.status !== "Paid") await setInvoicePaymentStatus(user, invoice.id, "Paid");
+      if (!invoice) return res.status(409).json({ error: "The invoice couldn't be made, so nothing was saved. Check that your role can create invoices, and that the agreement's currency matches yours." });
+      if (!deal.advanceReceivedAt) await storage.updateDeal(deal.id, { advanceReceivedAt: new Date() } as Partial<Deal>);
+      if (invoice.status !== "Paid") await setInvoicePaymentStatus(user, invoice.id, "Paid");
       if (deal.status === "Pending") await storage.updateDeal(deal.id, { status: "Active" });
       logOrgActivity(user, "recorded", "advance", deal.id, `Advance received for: ${deal.dealTitle || deal.brandName}`);
       // The client gets their invoice without anyone sending it: it is on their link from now on, and it is emailed
       // to them when they gave an email while signing. Once only (a second tap or an undo/redo sends nothing new).
       if (!deal.advanceReceivedAt) void emailClientInvoice(deal.id);
-      res.json({ ...(await linkStatus((await storage.getDeal(deal.id)) ?? deal)), invoiceId: invoice?.id ?? null });
+      res.json({ ...(await linkStatus((await storage.getDeal(deal.id)) ?? deal)), invoiceId: invoice.id });
     } catch (err) {
       console.error("[deal-link] advance received error:", err);
       res.status(500).json({ error: "Couldn't record the advance. Please try again." });
@@ -399,6 +453,23 @@ export function registerDealLinkRoutes(app: Express) {
     } catch (err) {
       console.error("[deal-link] advance undo error:", err);
       res.status(500).json({ error: "Couldn't undo. Please try again." });
+    }
+  });
+
+  /** "Work delivered": make the balance invoice, due BALANCE_DUE_DAYS from today, show it on the client's link and
+   *  email it to them (once, when it is first made). */
+  app.post("/api/deals/:id/balance-invoice", isAuthenticated, async (req: any, res) => {
+    try {
+      const user: User = req.user;
+      const deal = await storage.getDeal(parseInt(req.params.id));
+      if (!deal || !inOrg(deal, user)) return res.status(404).json({ error: "Deal not found" });
+      const made = await ensureBalanceInvoice(user, deal);
+      if (!made.ok) return res.status(made.status).json({ error: made.error });
+      if (made.created) void emailClientInvoice(deal.id, "balance");
+      res.json(await linkStatus(deal));
+    } catch (err) {
+      console.error("[deal-link] balance invoice error:", err);
+      res.status(500).json({ error: "Couldn't make the balance invoice. Please try again." });
     }
   });
 

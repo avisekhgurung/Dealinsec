@@ -101,3 +101,33 @@ describe("advanceClaimedEmail: the client's transaction ID", () => {
     expect(advanceClaimedEmail({ ...base, ref: "412356789012", addingRef: true }).subject).toBe("Ravi added the UPI transaction ID for the advance");
   });
 });
+
+describe("emails built from what the client typed are escaped (27 Nov 2026 audit)", () => {
+  const evil = `<a href="https://evil.example">Confirm payment</a>`;
+  it("a signer 'name' with a link in it is shown as text, never as a link", async () => {
+    const { agreementSignedByClientEmail } = await import("./emails");
+    const { html } = agreementSignedByClientEmail({ clientName: "Mehta Bakery", contractName: "Logo for Mehta Bakery", amountMinor: 1_000_000, contractId: 7, signerName: evil });
+    expect(html).not.toContain("https://evil.example\">");
+    expect(html).not.toMatch(/<a href="https:\/\/evil/);
+    expect(html).toContain("&lt;a href=&quot;https://evil.example&quot;&gt;Confirm payment&lt;/a&gt;");
+  });
+  it("the quote-accepted email escapes the client and project too", async () => {
+    const { quoteAcceptedEmail } = await import("./emails");
+    const { html } = quoteAcceptedEmail({ clientName: evil, dealTitle: "<b>x</b>", amountMinor: 100, dealId: 1, oneLink: true });
+    expect(html).not.toMatch(/<a href="https:\/\/evil/);
+    expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+  });
+});
+
+describe("clientInvoiceEmail: paid, full payment and balance", () => {
+  const base = { clientName: "Ravi", issuerName: "Rahul Sharma", dealTitle: "Logo for Mehta Bakery", invoiceNumber: "INV-2627-0002", amountLabel: "₹6,000", url: "https://www.dealinsec.com/d/x/invoice/INV-2627-0002" };
+  it("says advance, payment or balance to match the invoice", async () => {
+    const { clientInvoiceEmail } = await import("./emails");
+    expect(clientInvoiceEmail(base).subject).toBe("Invoice INV-2627-0002 from Rahul Sharma: advance received");
+    expect(clientInvoiceEmail({ ...base, kind: "full" }).subject).toBe("Invoice INV-2627-0002 from Rahul Sharma: payment received");
+    const bal = clientInvoiceEmail({ ...base, kind: "final", dueDate: "2026-12-04" });
+    expect(bal.subject).toBe("Invoice INV-2627-0002 from Rahul Sharma: balance for Logo for Mehta Bakery");
+    expect(bal.html).toContain("due by <strong>4 December 2026</strong>");
+    expect(bal.html).not.toContain("advance");
+  });
+});

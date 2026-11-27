@@ -57,6 +57,8 @@ export function AdvancePay(props: {
   advanceLabel: string;
   advanceAmount: string;
   balanceLabel?: string;
+  /** Full payment up front: say "payment", not "advance". */
+  full?: boolean;
   issuerName: string;
   claimedAt: string | null;
   /** The transaction ID already sent with "I have paid", if any. */
@@ -131,8 +133,8 @@ export function AdvancePay(props: {
   if (props.receivedAt) {
     return (
       <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/60 dark:bg-emerald-950/20 p-4" data-testid="advance-received">
-        <p className="flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300"><ShieldCheck className="w-4 h-4" /> Advance received</p>
-        <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-1">{props.issuerName} got your {props.advanceLabel} advance. Work can start.</p>
+        <p className="flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300"><ShieldCheck className="w-4 h-4" /> {props.full ? "Payment received" : "Advance received"}</p>
+        <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-1">{props.issuerName} got your {props.advanceLabel} {props.full ? "payment" : "advance"}. Work can start.</p>
         {props.balanceLabel && <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-2">Balance {props.balanceLabel}, as written in the agreement.</p>}
       </div>
     );
@@ -146,7 +148,7 @@ export function AdvancePay(props: {
   return (
     <div className="space-y-5" data-testid="advance-pay">
       <div className="text-center">
-        <p className="text-sm text-neutral-500">Pay advance to <span className="font-semibold text-neutral-800 dark:text-neutral-200">{pay.payeeName}</span></p>
+        <p className="text-sm text-neutral-500">{props.full ? "Pay" : "Pay advance to"} <span className="font-semibold text-neutral-800 dark:text-neutral-200">{pay.payeeName}</span></p>
         <p className="money-glow text-5xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5">{props.advanceLabel}</p>
         <p className="text-xs text-neutral-500 mt-1.5">Goes straight to {pay.payeeName}. DealInSec does not touch it.</p>
         {hasUpi && (

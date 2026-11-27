@@ -1188,7 +1188,7 @@ export const COLD_EMAIL_SPECS: ColdEmailSpec[] = [
       },
       {
         q: "How many companies should we email each week?",
-        a: "Fewer than you might think, if each email is researched. A small agency doing proper checks might write a few dozen good emails a week; hundreds of generic ones tend to hurt your sender reputation and your name. DealInSec can research companies, show dated evidence with sources and draft a first message, but you still review and send each one yourself.",
+        a: "Fewer than you might think, if each email is researched. A small agency doing proper checks might write a few dozen good emails a week; hundreds of generic ones tend to hurt your sender reputation and your name. Whatever tool helps with research or drafts, you should still review and send each one yourself.",
       },
       {
         q: "Who should we contact at a small business?",
@@ -1508,7 +1508,7 @@ export const COLD_EMAIL_SPECS: ColdEmailSpec[] = [
       },
       {
         q: "Can AI tools help me find automation clients?",
-        a: "They can speed up the research, as long as a person stays in charge of what's sent. DealInSec, for example, researches companies, checks each one's own website, shows dated evidence with sources and drafts a first message, which you read, edit and send yourself. It doesn't send on its own or guarantee replies, and deciding who to contact is still your call.",
+        a: "They can speed up the research, as long as a person stays in charge of what's sent: check each company's own website, keep dated evidence with sources, and read, edit and send every message yourself. No tool can guarantee replies, and deciding who to contact is still your call.",
       },
     ],
     metaDescription:

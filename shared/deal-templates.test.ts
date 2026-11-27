@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STANDARD_TERMS } from "./schema-values";
-import { applyTermEdits, buildDealTerms, defaultDealTerms, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT } from "./deal-templates";
+import { DEAL_TEMPLATES, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT } from "./deal-templates";
 
 const base = { advancePercent: 25, revisions: 2, notIncluded: "hosting fees." };
 
@@ -86,5 +86,21 @@ describe("quick deal terms", () => {
     expect(tiny.join(" ")).not.toContain("25%");
     const full = defaultDealTerms({ ...base, advancePercent: 100, totalMinor: 30_000_00, ...inr }).map((t) => t.text);
     expect(full[0]).toBe("The client pays the full price, ₹30,000, before work starts.");
+  });
+});
+
+describe("the project name when it is left empty", () => {
+  const card = (id: string) => DEAL_TEMPLATES.find((t) => t.id === id)!;
+  it("is the work and the client, never the card's example", () => {
+    expect(defaultDealTitle(card("logo"), " Mehta Bakery ")).toBe("Logo for Mehta Bakery");
+    expect(defaultDealTitle(card("website"), "Mehta Bakery")).toBe("Website for Mehta Bakery");
+    expect(defaultDealTitle(card("app"), "FitZone")).toBe("App for FitZone");
+    expect(defaultDealTitle(card("custom"), "Mehta Bakery")).toBe("Work for Mehta Bakery");
+    for (const t of DEAL_TEMPLATES) expect(defaultDealTitle(t, "Mehta Bakery")).not.toBe(t.titleHint);
+  });
+  it("still reads well without a client name", () => {
+    expect(defaultDealTitle(card("logo"), "")).toBe("Logo");
+    expect(defaultDealTitle(card("custom"), "  ")).toBe("Project");
+    expect(defaultDealTitle(null, "")).toBe("Project");
   });
 });

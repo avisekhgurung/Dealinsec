@@ -14,6 +14,10 @@ describe("visibleSettingsTabs", () => {
   it("hides only the activity log without activity.view", () => {
     expect(NO_LOG).toEqual(["organization", "team", "email", "subscription", "preferences"]);
   });
+  it("hides Plan & billing when plans are off (the client finder is switched off, so nothing can be bought)", () => {
+    expect(visibleSettingsTabs({ canViewActivity: true, showPlan: false })).not.toContain("subscription");
+    expect(resolveSettingsTab("?tab=billing", visibleSettingsTabs({ canViewActivity: true, showPlan: false }))).toBe("organization");
+  });
   it("labels every tab", () => {
     for (const t of SETTINGS_TABS) expect(SETTINGS_TAB_META[t].label).toBeTruthy();
   });
