@@ -346,8 +346,13 @@ function isEmbedded(): boolean {
 const isDocumentRoute = (path: string) =>
   /^\/s\//.test(path) || /^\/contracts\/\d+\/export/.test(path) || /^\/deals\/[^/]+\/quote/.test(path) || /^\/brand-invoices\/\d+$/.test(path);
 
+/** The client's own pages (the one link and the sign link): the person reading them is someone's client, not a
+ *  DealInSec user, so no cookie question and no "install the app" prompt. Analytics stays off there. */
+const isClientLinkRoute = (path: string) => /^\/(d|s)\//.test(path);
+
 function App() {
   const [docLocation] = useLocation();
+  const clientLink = isClientLinkRoute(docLocation);
   useEffect(() => { setDocumentLight(isDocumentRoute(docLocation)); }, [docLocation]);
 
   // Documents must print on white whatever theme the screen uses. Overriding
@@ -381,8 +386,8 @@ function App() {
                 <Router />
               </CrashGuard>
             </div>
-            {!isEmbedded() && <InstallPrompt />}
-            {!isEmbedded() && <CookieBanner />}
+            {!isEmbedded() && !clientLink && <InstallPrompt />}
+            {!isEmbedded() && !clientLink && <CookieBanner />}
             <Toaster />
           </UpgradeModalProvider>
         </ConfirmProvider>

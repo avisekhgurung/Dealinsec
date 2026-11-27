@@ -54,7 +54,8 @@ export function PublicAgreementDoc({
   signerEmail: string | null;
   /** The client's own drawn/typed signature, as captured at signing. */
   signatureDataUrl: string | null;
-  signedAt: string;
+  /** Null before signing: the client reads the whole agreement first, with their signature box still empty. */
+  signedAt: string | null;
 }) {
   // A signing link created before this document (and its extra snapshot
   // fields) shipped has a frozen, older-shaped snapshot in the database —
@@ -87,12 +88,11 @@ export function PublicAgreementDoc({
         <DocHeader
           docType="Agreement"
           docNo=""
-          status="Signed"
+          status={signedAt ? "Signed" : "Not signed yet"}
           formal
           meta={[
             { label: "Effective", value: docDate(s.startDate, loc) },
             { label: "Ends", value: docDate(s.endDate, loc) },
-            ...(s.exclusive ? [{ label: "Type", value: "Exclusive" }] : []),
           ]}
         />
       ),
@@ -120,7 +120,6 @@ export function PublicAgreementDoc({
           <KV label="Agreement value" strong>
             <span style={{ color: "var(--doc-brand)", fontWeight: 700 }}>{docMoney(s.amountMinor, loc)}</span>
           </KV>
-          <KV label="Type" strong>{s.exclusive ? "Exclusive" : "Non-exclusive"}</KV>
         </div>
       ),
     });
@@ -214,8 +213,8 @@ export function PublicAgreementDoc({
             <SignatureCell heading={`Party A — ${copy.providerRole}`} name={s.issuerName} note="On file with DealInSec" />
             <SignatureCell
               heading={`Party B — ${copy.clientRole}`}
-              name={signerName}
-              date={docDate(signedAt, loc)}
+              name={signerName || null}
+              date={signedAt ? docDate(signedAt, loc) : null}
               signatureUrl={signatureDataUrl}
             />
           </div>
@@ -231,13 +230,14 @@ export function PublicAgreementDoc({
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4mm" }}>
             <KV label="Prepared by" strong>{s.issuerName}</KV>
             <KV label="Effective from" strong>{docDate(s.startDate, loc)}</KV>
-            <KV label="Status" strong>Signed · {docDate(signedAt, loc)}</KV>
+            <KV label="Status" strong>{signedAt ? `Signed · ${docDate(signedAt, loc)}` : "Not signed yet"}</KV>
             {signerEmail && <KV label="Signer email" strong>{signerEmail}</KV>}
           </div>
           <p className="doc-small doc-muted-t" style={{ marginTop: "2.5mm" }}>
-            This agreement was accepted electronically. Party B&apos;s signature above is the image or
+            {signedAt ? <>This agreement was accepted electronically. Party B&apos;s signature above is the image or
             typed mark captured at the moment of signing, with an audit record of who signed, when and
-            from where. {executionRecordDisclosure(s.country)}
+            from where. </> : <>Party B signs this agreement online. The signature, name, email, time and IP address are
+            recorded when they sign. </>}{executionRecordDisclosure(s.country)}
           </p>
         </div>
       ),
@@ -246,5 +246,5 @@ export function PublicAgreementDoc({
     return out;
   }, [s, copy, dLabels, loc, signerName, signerEmail, signatureDataUrl, signedAt]);
 
-  return <PagedDocument blocks={blocks} locale={loc} footer={docFooter(s.contractName, "Signed agreement")} />;
+  return <PagedDocument blocks={blocks} locale={loc} footer={docFooter(s.contractName, signedAt ? "Signed agreement" : "Agreement")} />;
 }

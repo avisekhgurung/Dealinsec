@@ -6,6 +6,8 @@
  * These are general-purpose wording, not legal advice; the new-deal page says so and every line stays editable.
  */
 import type { DealType } from "./deal-type-options";
+import { advanceFor } from "./deal-link";
+import { formatMoney } from "./money";
 
 export interface TemplateDeliverable { platform: string; contentType: string; quantity: number; frequency: string }
 
@@ -76,6 +78,17 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "travel outside the city, printed albums, and extra hours",
   },
   {
+    id: "interior", label: "Interior design", blurb: "Design for a home, shop or office",
+    dealType: "Design", serviceCategory: null, titleHint: "Interior design for 3BHK, Sharma home",
+    deliverables: [
+      { platform: "Interior", contentType: "Site visit and measurements", quantity: 1, frequency: "One-time" },
+      { platform: "Interior", contentType: "2D layout and 3D views, per room", quantity: 3, frequency: "One-time" },
+      { platform: "Interior", contentType: "Material and colour list", quantity: 1, frequency: "One-time" },
+    ],
+    days: 30, revisions: 2, advancePercent: 40,
+    notIncluded: "furniture, materials, civil and contractor work",
+  },
+  {
     id: "writing", label: "Content writing", blurb: "Blog posts, website copy or articles",
     dealType: "Writing", serviceCategory: "content_production", titleHint: "Blog posts for Green Leaf Cafe",
     deliverables: [
@@ -116,7 +129,12 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
 export const templateById = (id: string | null | undefined) => DEAL_TEMPLATES.find((t) => t.id === id) ?? null;
 
 /** What the person chose on the Price step; the terms are written from these. */
-export interface TermInputs { advancePercent: number; revisions: number; notIncluded: string; balanceDays?: number }
+export interface TermInputs {
+  advancePercent: number; revisions: number; notIncluded: string; balanceDays?: number;
+  /** The price, so the payment lines say the real amounts (what the client pays), not only a percentage that
+   *  rounding can make untrue: 25% of ₹10 is ₹2.50, collected as ₹3. Without it the lines use percentages. */
+  totalMinor?: number; currency?: string; locale?: string;
+}
 
 /** One term line. `key` is stable for the auto-written lines, so a hand edit survives going back and forth. */
 export interface DealTerm { key: string; text: string }
@@ -128,7 +146,7 @@ export interface DealTerm { key: string; text: string }
 export const VALIDITY_TERM_ID = "validity_30";
 export const VALIDITY_TERM_TEXT = "This quotation is valid for 30 days from the date of issue.";
 
-/** Lines whose words depend on the advance: a hand edit to them is dropped when the advance or days change. */
+/** Lines whose words depend on the price and advance: a hand edit to them is dropped when either changes. */
 export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance"];
 
 /**
@@ -139,19 +157,30 @@ export function defaultDealTerms(p: TermInputs): DealTerm[] {
   const pct = Math.max(0, Math.min(100, Math.round(p.advancePercent)));
   const days = p.balanceDays ?? 7;
   const t: DealTerm[] = [];
-  if (pct >= 100) t.push({ key: "advance", text: "The client pays the full price before work starts." });
+  // The amounts exactly as the link collects them (shared/deal-link.ts advanceFor), when the price is known.
+  const total = p.totalMinor && p.totalMinor > 0 && p.currency ? p.totalMinor : 0;
+  const money = (m: number) => formatMoney(m, p.currency!, p.locale ?? "en-IN");
+  const adv = total && pct > 0 && pct < 100 ? advanceFor(total, pct, p.currency!) : null;
+  // The percentage is printed only when it is exactly what the amount is, so the two can never disagree.
+  const exact = adv ? adv.advanceMinor * 100 === total * pct : false;
+  if (pct >= 100) t.push({ key: "advance", text: total ? `The client pays the full price, ${money(total)}, before work starts.` : "The client pays the full price before work starts." });
   else if (pct > 0) {
-    t.push({ key: "advance", text: `The client pays ${pct}% advance first. Work starts after this is paid.` });
-    t.push({ key: "balance", text: `The client pays the other ${100 - pct}% within ${days} days of getting the work.` });
-  } else t.push({ key: "advance", text: `The client pays the full price within ${days} days of getting the work.` });
+    if (adv) {
+      t.push({ key: "advance", text: `The client pays ${money(adv.advanceMinor)} advance${exact ? ` (${pct}%)` : ""} first. Work starts after this is paid.` });
+      t.push({ key: "balance", text: `The client pays the other ${money(adv.balanceMinor)} within ${days} days of getting the work.` });
+    } else {
+      t.push({ key: "advance", text: `The client pays ${pct}% advance first. Work starts after this is paid.` });
+      t.push({ key: "balance", text: `The client pays the other ${100 - pct}% within ${days} days of getting the work.` });
+    }
+  } else t.push({ key: "advance", text: total ? `The client pays the full price, ${money(total)}, within ${days} days of getting the work.` : `The client pays the full price within ${days} days of getting the work.` });
   const r = Math.max(0, Math.round(p.revisions));
   t.push({ key: "changes", text: r === 0
-    ? "Changes are not included. Any change costs extra."
-    : `${r} ${r === 1 ? "round of changes is" : "rounds of changes are"} free. More changes or new work cost extra.` });
+    ? "Changes are not included. Any change is quoted separately."
+    : `${r} ${r === 1 ? "round of changes is" : "rounds of changes are"} free. More changes or new work are quoted separately.` });
   const ni = p.notIncluded.trim().replace(/\.$/, "");
   if (ni) t.push({ key: "not_included", text: `Not included: ${ni}.` });
   t.push({ key: "cancel", text: "If the client cancels after work starts, the advance is not returned." });
-  t.push({ key: "late", text: "If payment is late, 1.5% extra may be added each month." });
+  t.push({ key: "late", text: "If a payment is late, 1.5% a month may be added on the unpaid amount." });
   t.push({ key: "ownership", text: "The final work belongs to the client after full payment." });
   t.push({ key: "validity", text: VALIDITY_TERM_TEXT });
   return t;

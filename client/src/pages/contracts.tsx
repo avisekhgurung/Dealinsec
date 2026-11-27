@@ -19,7 +19,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { StatusBadge } from "@/components/status-badge";
 import { DataTable } from "@/components/data-table/data-table";
 import { LoadError } from "@/components/load-error";
-import { FileText, Calendar, Shield, ChevronRight, FileCheck, Search, X, Plus, FileSignature } from "lucide-react";
+import { FileText, Calendar, ChevronRight, FileCheck, Search, X, Plus, FileSignature } from "lucide-react";
 import type { Contract, Deal } from "@shared/schema";
 import { useAudience } from "@/hooks/use-audience";
 import type { AgreementStatus } from "@shared/agreement-lifecycle";
@@ -77,16 +77,6 @@ const makeColumns = (fmt: MoneyFormat, party = "Client"): ColumnDef<Contract>[] 
     header: "End",
     meta: { label: "End", exportValue: (c) => c.endDate },
     cell: ({ row }) => <span className="text-muted-foreground whitespace-nowrap">{fmtDate(row.original.endDate, fmt.locale)}</span>,
-  },
-  {
-    id: "exclusive",
-    accessorFn: (c) => (c.exclusive ? "Yes" : "No"),
-    header: "Exclusive",
-    meta: { label: "Exclusive", align: "center", exportValue: (c) => (c.exclusive ? "Yes" : "No") },
-    enableGlobalFilter: false,
-    cell: ({ row }) => row.original.exclusive
-      ? <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"><Shield className="w-3 h-3 mr-1" />Yes</Badge>
-      : <span className="text-muted-foreground">—</span>,
   },
   {
     id: "proof",
@@ -266,7 +256,6 @@ export default function ContractsPage() {
                           </div>
                           <div className="flex items-center justify-between pt-3 border-t border-white/10">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              {contract.exclusive && <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 no-default-hover-elevate no-default-active-elevate"><Shield className="w-3 h-3 mr-1" />Exclusive</Badge>}
                               {contract.proofFileName && <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 no-default-hover-elevate no-default-active-elevate"><FileCheck className="w-3 h-3 mr-1" />Proof</Badge>}
                             </div>
                             <div className="flex items-center gap-1">

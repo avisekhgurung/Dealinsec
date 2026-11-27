@@ -7,11 +7,17 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 
+/** Less ink than this (about a short word) is a tap or a scratch, not a signature. */
+const MIN_INK = 120;
+
 export function SignaturePad({ onChange, height = 160 }: { onChange: (dataUrl: string | null) => void; height?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
   const [empty, setEmpty] = useState(true);
+  // Total ink drawn, in CSS pixels. A tap or a tiny scratch is not a signature: below MIN_INK it is not passed on.
+  const ink = useRef(0);
+  const [tooShort, setTooShort] = useState(false);
 
   // Backing store at device pixel ratio so the stroke isn't blurry, while the
   // element itself stays at its CSS size — a signature pad is redrawn on
@@ -52,6 +58,7 @@ export function SignaturePad({ onChange, height = 160 }: { onChange: (dataUrl: s
       ctx.moveTo(last.current.x, last.current.y);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
+      ink.current += Math.hypot(p.x - last.current.x, p.y - last.current.y);
     }
     last.current = p;
     if (empty) setEmpty(false);
@@ -60,7 +67,11 @@ export function SignaturePad({ onChange, height = 160 }: { onChange: (dataUrl: s
     drawing.current = false;
     last.current = null;
     const canvas = canvasRef.current;
-    if (canvas && !empty) onChange(canvas.toDataURL("image/png"));
+    // The ink counter, not the `empty` state: state from this render can lag the strokes just drawn.
+    if (!canvas || ink.current === 0) return;
+    const short = ink.current < MIN_INK;
+    setTooShort(short);
+    onChange(short ? null : canvas.toDataURL("image/png"));
   };
 
   const clear = () => {
@@ -68,6 +79,8 @@ export function SignaturePad({ onChange, height = 160 }: { onChange: (dataUrl: s
     const ctx = canvas?.getContext("2d");
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     setEmpty(true);
+    ink.current = 0;
+    setTooShort(false);
     onChange(null);
   };
 
@@ -85,7 +98,7 @@ export function SignaturePad({ onChange, height = 160 }: { onChange: (dataUrl: s
         />
         {empty && (
           <p className="absolute inset-0 flex items-center justify-center text-sm text-neutral-400 pointer-events-none">
-            Sign here
+            Sign here with your finger or mouse
           </p>
         )}
       </div>
@@ -98,6 +111,7 @@ export function SignaturePad({ onChange, height = 160 }: { onChange: (dataUrl: s
       >
         <RotateCcw className="w-3 h-3" /> Clear
       </button>
+      {tooShort && <p className="mt-1 text-xs text-amber-700" data-testid="signature-too-short">Please draw your full signature, or tap Type to type your name.</p>}
     </div>
   );
 }

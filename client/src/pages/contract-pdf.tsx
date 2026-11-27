@@ -171,7 +171,6 @@ export default function ContractPdfPage() {
           meta={[
             { label: "Effective", value: docDate(c.startDate, loc) },
             { label: "Ends", value: docDate(c.endDate, loc) },
-            ...(c.exclusive ? [{ label: "Type", value: "Exclusive" }] : []),
             ...(refQuote ? [{ label: "Based on", value: recordNo("quotation", refQuote.id) }] : []),
           ]}
         />
@@ -225,7 +224,6 @@ export default function ContractPdfPage() {
           <KV label="Agreement value" strong>
             <span style={{ color: "var(--doc-brand)", fontWeight: 700 }}>{docMoney(c.contractValueMinor, loc)}</span>
           </KV>
-          <KV label="Type" strong>{c.exclusive ? "Exclusive" : "Non-exclusive"}</KV>
         </div>
       ),
     });

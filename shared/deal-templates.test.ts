@@ -13,10 +13,10 @@ describe("quick deal terms", () => {
     expect(defaultDealTerms(base).map((t) => t.text)).toEqual([
       "The client pays 25% advance first. Work starts after this is paid.",
       "The client pays the other 75% within 7 days of getting the work.",
-      "2 rounds of changes are free. More changes or new work cost extra.",
+      "2 rounds of changes are free. More changes or new work are quoted separately.",
       "Not included: hosting fees.",
       "If the client cancels after work starts, the advance is not returned.",
-      "If payment is late, 1.5% extra may be added each month.",
+      "If a payment is late, 1.5% a month may be added on the unpaid amount.",
       "The final work belongs to the client after full payment.",
       VALIDITY_TERM_TEXT,
     ]);
@@ -25,11 +25,11 @@ describe("quick deal terms", () => {
   it("follows the advance and the changes count", () => {
     const full = defaultDealTerms({ advancePercent: 100, revisions: 1, notIncluded: "" }).map((t) => t.text);
     expect(full[0]).toBe("The client pays the full price before work starts.");
-    expect(full).toContain("1 round of changes is free. More changes or new work cost extra.");
+    expect(full).toContain("1 round of changes is free. More changes or new work are quoted separately.");
     expect(full.some((l) => l.startsWith("Not included"))).toBe(false);
     const none = defaultDealTerms({ advancePercent: 0, revisions: 0, notIncluded: "" }).map((t) => t.text);
     expect(none[0]).toBe("The client pays the full price within 7 days of getting the work.");
-    expect(none).toContain("Changes are not included. Any change costs extra.");
+    expect(none).toContain("Changes are not included. Any change is quoted separately.");
   });
 
   it("stores the untouched validity line as the quotation-only standard term", () => {
@@ -58,5 +58,19 @@ describe("quick deal terms", () => {
   it("keeps one term per line even if a person typed a line break", () => {
     const r = buildDealTerms(base, { ...NO_TERM_EDITS, added: [{ key: "added-1", text: "Two\nlines" }] });
     expect(r.customTerms.split("\n").at(-1)).toBe("Two lines");
+  });
+
+  it("says the real amounts the link collects, and a percentage only when it is exact", () => {
+    const inr = { currency: "INR", locale: "en-IN" };
+    const big = defaultDealTerms({ ...base, totalMinor: 30_000_00, ...inr }).map((t) => t.text);
+    expect(big[0]).toBe("The client pays ₹7,500 advance (25%) first. Work starts after this is paid.");
+    expect(big[1]).toBe("The client pays the other ₹22,500 within 7 days of getting the work.");
+    // 25% of ₹10 is ₹2.50; the link collects whole rupees, ₹3, so "25%" would not be true.
+    const tiny = defaultDealTerms({ ...base, totalMinor: 10_00, ...inr }).map((t) => t.text);
+    expect(tiny[0]).toBe("The client pays ₹3 advance first. Work starts after this is paid.");
+    expect(tiny[1]).toBe("The client pays the other ₹7 within 7 days of getting the work.");
+    expect(tiny.join(" ")).not.toContain("25%");
+    const full = defaultDealTerms({ ...base, advancePercent: 100, totalMinor: 30_000_00, ...inr }).map((t) => t.text);
+    expect(full[0]).toBe("The client pays the full price, ₹30,000, before work starts.");
   });
 });

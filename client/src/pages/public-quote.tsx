@@ -108,8 +108,9 @@ function QuoteDetails({ s }: { s: Snapshot }) {
           </dl>
         </div>
       )}
+      {/* Open from the start: the client should read the terms before accepting, not find them behind a tap. */}
       {s.terms.length > 0 && (
-        <details className="group rounded-2xl border border-neutral-200 dark:border-white/[0.08] dark:bg-white/[0.025]" data-testid="quote-terms">
+        <details open className="group rounded-2xl border border-neutral-200 dark:border-white/[0.08] dark:bg-white/[0.025]" data-testid="quote-terms">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden px-4 py-3 flex items-center justify-between text-sm font-semibold">
             Terms ({s.terms.length})
             <ChevronDown className="w-4 h-4 text-neutral-500 transition-transform group-open:rotate-180" />

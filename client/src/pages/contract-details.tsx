@@ -17,7 +17,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { parseApiError, isUpgradeError } from "@/lib/api-error";
-import { ArrowLeft, Calendar, Shield, Upload, FileText, Loader2, CheckCircle, CheckCircle2, ExternalLink, Download, Scissors, ReceiptIndianRupee as Receipt, Trash2, Pencil, ArrowRight, FileSignature } from "lucide-react";
+import { ArrowLeft, Calendar, Upload, FileText, Loader2, CheckCircle, CheckCircle2, ExternalLink, Download, Scissors, ReceiptIndianRupee as Receipt, Trash2, Pencil, ArrowRight, FileSignature } from "lucide-react";
 import { moneyIcon } from "@/components/money-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -426,15 +426,6 @@ export default function ContractDetailsPage() {
             </div>
 
             <div className="flex flex-wrap gap-2 mb-4">
-              {contract.exclusive && (
-                <Badge
-                  variant="secondary"
-                  className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 no-default-hover-elevate no-default-active-elevate"
-                >
-                  <Shield className="w-3 h-3 mr-1" />
-                  Exclusive agreement
-                </Badge>
-              )}
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 py-4">

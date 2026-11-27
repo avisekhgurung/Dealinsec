@@ -391,6 +391,26 @@ export function clientInvoiceEmail(args: {
   return { subject, html };
 }
 
+/** To the CLIENT right after they sign: a link to their own signed copy (it opens with Download PDF). */
+export function signedAgreementCopyEmail(args: {
+  signerName: string;
+  issuerName: string;
+  contractName: string;
+  url: string;
+}): { subject: string; html: string } {
+  const subject = `Your signed agreement with ${args.issuerName}`.slice(0, 140);
+  const html = layout({
+    preview: `Your copy of "${escHtml(args.contractName)}", signed with ${escHtml(args.issuerName)}.`.slice(0, 140),
+    bodyHtml: `
+      ${heading("Your signed agreement")}
+      ${para(`Hi ${escHtml(args.signerName)}, you signed <strong>${escHtml(args.contractName)}</strong> with <strong>${escHtml(args.issuerName)}</strong>.`)}
+      ${para("Keep this email. The link below opens your copy of the signed agreement, which you can save as a PDF.")}
+      ${button("View signed agreement", args.url)}
+    `,
+  });
+  return { subject, html };
+}
+
 // ── The USER's money ───────────────────────────────────────────────────
 // Minor units, formatted in the ORGANISATION's currency — the same locale
 // the agreement and the invoice were printed in. Pass

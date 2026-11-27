@@ -9,7 +9,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Plus, RotateCcw, Sparkles, Target, Trash2, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +27,7 @@ import { DEAL_TEMPLATES, MONEY_TERM_KEYS, NO_TERM_EDITS, applyTermEdits, buildDe
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
-const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
+const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, interior: Sofa, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
 
 const CreateDealPage = lazy(() => import("@/pages/create-deal"));
@@ -98,7 +98,11 @@ function QuickNewDeal() {
     setStep(2);
   };
 
-  // A changed advance rewrites the payment lines, so a hand edit to them would now say the wrong amount: drop it.
+  const priceNum = Number(price.replace(/[, ]/g, ""));
+  const priceOk = Number.isFinite(priceNum) && priceNum > 0;
+  const priceMinor = useMemo(() => { try { return priceOk && fmt.ready ? fmt.minor(priceNum) : 0; } catch { return 0; } }, [priceOk, priceNum, fmt]);
+
+  // A changed price or advance rewrites the payment lines, so a hand edit to them would now say the wrong amount: drop it.
   useEffect(() => {
     setTermEdits((e) => {
       if (!MONEY_TERM_KEYS.some((k) => k in e.edited)) return e;
@@ -106,9 +110,9 @@ function QuickNewDeal() {
       for (const k of MONEY_TERM_KEYS) delete edited[k];
       return { ...e, edited };
     });
-  }, [advance]);
+  }, [advance, priceMinor]);
 
-  const termInputs = { advancePercent: advance, revisions, notIncluded };
+  const termInputs = { advancePercent: advance, revisions, notIncluded, totalMinor: priceMinor, currency: fmt.currency, locale: fmt.locale };
   const terms = applyTermEdits(defaultDealTerms(termInputs), termEdits);
   const startEditTerm = (key: string, text: string) => { setEditingTerm(key); setTermDraft(text); setAddingTerm(false); };
   const removeTerm = (key: string) => setTermEdits((e) => key.startsWith("added-")
@@ -131,9 +135,6 @@ function QuickNewDeal() {
     setAddingTerm(false);
   };
 
-  const priceNum = Number(price.replace(/[, ]/g, ""));
-  const priceOk = Number.isFinite(priceNum) && priceNum > 0;
-  const priceMinor = useMemo(() => { try { return priceOk && fmt.ready ? fmt.minor(priceNum) : 0; } catch { return 0; } }, [priceOk, priceNum, fmt]);
   const adv = priceMinor ? advanceFor(priceMinor, advance, fmt.currency) : null;
   const phoneBad = phone.trim() !== "" && normalizeClientPhone(phone) === undefined;
   const needsUpi = !!pay && !pay.upiId && !pay.paymentLink && advance > 0 && fmt.currency === "INR";
@@ -219,7 +220,7 @@ function QuickNewDeal() {
           <div className="grid sm:grid-cols-2 gap-3">
             {DEAL_TEMPLATES.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t)} data-testid={`template-${t.id}`}
-                className={`${t.id === "custom" ? "sm:col-span-2 " : ""}group text-left rounded-2xl border bg-card p-4 flex items-center gap-3.5 hover:border-emerald-500 dark:hover:border-emerald-400/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-400/[0.05] hover:-translate-y-0.5 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all min-h-[76px]`}>
+                className={`${t.id === "custom" && DEAL_TEMPLATES.length % 2 === 1 ? "sm:col-span-2 " : ""}group text-left rounded-2xl border bg-card p-4 flex items-center gap-3.5 hover:border-emerald-500 dark:hover:border-emerald-400/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-400/[0.05] hover:-translate-y-0.5 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all min-h-[76px]`}>
                 {(() => { const Icon = TEMPLATE_ICON[t.id] ?? Sparkles; return (
                   <span className="dis-stat-icon !w-11 !h-11 !rounded-xl shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 transition-colors group-hover:bg-emerald-500/20"><Icon className="w-5 h-5" /></span>
                 ); })()}

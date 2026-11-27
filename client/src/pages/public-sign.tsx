@@ -8,7 +8,7 @@
  */
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Check, Download, FileSignature, Loader2, RotateCw, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, Download, FileSignature, Loader2, RotateCw, ShieldCheck } from "lucide-react";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
 import { SignatureInput } from "@/components/signature-input";
@@ -55,6 +55,8 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
   const [justSigned, setJustSigned] = useState(false);
+  // The whole agreement, as it will print, before signing (the signed copy shows it after).
+  const [showFull, setShowFull] = useState(false);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery<{
     snapshot: Snapshot;
@@ -152,7 +154,9 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
 
   const s = data.snapshot;
   const signed = justSigned || data.signed;
-  const canSubmit = signerName.trim().length >= 2 && !!signatureDataUrl && agree;
+  // An email is required: the signed copy is sent there, and it is part of the signing record.
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signerEmail.trim());
+  const canSubmit = signerName.trim().length >= 2 && emailOk && !!signatureDataUrl && agree;
   // Prefer the signature just drawn this session (freshest, and covers the
   // instant after signing before a refetch lands); fall back to the server's
   // copy for a reload of an already-signed link.
@@ -180,7 +184,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                 <p className="text-base font-bold">Sign the agreement</p>
                 <p className="text-sm text-neutral-500 mt-0.5">{s.contractName}, between {s.issuerName} and {s.clientName}</p>
                 {s.terms.length > 0 && (
-                  <ul className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 space-y-1 text-sm text-neutral-700 dark:text-neutral-300" data-testid="agreement-terms">
+                  <ul className="mt-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 space-y-2 text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200" data-testid="agreement-terms">
                     {s.terms.map((t) => <li key={t}>• {t}</li>)}
                   </ul>
                 )}
@@ -277,8 +281,17 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                 </div>
               ) : (
                 <div className="space-y-3">
+                  <button type="button" onClick={() => setShowFull((v) => !v)} aria-expanded={showFull} data-testid="button-view-full-agreement"
+                    className="w-full h-11 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+                    {showFull ? "Hide full agreement" : "View full agreement"} <ChevronDown className={`w-4 h-4 transition-transform ${showFull ? "rotate-180" : ""}`} />
+                  </button>
+                  {showFull && (
+                    <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto bg-neutral-50 p-2" data-testid="full-agreement-preview">
+                      <PublicAgreementDoc snapshot={s} signerName={signerName.trim()} signerEmail={emailOk ? signerEmail.trim() : null} signatureDataUrl={null} signedAt={null} />
+                    </div>
+                  )}
                   {!embedded && (
-                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold pt-2">
                       <FileSignature className="w-4 h-4 text-emerald-600" /> Sign this agreement
                     </p>
                   )}
@@ -293,19 +306,23 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                     <input
                       value={signerEmail}
                       onChange={(e) => setSignerEmail(e.target.value)}
-                      placeholder="Email (optional)"
+                      placeholder="Your email (signed copy goes here)"
                       type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      aria-invalid={signerEmail.trim() !== "" && !emailOk}
                       data-testid="input-signer-email"
                       className="h-10 rounded-md border border-neutral-300 dark:border-neutral-700 bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                     />
                   </div>
                   <SignatureInput signerName={signerName} onChange={setSignatureDataUrl} />
-                  <label className="flex items-start gap-2 text-xs text-neutral-600 dark:text-neutral-400">
-                    <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" data-testid="checkbox-agree" />
-                    I agree to use electronic records and electronic signatures for this agreement. I understand that my electronic signature indicates my intent to sign this agreement. This is electronic acceptance with an audit record, not {notADscPhrase(s.country)}.
+                  {signerEmail.trim() !== "" && !emailOk && <p className="text-xs text-rose-600">This email doesn't look right. It looks like name@example.com.</p>}
+                  <label className="flex items-start gap-2.5 text-sm text-neutral-800 dark:text-neutral-200 cursor-pointer">
+                    <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="m-0 mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" data-testid="checkbox-agree" />
+                    <span>I have read this agreement. I agree to sign it online and to use electronic records for it.</span>
                   </label>
                   <p className="text-[11px] text-neutral-500">
-                    By selecting Sign Agreement, you confirm that you have reviewed this agreement and intend to sign it electronically.
+                    We save your name, email, signature, time and IP address as the signing record. This is an online signature, not {notADscPhrase(s.country)}.
                   </p>
                   <button
                     type="button"

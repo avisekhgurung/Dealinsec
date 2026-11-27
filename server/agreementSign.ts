@@ -21,7 +21,7 @@ import { isAuthenticated } from "./auth";
 import { memberCan, canReadModule } from "@shared/permissions";
 import { documentLocaleSettings } from "@shared/money";
 import { computeDocumentHash, verifyDocumentHash } from "@shared/contractSign";
-import { sendEmail, agreementSignedByClientEmail } from "./emails";
+import { sendEmail, agreementSignedByClientEmail, signedAgreementCopyEmail, appUrl } from "./emails";
 import { issuedCurrency } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { createAgreementSignLink } from "./services/sharing";
@@ -176,6 +176,8 @@ export function registerAgreementSignRoutes(app: Express) {
       if (signerName.length < 2) return res.status(400).json({ error: "Please enter the signer's full name." });
       const signerEmailRaw = String(req.body?.signerEmail || "").trim().slice(0, 200);
       const signerEmail = signerEmailRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signerEmailRaw) ? signerEmailRaw : null;
+      // Required (27 Nov 2026): the signed copy is sent there, and it makes the signing record stronger.
+      if (!signerEmail) return res.status(400).json({ error: "Please enter your email. Your signed copy is sent there." });
       if (!isValidSignatureDataUrl(req.body?.signatureDataUrl)) {
         return res.status(400).json({ error: "Please draw a signature before signing." });
       }
@@ -234,6 +236,17 @@ export function registerAgreementSignRoutes(app: Express) {
       }
       if (deal && owner) {
         logOrgActivity(owner, "signed online", "agreement", contract.id, `Signed by ${signerName} for ${contract.brandName}`);
+      }
+      // The client's own copy, best effort: a link to the signed agreement, which opens with Download PDF.
+      {
+        const snap = contract.clientSignShareSnapshot as { issuerName?: string } | null;
+        const { subject, html } = signedAgreementCopyEmail({
+          signerName,
+          issuerName: snap?.issuerName || "the sender",
+          contractName: contract.contractName,
+          url: `${appUrl()}/s/${token}`,
+        });
+        void sendEmail({ to: signerEmail, subject, html }).catch(() => console.error("[agreement-sign] copy email failed"));
       }
 
       res.json({ ok: true, signedAt: now });
