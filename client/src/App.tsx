@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect , Component, type ReactNode} from "react";
 import { Switch, Route, Redirect } from "wouter";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { ARCHIVE_COPY, CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { queryClient, apiRequest } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -381,8 +381,14 @@ function App() {
                 <Router />
               </CrashGuard>
             </div>
+            {ARCHIVE_COPY && !isEmbedded() && (
+              <a href="https://www.dealinsec.com" target="_blank" rel="noopener" data-testid="archive-note"
+                className="fixed bottom-[76px] left-3 z-[90] max-w-[calc(100vw-24px)] rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-900 shadow-sm lg:bottom-3 print:hidden">
+                Archived copy (26 Nov 2026) · payments and AI off · live product: dealinsec.com
+              </a>
+            )}
             {!isEmbedded() && <InstallPrompt />}
-            {!isEmbedded() && <CookieBanner />}
+            {!isEmbedded() && !ARCHIVE_COPY && <CookieBanner />}
             <Toaster />
           </UpgradeModalProvider>
         </ConfirmProvider>

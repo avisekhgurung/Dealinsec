@@ -3,6 +3,7 @@
  * visitor accepts; the choice persists across reloads; declining or withdrawing keeps it off and wipes _ga cookies.
  */
 import { describe, expect, it } from "vitest";
+import { ARCHIVE_COPY } from "./flags";
 import { CONSENT_KEY, consentBanner, consentScript, GA_ID } from "./consent-script";
 
 function browser(o: { host?: string; stored?: unknown; cookies?: string[] } = {}) {
@@ -106,7 +107,10 @@ describe("consent script: nothing from Google Analytics before consent", () => {
 });
 
 describe("server pages' banner", () => {
-  it("is shown while there's no choice, with two equal buttons and a policy link; choosing hides it", () => {
+  it("is absent on the archived copy, which never loads Analytics", () => {
+    expect(consentBanner()).toBe(ARCHIVE_COPY ? "" : consentBanner());
+  });
+  it.skipIf(ARCHIVE_COPY)("is shown while there's no choice, with two equal buttons and a policy link; choosing hides it", () => {
     const html = consentBanner();
     expect(html).toContain('data-consent="granted"');
     expect(html).toContain('data-consent="denied"');

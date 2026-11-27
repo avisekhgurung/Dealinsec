@@ -17,7 +17,7 @@ import { registerPricingPage } from './pricing-page';
 import { llmsTxt } from './llms';
 import { indexableSpaPaths } from './site-head';
 import { PRICING } from '@shared/product-facts';
-import { CLIENT_FINDER_HIDDEN } from '@shared/flags';
+import { ARCHIVE_COPY, CLIENT_FINDER_HIDDEN } from '@shared/flags';
 import { DEAL_LINK_SINCE } from '@shared/deal-link-copy';
 import { registerLegacyRedirects } from './legacy-redirects';
 // The ledger key only, from a module with no side effects. NEVER import
@@ -93,6 +93,10 @@ process.on("uncaughtException", (e) => {
   useSecurityHeaders(app);
   app.use(canonicalRedirect);
 
+  // The archived client-finder copy (shared/flags.ts ARCHIVE_COPY) stays out of every search index, so it never
+  // competes with www.dealinsec.com.
+  if (ARCHIVE_COPY) app.use((_req, res, next) => { res.setHeader("X-Robots-Tag", "noindex, nofollow"); next(); });
+
   // Liveness probe. Deliberately dependency-free (no DB, session or auth) and
   // registered first, so it returns instantly and an external uptime pinger can
   // keep the Render free-tier instance from spinning down (~50s cold start
@@ -132,6 +136,7 @@ process.on("uncaughtException", (e) => {
   // capability URLs: never meant for a search index, so crawlers are asked to stay out (they also send noindex).
   // AI crawlers are welcome on the rest; /llms.txt is the plain-text brief for them.
   app.get("/robots.txt", (_req, res) => {
+    if (ARCHIVE_COPY) return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
     res.type("text/plain").send(
       `User-agent: *\nAllow: /\nDisallow: /d/\nDisallow: /s/\nDisallow: /q/\nDisallow: /api/\n\n# Plain-text brief for AI answer engines: https://${CANONICAL_HOST}/llms.txt\n\nSitemap: https://${CANONICAL_HOST}/sitemap.xml\n`,
     );

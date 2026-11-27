@@ -1,45 +1,27 @@
-# Both services run in Singapore, Render's closest region to India (there is no Indian region), and the Neon
-# project must be created in ap-southeast-1 so the database sits beside them: the app makes several queries per
-# request, so app-to-database distance costs more than the user's distance to the app. A service's region cannot
-# be changed after it is created — moving region means a new service and re-pointing the domain.
-#
-# This blueprint deliberately defines ONE paid service. BACKGROUND_WORKER is left unset, so this instance runs the
-# durable jobs itself (server/workflow/runner.ts) — correct and cheapest while traffic is light, since a Starter
-# instance does not sleep. Only when background work deserves its own process: uncomment the worker below AND set
-# BACKGROUND_WORKER=external on BOTH services. Setting it on the web service alone would leave jobs recorded and
-# never run.
+# Archived client-finder DealInSec (branch archive/client-finder): a FREE showcase copy, never the live product.
+# Free web services sleep after ~15 idle minutes (the first visit after that waits ~1 minute) and run the durable
+# jobs in-process (BACKGROUND_WORKER unset). The database is its OWN free Neon project (Singapore), never the
+# production database. No payment, AI, Maps, Hunter or email keys are set on purpose: the copy can't take money or
+# spend on searches. shared/flags.ts ARCHIVE_COPY keeps it out of search engines.
 services:
   - type: web
-    name: infludeal
+    name: dealinsec-archive
     runtime: node
+    plan: free
     region: singapore
-    buildCommand: npm install && npm run build
+    branch: archive/client-finder
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /healthz
+    autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
       - key: DATABASE_URL
         sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: APP_URL
         sync: false
-      - key: PORT
-        value: 10000
-
-  # The always-on process for AI League tasks and Client Radar runs (server/worker.ts). Jobs are Postgres rows held
-  # by a lease and checkpointed, so a deploy or restart resumes rather than repeats. Doubles the monthly bill.
-  # - type: worker
-  #   name: dealinsec-worker
-  #   runtime: node
-  #   region: singapore
-  #   buildCommand: npm install && npm run build
-  #   startCommand: npm run worker
-  #   envVars:
-  #     - key: NODE_ENV
-  #       value: production
-  #     - key: DATABASE_URL
-  #       sync: false
-  #     - key: BACKGROUND_WORKER
-  #       value: external

@@ -29,7 +29,7 @@ import { trackEvent } from "@/lib/analytics";
 import { postAuthDestination } from "@/lib/deal-prefill";
 import { authErrorMessage } from "@/lib/auth-copy";
 import { rememberSignupIntent } from "@/lib/first-goal";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+import { ARCHIVE_COPY, CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 /** The three things the product does, the same three the homepage hero shows, in the order they happen. */
 const JOURNEY = CLIENT_FINDER_HIDDEN ? [
@@ -216,6 +216,8 @@ export default function AuthPage() {
                   : "Log in and pick up where you left off."}
               </p>
 
+              {/* The archived copy has no Google sign-in keys (shared/flags.ts ARCHIVE_COPY): email and password only. */}
+              {!ARCHIVE_COPY && <>
               <Button
                 type="button"
                 variant="outline"
@@ -232,6 +234,7 @@ export default function AuthPage() {
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">or</span>
                 <span className="flex-1 h-px bg-border" />
               </div>
+              </>}
 
               <form onSubmit={submit} className="space-y-4">
                 {mode === "signup" && (

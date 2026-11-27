@@ -14,6 +14,7 @@
  * consentBanner() is the server pages' banner and "Cookie settings" handler; the SPA has a React banner
  * (client/src/components/cookie-banner.tsx) over the same API.
  */
+import { ARCHIVE_COPY } from "./flags";
 export const GA_ID = "G-W3VTLRH79B";
 export const CONSENT_KEY = "dis_consent";
 export const CONSENT_VERSION = 1;
@@ -26,7 +27,7 @@ export function consentScript(mode: "spa" | "server"): string {
   const after = mode === "spa" ? "" : "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var u=a.getAttribute('href')||'';if(a.hasAttribute('data-cta')||/^\\/auth|^\\/pricing|^\\/\\?/.test(u)){window.gtag('event','seo_cta_click',{page:location.pathname,target:u,transport_type:'beacon'})}});";
   return `<script>(function(){var ID='${GA_ID}',KEY='${CONSENT_KEY}',V=${CONSENT_VERSION},MAX=${CONSENT_MAX_AGE_DAYS}*864e5;`
     + `function read(){try{var v=JSON.parse(localStorage.getItem(KEY)||'null');if(!v||v.v!==V||(v.analytics!=='granted'&&v.analytics!=='denied'))return null;if(!(Date.now()-Date.parse(v.at)<MAX))return null;return v.analytics}catch(e){return null}}`
-    + `function local(){var h=location.hostname;return h==='localhost'||h==='127.0.0.1'||h==='[::1]'||/\\.local$/.test(h)}`
+    + `function local(){return !/(^|\\.)dealinsec\\.com$/.test(location.hostname)}`
     + `function load(){if(window.__disGa||local())return;window.__disGa=true;window['ga-disable-'+ID]=false;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};window.gtag('js',new Date());window.gtag('config',ID,${config});${after}}`
     + `function wipe(){var d=location.hostname.replace(/^www\\./,'');document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(!/^_ga/.test(n))return;['',';domain='+d,';domain=.'+d].forEach(function(x){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+x})})}`
     + `window.disConsent={get:read,load:load,set:function(a){if(a!=='granted'&&a!=='denied')return;try{localStorage.setItem(KEY,JSON.stringify({v:V,analytics:a,at:new Date().toISOString()}))}catch(e){}if(a==='granted'){load()}else{window['ga-disable-'+ID]=true;wipe()}try{window.dispatchEvent(new CustomEvent('dis:consent',{detail:a}))}catch(e){}}};`
@@ -38,6 +39,8 @@ export function consentScript(mode: "spa" | "server"): string {
  * footer's "Cookie settings"). Two equal buttons, no pre-ticked choice, not a modal: the page stays usable.
  */
 export function consentBanner(): string {
+  // The archived copy never loads Analytics (see local() above), so there is nothing to ask consent for.
+  if (ARCHIVE_COPY) return "";
   return `<div id="dis-consent" role="region" aria-label="Cookie choices" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:640px;margin:0 auto;background:#0f172a;color:#f8fafc;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
     + `<p style="margin:0 0 12px">We'd like to use Google Analytics to understand how DealInSec is used. It sets cookies, and it stays off unless you accept. <a href="/cookies" style="color:#6ee7b7">Cookie policy</a></p>`
     + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-consent="granted" style="flex:1;min-width:140px;min-height:44px;border:0;border-radius:10px;background:#10b981;color:#052e16;font-weight:600;cursor:pointer">Accept analytics</button>`

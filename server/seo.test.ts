@@ -10,6 +10,7 @@ import { THEME_BOOT } from "./theme-css";
 import { describe, expect, it, vi } from "vitest";
 // The finding-first public pages and llms.txt are pinned here; deal-link-seo.test.ts pins the one-link versions.
 vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: false }));
+import { ARCHIVE_COPY } from "@shared/flags";
 import fs from "fs";
 import path from "path";
 import { SSR_PATH_PATTERN, swNavigationMatcher } from "@shared/ssr-paths";
@@ -201,7 +202,8 @@ describe("analytics", () => {
 
   it("every server-rendered page has the consent banner once and a way back to the choice", () => {
     for (const [page, html] of htmlPages) {
-      expect(html.split('id="dis-consent"').length - 1, page).toBe(1);
+      // The archived copy never loads Analytics, so it shows no banner (shared/flags.ts ARCHIVE_COPY).
+      expect(html.split('id="dis-consent"').length - 1, page).toBe(ARCHIVE_COPY ? 0 : 1);
       expect(html, page).toContain("data-consent-open");
       expect(html, page).toContain('href="/cookies"');
     }
@@ -210,7 +212,7 @@ describe("analytics", () => {
   it("the injected scripts are syntactically valid JavaScript", () => {
     // A TS template literal silently turns "\/" into "/", which once produced a
     // malformed regex that only threw in the browser. Compile, don't execute.
-    for (const snippet of [gaSnippet(), COPY_SCRIPT, ...consentBanner().match(/<script>[\s\S]*?<\/script>/g)!]) {
+    for (const snippet of [gaSnippet(), COPY_SCRIPT, ...(consentBanner().match(/<script>[\s\S]*?<\/script>/g) ?? [])]) {
       const js = snippet.replace(/^<script>/, "").replace(/<\/script>$/, "");
       expect(() => new Function(js)).not.toThrow();
     }
@@ -243,7 +245,8 @@ describe("analytics", () => {
       expect(html.split(gaSnippet()).length - 1, page).toBe(1);
     }
     expect(gaSnippet()).toContain("location.hostname");
-    expect(gaSnippet()).toContain("'localhost'");
+    // Archive branch: GA loads only on dealinsec.com itself, so neither localhost nor the free archived copy reports to it.
+    expect(gaSnippet()).toContain("function local(){return !/(^|\\.)dealinsec\\.com$/.test(location.hostname)}");
     // Unlike the SPA snippet, this one must let the automatic page_view fire.
     expect(gaSnippet()).not.toContain("send_page_view");
   });

@@ -91,4 +91,16 @@ export const AI_TEAM_TRIMMED = true;
  *
  * Hidden, not deleted: tables, endpoints, components and the search pipeline stay; `false` restores the finding side.
  */
-export const CLIENT_FINDER_HIDDEN = true;
+export const CLIENT_FINDER_HIDDEN = false;
+
+/**
+ * ARCHIVE_COPY (branch `archive/client-finder` only, 27 Nov 2026): this branch keeps the client-finder DealInSec
+ * (Client Radar, Nibo and Mika, lead list, bulk email, Deal Suite) as it was on 26 Nov, just before the one-link
+ * pivot, so it can run as a showcase on a free host. While true:
+ *   - every response says noindex and robots.txt disallows everything, so the copy never competes with
+ *     www.dealinsec.com in search;
+ *   - a small "Archived copy" note links to the live product.
+ * Payments, AI and lead search are off on the copy because its host has no keys for them (no RAZORPAY_*,
+ * DEEPSEEK_API_KEY, GOOGLE_PLACES_API_KEY or HUNTER_API_KEY); nothing here switches them off by code.
+ */
+export const ARCHIVE_COPY = true;
