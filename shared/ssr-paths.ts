@@ -29,6 +29,8 @@ export const SSR_PATH_PREFIXES: readonly string[] = [
   "vyapar-alternative",
   // audience pages (server/category-pages.ts)
   "for-freelancers",
+  "for-wedding-photographers",
+  "for-interior-designers",
   "for-creators",
   "find-local-clients",
   "ai-coworkers",

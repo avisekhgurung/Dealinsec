@@ -27,7 +27,7 @@ const REMOVED_PROFESSIONS = [
 ];
 
 export const LEGACY_REDIRECTS: Record<string, string> = {
-  "/interior-design-software": "/freelancer-invoice-software",
+  "/interior-design-software": "/for-interior-designers",
   // Client work only (21 Nov 2026): the creator / brand-collaboration page goes to the closest surviving audience page.
   "/for-creators": "/for-freelancers",
   // A retired post about RA (running account) bills: the bill generator is the closest match for that search, and a

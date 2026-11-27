@@ -99,6 +99,8 @@ const SERVER_ROUTE_PREFIXES = [
   "/refrens-alternative",
   "/vyapar-alternative",
   "/for-freelancers",
+  "/for-wedding-photographers",
+  "/for-interior-designers",
   "/for-creators",
   // Pages the landing page did not link to before, listed so a future link is
   // a plain navigation rather than a click wouter silently swallows.

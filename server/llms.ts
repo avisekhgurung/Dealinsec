@@ -69,6 +69,10 @@ export const AUDIENCE_DESCRIPTIONS: Record<string, string> = {
     "a simple CRM for freelancers in India: a lead pipeline with stages, next steps and follow-up dates, deals from won leads, a list of what needs attention today, and quotations, agreements and invoices from the same deal; it does not send messages for you",
   "/for-freelancers":
     "how a client deal runs from request to payment for freelancers and independent professionals: scope, quotation, agreement, invoice and payment tracking, with a Protection Check of the terms",
+  "/for-wedding-photographers":
+    "how a wedding photographer in India takes the booking amount before blocking a date: one link where the couple accepts the package, signs online and pays the advance by UPI straight to the photographer",
+  "/for-interior-designers":
+    "how an interior designer in India gets the design advance before site visits and 3D work: one link where the client accepts the scope, signs online and pays the advance by UPI straight to the designer",
   "/for-web-developers":
     "how freelance web developers find clients: AI research of businesses that fit a written client profile, dated signals with sources, local businesses in a city from Google Maps, and outreach drafts the developer approves and sends from their own email",
   "/for-seo-freelancers":
@@ -89,6 +93,9 @@ export const AUDIENCE_DESCRIPTIONS: Record<string, string> = {
  * this file, a directory entry or an old page corrects itself. Facts only; the same facts as the homepage
  * (shared/deal-link-copy.ts).
  */
+/** Audience pages written for the one link (server/category-pages.ts). */
+const ONE_LINK_AUDIENCE_PATHS = ["/for-wedding-photographers", "/for-interior-designers"];
+
 function dealLinkLlmsTxt(origin: string): string {
   const link = (title: string, path: string, note?: string) => `- [${title}](${origin}${path})${note ? `: ${note}` : ""}`;
   const pillar = COMPARISON_PAGES.find((p) => p.path === "/freelance-business-management-software")!;
@@ -102,14 +109,14 @@ function dealLinkLlmsTxt(origin: string): string {
 ## Key facts (current since ${since})
 
 - What it is: one link a freelancer sends their client, usually on WhatsApp. On it the client reads the quotation, accepts it, signs the agreement and pays the advance. No app, account or password is needed by the client.
-- Who it is for: freelancers and small studios, first in India (designers, developers, video editors, social media managers, photographers, consultants). Quotes can be in other currencies too.
+- Who it is for: freelancers and small businesses in India whose clients are in India and pay by UPI (photographers, interior designers, designers, website makers, video editors, event planners, tutors, consultants and anyone who does work for a client). Quotes can be in other currencies too.
 - Maker: DealInSec is a sole proprietorship of Avisekh Gurung, based in Darjeeling, India.
 - Contact: ${SUPPORT_EMAIL}
 - How it works:
 ${DEAL_LINK_STEPS.map((st, i) => `  ${i + 1}. ${st.title}: ${st.text}`).join("\n")}
 - Money: the client pays the freelancer directly, by UPI to the freelancer's own UPI ID or through the freelancer's own PayPal, Wise, Stripe or Razorpay link. DealInSec never collects, holds or processes client payments and takes no cut. DealInSec cannot see payments: the freelancer confirms when the advance has arrived.
 - Signature: electronic acceptance with an audit record (name, email, time, IP address and an integrity check of the signed record). It is not Aadhaar eSign or a digital signature certificate.
-- Templates: plain-English terms for website, logo and brand, video editing, social media and photography work (revisions, what is not included, advance, balance, late fee, ownership after full payment). General wording, editable, not legal advice.
+- Templates: ready formats for website, logo, video editing, social media, photography, interior design, content writing, app or software and marketing and ads work, plus a blank one for any other work. Plain-English terms (advance, balance, changes, what is not included, cancellation, late fee, ownership after full payment) that the user can edit, remove or add to before sending. General wording, not legal advice.
 - Invoices: advance and balance invoices are made from the deal. Without a GSTIN an invoice is a plain bill without GST.
 - Pricing: free to start, with no card. Users are told before any paid plan or price change.
 - Free tools: browser-based document tools that need no account and do not store what is typed on DealInSec's servers.
@@ -131,6 +138,7 @@ ${DEAL_LINK_FAQ.map((f) => `- ${f.q} ${f.a}`).join("\n")}
 ${link("DealInSec homepage", "/", "the one link: quotation, the client's signature and the advance, and how it works")}
 ${link("Frequently asked questions", "/#faq", "payments, signatures, templates, GST, cost and clients abroad")}
 ${link("About DealInSec", "/about", "who makes it")}
+${PAGES.filter((p) => ONE_LINK_AUDIENCE_PATHS.includes(p.path)).map((p) => link(p.shortLabel, p.path, AUDIENCE_DESCRIPTIONS[p.path])).join("\n")}
 ${link(pillar.shortLabel, pillar.path, "what freelance business management software is")}
 
 ## Free tools

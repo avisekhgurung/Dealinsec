@@ -1115,6 +1115,186 @@ export const PAGES: CategoryPage[] = [
     ],
   },
 
+  /* ── /for-wedding-photographers: the one link for a wedding booking (27 Nov 2026) ── */
+  {
+    path: "/for-wedding-photographers",
+    region: "IN",
+    updated: "2026-11-27",
+    metaTitle: "Wedding Photographers: Get the Booking Amount",
+    description:
+      "Block the wedding date only after the booking amount is paid. Send one link: the couple accepts your package, signs and pays by UPI, straight to you. Free.",
+    h1: "Block the date only after the booking amount is paid",
+    sub: "Send the couple one link. They see your package, sign on their phone and pay the booking amount by UPI, straight to you. No more holding a date on a WhatsApp “confirmed”.",
+    chips: ["Booking amount by UPI", "Package in writing", "Couple signs on phone", "Invoice made for you", "Free, no card"],
+    shortLabel: "For Wedding Photographers",
+    sections: `
+<section><div class="wrap">
+  <h2>Where wedding bookings go wrong</h2>
+  <p class="sec-sub">Most problems start before the wedding day, when everything is still a phone call and a WhatsApp chat.</p>
+  <div class="feat">
+    <div class="ft"><b>Date held, no money</b><p>The family says “confirmed”. You say no to another wedding on that date. Then they book someone cheaper, and you have nothing.</p></div>
+    <div class="ft"><b>What is in the package?</b><p>Was it 300 photos or 500? Is the album included? Drone? A highlight film? If it is not written, every extra becomes an argument.</p></div>
+    <div class="ft"><b>Endless edits</b><p>“A few more edits” and “change the album photos again” add weeks of free work after the wedding.</p></div>
+    <div class="ft"><b>Balance after the wedding</b><p>Once the event is over, the balance often comes late, in parts, or not at all.</p></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2>What your link shows the couple</h2>
+  <p class="sec-sub">An example package. The figures are only examples; you set your own.</p>
+  <div class="tbl-scroll"><table class="cmp">
+    <tr><th>Part</th><th>Example</th></tr>
+    <tr><td><b>Package</b></td><td>Wedding day, up to 10 hours. 500 edited photos in an online gallery. 40-page album. 4-minute highlight film.</td></tr>
+    <tr><td><b>Price</b></td><td>₹1,50,000</td></tr>
+    <tr><td><b>Booking amount</b></td><td>30%, so ₹45,000, paid by UPI to block the date.</td></tr>
+    <tr><td><b>Balance</b></td><td>₹1,05,000, before the album and full gallery are delivered.</td></tr>
+    <tr><td><b>Changes</b></td><td>2 rounds of album changes free. More cost extra.</td></tr>
+    <tr><td><b>Not included</b></td><td>Travel and stay outside the city, extra hours, extra printed copies.</td></tr>
+    <tr><td><b>Cancellation</b></td><td>If the wedding is cancelled, the booking amount is not returned, because the date was kept for them.</td></tr>
+  </table></div>
+  <p class="muted" style="font-size:14px;margin-top:12px">DealInSec has a ready Photography format. Pick it, change the package to yours, and send. It takes about 2 minutes.</p>
+</div></section>
+<section><div class="wrap">
+  <h2>Ready terms you can change</h2>
+  <p class="sec-sub">Simple lines that photographers often use. Edit, remove or add your own before you send. They are examples, not legal advice.</p>
+  <ul>
+    <li>The date is blocked only after the booking amount is paid.</li>
+    <li>The balance is paid before the album and full gallery are delivered.</li>
+    <li>Edited photos are delivered within 45 days of the wedding.</li>
+    <li>Travel and stay outside the city are paid by the client.</li>
+    <li>If the date changes, we will try to move the booking. It depends on availability.</li>
+  </ul>
+  <div class="callout honest"><b>What DealInSec doesn't do</b><p>It never takes the money or a cut: the couple pays you directly. It can't see payments, so you check your bank and tap Advance received. The signature is an online signature with proof saved, not Aadhaar eSign. It doesn't host galleries, design albums or keep your calendar.</p></div>
+</div></section>
+<section><div class="wrap">
+  <h2>Free tools and guides</h2>
+  <div class="rel-grid">
+    <a class="rel-card" href="/tools/upi-payment-link-generator">UPI payment link generator<span>A UPI link and QR code with the amount filled in.</span></a>
+    <a class="rel-card" href="/blog/advance-payment-request-message">Asking for advance<span>Polite messages to ask for the booking amount.</span></a>
+    <a class="rel-card" href="/blog/50-percent-advance-payment-terms">Advance payment terms<span>Sample wording for advance and balance.</span></a>
+  </div>
+</div></section>`,
+    faq: [
+      {
+        q: "How do I take a booking amount for a wedding shoot?",
+        a: "Make the package in DealInSec, choose the booking amount (for example 30%) and send the link on WhatsApp. The couple or family accepts the package, signs on their phone and pays by UPI. You check your bank and tap Advance received. The invoice is made for you.",
+      },
+      {
+        q: "Does the money go through DealInSec?",
+        a: "No. The booking amount goes straight to your UPI ID. DealInSec never touches the money and takes no cut.",
+      },
+      {
+        q: "Can I write my own package and terms?",
+        a: "Yes. Every line of the package and every term can be changed, removed or added to before you send the link.",
+      },
+      {
+        q: "Can the family pay from a laptop?",
+        a: "Yes. On a phone they get buttons for GPay, PhonePe and Paytm. On a laptop they see a QR code to scan.",
+      },
+      {
+        q: "What if the couple lives outside India?",
+        a: "Quote in their currency and add your PayPal, Wise or Stripe link in Settings. They will see it instead of UPI.",
+      },
+      {
+        q: "Is the couple's signature valid?",
+        a: "They sign online, and DealInSec saves their name, email, time and IP address as proof. It is not Aadhaar eSign. For big contracts, ask a lawyer.",
+      },
+      {
+        q: "What does it cost?",
+        a: "Free to start, no card needed. If we add paid plans later, we will tell you first.",
+      },
+    ],
+  },
+
+  /* ── /for-interior-designers: the one link for a design advance (27 Nov 2026) ── */
+  {
+    path: "/for-interior-designers",
+    region: "IN",
+    updated: "2026-11-27",
+    metaTitle: "Interior Designers: Get the Design Advance First",
+    description:
+      "Get the design advance before site visits and 3D work. Send one link: the client accepts your scope, signs and pays by UPI, straight to you. Free.",
+    h1: "Get the design advance before the 3D work starts",
+    sub: "Send your client one link. They see the scope and your fee, sign on their phone and pay the advance by UPI, straight to you. No more free designs for clients who disappear.",
+    chips: ["Design advance by UPI", "Scope and rooms in writing", "Client signs on phone", "Changes counted", "Free, no card"],
+    shortLabel: "For Interior Designers",
+    sections: `
+<section><div class="wrap">
+  <h2>Where interior projects go wrong</h2>
+  <p class="sec-sub">Most problems start before any work on site, when the scope is only a conversation.</p>
+  <div class="feat">
+    <div class="ft"><b>Free design work</b><p>You visit the site, measure, make a layout and 3D views. The client takes your design to a cheaper contractor.</p></div>
+    <div class="ft"><b>Endless changes</b><p>“Change the wardrobe colour once more.” Without a limit, the design never ends.</p></div>
+    <div class="ft"><b>Fee and material costs mixed up</b><p>The client thinks your fee includes furniture, tiles or labour. You think it does not.</p></div>
+    <div class="ft"><b>Stage payments from memory</b><p>“Next payment after the kitchen is done.” Months later, nobody remembers what was agreed.</p></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2>What your link shows the client</h2>
+  <p class="sec-sub">An example project. The figures are only examples; you set your own.</p>
+  <div class="tbl-scroll"><table class="cmp">
+    <tr><th>Part</th><th>Example</th></tr>
+    <tr><td><b>Scope</b></td><td>Site visit and measurements. 2D layout. 3D views for 3 rooms. Material and colour list.</td></tr>
+    <tr><td><b>Design fee</b></td><td>₹90,000</td></tr>
+    <tr><td><b>Advance</b></td><td>40%, so ₹36,000, paid by UPI before design work starts.</td></tr>
+    <tr><td><b>Changes</b></td><td>2 rounds of changes free. More cost extra.</td></tr>
+    <tr><td><b>Not included</b></td><td>Furniture, materials, civil and contractor work. These are paid separately.</td></tr>
+    <tr><td><b>Later payments</b></td><td>Written as terms, for example: 40% when the 3D designs are approved, 20% at handover.</td></tr>
+    <tr><td><b>Cancellation</b></td><td>If the client cancels after the site visit, the advance is not returned.</td></tr>
+  </table></div>
+  <p class="muted" style="font-size:14px;margin-top:12px">DealInSec has a ready Interior design format. Pick it, change the rooms and fee to yours, and send. The link collects the advance. For the rest, you get a balance invoice and a one-tap WhatsApp reminder.</p>
+</div></section>
+<section><div class="wrap">
+  <h2>Ready terms you can change</h2>
+  <p class="sec-sub">Simple lines that interior designers often use. Edit, remove or add your own before you send. They are examples, not legal advice.</p>
+  <ul>
+    <li>Design work starts after the advance is paid.</li>
+    <li>The fee is for design only. Furniture, materials and contractor work are paid separately.</li>
+    <li>Changes after the design is approved and work starts on site cost extra.</li>
+    <li>The designs are for this site only, and can be used after full payment.</li>
+    <li>Timelines depend on the client's approvals and site readiness.</li>
+  </ul>
+  <div class="callout honest"><b>What DealInSec doesn't do</b><p>It never takes the money or a cut: the client pays you directly. It can't see payments, so you check your bank and tap Advance received. The signature is an online signature with proof saved, not Aadhaar eSign. It doesn't make BOQs, order materials or track site work.</p></div>
+</div></section>
+<section><div class="wrap">
+  <h2>Free tools and guides</h2>
+  <div class="rel-grid">
+    <a class="rel-card" href="/tools/upi-payment-link-generator">UPI payment link generator<span>A UPI link and QR code with the amount filled in.</span></a>
+    <a class="rel-card" href="/blog/advance-payment-request-message">Asking for advance<span>Polite messages to ask for the design advance.</span></a>
+    <a class="rel-card" href="/blog/revision-limits">Revision limits<span>Setting a number of changes and pricing the rest.</span></a>
+  </div>
+</div></section>`,
+    faq: [
+      {
+        q: "How do I take an advance for interior design work?",
+        a: "Make the project in DealInSec with the Interior design format, set your fee and advance (for example 40%) and send the link on WhatsApp. The client accepts the scope, signs on their phone and pays by UPI. You check your bank and tap Advance received. The invoice is made for you.",
+      },
+      {
+        q: "Can I bill in stages?",
+        a: "The link collects the first payment, the advance. Write the later stages in the terms, for example 40% when the 3D designs are approved and 20% at handover. You also get a balance invoice and a one-tap WhatsApp reminder.",
+      },
+      {
+        q: "Does my fee include materials and furniture?",
+        a: "You decide. The ready terms say the fee is for design only and materials are paid separately. If you do turnkey work, change that line before you send.",
+      },
+      {
+        q: "Does the money go through DealInSec?",
+        a: "No. The advance goes straight to your UPI ID. DealInSec never touches the money and takes no cut.",
+      },
+      {
+        q: "Do I need GST?",
+        a: "No. If you have a GST number, add it in your profile and it shows on your invoices. If not, your invoice is a simple bill without GST.",
+      },
+      {
+        q: "Is the client's signature valid?",
+        a: "The client signs online, and DealInSec saves their name, email, time and IP address as proof. It is not Aadhaar eSign. For big contracts, ask a lawyer.",
+      },
+      {
+        q: "What does it cost?",
+        a: "Free to start, no card needed. If we add paid plans later, we will tell you first.",
+      },
+    ],
+  },
+
   /* ── /for-web-developers — solo web developers in India ───────────────── */
   {
     path: "/for-web-developers",
