@@ -1071,11 +1071,22 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
 
 /** The slim footer: the logo with its slogan, the main links, socials; then a quieter row of every page worth finding. */
 function Footer() {
-  const main = [
+  // One-link mode: only this page's own sections and pages that still exist (the client-finder pages now send
+  // visitors back to "/", so linking them from every page would be a footer of redirects).
+  const main = CLIENT_FINDER_HIDDEN ? [
+    { label: "How it works", href: "#how" }, { label: "Features", href: "#features" }, { label: "Pricing", href: "#pricing" }, { label: "FAQ", href: "#faq" },
+    { label: "Blog", href: "/blog" }, { label: "Support", href: "mailto:support@dealinsec.com" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" },
+  ] : [
     { label: "Product", href: "#what" }, { label: "Nibo & Mika", href: "#ai-team" }, { label: DEAL_SUITE_LABEL, href: "#deal-suite" }, { label: "Pricing", href: "#pricing" }, { label: "Blog", href: "/blog" },
     { label: "Support", href: "mailto:support@dealinsec.com" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" },
   ];
-  const more = [
+  const more = CLIENT_FINDER_HIDDEN ? [
+    { label: "For freelancers", href: "/for-freelancers" }, { label: "Free tools", href: "/tools" },
+    { label: "Quotation maker", href: "/tools/quotation-maker" }, { label: "Service agreement template", href: "/tools/service-agreement-template" },
+    { label: "GST invoice generator", href: "/tools/gst-invoice-generator" }, { label: "Freelancer invoice software", href: "/freelancer-invoice-software" },
+    { label: "Quotation software", href: "/quotation-software" }, { label: "E-signature", href: "/e-signature" },
+    { label: "Refund policy", href: "/refund" }, { label: "Cookies", href: "/cookies" },
+  ] : [
     { label: "CRM for freelancers", href: "/crm-for-freelancers" }, { label: "For freelancers", href: "/for-freelancers" },
     { label: "For web developers", href: "/for-web-developers" }, { label: "For SEO freelancers", href: "/for-seo-freelancers" }, { label: "For marketing agencies", href: "/for-digital-marketing-agencies" },
     { label: "For web dev agencies", href: "/for-web-development-agencies" }, { label: "For software agencies", href: "/for-software-agencies" }, { label: "For AI automation", href: "/for-ai-automation-consultants" },
@@ -1116,7 +1127,7 @@ function Footer() {
           {more.map((l) => link(l, "hover:text-emerald-700 dark:hover:text-emerald-300"))}
           <button type="button" onClick={openConsentSettings} className="hover:text-emerald-700 dark:hover:text-emerald-300">Cookie settings</button>
         </div>
-        <p className="mt-4 text-center text-xs text-neutral-400">© {new Date().getFullYear()} DealInSec. All rights reserved. Pro purchases are processed by Razorpay; DealInSec tracks your client payments and never handles them.</p>
+        <p className="mt-4 text-center text-xs text-neutral-400">© {new Date().getFullYear()} DealInSec. All rights reserved. {CLIENT_FINDER_HIDDEN ? "Your client pays you directly. DealInSec never handles that money." : "Pro purchases are processed by Razorpay; DealInSec tracks your client payments and never handles them."}</p>
       </div>
     </footer>
   );

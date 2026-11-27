@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DealinsecMark, DealinsecWordmark, BRAND_SLOGAN } from "@/components/dealinsec-logo";
-import { ChartColumnIncreasing, Handshake, MessagesSquare, Search, Send, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { ChartColumnIncreasing, FileText, Handshake, IndianRupee, MessagesSquare, PenLine, Receipt, Search, Send, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 /**
  * The app loader: the D at the centre of an orbit (two slow counter-rotating rings with travelling lights, five
@@ -13,7 +14,13 @@ import { ChartColumnIncreasing, Handshake, MessagesSquare, Search, Send, ShieldC
  * Under "reduce motion" nothing moves: the journey shows complete and the waves, orbit and cards hold still.
  * Sized so the journey fits a 375px phone.
  */
-const JOURNEY: { icon: LucideIcon; label: string }[] = [
+// While the one-link deal is the product, the loader shows that journey instead (the find-clients one is hidden).
+const JOURNEY: { icon: LucideIcon; label: string }[] = CLIENT_FINDER_HIDDEN ? [
+  { icon: FileText, label: "Quote" },
+  { icon: PenLine, label: "Sign" },
+  { icon: IndianRupee, label: "Advance" },
+  { icon: Receipt, label: "Invoice" },
+] : [
   { icon: Search, label: "Research" },
   { icon: ShieldCheck, label: "Evidence" },
   { icon: Users, label: "Lead" },
@@ -23,7 +30,13 @@ const JOURNEY: { icon: LucideIcon; label: string }[] = [
 ];
 
 /** The floating cards: an icon, where it sits on the orbit (degrees, 0 = right, clockwise), when it appears. */
-const ORBIT_CARDS: { icon: LucideIcon; angle: number; delay: number }[] = [
+const ORBIT_CARDS: { icon: LucideIcon; angle: number; delay: number }[] = CLIENT_FINDER_HIDDEN ? [
+  { icon: FileText, angle: -128, delay: 0.25 },
+  { icon: PenLine, angle: -52, delay: 0.4 },
+  { icon: Handshake, angle: -6, delay: 0.55 },
+  { icon: IndianRupee, angle: 56, delay: 0.7 },
+  { icon: Receipt, angle: 188, delay: 0.85 },
+] : [
   { icon: Users, angle: -128, delay: 0.25 },
   { icon: ChartColumnIncreasing, angle: -52, delay: 0.4 },
   { icon: Handshake, angle: -6, delay: 0.55 },
