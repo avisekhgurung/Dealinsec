@@ -9,7 +9,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Camera, Check, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronRight, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, IndianRupee, Link2, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Phone, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,17 +39,27 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+/** A field with a quiet icon inside on the left; the input inside gets !pl-9 (index.css pads typed inputs on phones). */
+function IconField({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <Icon aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {children}
+    </div>
+  );
+}
+
 function StepDots({ step }: { step: number }) {
   const labels = ["Work", "Client", "Price", "Send"];
   return (
     <ol className="flex items-center gap-2 mb-6" aria-label="Steps">
       {labels.map((l, i) => (
         <li key={l} className="flex items-center gap-2 min-w-0">
-          <span className={`w-6 h-6 shrink-0 rounded-full text-[11px] font-bold flex items-center justify-center ${step > i + 1 ? "bg-emerald-600 text-white" : step === i + 1 ? "border-2 border-emerald-600 text-emerald-700 dark:text-emerald-300" : "border border-border text-muted-foreground"}`}>
+          <span className={`w-6 h-6 shrink-0 rounded-full text-[11px] font-bold flex items-center justify-center transition-all ${step > i + 1 ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[0_1px_2px_rgb(4_120_87/0.3)]" : step === i + 1 ? "bg-white border-2 border-emerald-600 text-emerald-700 ring-4 ring-emerald-500/15 dark:text-emerald-300" : "bg-white border border-slate-300 text-slate-400"}`}>
             {step > i + 1 ? <Check className="w-3.5 h-3.5" /> : i + 1}
           </span>
           <span className={`hidden sm:inline text-xs font-semibold ${step === i + 1 ? "" : "text-muted-foreground"}`}>{l}</span>
-          {i < labels.length - 1 && <span className="w-4 sm:w-8 h-px bg-border" />}
+          {i < labels.length - 1 && <span className={`w-4 sm:w-8 h-[2px] rounded-full ${step > i + 1 ? "bg-emerald-500" : "bg-slate-200"}`} />}
         </li>
       ))}
     </ol>
@@ -186,10 +196,17 @@ function QuickNewDeal() {
     const msg = dealLinkMessage({ clientName: client, dealTitle: title.trim() || defaultDealTitle(tpl, client), url, advanceLabel: adv ? fmt.money(adv.advanceMinor) : null });
     return (
       <div className="space-y-5" data-testid="quick-deal-done">
-        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/60 dark:bg-emerald-950/20 p-5">
-          <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5"><Check className="w-4 h-4" /> Your link is ready</p>
-          <p className="text-sm text-emerald-900/80 dark:text-emerald-100/80 mt-1">Send it to {client}. They can accept, sign{adv ? ` and pay ${fmt.money(adv.advanceMinor)} advance` : ""} from their phone.</p>
-          <p className="mt-3 text-xs font-mono break-all bg-background/70 rounded-lg px-3 py-2 border" data-testid="text-deal-link">{url}</p>
+        <div className="dis-rise relative overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 p-6 sm:p-7 shadow-lg shadow-emerald-900/5">
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
+          <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_20px_-6px_rgb(5_150_105/0.6)]">
+            <Check className="h-6 w-6" strokeWidth={2.75} />
+          </span>
+          <h2 className="relative mt-4 text-2xl font-extrabold tracking-[-0.02em] text-slate-900">Your link is ready</h2>
+          <p className="relative text-sm text-slate-600 mt-1">Send it to <span className="font-semibold text-slate-900">{client}</span>. They can accept, sign{adv ? <> and pay <span className="font-semibold text-emerald-700">{fmt.money(adv.advanceMinor)}</span> advance</> : ""} from their phone.</p>
+          <div className="relative mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/90 py-1.5 pl-3 pr-1.5 shadow-xs">
+            <Link2 aria-hidden className="h-4 w-4 shrink-0 text-emerald-600" />
+            <p className="min-w-0 flex-1 truncate font-mono text-xs text-slate-700" data-testid="text-deal-link">{url}</p>
+          </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <Button asChild size="lg" className="bg-[#25D366] hover:bg-[#1fb857] text-white" data-testid="button-quick-whatsapp">
@@ -202,7 +219,7 @@ function QuickNewDeal() {
           </Button>
           <Button size="lg" variant="ghost" asChild><a href={result.link.url ?? "#"} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-2" />Preview</a></Button>
         </div>
-        <Button variant="ghost" className="px-0 text-primary" onClick={() => setLocation(`/deals/${result.dealId}`)} data-testid="button-open-deal">Track this deal →</Button>
+        <Button variant="ghost" className="-ml-3 text-primary hover:text-emerald-800" onClick={() => setLocation(`/deals/${result.dealId}`)} data-testid="button-open-deal">Track this deal<ArrowRight className="w-4 h-4" /></Button>
       </div>
     );
   }
@@ -220,14 +237,15 @@ function QuickNewDeal() {
           <div className="grid sm:grid-cols-2 gap-3">
             {DEAL_TEMPLATES.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t)} data-testid={`template-${t.id}`}
-                className={`${t.id === "custom" && DEAL_TEMPLATES.length % 2 === 1 ? "sm:col-span-2 " : ""}group text-left rounded-2xl border bg-card p-4 flex items-center gap-3.5 hover:border-emerald-500 dark:hover:border-emerald-400/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-400/[0.05] hover:-translate-y-0.5 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all min-h-[76px]`}>
+                className={`${t.id === "custom" && DEAL_TEMPLATES.length % 2 === 1 ? "sm:col-span-2 " : ""}group relative text-left rounded-2xl border border-slate-200/80 bg-card p-4 pr-10 flex items-center gap-3.5 shadow-xs hover:border-emerald-400/70 hover:bg-gradient-to-br hover:from-emerald-50/70 hover:to-white hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all duration-200 min-h-[76px]`}>
                 {(() => { const Icon = TEMPLATE_ICON[t.id] ?? Sparkles; return (
-                  <span className="dis-stat-icon !w-11 !h-11 !rounded-xl shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 transition-colors group-hover:bg-emerald-500/20"><Icon className="w-5 h-5" /></span>
+                  <span className="dis-stat-icon !w-11 !h-11 !rounded-xl shrink-0 bg-gradient-to-br from-emerald-50 to-emerald-100/60 text-emerald-600 ring-1 ring-emerald-200/70 shadow-xs dark:text-emerald-300 transition-all group-hover:from-emerald-500 group-hover:to-emerald-600 group-hover:text-white group-hover:ring-emerald-600"><Icon className="w-5 h-5" /></span>
                 ); })()}
                 <span className="min-w-0">
                   <span className="block font-bold">{t.label}</span>
                   <span className="block text-sm text-muted-foreground mt-0.5">{t.blurb}</span>
                 </span>
+                <ChevronRight aria-hidden className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-emerald-600" />
               </button>
             ))}
           </div>
@@ -244,15 +262,15 @@ function QuickNewDeal() {
           <h2 className="text-xl font-bold">Who is it for?</h2>
           <div className="space-y-1.5">
             <Label htmlFor="qd-client">Client or business name</Label>
-            <Input id="qd-client" value={client} onChange={(e) => setClient(e.target.value)} placeholder="e.g. Asha Clinic" autoFocus data-testid="input-quick-client" />
+            <IconField icon={Building2}><Input id="qd-client" className="!pl-9" value={client} onChange={(e) => setClient(e.target.value)} placeholder="e.g. Asha Clinic" autoFocus data-testid="input-quick-client" /></IconField>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="qd-title">Project name</Label>
-            <Input id="qd-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={client.trim() ? defaultDealTitle(tpl, client) : tpl?.titleHint} data-testid="input-quick-title" />
+            <IconField icon={Briefcase}><Input id="qd-title" className="!pl-9" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={client.trim() ? defaultDealTitle(tpl, client) : tpl?.titleHint} data-testid="input-quick-title" /></IconField>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="qd-phone">Client's WhatsApp number <span className="text-muted-foreground font-normal">(optional)</span></Label>
-            <Input id="qd-phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98765 43210" data-testid="input-quick-phone" />
+            <IconField icon={Phone}><Input id="qd-phone" className="!pl-9" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98765 43210" data-testid="input-quick-phone" /></IconField>
             {phoneBad ? <p className="text-xs text-rose-600">Use numbers only. Add country code if outside India.</p> : <p className="text-xs text-muted-foreground">To open their WhatsApp chat directly.</p>}
           </div>
           <div className="flex gap-2 pt-2">
@@ -279,11 +297,11 @@ function QuickNewDeal() {
           <div className="grid grid-cols-2 gap-3 max-w-md">
             <div className="space-y-1.5">
               <Label htmlFor="qd-days">Delivery in (days)</Label>
-              <Input id="qd-days" type="number" min={1} max={365} value={days} onChange={(e) => setDays(Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} />
+              <IconField icon={CalendarDays}><Input id="qd-days" className="!pl-9" type="number" min={1} max={365} value={days} onChange={(e) => setDays(Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} /></IconField>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="qd-rev">Changes included</Label>
-              <Input id="qd-rev" type="number" min={0} max={10} value={revisions} onChange={(e) => setRevisions(Math.max(0, Math.min(10, parseInt(e.target.value) || 0)))} />
+              <IconField icon={RotateCcw}><Input id="qd-rev" className="!pl-9" type="number" min={0} max={10} value={revisions} onChange={(e) => setRevisions(Math.max(0, Math.min(10, parseInt(e.target.value) || 0)))} /></IconField>
             </div>
           </div>
           <div className="space-y-1.5">
@@ -292,7 +310,7 @@ function QuickNewDeal() {
           </div>
           <div className="space-y-1.5 max-w-xs">
             <Label htmlFor="qd-price">Total price ({fmt.currency})</Label>
-            <Input id="qd-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" data-testid="input-quick-price" />
+            <IconField icon={fmt.currency === "INR" ? IndianRupee : Wallet}><Input id="qd-price" className="!pl-9 text-[15px] font-semibold tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" data-testid="input-quick-price" /></IconField>
           </div>
           <div className="space-y-1.5">
             <Label>Advance before you start</Label>
@@ -309,19 +327,27 @@ function QuickNewDeal() {
       {step === 4 && (
         <div className="space-y-5 max-w-xl">
           <h2 className="text-xl font-bold">Check and send</h2>
-          <div className="rounded-2xl border bg-card p-4 space-y-2 text-sm">
-            <p><span className="text-muted-foreground">Client:</span> <span className="font-semibold">{client}</span></p>
-            <p><span className="text-muted-foreground">Project:</span> <span className="font-semibold">{title.trim() || defaultDealTitle(tpl, client)}</span></p>
-            <p><span className="text-muted-foreground">Price:</span> <span className="font-semibold">{priceMinor ? fmt.money(priceMinor) : "-"}</span>{adv && <> · advance <span className="font-semibold">{fmt.money(adv.advanceMinor)}</span></>}</p>
+          <div className="rounded-2xl border border-slate-200/80 bg-card shadow-sm divide-y divide-slate-100 text-sm overflow-hidden">
+            {([
+              [Building2, "Client", <span className="font-semibold">{client}</span>],
+              [Briefcase, "Project", <span className="font-semibold">{title.trim() || defaultDealTitle(tpl, client)}</span>],
+              [fmt.currency === "INR" ? IndianRupee : Wallet, "Price", <><span className="font-semibold tabular-nums">{priceMinor ? fmt.money(priceMinor) : "-"}</span>{adv && <span className="text-muted-foreground"> · advance <span className="font-semibold text-emerald-700 tabular-nums">{fmt.money(adv.advanceMinor)}</span></span>}</>],
+            ] as [LucideIcon, string, React.ReactNode][]).map(([Icon, label, value]) => (
+              <div key={label} className="flex items-center gap-3 px-4 py-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 ring-1 ring-slate-200/80"><Icon className="h-4 w-4" /></span>
+                <span className="w-16 shrink-0 text-muted-foreground">{label}</span>
+                <span className="min-w-0 truncate">{value}</span>
+              </div>
+            ))}
           </div>
           <div className="space-y-2" data-testid="quick-terms">
             <div>
               <p className="font-semibold">Terms your client agrees to</p>
               <p className="text-xs text-muted-foreground">Change, remove or add anything. Your client sees these on the quote and agrees when they sign.</p>
             </div>
-            <ul className="space-y-1.5">
+            <ul className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm divide-y divide-slate-100">
               {terms.map((t) => (
-                <li key={t.key} className="rounded-xl border bg-card px-3 py-2" data-testid={`term-${t.key}`}>
+                <li key={t.key} className="group/term px-3 py-2.5 transition-colors hover:bg-slate-50/70" data-testid={`term-${t.key}`}>
                   {editingTerm === t.key ? (
                     <div className="space-y-2">
                       <Textarea autoFocus rows={2} value={termDraft} onChange={(e) => setTermDraft(e.target.value)} aria-label="Term wording" data-testid="input-term-edit" />
@@ -331,8 +357,9 @@ function QuickNewDeal() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-start gap-1">
-                      <span className="flex-1 text-sm pt-1">{t.text}</span>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 aria-hidden className="mt-1.5 h-4 w-4 shrink-0 text-emerald-500" />
+                      <span className="flex-1 text-sm pt-1 leading-relaxed">{t.text}</span>
                       <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label="Edit this term" onClick={() => startEditTerm(t.key, t.text)} data-testid={`button-term-edit-${t.key}`}><Pencil className="w-3.5 h-3.5" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-rose-600" aria-label="Remove this term" onClick={() => removeTerm(t.key)} data-testid={`button-term-remove-${t.key}`}><X className="w-4 h-4" /></Button>
                     </div>
@@ -341,7 +368,7 @@ function QuickNewDeal() {
               ))}
             </ul>
             {addingTerm ? (
-              <div className="rounded-xl border bg-card p-3 space-y-2">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-3 space-y-2 shadow-xs">
                 <Textarea autoFocus rows={2} value={newTerm} onChange={(e) => setNewTerm(e.target.value)} placeholder="e.g. Work is done in Hindi and English." aria-label="New term" data-testid="input-term-new" />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={addTerm} disabled={!newTerm.trim()} data-testid="button-term-add-save">Add</Button>

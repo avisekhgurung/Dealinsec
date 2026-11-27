@@ -11,12 +11,12 @@ import {
 
 function ToastIcon({ variant }: { variant?: string }) {
   if (variant === "destructive") {
-    return <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
+    return <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-red-50 ring-1 ring-red-100"><AlertCircle className="w-[18px] h-[18px] text-red-600 dark:text-red-400" /></span>
   }
   if (variant === "success") {
-    return <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+    return <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-50 ring-1 ring-emerald-100"><CheckCircle className="w-[18px] h-[18px] text-emerald-600 dark:text-emerald-400" /></span>
   }
-  return <Info className="w-5 h-5 text-primary shrink-0" />
+  return <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-50 ring-1 ring-emerald-100"><Info className="w-[18px] h-[18px] text-primary" /></span>
 }
 
 export function Toaster() {

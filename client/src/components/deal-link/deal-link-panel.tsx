@@ -30,8 +30,9 @@ export function AdvanceChoice({ value, onChange, idBase = "advance" }: { value: 
           id={`${idBase}-${n}`}
           onClick={() => onChange(n)}
           data-testid={`advance-choice-${n}`}
-          className={`h-9 px-3.5 rounded-full border text-sm font-semibold transition-colors ${value === n ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "border-border hover:bg-muted"}`}
+          className={`inline-flex h-9 items-center gap-1.5 px-3.5 rounded-full border text-sm font-semibold transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 ${value === n ? "border-emerald-700 bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_2px_6px_-2px_rgb(5_150_105/0.5)]" : "border-slate-200 bg-white text-slate-700 shadow-xs hover:border-slate-300 hover:bg-slate-50"}`}
         >
+          {value === n && <Check className="h-3.5 w-3.5" />}
           {n === 0 ? "No advance" : n === 100 ? "Full payment" : `${n}%`}
         </button>
       ))}
@@ -50,7 +51,7 @@ function LinkProgress({ stage, withAdvance }: { stage: DealLinkStage; withAdvanc
         const claimed = stage === "advance_claimed" && i === 3;
         return (
           <li key={label} className="min-w-0">
-            <span className={`block h-1.5 rounded-full ${done ? "bg-emerald-500 dark:shadow-[0_0_12px_hsl(158_85%_50%/0.7)]" : claimed ? "bg-amber-400 animate-pulse" : "bg-muted"}`} />
+            <span className={`block h-1.5 rounded-full ${done ? "bg-gradient-to-r from-emerald-500 to-teal-500 dark:shadow-[0_0_12px_hsl(158_85%_50%/0.7)]" : claimed ? "bg-amber-400 animate-pulse" : "bg-slate-200"}`} />
             <span className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold truncate ${done ? "text-emerald-700 dark:text-emerald-300" : claimed ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
               {done && <Check className="w-3 h-3 shrink-0" />}{claimed ? "Client says paid" : label}
             </span>
@@ -189,7 +190,7 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
           )}
 
           {st.advancePercent > 0 && (
-            <div className="rounded-2xl border bg-background/40 p-4 space-y-3" data-testid="deal-link-advance">
+            <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-b from-slate-50/80 to-white p-4 sm:p-5 space-y-3 shadow-xs" data-testid="deal-link-advance">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm"><span className="money-glow text-lg font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">Advance {money(st.advanceMinor)}</span> <span className="text-muted-foreground">({st.advancePercent}%)</span>{st.balanceMinor > 0 && <span className="text-muted-foreground"> · balance {money(st.balanceMinor)}</span>}</p>
               </div>
@@ -237,11 +238,29 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
                 </div>
               ) : st.stage === "advance_due" || st.stage === "advance_claimed" ? (
                 <div className="space-y-2">
-                  {st.advanceClaimedAt && <p className="text-sm text-amber-800 dark:text-amber-200">Client says they paid. Check your bank or UPI app first.</p>}
-                  {st.advanceClaimedAt && st.advanceClaimRef && (
-                    <p className="text-sm text-neutral-700 dark:text-neutral-300" data-testid="text-advance-claim-ref">
-                      UPI transaction ID: <span className="font-semibold tabular-nums break-all">{st.advanceClaimRef}</span>. Search it in your bank app.
-                    </p>
+                  {st.advanceClaimedAt && (
+                    <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-gradient-to-b from-amber-50 to-amber-50/40 p-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-amber-600 ring-1 ring-amber-200 shadow-xs"><Wallet className="h-4 w-4" /></span>
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Client says they paid. Check your bank or UPI app first.</p>
+                        {st.advanceClaimRef && (
+                          <p className="text-sm text-slate-700 dark:text-neutral-300 flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="text-advance-claim-ref">
+                            UPI transaction ID
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-0.5 font-mono text-[13px] font-semibold tabular-nums text-slate-900 ring-1 ring-slate-200 break-all">
+                              {st.advanceClaimRef}
+                              <button
+                                type="button"
+                                aria-label="Copy transaction ID"
+                                className="text-slate-400 hover:text-slate-700"
+                                onClick={async () => { try { await navigator.clipboard.writeText(st.advanceClaimRef!); toast({ title: "Transaction ID copied" }); } catch { /* it's on screen */ } }}
+                                data-testid="button-copy-claim-ref"
+                              ><Copy className="h-3.5 w-3.5" /></button>
+                            </span>
+                            <span className="text-xs text-slate-500">Search it in your bank app.</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   )}
                   <Button onClick={() => received.mutate()} disabled={received.isPending} variant={st.advanceClaimedAt ? "default" : "outline"} className={st.advanceClaimedAt ? "gradient-btn text-white" : ""} data-testid="button-advance-received">
                     {received.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wallet className="w-4 h-4 mr-2" />}Advance received

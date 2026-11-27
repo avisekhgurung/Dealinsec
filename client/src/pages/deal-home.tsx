@@ -18,12 +18,19 @@ interface Row {
   stage: DealLinkStage; viewCount: number; advanceReceivedAt: string | null;
 }
 
-const GROUPS: { key: string; title: string; hint: string; stages: DealLinkStage[]; icon: typeof Clock; tone: string }[] = [
-  { key: "action", title: "Check your bank", hint: "Client says they paid. Check, then confirm.", stages: ["advance_claimed"], icon: Wallet, tone: "text-amber-600" },
-  { key: "waiting", title: "Waiting for client", hint: "Sent. Client still has to accept, sign or pay.", stages: ["sent", "accepted", "advance_due"], icon: Clock, tone: "text-sky-600" },
-  { key: "done", title: "Ready to start work", hint: "Signed and advance received.", stages: ["advance_received", "signed"], icon: CheckCircle2, tone: "text-emerald-600" },
-  { key: "notsent", title: "Not sent yet", hint: "Open one to make its link and send on WhatsApp.", stages: ["not_sent"], icon: Link2, tone: "text-muted-foreground" },
+// tone = icon colour; chip = the group's icon tile; pill = the stage pill and the client's initials on each row.
+const GROUPS: { key: string; title: string; hint: string; stages: DealLinkStage[]; icon: typeof Clock; tone: string; chip: string; pill: string }[] = [
+  { key: "action", title: "Check your bank", hint: "Client says they paid. Check, then confirm.", stages: ["advance_claimed"], icon: Wallet, tone: "text-amber-600", chip: "bg-amber-50 ring-amber-200/70", pill: "bg-amber-50 text-amber-800 ring-amber-200/80" },
+  { key: "waiting", title: "Waiting for client", hint: "Sent. Client still has to accept, sign or pay.", stages: ["sent", "accepted", "advance_due"], icon: Clock, tone: "text-sky-600", chip: "bg-sky-50 ring-sky-200/70", pill: "bg-sky-50 text-sky-800 ring-sky-200/80" },
+  { key: "done", title: "Ready to start work", hint: "Signed and advance received.", stages: ["advance_received", "signed"], icon: CheckCircle2, tone: "text-emerald-600", chip: "bg-emerald-50 ring-emerald-200/70", pill: "bg-emerald-50 text-emerald-800 ring-emerald-200/80" },
+  { key: "notsent", title: "Not sent yet", hint: "Open one to make its link and send on WhatsApp.", stages: ["not_sent"], icon: Link2, tone: "text-slate-500", chip: "bg-slate-100 ring-slate-200/70", pill: "bg-slate-100 text-slate-700 ring-slate-200/80" },
 ];
+
+/** Two letters for the client's round badge: "Asha Clinic" → "AC". */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")).toUpperCase() || "•";
+}
 
 export default function DealHomePage() {
   const { user } = useAuth();
@@ -56,13 +63,13 @@ export default function DealHomePage() {
 
         {deals.length > 0 && (
           <section className="grid grid-cols-2 gap-3" aria-label="This month">
-            <div className="dis-stat rounded-2xl border bg-card p-4">
-              <span className="dis-stat-icon text-emerald-600 dark:text-emerald-300 bg-emerald-500/10"><IndianRupee className="w-4 h-4" /></span>
+            <div className="dis-stat rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-emerald-50/40 p-4 sm:p-5 shadow-sm">
+              <span className="dis-stat-icon text-emerald-600 dark:text-emerald-300 bg-emerald-50 ring-1 ring-emerald-200/70"><IndianRupee className="w-4 h-4" /></span>
               <p className="text-xs text-muted-foreground mt-3">Advance received this month</p>
               <p className="money-glow text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums mt-0.5 text-emerald-700 dark:text-emerald-300" data-testid="home-advances-month">{money(advancesThisMonth)}</p>
             </div>
-            <div className="dis-stat rounded-2xl border bg-card p-4">
-              <span className="dis-stat-icon text-sky-600 dark:text-sky-300 bg-sky-500/10"><Clock className="w-4 h-4" /></span>
+            <div className="dis-stat rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-sky-50/40 p-4 sm:p-5 shadow-sm">
+              <span className="dis-stat-icon text-sky-600 dark:text-sky-300 bg-sky-50 ring-1 ring-sky-200/70"><Clock className="w-4 h-4" /></span>
               <p className="text-xs text-muted-foreground mt-3">Advance pending</p>
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums mt-0.5">{money(waitingAmount)}</p>
             </div>
@@ -72,7 +79,8 @@ export default function DealHomePage() {
         {isLoading ? (
           <div className="h-40 rounded-2xl border bg-card animate-pulse" />
         ) : deals.length === 0 ? (
-          <section className="rounded-2xl border border-dashed p-6 text-center" data-testid="deal-home-empty">
+          <section className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center" data-testid="deal-home-empty">
+            <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70"><Link2 className="h-5 w-5" /></span>
             <p className="font-semibold">No deals yet</p>
             <p className="text-sm text-muted-foreground mt-1">Your first one takes 2 minutes.</p>
           </section>
@@ -85,20 +93,30 @@ export default function DealHomePage() {
             return (
               <section key={g.key} className="space-y-2" data-testid={`deal-home-${g.key}`}>
                 <div>
-                  <h2 className="font-bold flex items-center gap-2"><span className="dis-stat-icon !w-7 !h-7 bg-muted"><g.icon className={`w-4 h-4 ${g.tone}`} /></span>{g.title} <span className="text-muted-foreground font-normal">({all.length})</span></h2>
-                  <p className="text-xs text-muted-foreground">{g.hint}</p>
+                  <h2 className="font-bold flex items-center gap-2.5 tracking-[-0.01em]">
+                    <span className={`grid w-7 h-7 place-items-center rounded-lg ring-1 ${g.chip}`}><g.icon className={`w-4 h-4 ${g.tone}`} /></span>
+                    {g.title}
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 tabular-nums">{all.length}</span>
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-1 ml-[38px]">{g.hint}</p>
                 </div>
-                <ul className="rounded-2xl border bg-card divide-y">
+                <ul className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm divide-y divide-slate-100">
                   {rows.map((d) => (
                     <li key={d.id}>
-                      <Link href={`/deals/${d.id}`} className="group flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/40 transition-colors">
-                        <div className="min-w-0">
-                          <p className="font-semibold truncate">{d.title}</p>
-                          <p className="text-xs text-muted-foreground truncate">{d.client} · {STAGE_LABEL[d.stage]}{d.viewCount > 0 && d.stage === "sent" ? ` · opened ${d.viewCount}×` : ""}</p>
+                      <Link href={`/deals/${d.id}`} className="group flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[11px] font-bold ring-1 ${g.pill}`}>{initials(d.client)}</span>
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">{d.title}</p>
+                            <p className="text-xs text-muted-foreground truncate">{d.client}<span className="sm:hidden"> · {STAGE_LABEL[d.stage]}</span>{d.viewCount > 0 && d.stage === "sent" ? ` · opened ${d.viewCount}×` : ""}</p>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className={`hidden sm:inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${g.pill}`}>{STAGE_LABEL[d.stage]}</span>
                           <span className="text-sm font-bold tabular-nums">{money(d.amountMinor)}</span>
-                          <ArrowRight className="w-4 h-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                          <span className="grid h-7 w-7 place-items-center rounded-full text-slate-400 transition-colors group-hover:bg-emerald-50 group-hover:text-emerald-700">
+                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                          </span>
                         </div>
                       </Link>
                     </li>

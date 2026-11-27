@@ -10,6 +10,18 @@ export default {
         md: ".375rem", /* 6px */
         sm: ".1875rem", /* 3px */
       },
+      // Premium pass (27 Nov 2026): soft, layered, slate-tinted shadows instead of flat grey ones. Every
+      // shadow-* in the app reads these, so depth looks the same everywhere: a tight contact shadow for the
+      // edge plus a wide, faint ambient one for lift.
+      boxShadow: {
+        xs: "0 1px 1px 0 rgb(15 23 42 / 0.04)",
+        sm: "0 1px 2px 0 rgb(15 23 42 / 0.05), 0 1px 3px 0 rgb(15 23 42 / 0.04)",
+        DEFAULT: "0 1px 2px 0 rgb(15 23 42 / 0.05), 0 2px 6px -1px rgb(15 23 42 / 0.06)",
+        md: "0 1px 2px 0 rgb(15 23 42 / 0.05), 0 4px 12px -2px rgb(15 23 42 / 0.08)",
+        lg: "0 2px 4px -1px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.10)",
+        xl: "0 4px 8px -2px rgb(15 23 42 / 0.06), 0 20px 40px -10px rgb(15 23 42 / 0.14)",
+        "2xl": "0 8px 16px -4px rgb(15 23 42 / 0.08), 0 32px 64px -16px rgb(15 23 42 / 0.22)",
+      },
       colors: {
         // Flat / base colors (regular buttons)
         background: "hsl(var(--background) / <alpha-value>)",

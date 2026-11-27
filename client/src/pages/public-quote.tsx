@@ -7,7 +7,7 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, ChevronDown, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChevronDown, Loader2, ShieldCheck } from "lucide-react";
 import { PublicDocFooter } from "@/components/public-doc-footer";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
@@ -116,8 +116,8 @@ function QuoteDetails({ s }: { s: Snapshot }) {
             Terms ({s.terms.length})
             <ChevronDown className="w-4 h-4 text-neutral-500 transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="px-4 pb-4 space-y-1 text-sm text-neutral-700 dark:text-neutral-300">
-            {s.terms.map((t) => <li key={t}>• {t}</li>)}
+          <ul className="px-4 pb-4 space-y-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+            {s.terms.map((t) => <li key={t} className="flex gap-2"><CheckCircle2 aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-emerald-500" /><span>{t}</span></li>)}
           </ul>
         </details>
       )}
@@ -421,7 +421,7 @@ export default function PublicQuotePage() {
               <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 mt-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-2">Payment terms</p>
                 <ul className="space-y-1 text-sm text-neutral-700 dark:text-neutral-300">
-                  {s.terms.map((t) => <li key={t}>• {t}</li>)}
+                  {s.terms.map((t) => <li key={t} className="flex gap-2"><CheckCircle2 aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-emerald-500" /><span>{t}</span></li>)}
                 </ul>
               </div>
             )}

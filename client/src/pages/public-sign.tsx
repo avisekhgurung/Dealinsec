@@ -8,7 +8,7 @@
  */
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Check, ChevronDown, Download, FileSignature, Loader2, RotateCw, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Download, FileSignature, Loader2, RotateCw, ShieldCheck } from "lucide-react";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
 import { SignatureInput } from "@/components/signature-input";
@@ -185,7 +185,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                 <p className="text-sm text-neutral-500 mt-0.5">{s.contractName}, between {s.issuerName} and {s.clientName}</p>
                 {s.terms.length > 0 && (
                   <ul className="mt-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 space-y-2 text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200" data-testid="agreement-terms">
-                    {s.terms.map((t) => <li key={t}>• {t}</li>)}
+                    {s.terms.map((t) => <li key={t} className="flex gap-2"><CheckCircle2 aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-emerald-500" /><span>{t}</span></li>)}
                   </ul>
                 )}
               </>
@@ -214,7 +214,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
               <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 mt-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-2">Terms</p>
                 <ul className="space-y-1 text-sm text-neutral-700 dark:text-neutral-300">
-                  {s.terms.map((t) => <li key={t}>• {t}</li>)}
+                  {s.terms.map((t) => <li key={t} className="flex gap-2"><CheckCircle2 aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-emerald-500" /><span>{t}</span></li>)}
                 </ul>
               </div>
             )}
