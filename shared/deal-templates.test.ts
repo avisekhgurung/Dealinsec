@@ -9,6 +9,10 @@ describe("quick deal terms", () => {
     expect(STANDARD_TERMS.find((t) => t.id === VALIDITY_TERM_ID)?.label).toBe(VALIDITY_TERM_TEXT);
   });
 
+  it("has no late fee or interest by default; a person adds one if they want it", () => {
+    expect(defaultDealTerms(base).some((t) => /%\s*a month|interest|late fee/i.test(t.text))).toBe(false);
+  });
+
   it("writes every term the client agrees to, in plain sentences", () => {
     expect(defaultDealTerms(base).map((t) => t.text)).toEqual([
       "The client pays 25% advance first. Work starts after this is paid.",
@@ -16,7 +20,7 @@ describe("quick deal terms", () => {
       "2 rounds of changes are free. More changes or new work are quoted separately.",
       "Not included: hosting fees.",
       "If the client cancels after work starts, the advance is not returned.",
-      "If a payment is late, 1.5% a month may be added on the unpaid amount.",
+      "If a payment is late, work pauses until it is paid.",
       "The final work belongs to the client after full payment.",
       VALIDITY_TERM_TEXT,
     ]);
@@ -50,11 +54,11 @@ describe("quick deal terms", () => {
   });
 
   it("applies edits, removals and added terms", () => {
-    const e = { edited: { late: "No late fee.", validity: "Valid for 15 days." }, removed: ["ownership"], added: [{ key: "added-1", text: "  Work is done in Hindi and English. " }] };
+    const e = { edited: { cancel: "The advance is returned if work has not started.", validity: "Valid for 15 days." }, removed: ["ownership"], added: [{ key: "added-1", text: "  Work is done in Hindi and English. " }] };
     const r = buildDealTerms(base, e);
     expect(r.standardTermIds).toEqual([]);
     const lines = r.customTerms.split("\n");
-    expect(lines).toContain("No late fee.");
+    expect(lines).toContain("The advance is returned if work has not started.");
     expect(lines).toContain("Valid for 15 days.");
     expect(lines.at(-1)).toBe("Work is done in Hindi and English.");
     expect(lines.some((l) => l.includes("belongs to the client"))).toBe(false);
@@ -62,7 +66,7 @@ describe("quick deal terms", () => {
 
   it("a removed validity line leaves no standard term, and an emptied line is dropped", () => {
     expect(buildDealTerms(base, { ...NO_TERM_EDITS, removed: ["validity"] }).standardTermIds).toEqual([]);
-    expect(applyTermEdits(defaultDealTerms(base), { ...NO_TERM_EDITS, edited: { late: "   " } }).some((t) => t.key === "late")).toBe(false);
+    expect(applyTermEdits(defaultDealTerms(base), { ...NO_TERM_EDITS, edited: { cancel: "   " } }).some((t) => t.key === "cancel")).toBe(false);
   });
 
   it("keeps one term per line even if a person typed a line break", () => {

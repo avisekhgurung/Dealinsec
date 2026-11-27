@@ -53,15 +53,17 @@ function typedSignatureDataUrl(name: string): string | null {
 }
 
 export function SignatureInput({ signerName, onChange }: { signerName: string; onChange: (dataUrl: string | null) => void }) {
-  const [mode, setMode] = useState<Mode>("draw");
+  // Type first (founder, 27 Nov 2026): one less step on a phone. Draw stays one tap away.
+  const [mode, setMode] = useState<Mode>("type");
   const [typedValue, setTypedValue] = useState(signerName);
+  const [typedEdited, setTypedEdited] = useState(false);
   const lastDrawn = useRef<string | null>(null);
 
-  // Typed mode defaults to whatever name is already entered above, so a
-  // visitor who already typed their name doesn't have to type it twice.
+  // The typed signature follows the name entered above until the person edits it here,
+  // so a visitor who already typed their name doesn't have to type it twice.
   useEffect(() => {
-    if (mode === "type" && !typedValue) setTypedValue(signerName);
-  }, [mode]);
+    if (mode === "type" && !typedEdited) setTypedValue(truncateGraphemes(signerName, 60));
+  }, [mode, signerName, typedEdited]);
 
   useEffect(() => {
     if (mode !== "type") return;
@@ -79,7 +81,7 @@ export function SignatureInput({ signerName, onChange }: { signerName: string; o
   return (
     <div>
       <div className="flex items-center gap-1 mb-2" role="tablist" aria-label="Signature method">
-        {(["draw", "type"] as Mode[]).map((m) => (
+        {(["type", "draw"] as Mode[]).map((m) => (
           <button
             key={m}
             type="button"
@@ -113,7 +115,7 @@ export function SignatureInput({ signerName, onChange }: { signerName: string; o
         <div>
           <input
             value={typedValue}
-            onChange={(e) => setTypedValue(truncateGraphemes(e.target.value, 60))}
+            onChange={(e) => { setTypedEdited(true); setTypedValue(truncateGraphemes(e.target.value, 60)); }}
             placeholder="Type your name"
             data-testid="input-typed-signature"
             className="w-full h-14 rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white px-4 text-3xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"

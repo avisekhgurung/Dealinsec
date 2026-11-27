@@ -101,6 +101,12 @@ export function AdvancePay(props: {
         <p className="text-sm text-neutral-500">Pay advance to <span className="font-semibold text-neutral-800 dark:text-neutral-200">{pay.payeeName}</span></p>
         <p className="money-glow text-5xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5">{props.advanceLabel}</p>
         <p className="text-xs text-neutral-500 mt-1.5">Goes straight to {pay.payeeName}. DealInSec does not touch it.</p>
+        {hasUpi && (
+          // The UPI ID in plain sight, so the client can check who is paid before paying (founder, 27 Nov 2026).
+          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1" data-testid="text-payee-upi">
+            UPI ID: <span className="font-semibold text-neutral-800 dark:text-neutral-200 break-all">{pay.upiId}</span>
+          </p>
+        )}
       </div>
 
       {hasUpi && onPhone && (

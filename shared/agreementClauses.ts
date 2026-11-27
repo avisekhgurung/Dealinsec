@@ -184,11 +184,14 @@ export function buildAgreementClauses(args: AgreementClauseInputs): AgreementCla
     {
       n: 3,
       title: `Compensation (${args.amountLabel})`,
+      // With the deal's own payment terms, those terms alone say what happens when a payment is late
+      // (founder, 27 Nov 2026: no late fee unless the person adds one); the 1.5% default stays only
+      // beside the default 50/50 schedule.
       body: `In consideration for the services rendered, the ${copy.clientNoun} shall pay the ${copy.providerNoun} a total fee of **${args.amountLabel}** (${args.amountWordsLabel} only). ${
         args.hasOwnPaymentTerms
-          ? "Payment shall follow the schedule agreed between the parties as set out in the Deal-Specific Terms (Section 7) of this Agreement."
-          : "Payment shall be structured as: 50% advance upon execution and 50% within 30 days of final deliverable approval."
-      } Late payments attract interest at 1.5% per month.`,
+          ? "Payment shall follow the schedule agreed between the parties as set out in the Deal-Specific Terms (Section 7) of this Agreement, including any charge for late payment stated there."
+          : "Payment shall be structured as: 50% advance upon execution and 50% within 30 days of final deliverable approval. Late payments attract interest at 1.5% per month."
+      }`,
     },
     {
       n: 4,

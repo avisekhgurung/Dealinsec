@@ -185,7 +185,9 @@ export function defaultDealTerms(p: TermInputs): DealTerm[] {
     : pct > 0
       ? "If the client cancels after work starts, the advance is not returned."
       : "If the client cancels after work starts, the client pays for the work done until then." });
-  t.push({ key: "late", text: "If a payment is late, 1.5% a month may be added on the unpaid amount." });
+  // No late FEE by default (founder, 27 Nov 2026): clients dislike it. Work pausing still protects the
+  // freelancer; a person who wants a fee adds it with "+ Add a term".
+  t.push({ key: "late", text: "If a payment is late, work pauses until it is paid." });
   t.push({ key: "ownership", text: "The final work belongs to the client after full payment." });
   t.push({ key: "validity", text: VALIDITY_TERM_TEXT });
   return t;
