@@ -140,6 +140,25 @@ export function dealLinkMessage(p: { clientName: string; dealTitle: string; url:
   return `${hi} here is the quote for ${p.dealTitle}. ${steps}\n${p.url}\n\nI will start work after that. Thank you!`;
 }
 
+/**
+ * The payment reference a client types with "I have paid": a UPI transaction ID (UTR, 12 digits) or another bank or
+ * payment reference. Spaces dropped, letters upper-cased; 6 to 35 letters, digits or hyphens. Empty → null (it is
+ * optional); anything else → undefined (refused, so nothing odd lands in the freelancer's email). Never verified:
+ * DealInSec passes it on for the freelancer to look up in their own bank app.
+ */
+export function normalizePaymentRef(v: unknown): string | null | undefined {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string") return undefined;
+  const s = v.replace(/\s+/g, "").toUpperCase();
+  if (!s) return null;
+  return /^[A-Z0-9-]{6,35}$/.test(s) ? s : undefined;
+}
+
+/** What the client sends the freelancer on WhatsApp after paying (they pick the chat; DealInSec sends nothing). */
+export function paidWhatsappMessage(p: { advanceLabel: string; dealTitle: string; ref?: string | null }): string {
+  return `Hi, I have paid the ${p.advanceLabel} advance for ${p.dealTitle}.${p.ref ? ` UPI transaction ID: ${p.ref}.` : ""} Please check and confirm. Thank you!`;
+}
+
 /** wa.me link: to the client's number when we have one, otherwise WhatsApp's own contact picker. */
 export function whatsappShareUrl(message: string, phone?: string | null): string {
   const to = normalizeClientPhone(phone ?? null);

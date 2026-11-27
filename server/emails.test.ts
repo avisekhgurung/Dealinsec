@@ -89,3 +89,15 @@ describe("sending an email", () => {
     expect(lines).toEqual([]);
   });
 });
+
+describe("advanceClaimedEmail: the client's transaction ID", () => {
+  it("shows the UPI transaction ID when the client gave one, and says when it was added later", async () => {
+    const { advanceClaimedEmail } = await import("./emails");
+    const base = { clientName: "Ravi", dealTitle: "Logo", advanceLabel: "₹5,000", dealId: 1 };
+    expect(advanceClaimedEmail(base).html).not.toContain("transaction ID");
+    const withRef = advanceClaimedEmail({ ...base, ref: "412356789012" });
+    expect(withRef.html).toContain("UPI transaction ID (UTR): <strong>412356789012</strong>");
+    expect(withRef.subject).toBe("Ravi says they've paid the advance");
+    expect(advanceClaimedEmail({ ...base, ref: "412356789012", addingRef: true }).subject).toBe("Ravi added the UPI transaction ID for the advance");
+  });
+});

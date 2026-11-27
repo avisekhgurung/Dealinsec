@@ -159,3 +159,23 @@ describe("UPI app buttons", () => {
     expect(upiAppLinks("https://example.com/?a=1", "android")).toEqual([]);
   });
 });
+
+describe("the payment reference with 'I have paid'", () => {
+  it("is optional, tidied, and refuses anything that is not a reference", async () => {
+    const { normalizePaymentRef } = await import("./deal-link");
+    expect(normalizePaymentRef(undefined)).toBeNull();
+    expect(normalizePaymentRef("   ")).toBeNull();
+    expect(normalizePaymentRef("4123 5678 9012")).toBe("412356789012");
+    expect(normalizePaymentRef("axis-ab12cd")).toBe("AXIS-AB12CD");
+    expect(normalizePaymentRef("123")).toBeUndefined();
+    expect(normalizePaymentRef("<b>412356789012</b>")).toBeUndefined();
+    expect(normalizePaymentRef(412356789012)).toBeUndefined();
+  });
+
+  it("the WhatsApp note names the amount, the work and the reference when there is one", async () => {
+    const { paidWhatsappMessage } = await import("./deal-link");
+    expect(paidWhatsappMessage({ advanceLabel: "₹6,000", dealTitle: "Logo", ref: "412356789012" }))
+      .toBe("Hi, I have paid the ₹6,000 advance for Logo. UPI transaction ID: 412356789012. Please check and confirm. Thank you!");
+    expect(paidWhatsappMessage({ advanceLabel: "₹6,000", dealTitle: "Logo" })).not.toContain("transaction");
+  });
+});

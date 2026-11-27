@@ -6,11 +6,11 @@
  * without UPI. "I have paid" only tells the freelancer; they confirm once the money is in their account. Nothing
  * here claims a payment succeeded: DealInSec never sees it.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { Check, ChevronDown, Copy, ExternalLink, Loader2, ShieldCheck, Wallet } from "lucide-react";
-import { upiAppLinks, upiPlatform, type UpiPlatform } from "@shared/deal-link";
+import { Check, ChevronDown, Copy, ExternalLink, Loader2, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
+import { normalizePaymentRef, paidWhatsappMessage, upiAppLinks, upiPlatform, whatsappShareUrl, type UpiPlatform } from "@shared/deal-link";
 import { UpiAppLogo } from "./upi-app-logos";
 import { trackEvent } from "@/lib/analytics";
 
@@ -59,6 +59,9 @@ export function AdvancePay(props: {
   balanceLabel?: string;
   issuerName: string;
   claimedAt: string | null;
+  /** The transaction ID already sent with "I have paid", if any. */
+  claimRef?: string | null;
+  dealTitle?: string;
   receivedAt: string | null;
   onClaimed: () => void;
 }) {
@@ -71,14 +74,59 @@ export function AdvancePay(props: {
     return () => { live = false; };
   }, [pay.upiUri]);
 
+  // Optional UPI transaction ID (UTR): sent with "I have paid", or added afterwards. Passed on, never checked.
+  const [refInput, setRefInput] = useState("");
+  const [sentRef, setSentRef] = useState<string | null>(props.claimRef ?? null);
+  const refValue = normalizePaymentRef(refInput);
+  const refBad = refInput.trim() !== "" && refValue === undefined;
   const claim = useMutation({
     mutationFn: async () => {
-      const res = await fetch(`/api/public/deals/${props.token}/paid`, { method: "POST" });
+      const res = await fetch(`/api/public/deals/${props.token}/paid`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: refValue ?? null }),
+      });
       if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || "Couldn't send that");
-      return res.json();
+      return res.json() as Promise<{ advanceClaimRef?: string | null }>;
     },
-    onSuccess: () => { trackEvent("public_advance_claimed"); props.onClaimed(); },
+    onSuccess: (r) => {
+      trackEvent("public_advance_claimed", { with_ref: !!r?.advanceClaimRef });
+      if (r?.advanceClaimRef) setSentRef(r.advanceClaimRef);
+      setRefInput("");
+      props.onClaimed();
+    },
   });
+  const claimed = !!props.claimedAt || claim.isSuccess;
+  // Back from the UPI app: bring the client straight to "I have paid" (the page never left; this only scrolls).
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const wentToApp = useRef(false);
+  useEffect(() => {
+    const onBack = () => {
+      if (document.visibilityState !== "visible" || !wentToApp.current || claimed) return;
+      wentToApp.current = false;
+      confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    document.addEventListener("visibilitychange", onBack);
+    return () => document.removeEventListener("visibilitychange", onBack);
+  }, [claimed]);
+  const refField = (
+    <div>
+      <input
+        value={refInput}
+        onChange={(e) => setRefInput(e.target.value.slice(0, 40))}
+        inputMode="text"
+        autoComplete="off"
+        placeholder="UPI transaction ID (optional)"
+        aria-label="UPI transaction ID, optional"
+        data-testid="input-payment-ref"
+        className="w-full h-11 rounded-xl border border-neutral-300 dark:border-white/15 bg-white dark:bg-white/[0.04] px-3 text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      />
+      <p className={`text-[11px] mt-1 ${refBad ? "text-rose-600" : "text-neutral-500"}`}>
+        {refBad ? "Check the number: letters and digits only, at least 6." : `The 12-digit number in your UPI app after paying. It helps ${props.issuerName} find your payment.`}
+      </p>
+    </div>
+  );
+  const whatsappHref = whatsappShareUrl(paidWhatsappMessage({ advanceLabel: props.advanceLabel, dealTitle: props.dealTitle || "the work", ref: sentRef }));
 
   if (props.receivedAt) {
     return (
@@ -116,7 +164,7 @@ export function AdvancePay(props: {
               key={a.id}
               href={a.href}
               data-testid={`button-pay-${a.id}`}
-              onClick={() => trackEvent("public_advance_upi_open", { app: a.id })}
+              onClick={() => { wentToApp.current = true; trackEvent("public_advance_upi_open", { app: a.id }); }}
               className="h-14 rounded-2xl border border-neutral-300 dark:border-white/10 bg-white dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)] flex items-center gap-2.5 px-3 text-sm font-bold active:scale-[0.97] transition hover:border-emerald-500 dark:hover:border-emerald-400/60 dark:hover:bg-white/[0.07]"
             >
               <UpiAppLogo id={a.id} />
@@ -172,20 +220,49 @@ export function AdvancePay(props: {
         </details>
       )}
 
-      <div>
-        {props.claimedAt || claim.isSuccess ? (
-          <div className="rounded-2xl bg-neutral-50 dark:bg-emerald-400/[0.06] border border-neutral-200 dark:border-emerald-400/25 p-4" data-testid="advance-claimed">
-            <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Thank you. {props.issuerName} is informed.</p>
-            <p className="text-xs text-neutral-500 mt-1">They will confirm here once the money reaches them.</p>
+      <div ref={confirmRef}>
+        {claimed ? (
+          <div className="rounded-2xl bg-neutral-50 dark:bg-emerald-400/[0.06] border border-neutral-200 dark:border-emerald-400/25 p-4 space-y-3" data-testid="advance-claimed">
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Payment sent. {props.issuerName} is informed.</p>
+              <p className="text-xs text-neutral-500 mt-1">DealInSec does not check bank payments. {props.issuerName} confirms here after checking their UPI app.</p>
+              {sentRef && <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1" data-testid="text-sent-ref">Transaction ID sent: <span className="font-semibold tabular-nums">{sentRef}</span></p>}
+            </div>
+            {!sentRef && (
+              <div className="space-y-2" data-testid="add-payment-ref">
+                {refField}
+                <button
+                  type="button"
+                  disabled={claim.isPending || !refValue}
+                  onClick={() => claim.mutate()}
+                  data-testid="button-add-payment-ref"
+                  className="h-10 px-4 rounded-xl border border-neutral-300 dark:border-white/15 text-sm font-semibold disabled:opacity-50"
+                >
+                  {claim.isPending ? "Sending…" : "Send transaction ID"}
+                </button>
+                {claim.isError && <p className="text-xs text-rose-600">{(claim.error as Error).message}</p>}
+              </div>
+            )}
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent("public_advance_whatsapp")}
+              data-testid="button-tell-whatsapp"
+              className="w-full h-11 rounded-xl bg-[#25D366] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4" /> Tell {props.issuerName} on WhatsApp
+            </a>
           </div>
         ) : (
           <>
+            {refField}
             <button
               type="button"
-              disabled={claim.isPending}
+              disabled={claim.isPending || refBad}
               onClick={() => claim.mutate()}
               data-testid="button-i-have-paid"
-              className="w-full h-12 rounded-xl border-2 border-emerald-600 dark:border-emerald-400/70 dark:bg-emerald-400/[0.06] text-emerald-700 dark:text-emerald-300 text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              className="mt-3 w-full h-12 rounded-xl border-2 border-emerald-600 dark:border-emerald-400/70 dark:bg-emerald-400/[0.06] text-emerald-700 dark:text-emerald-300 text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {claim.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} I have paid
             </button>

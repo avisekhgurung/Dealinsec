@@ -13,6 +13,8 @@
  *   deals.client_phone          the client's WhatsApp number, only to open WhatsApp with the link ready
  *   deals.advance_claimed_at    the client tapped "I have paid" (a claim, never proof)
  *   deals.advance_received_at   the freelancer confirmed the advance reached their account
+ *   deals.advance_claim_ref     the UPI transaction ID (UTR) the client typed with "I have paid" (added 27 Nov 2026;
+ *                               passed on to the freelancer, never checked)
  *
  * DealInSec never collects, holds or verifies client money: these columns only say what was asked and what the
  * freelancer confirmed.
@@ -20,7 +22,8 @@
  * Rollback:
  *   ALTER TABLE organizations DROP COLUMN IF EXISTS upi_id, DROP COLUMN IF EXISTS payee_name, DROP COLUMN IF EXISTS payment_link;
  *   ALTER TABLE deals DROP COLUMN IF EXISTS advance_percent, DROP COLUMN IF EXISTS client_phone,
- *     DROP COLUMN IF EXISTS advance_claimed_at, DROP COLUMN IF EXISTS advance_received_at;
+ *     DROP COLUMN IF EXISTS advance_claimed_at, DROP COLUMN IF EXISTS advance_received_at,
+ *     DROP COLUMN IF EXISTS advance_claim_ref;
  */
 import pg from "pg";
 const { Pool } = pg;
@@ -36,6 +39,7 @@ const STATEMENTS = [
   `ALTER TABLE deals ADD COLUMN IF NOT EXISTS client_phone varchar(20)`,
   `ALTER TABLE deals ADD COLUMN IF NOT EXISTS advance_claimed_at timestamp`,
   `ALTER TABLE deals ADD COLUMN IF NOT EXISTS advance_received_at timestamp`,
+  `ALTER TABLE deals ADD COLUMN IF NOT EXISTS advance_claim_ref varchar(40)`,
 ];
 
 async function main() {
@@ -49,7 +53,7 @@ async function main() {
     await c.query("BEGIN");
     for (const s of STATEMENTS) await c.query(s);
     await c.query("COMMIT");
-    console.log("migration complete ✓ (additive only: 3 organization columns, 4 deal columns)");
+    console.log("migration complete ✓ (additive only: 3 organization columns, 5 deal columns)");
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
     throw e;

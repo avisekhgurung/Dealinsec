@@ -26,6 +26,8 @@ export interface DealLinkStatus {
   advanceMinor: number;
   balanceMinor: number;
   advanceClaimedAt: string | null;
+  /** The UPI transaction ID the client typed with "I have paid": theirs to look up, never checked. */
+  advanceClaimRef?: string | null;
   advanceReceivedAt: string | null;
   stale: boolean;
   currency: string;

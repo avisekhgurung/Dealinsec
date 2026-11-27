@@ -45,6 +45,7 @@ interface Flow {
   agreement: { token: string | null; signed: boolean; signedAt: string | null } | null;
   pay: AdvancePayInfo | null;
   advanceClaimedAt: string | null;
+  advanceClaimRef?: string | null;
   advanceReceivedAt: string | null;
   /** The client's invoices, once the freelancer confirmed the advance (server/dealLink.ts clientInvoicesFor). */
   invoices?: ClientInvoice[];
@@ -212,6 +213,8 @@ function OneLinkView(props: {
                     balanceLabel={s.balanceLabel}
                     issuerName={s.issuerName}
                     claimedAt={flow.advanceClaimedAt}
+                    claimRef={flow.advanceClaimRef ?? null}
+                    dealTitle={s.dealTitle}
                     receivedAt={flow.advanceReceivedAt}
                     onClaimed={props.onClaimed}
                   />

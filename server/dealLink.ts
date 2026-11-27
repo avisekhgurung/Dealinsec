@@ -20,7 +20,7 @@ import { isAuthenticated } from "./auth";
 import { memberCan } from "@shared/permissions";
 import { splitMinor } from "@shared/money";
 import { toClientInvoice, type ClientInvoice } from "./client-invoice";
-import { normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost, upiPayUri, parseAdvancePercent, normalizeClientPhone, linkStageOf, advanceFor } from "@shared/deal-link";
+import { normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHost, upiPayUri, parseAdvancePercent, normalizeClientPhone, linkStageOf, advanceFor, normalizePaymentRef } from "@shared/deal-link";
 import type { QuoteShareSnapshot } from "@shared/quoteShare";
 import type { BrandInvoice, Deal, Organization, User } from "@shared/schema";
 import { createQuoteShareLink, createAgreementSignLink } from "./services/sharing";
@@ -90,6 +90,7 @@ export async function oneLinkFlow(quote: { dealId: number; acceptedAt: Date | nu
     agreement: agreementToken || signed ? { token: agreementToken, signed, signedAt: contract?.clientSignedAt ?? null } : null,
     pay,
     advanceClaimedAt: deal.advanceClaimedAt ?? null,
+    advanceClaimRef: deal.advanceClaimRef ?? null,
     advanceReceivedAt: deal.advanceReceivedAt ?? null,
     invoices: await clientInvoicesFor(deal),
   };
@@ -155,6 +156,7 @@ async function linkStatus(deal: Deal) {
     advanceMinor: adv?.advanceMinor ?? 0,
     balanceMinor: adv?.balanceMinor ?? deal.dealAmountMinor,
     advanceClaimedAt: deal.advanceClaimedAt ?? null,
+    advanceClaimRef: deal.advanceClaimRef ?? null,
     advanceReceivedAt: deal.advanceReceivedAt ?? null,
     // Stale when the deal changed after the link was made (price, advance): the owner may send a fresh one.
     stale: live && !!snap && (snap.amountMinor !== deal.dealAmountMinor || (snap.advancePercent ?? 0) !== (adv?.percent ?? 0)),
@@ -348,7 +350,7 @@ export function registerDealLinkRoutes(app: Express) {
       if (!live || (fresh && !contract.signedByBrand)) {
         const shared = await createQuoteShareLink(user, deal.id, { oneLink: true });
         if (!shared.ok) return res.status(shared.status).json({ error: shared.error });
-        if (fresh) await storage.updateDeal(deal.id, { advanceClaimedAt: null } as Partial<Deal>);
+        if (fresh) await storage.updateDeal(deal.id, { advanceClaimedAt: null, advanceClaimRef: null } as Partial<Deal>);
         logOrgActivity(user, "shared", "deal link", deal.id, `One link for: ${deal.dealTitle || deal.brandName}`);
       }
       res.json(await linkStatus((await storage.getDeal(deal.id)) ?? deal));
@@ -412,9 +414,18 @@ export function registerDealLinkRoutes(app: Express) {
       const deal = await storage.getDeal(quote.dealId);
       const contract = deal ? await storage.getContractByDealId(deal.id) : undefined;
       if (!deal || !contract?.signedByBrand) return res.status(409).json({ error: "Please sign the agreement first." });
-      if (deal.advanceClaimedAt || deal.advanceReceivedAt) return res.json({ ok: true, advanceClaimedAt: deal.advanceClaimedAt ?? deal.advanceReceivedAt });
-      const at = new Date();
-      await storage.updateDeal(deal.id, { advanceClaimedAt: at } as Partial<Deal>);
+      // Optional: the UPI transaction ID (UTR). Passed on to the freelancer, never checked; refused if it is not
+      // shaped like a reference, so nothing odd reaches their email.
+      const ref = normalizePaymentRef(req.body?.ref);
+      if (ref === undefined) return res.status(400).json({ error: "That doesn't look like a transaction ID. Check the number, or leave it empty." });
+      if (deal.advanceReceivedAt) return res.json({ ok: true, advanceClaimedAt: deal.advanceClaimedAt ?? deal.advanceReceivedAt, advanceClaimRef: deal.advanceClaimRef ?? null });
+      // Already said "paid": the only thing to add is a reference given later, once (never overwritten).
+      if (deal.advanceClaimedAt && (!ref || deal.advanceClaimRef)) {
+        return res.json({ ok: true, advanceClaimedAt: deal.advanceClaimedAt, advanceClaimRef: deal.advanceClaimRef ?? null });
+      }
+      const addingRef = !!deal.advanceClaimedAt;
+      const at = deal.advanceClaimedAt ?? new Date();
+      await storage.updateDeal(deal.id, { advanceClaimedAt: at, advanceClaimRef: ref } as Partial<Deal>);
       const owner = await storage.getUser(deal.userId);
       if (owner?.email) {
         const { subject, html } = advanceClaimedEmail({
@@ -423,11 +434,14 @@ export function registerDealLinkRoutes(app: Express) {
           dealTitle: deal.dealTitle,
           advanceLabel: snap.advanceLabel ?? "",
           dealId: deal.id,
+          ref,
+          addingRef,
         });
         void sendEmail({ to: owner.email, subject, html });
       }
-      if (owner) logOrgActivity(owner, "was told by the client about", "advance", deal.id, `Client says the advance is paid: ${deal.dealTitle || deal.brandName}`);
-      res.json({ ok: true, advanceClaimedAt: at });
+      if (owner) logOrgActivity(owner, "was told by the client about", "advance", deal.id,
+        `${addingRef ? "Client added the transaction ID" : "Client says the advance is paid"}: ${deal.dealTitle || deal.brandName}${ref ? ` (UTR ${ref})` : ""}`);
+      res.json({ ok: true, advanceClaimedAt: at, advanceClaimRef: ref });
     } catch (err) {
       console.error("[deal-link] paid claim error:", err);
       res.status(500).json({ error: "Couldn't send that. Please try again." });

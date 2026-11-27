@@ -313,6 +313,9 @@ export const deals = pgTable("deals", {
   advanceClaimedAt: timestamp("advance_claimed_at"),
   /** The freelancer confirmed the advance reached their own account. Server-set only. */
   advanceReceivedAt: timestamp("advance_received_at"),
+  /** The UPI transaction ID (UTR) or payment reference the client typed with "I have paid": passed on to the
+   *  freelancer to find in their own bank app, never checked by DealInSec. Server-set only. */
+  advanceClaimRef: varchar("advance_claim_ref", { length: 40 }),
 });
 
 
@@ -427,7 +430,7 @@ export const invoices = pgTable("invoices", {
 export const insertDealSchema = createInsertSchema(deals)
   // The two advance timestamps are written only by the server (the client's "I have paid" tap and the owner's
   // "Advance received"), never by a deal create/edit body.
-  .omit({ id: true, status: true, advanceClaimedAt: true, advanceReceivedAt: true })
+  .omit({ id: true, status: true, advanceClaimedAt: true, advanceReceivedAt: true, advanceClaimRef: true })
   .extend({
     advancePercent: z.number().int().min(0).max(100).nullable().optional(),
     clientPhone: z.string().trim().max(20).regex(/^\+?[0-9 ()-]*$/, "Use digits only for the phone number").nullable().optional(),

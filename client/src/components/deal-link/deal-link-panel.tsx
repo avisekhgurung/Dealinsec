@@ -207,6 +207,11 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
               ) : (
                 <div className="space-y-2">
                   {st.advanceClaimedAt && <p className="text-sm text-amber-800 dark:text-amber-200">Client says they paid. Check your bank or UPI app first.</p>}
+                  {st.advanceClaimedAt && st.advanceClaimRef && (
+                    <p className="text-sm text-neutral-700 dark:text-neutral-300" data-testid="text-advance-claim-ref">
+                      UPI transaction ID: <span className="font-semibold tabular-nums break-all">{st.advanceClaimRef}</span>. Search it in your bank app.
+                    </p>
+                  )}
                   <Button onClick={() => received.mutate()} disabled={received.isPending} variant={st.advanceClaimedAt ? "default" : "outline"} className={st.advanceClaimedAt ? "gradient-btn text-white" : ""} data-testid="button-advance-received">
                     {received.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wallet className="w-4 h-4 mr-2" />}Advance received
                   </Button>

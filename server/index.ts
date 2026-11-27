@@ -421,18 +421,19 @@ process.on("uncaughtException", (e) => {
     process.exit(1);
   }
 
-  // One-link deal GATE — the same fail-closed rule for the seven additive columns (script/migrate-deal-link.ts).
+  // One-link deal GATE — the same fail-closed rule for the eight additive columns (script/migrate-deal-link.ts).
   // Drizzle selects every declared column, so a database without them would fail every deal and organization read;
   // the previous instance keeps serving instead.
   try {
     const want = [
       "organizations.upi_id", "organizations.payee_name", "organizations.payment_link",
       "deals.advance_percent", "deals.client_phone", "deals.advance_claimed_at", "deals.advance_received_at",
+      "deals.advance_claim_ref",
     ];
     const cols = await db.execute(sql`
       SELECT table_name, column_name FROM information_schema.columns
       WHERE table_schema = current_schema() AND table_name IN ('organizations', 'deals')
-        AND column_name IN ('upi_id', 'payee_name', 'payment_link', 'advance_percent', 'client_phone', 'advance_claimed_at', 'advance_received_at')`);
+        AND column_name IN ('upi_id', 'payee_name', 'payment_link', 'advance_percent', 'client_phone', 'advance_claimed_at', 'advance_received_at', 'advance_claim_ref')`);
     const have = new Set((cols.rows ?? []).map((r: any) => `${r.table_name}.${r.column_name}`));
     const missing = want.filter((n) => !have.has(n));
     if (missing.length) {

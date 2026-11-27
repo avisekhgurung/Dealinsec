@@ -355,13 +355,20 @@ export function advanceClaimedEmail(args: {
   dealTitle: string;
   advanceLabel: string;
   dealId: number;
+  /** The UPI transaction ID the client typed, already tidied to letters, digits and hyphens. */
+  ref?: string | null;
+  /** The client said "paid" earlier and now added the transaction ID. */
+  addingRef?: boolean;
 }): { subject: string; html: string } {
-  const subject = `${args.clientName} says they've paid the advance`.slice(0, 140);
+  const subject = (args.addingRef
+    ? `${args.clientName} added the UPI transaction ID for the advance`
+    : `${args.clientName} says they've paid the advance`).slice(0, 140);
   const html = layout({
     preview: `${escHtml(args.clientName)} says they've paid ${escHtml(args.advanceLabel)} for ${escHtml(args.dealTitle)}.`.slice(0, 140),
     bodyHtml: `
       ${heading("Client says they paid: check your bank")}
       ${para(`<strong>${escHtml(args.clientName)}</strong> says they paid the <strong>${escHtml(args.advanceLabel)}</strong> advance for <strong>${escHtml(args.dealTitle)}</strong>.`)}
+      ${args.ref ? para(`UPI transaction ID (UTR): <strong>${escHtml(args.ref)}</strong>. Search this number in your bank or UPI app to find the payment.`) : ""}
       ${para("DealInSec can't see payments. Please check your bank or UPI app. If the money is there, open the deal and tap <strong>Advance received</strong>.")}
       ${button("Open deal", `${appUrl()}/deals/${args.dealId}`)}
     `,
