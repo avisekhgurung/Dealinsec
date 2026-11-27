@@ -16,6 +16,7 @@ import { WhatsAppShareButton } from "@/components/whatsapp-share";
 import { invoiceReminderMessage } from "@shared/whatsapp-share";
 import { paymentState } from "@shared/paymentState";
 import { InvoiceAttachments } from "@/components/invoice-attachments";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import type { BrandInvoice, Deal, InvoiceLineItem } from "@shared/schema";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { PagedDocument, type DocBlock } from "@/components/document/paged";
@@ -428,10 +429,13 @@ export default function BrandInvoiceDetailsPage() {
           <PagedDocument blocks={docBlocks} locale={loc} footer={docFooter(invoice.invoiceNumber, undefined, docStyle.footerNote)} />
 
 
-          {/* ── Tax documents (GST / TDS / receipts) ─ hidden in print ── */}
-          <div className="mt-6">
-            <InvoiceAttachments invoiceId={invoice.id} />
-          </div>
+          {/* ── Tax documents (GST / TDS / receipts) ─ hidden in print ──
+              Off in the one-link product (founder, 27 Nov 2026): not needed there. */}
+          {!CLIENT_FINDER_HIDDEN && (
+            <div className="mt-6">
+              <InvoiceAttachments invoiceId={invoice.id} />
+            </div>
+          )}
         </main>
 
         {/* Mark as Paid / Paid status */}

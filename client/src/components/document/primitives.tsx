@@ -296,7 +296,7 @@ export function renderClauseBody(body: string): ReactNode {
 /* ── Signatures ────────────────────────────────────────────────────────── */
 
 export function SignatureCell({
-  heading, name, date, signatureUrl, sealUrl, note,
+  heading, name, date, signatureUrl, sealUrl, note, noDateLine,
 }: {
   heading: string;
   name?: string | null;
@@ -309,6 +309,8 @@ export function SignatureCell({
    *  counterparty signs, so the pen space must hold no text. The awaiting
    *  state shows on screen only. */
   note?: string;
+  /** No "Date: ____" blank: for a side that agrees by sending, not by pen. */
+  noDateLine?: boolean;
 }) {
   return (
     <div>
@@ -323,7 +325,7 @@ export function SignatureCell({
       {sealUrl && <img className="doc-seal" src={sealUrl} alt="Company stamp" />}
       <div style={{ marginTop: "1.5mm", display: "grid", gap: "0.5mm" }}>
         {name && <div className="doc-value" style={{ fontSize: "9pt" }}>{name}</div>}
-        <div className="doc-small doc-muted-t">Date: {date ?? "____________"}</div>
+        {!(noDateLine && !date) && <div className="doc-small doc-muted-t">Date: {date ?? "____________"}</div>}
       </div>
     </div>
   );

@@ -206,11 +206,18 @@ export function PublicAgreementDoc({
         <div>
           <SectionTitle>Execution</SectionTitle>
           <div className="doc-sig-grid">
-            {/* No image here on purpose — the redacted snapshot never carries
-                the freelancer's signature file (see shared/contractSign.ts),
-                so their side of the execution block is a printed name, the
-                same way any unsigned counterpart renders elsewhere. */}
-            <SignatureCell heading={`Party A — ${copy.providerRole}`} name={s.issuerName} note="On file with DealInSec" />
+            {/* No image here on purpose: the redacted snapshot never carries
+                the freelancer's signature file (see shared/contractSign.ts).
+                Party A agrees by sending the agreement, so the box says that
+                plainly. The agreement takes effect for both sides when Party B
+                signs, so that is Party A's date too; no blank to fill before. */}
+            <SignatureCell
+              heading={`Party A — ${copy.providerRole}`}
+              name={s.issuerName}
+              note="Agreed by sending this agreement online"
+              date={signedAt ? docDate(signedAt, loc) : null}
+              noDateLine
+            />
             <SignatureCell
               heading={`Party B — ${copy.clientRole}`}
               name={signerName || null}

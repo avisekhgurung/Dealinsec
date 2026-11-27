@@ -156,7 +156,7 @@ function OneLinkView(props: {
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-transparent px-4 py-6 sm:py-12">
-      <div className="max-w-lg mx-auto" ref={topRef}>
+      <div className="max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto" ref={topRef}>
         <div className="flex items-center justify-between mb-5">
           <DealinsecLogo size="sm" withText />
           <span className="text-[11px] font-semibold text-neutral-400">{s.quoteNumber}</span>
@@ -164,7 +164,7 @@ function OneLinkView(props: {
 
         <div className="relative rounded-3xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-[hsl(224_34%_7%/0.72)] dark:backdrop-blur-xl shadow-xl shadow-emerald-900/5 dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06),0_30px_80px_-30px_hsl(158_85%_40%/0.35)] overflow-hidden" data-testid="deal-link-card">
           <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />
-          <div className="p-5 sm:p-7">
+          <div className="p-5 sm:p-7 lg:p-10">
             <Steps current={step} withPay={withPay} />
 
             <p className="text-xs text-neutral-500">{s.issuerName} · for {s.clientName}</p>

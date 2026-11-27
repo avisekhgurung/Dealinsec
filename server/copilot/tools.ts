@@ -44,6 +44,7 @@ import { amountVoice, speaksNativeMoney, voiceFor } from "./voice";
 import { readDenial } from "./readAccess";
 import { isoDateInZone } from "@shared/invoice-numbering";
 import { notifyAgreementCreated } from "../services/agreements";
+import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 export const inOrg = (
   resource: { organizationId?: string | null; userId?: string | null } | null | undefined,
@@ -586,9 +587,10 @@ export async function buildAgreementCandidate(rawArgs: any, user: User) {
       startDate: deal.startDate,
       endDate: deal.endDate,
       contractValueMinor: deal.dealAmountMinor,
-      // True for every existing deal type; a brand collaboration is exclusive
-      // only when the deal states an exclusivity term.
-      exclusive: defaultExclusive(deal.dealType, deal.brandTerms),
+      // One-link product (founder, 27 Nov 2026): never exclusive, so the agreement says the
+      // freelancer may take other clients. Otherwise: true for every client-work deal type,
+      // and a brand collaboration is exclusive only when the deal states an exclusivity term.
+      exclusive: CLIENT_FINDER_HIDDEN ? false : defaultExclusive(deal.dealType, deal.brandTerms),
     },
     settings,
   };
