@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">December 2026 for freelancers in India</text>
+  <text x="600" y="104" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">The dates most freelancers and small businesses need. Check which ones apply to you.</text>
+  <g font-size="22">
+    <rect x="70" y="132" width="1060" height="52" rx="10" fill="hsl(222,36%,13%)"/>
+    <text x="100" y="166" fill="hsl(210,25%,95%)" font-weight="700">1 Dec</text>
+    <text x="260" y="166" fill="hsl(215,15%,80%)">SBI credit card: 1% fee on big fuel and transport spends</text>
+    <text x="100" y="222" fill="hsl(210,25%,95%)" font-weight="700">2–4 Dec</text>
+    <text x="260" y="222" fill="hsl(215,15%,80%)">RBI policy meeting: watch for loan rate changes</text>
+    <rect x="70" y="244" width="1060" height="52" rx="10" fill="hsl(222,36%,13%)"/>
+    <text x="100" y="278" fill="hsl(210,25%,95%)" font-weight="700">7 Dec</text>
+    <text x="260" y="278" fill="hsl(215,15%,80%)">Deposit TDS you deducted in November (only if you deduct TDS)</text>
+    <text x="100" y="334" fill="hsl(210,25%,95%)" font-weight="700">11 / 20 Dec</text>
+    <text x="260" y="334" fill="hsl(215,15%,80%)">GST monthly filers: GSTR-1 by 11th, GSTR-3B by 20th</text>
+    <rect x="70" y="356" width="1060" height="52" rx="10" fill="hsl(38,45%,14%)" stroke="hsl(38,70%,50%)"/>
+    <text x="100" y="390" fill="hsl(38,90%,70%)" font-weight="700">15 Dec</text>
+    <text x="260" y="390" fill="hsl(210,25%,95%)">Advance tax, third instalment (75% of the year's tax paid in all)</text>
+    <text x="100" y="446" fill="hsl(210,25%,95%)" font-weight="700">25 Dec</text>
+    <text x="260" y="446" fill="hsl(215,15%,80%)">Christmas, a bank holiday. UPI, NEFT and RTGS still work</text>
+    <rect x="70" y="468" width="1060" height="108" rx="10" fill="hsl(0,40%,15%)" stroke="hsl(0,60%,50%)"/>
+    <text x="100" y="502" fill="hsl(0,80%,78%)" font-weight="700">31 Dec</text>
+    <text x="260" y="502" fill="hsl(210,25%,95%)">Last day for a late (belated) income tax return for 2025-26</text>
+    <text x="260" y="534" fill="hsl(210,25%,95%)">GSTR-9 annual return (not needed up to ₹2 crore turnover)</text>
+    <text x="260" y="566" fill="hsl(210,25%,95%)">Free Aadhaar email update in the Aadhaar app ends</text>
+  </g>
+  <text x="600" y="630" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Sources: Business Today (26 Nov 2026), GST portal, income tax rules. General information, not tax advice.</text>
+</svg>

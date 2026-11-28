@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="70" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">GSTR-9 for 2025-26: do you need to file?</text>
+  <text x="600" y="108" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">Due 31 December 2026. Based on your aggregate turnover for April 2025 to March 2026.</text>
+  <rect x="70" y="150" width="330" height="330" rx="16" fill="hsl(158,45%,14%)" stroke="hsl(158,60%,42%)"/>
+  <text x="235" y="200" text-anchor="middle" fill="hsl(158,75%,72%)" font-size="26" font-weight="700">Up to ₹2 crore</text>
+  <text x="235" y="262" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="30" font-weight="700">Not required</text>
+  <text x="235" y="312" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">Exempt under</text>
+  <text x="235" y="338" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">Notification 15/2025</text>
+  <text x="235" y="390" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">Monthly or quarterly</text>
+  <text x="235" y="416" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">returns still apply</text>
+  <rect x="435" y="150" width="330" height="330" rx="16" fill="hsl(38,45%,14%)" stroke="hsl(38,70%,50%)"/>
+  <text x="600" y="200" text-anchor="middle" fill="hsl(38,90%,70%)" font-size="26" font-weight="700">₹2 crore to ₹5 crore</text>
+  <text x="600" y="262" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="30" font-weight="700">GSTR-9</text>
+  <text x="600" y="312" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">File by 31 December</text>
+  <text x="600" y="390" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">Late fee ₹25 a day under</text>
+  <text x="600" y="416" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">CGST, usually the same SGST</text>
+  <rect x="800" y="150" width="330" height="330" rx="16" fill="hsl(0,40%,15%)" stroke="hsl(0,60%,50%)"/>
+  <text x="965" y="200" text-anchor="middle" fill="hsl(0,80%,78%)" font-size="26" font-weight="700">Above ₹5 crore</text>
+  <text x="965" y="262" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="30" font-weight="700">GSTR-9 + 9C</text>
+  <text x="965" y="312" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">Annual return plus the</text>
+  <text x="965" y="338" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">reconciliation statement</text>
+  <text x="965" y="390" text-anchor="middle" fill="hsl(215,15%,80%)" font-size="19">Talk to your CA early</text>
+  <rect x="70" y="510" width="1060" height="70" rx="14" fill="hsl(222,36%,13%)"/>
+  <text x="600" y="553" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21">Not registered for GST at all? GSTR-9 doesn't apply to you.</text>
+  <text x="600" y="625" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Sources: CBIC Notifications 15/2025 and 07/2023 (Central Tax), GST portal. General information, not tax advice.</text>
+</svg>
