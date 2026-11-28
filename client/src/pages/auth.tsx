@@ -42,7 +42,7 @@ const JOURNEY = [
 ];
 
 const PROOF_POINTS = [
-  "Made for freelancers in India",
+  "Made for freelancers and small businesses in India",
   "Everything in writing: work, price, changes, advance",
   "Money comes straight to you. DealInSec never touches it",
   "First 5 links free, no card needed",
@@ -148,7 +148,7 @@ export default function AuthPage() {
         <div className="relative mt-7">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200 ring-1 ring-inset ring-white/15">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-            {"For freelancers in India"}
+            {"For freelancers and small businesses"}
           </p>
           <h2 className="mt-3 text-[1.7rem] leading-[1.15] font-extrabold tracking-[-0.02em]">
             {<>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">before you start work.</span></>}
@@ -398,7 +398,7 @@ export default function AuthPage() {
         <div className="relative w-full min-w-0 max-w-lg py-10">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-emerald-200 ring-1 ring-inset ring-white/15">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgb(110_231_183/0.25)]" />
-            {"For freelancers in India"}
+            {"For freelancers and small businesses"}
           </p>
           <h2 className="mt-5 text-[clamp(2rem,3.3vw,3.3rem)] font-extrabold text-white leading-[1.06] tracking-[-0.035em]">
             {<>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 via-emerald-300 to-teal-200 bg-clip-text text-transparent">before you start work.</span></>}

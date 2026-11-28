@@ -29,12 +29,18 @@ const LINK_CHARGE_LOCK = 7310021;
 
 const at = (d: Date) => d.toISOString();
 
-/** Is this workspace charged for links? Not when it is unlimited or outside India (no way to buy). */
+/**
+ * Is this workspace charged for links? Yes when it is in India OR bills in rupees: country and currency are both
+ * editable in Settings, so switching only the country must not make links free (a rupee workspace is exactly who can
+ * pay by Razorpay and whose clients pay by UPI). Not charged: unlimited workspaces, and workspaces outside India that
+ * bill in another currency (there is no way for them to buy).
+ */
 export async function isMeteredWorkspace(user: Pick<User, "organizationId"> & Partial<User>): Promise<boolean> {
   const orgId = user.organizationId;
   if (!orgId || isUnlimitedOrg(orgId)) return false;
   const org = await storage.getOrganization(orgId);
-  return documentLocaleSettings(org, user as User).country === "IN";
+  const loc = documentLocaleSettings(org, user as User);
+  return loc.country === "IN" || loc.currency === "INR";
 }
 
 /** Give the workspace its free credits, once (idempotent by the `free:<orgId>` ledger line). Inside the caller's tx. */

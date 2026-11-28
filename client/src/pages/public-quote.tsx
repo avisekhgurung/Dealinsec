@@ -278,7 +278,7 @@ function OneLinkView(props: {
 
             {step > 1 && (
               <div className="mt-5 pt-4 border-t border-neutral-200 dark:border-white/[0.07] flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-semibold" data-testid="quote-accepted-badge"><ShieldCheck className="w-4 h-4" /> {signed ? "Accepted and signed" : "Quote accepted"}</span>
+                <span className="flex basis-full sm:basis-auto items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-semibold" data-testid="quote-accepted-badge"><ShieldCheck className="w-4 h-4" /> {signed ? "Accepted and signed" : "Quote accepted"}</span>
                 <button type="button" onClick={() => setShowQuote((v) => !v)} className="font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100" data-testid="button-view-quote">
                   {showQuote ? "Hide quote" : "View quote"}
                 </button>

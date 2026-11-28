@@ -8,6 +8,7 @@
  * HTTP. Nothing is emailed: creating a link makes it available, the user
  * decides who receives it.
  */
+import { agreementNameFor } from "@shared/deal-link";
 import crypto from "crypto";
 import { memberCan } from "@shared/permissions";
 import { type User } from "@shared/schema";
@@ -135,7 +136,7 @@ export async function refreshDealDocumentsAfterEdit(user: User, dealId: number):
   let contract = await storage.getContractByDealId(deal.id);
   if (contract && canShare(contract)) {
     const revised = await storage.reviseUnsignedContract(contract.id, {
-      contractName: `${deal.brandName} - ${deal.dealTitle}`,
+      contractName: agreementNameFor(deal.brandName, deal.dealTitle),
       brandName: deal.brandName,
       contractValueMinor: deal.dealAmountMinor,
       startDate: deal.startDate,

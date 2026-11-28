@@ -537,7 +537,7 @@ export default function SettingsPage() {
                 title="Team"
                 icon={Users}
                 testId="team-solo"
-                description="Invite people and choose what each can do."
+                description="Just you for now. Invite people and choose what each can do."
                 action={canInvite ? (
                   <Button className="gradient-btn text-white" onClick={openInvite} data-testid="button-invite-member">
                     <UserPlus className="w-4 h-4 mr-2" />

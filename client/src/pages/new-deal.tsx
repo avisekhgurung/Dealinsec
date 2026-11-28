@@ -28,7 +28,7 @@ import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
 const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, interior: Sofa, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
-import { LINK_CREDITS_KEY, LinkCostLine, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
+import { LINK_CREDITS_KEY, LinkCostLine, LinkCreditsChip, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
 
 const CreateDealPage = lazy(() => import("@/pages/create-deal"));
 
@@ -239,7 +239,10 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           </Button>
           <Button size="lg" variant="ghost" asChild><a href={result.link.url ?? "#"} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-2" />Preview</a></Button>
         </div>
-        <Button variant="ghost" className="-ml-3 text-primary hover:text-emerald-800" onClick={() => setLocation(`/deals/${result.dealId}`)} data-testid="button-open-deal">Track this deal<ArrowRight className="w-4 h-4" /></Button>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <Button variant="ghost" className="-ml-3 text-primary hover:text-emerald-800" onClick={() => setLocation(`/deals/${result.dealId}`)} data-testid="button-open-deal">Track this deal<ArrowRight className="w-4 h-4" /></Button>
+          <LinkCreditsChip />
+        </div>
       </div>
     );
   }

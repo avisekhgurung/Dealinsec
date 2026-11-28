@@ -590,7 +590,7 @@ export default function DealDetailsPage() {
                       <div className="py-6 text-center">
                         <Receipt className="w-7 h-7 mx-auto text-muted-foreground/40 mb-2" />
                         <p className="text-sm text-muted-foreground">No invoices yet.</p>
-                        <p className="text-xs text-muted-foreground/80 mt-0.5">Once the agreement is signed, you can create an invoice for this deal.</p>
+                        <p className="text-xs text-muted-foreground/80 mt-0.5">They are made for you: the advance invoice when you tap Advance received, the balance invoice when the work is done.</p>
                       </div>
                     ) : (
                       <>
@@ -778,13 +778,13 @@ export default function DealDetailsPage() {
           if (!standardTerms.length && !customTerms.length) return null;
           return (
             <section className="space-y-3">
-              <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground flex items-center gap-2">
-                <ScrollText className="w-3.5 h-3.5" />
-                Terms and conditions
-                <span className="normal-case font-normal text-xs text-muted-foreground/80">
-                  ({standardTerms.length + customTerms.length}, used in the quotation and agreement)
-                </span>
-              </h3>
+              <div>
+                <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground flex items-center gap-2">
+                  <ScrollText className="w-3.5 h-3.5 shrink-0" />
+                  Terms ({standardTerms.length + customTerms.length})
+                </h3>
+                <p className="mt-0.5 pl-[22px] text-xs text-muted-foreground/80">Used in the quotation and the agreement.</p>
+              </div>
               <Card className="rounded-3xl border bg-card shadow-sm">
                 <CardContent className="p-4 lg:p-5">
                   <ul className="space-y-2.5">

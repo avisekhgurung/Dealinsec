@@ -272,3 +272,12 @@ export function parsePriceInput(raw: string): number {
   if (!/^\d*\.?\d+$/.test(s)) return NaN;
   return Math.round(Number(s) * mult * 100) / 100;
 }
+
+/** The agreement's name: "Acme - Logo", or just the title when it already names the client ("Logo for Acme"), so
+ *  the client never reads "Acme - Logo for Acme". */
+export function agreementNameFor(brandName: string, dealTitle: string): string {
+  const b = (brandName ?? "").trim(), t = (dealTitle ?? "").trim();
+  if (!t) return b;
+  if (!b || t.toLowerCase().includes(b.toLowerCase())) return t;
+  return `${b} - ${t}`;
+}

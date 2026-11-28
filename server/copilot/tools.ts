@@ -17,6 +17,7 @@
  *   model sends back (minAmount, dealAmount) is MAJOR units and goes through
  *   toMinor() once, here.
  */
+import { agreementNameFor } from "@shared/deal-link";
 import { storage } from "../storage";
 import { memberCan } from "@shared/permissions";
 import {
@@ -581,7 +582,7 @@ export async function buildAgreementCandidate(rawArgs: any, user: User) {
     dealId,
     data: {
       dealId,
-      contractName: `${deal.brandName} - ${deal.dealTitle}`,
+      contractName: agreementNameFor(deal.brandName, deal.dealTitle),
       brandName: deal.brandName,
       startDate: deal.startDate,
       endDate: deal.endDate,

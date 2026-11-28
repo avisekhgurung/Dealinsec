@@ -54,7 +54,7 @@ function LinkProgress({ stage, withAdvance }: { stage: DealLinkStage; withAdvanc
           <li key={label} className="min-w-0">
             <span className={`block h-1.5 rounded-full ${done ? "bg-gradient-to-r from-emerald-500 to-teal-500 dark:shadow-[0_0_12px_hsl(158_85%_50%/0.7)]" : claimed ? "bg-amber-400 animate-pulse" : "bg-slate-200"}`} />
             <span className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold truncate ${done ? "text-emerald-700 dark:text-emerald-300" : claimed ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
-              {done && <Check className="w-3 h-3 shrink-0" />}{claimed ? "Client says paid" : label}
+              {done && <Check className="w-3 h-3 shrink-0" />}{claimed ? "Says paid" : label}
             </span>
           </li>
         );

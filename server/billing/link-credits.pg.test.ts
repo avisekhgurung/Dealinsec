@@ -48,11 +48,11 @@ describe.skipIf(!URL_ || !loopback(URL_))("link credits (real Postgres)", () => 
   });
 
   /** A fresh workspace with its owner, in `country` (India by default). */
-  async function workspace(country = "IN"): Promise<User> {
+  async function workspace(country = "IN", currency = country === "IN" ? "INR" : "USD"): Promise<User> {
     const o = `o-${randomBytes(5).toString("hex")}`, u = `u-${randomBytes(5).toString("hex")}`;
     orgs.push(o); users.push(u);
-    await q.query(`INSERT INTO organizations (id, name, country) VALUES ($1, 'Test studio', $2)`, [o, country]);
-    await q.query(`INSERT INTO users (id, email, first_name, organization_id, org_role, member_status, country) VALUES ($1, $2, 'Ana', $3, 'OWNER', 'active', $4)`, [u, `${u}@example.test`, o, country]);
+    await q.query(`INSERT INTO organizations (id, name, country, currency) VALUES ($1, 'Test studio', $2, $3)`, [o, country, currency]);
+    await q.query(`INSERT INTO users (id, email, first_name, organization_id, org_role, member_status, country, currency) VALUES ($1, $2, 'Ana', $3, 'OWNER', 'active', $4, $5)`, [u, `${u}@example.test`, o, country, currency]);
     const { storage } = await import("../storage");
     return (await storage.getUser(u))!;
   }
@@ -105,6 +105,8 @@ describe.skipIf(!URL_ || !loopback(URL_))("link credits (real Postgres)", () => 
     expect(await lc.isMeteredWorkspace(abroad)).toBe(false);
     expect(await lc.chargeLinkCredit(abroad, "deal:930001")).toEqual({ ok: true, charged: false, balance: null });
     expect(await ledger(abroad.organizationId!)).toHaveLength(0);
+    // Switching only the country in Settings doesn't make links free: a workspace billing in rupees is still charged.
+    expect(await lc.isMeteredWorkspace(await workspace("US", "INR"))).toBe(true);
 
     const founder = await workspace();
     const before = process.env.UNLIMITED_ORG_IDS;
