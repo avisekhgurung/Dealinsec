@@ -26,14 +26,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIssuer } from "@/hooks/useIssuer";
 import { ArrowLeft, Printer } from "lucide-react";
 import type { Contract, Deal, Quote } from "@shared/schema";
-import { STANDARD_TERMS, termsForPhase, recordNo } from "@shared/schema-values";
+import { termsForPhase, recordNo } from "@shared/schema-values";
 import { getAgreementCopy, getDeliverableLabels } from "@shared/dealTypeTaxonomy";
 import { PagedDocument, type DocBlock } from "@/components/document/paged";
 import {
   DocHeader, docFooter, SectionTitle, TwoParties, Party, KV, tableBlocks,
   SignatureCell, DocWarnings, docMoney, docDate, Clause, renderClauseBody,
 } from "@/components/document/primitives";
-import { currencyProseName, documentLocaleSettings, formatAmount } from "@/lib/format";
+import { documentLocaleSettings } from "@/lib/format";
 import { useMoney } from "@/hooks/use-locale";
 import { DocLocalePending } from "@/components/document/locale-pending";
 import {

@@ -32,7 +32,7 @@ export const SITE_ORIGIN = "https://www.dealinsec.com";
  * The site's default social card (1200x630, client/public/brand/og-default.jpg): shown when a link to a page that has
  * no picture of its own is shared on WhatsApp, LinkedIn or X. Before the 21 Nov 2026 SEO audit 56 pages had none.
  */
-export const DEFAULT_OG_IMAGE = { src: "/brand/og-default.jpg", w: 1200, h: 630, alt: CLIENT_FINDER_HIDDEN ? "DealInSec: quote, sign and advance in one link, for freelancers and small businesses in India." : "DealInSec: find clients, win deals, get paid. AI client finder for freelancers and small agencies in India." } as const;
+export const DEFAULT_OG_IMAGE = { src: "/brand/og-default.jpg", w: 1200, h: 630, alt: "DealInSec: quote, sign and advance in one link, for freelancers and small businesses in India." } as const;
 /** og:image and twitter:image tags for a picture on this site. */
 export function ogImageTags(img: { src: string; w: number; h: number; alt: string }): string {
   return `<meta property="og:image" content="${SITE_ORIGIN}${esc(img.src)}" />
@@ -49,10 +49,8 @@ const APP_LINK = "/?ref=tools";
 const APP_SIGNUP = "/?ref=tools_remove_brand";
 
 import { withoutRetiredCopy } from "../retired-copy";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { PUBLIC_CTA, PUBLIC_FOOTER_LINE } from "@shared/deal-link-copy";
 import { consentBanner, consentScript, GA_ID } from "@shared/consent-script";
-import { PRICING } from "@shared/product-facts";
 import { FONT_HEAD, FONT_STACK_SANS } from "../fonts";
 import { THEME_BOOT, THEME_VARS_CSS } from "../theme-css";
 
@@ -594,7 +592,7 @@ function header(): string {
     <nav class="nav">
       <a href="/tools" class="active">Free Tools</a>
       <a href="/">Product</a>
-      ${CLIENT_FINDER_HIDDEN ? `<a href="/#how">How it works</a>` : `<a href="/ai-coworkers">AI Helpers</a>`}
+      ${`<a href="/#how">How it works</a>`}
       <a href="/blog">Blog</a>
       <a href="/tools#faq">FAQs</a>
       <a href="mailto:support@dealinsec.com">Contact</a>
@@ -608,11 +606,10 @@ function ctaBand(): string {
   return `<div class="cta-band"><div class="wrap">
     <div class="cta-ico">${clock}</div>
     <div class="cta-copy">
-      ${CLIENT_FINDER_HIDDEN ? `<h2>${PUBLIC_CTA.title}</h2>
-      <p>${PUBLIC_CTA.text}</p>` : `<h2>Find clients. Win deals. Get paid.</h2>
-      <p>For freelancers, consultants and small agencies, wherever you bill from: find clients with Client Radar and two AI helpers (Nibo and Mika), then a quotation, an agreement signed online, the invoice and payment follow-up for each client, in your own currency, free on every plan with no monthly cap. No card, in every country. Paid plans (from ₹${PRICING.starterMonthlyInr}/month, bought in India) add more AI client research and drafts.</p>`}
+      ${`<h2>${PUBLIC_CTA.title}</h2>
+      <p>${PUBLIC_CTA.text}</p>`}
     </div>
-    <a class="btn" href="${APP_LINK}" data-cta>${CLIENT_FINDER_HIDDEN ? PUBLIC_CTA.button : "Get started free →"}</a>
+    <a class="btn" href="${APP_LINK}" data-cta>${PUBLIC_CTA.button}</a>
   </div></div>`;
 }
 
@@ -666,7 +663,7 @@ function footer(): string {
       ${SOCIALS}
     </div>
     ${consentBanner()}
-    <div class="muted">© ${y} ${CLIENT_FINDER_HIDDEN ? PUBLIC_FOOTER_LINE : "DealInSec — find clients, win deals and get paid. For freelancers, consultants and small agencies."} These free tools run in your browser; nothing you enter is stored on our servers.</div>
+    <div class="muted">© ${y} ${PUBLIC_FOOTER_LINE} These free tools run in your browser; nothing you enter is stored on our servers.</div>
   </div></footer>`;
 }
 
@@ -686,7 +683,7 @@ function brandModal(): string {
         <ul class="bm-list">
           <li>Remove the &ldquo;Made with DealInSec&rdquo; footer</li>
           <li><b>Deals and invoices, free</b> &mdash; run real deals with quotations, with no monthly cap</li>
-          <li>${CLIENT_FINDER_HIDDEN ? "Send your quote as one link: client signs and pays the advance to your UPI" : `Agreements signed online, invoices and payment tracking, free on every plan; Paid plans (from ₹${PRICING.starterMonthlyInr}/month, bought in India) add more AI client research and drafts`}</li>
+          <li>${"Send your quote as one link: client signs and pays the advance to your UPI"}</li>
         </ul>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
           <a class="btn" href="${APP_SIGNUP}" data-cta style="flex:1;min-width:150px;justify-content:center">Sign up free →</a>

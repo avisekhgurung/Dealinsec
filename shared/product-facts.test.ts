@@ -3,38 +3,8 @@ import { CAPABILITIES, PRICING, PRICING_LINES, NEVER_CLAIM, productFactsMarkdown
 import { GLOBAL_PLANS } from "./globalPlans";
 import { PRO_INCLUDED_SEATS } from "./permissions";
 import { users } from "./schema";
-import { CLIENT_FINDER_HIDDEN } from "./flags";
 
 describe("product facts agree with the code that charges and enforces them", () => {
-  it("prices: the INR plans, the seat price and the free allowance", async () => {
-    expect(PRICING.proMonthlyInr).toBe(GLOBAL_PLANS.INR.monthly!.amount);
-    expect(PRICING.proMonthlyInr).toBe(999); // from 20 Nov 2026 (₹299 from 12 Nov; priced in researched leads)
-    expect(PRICING.agencyMonthlyInr).toBe(2999); // Agency, Nov 2026
-    expect(PRICING.starterMonthlyInr).toBe(299); // Starter, 22 Nov 2026
-    // The day the current prices took effect: a real ISO date, never in the future (it is a sitemap lastmod and the
-    // "current since" line in /llms.txt, which answer engines use to tell a stale crawl from the current price).
-    expect(PRICING.pricesFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(new Date(`${PRICING.pricesFrom}T00:00:00Z`).getTime()).toBeLessThanOrEqual(Date.now());
-    expect("proYearlyInr" in PRICING).toBe(false); // one plan, monthly: no annual plan is sold
-    expect("trialDays" in PRICING).toBe(false); // there is no trial (server/trial.ts)
-    // No free-plan deal cap since 13 Nov 2026: the deal-to-invoice flow is free and unmetered, so the facts
-    // must not quote a monthly deal allowance at all. users.monthlyDealCredits survives with its old default,
-    // but nothing spends it (POST /api/deals).
-    expect("freeMonthlyDeals" in PRICING).toBe(false);
-    const saved = { m: process.env.PRO_MONTHLY_PRICE, y: process.env.PRO_YEARLY_PRICE, s: process.env.EXTRA_SEAT_PRICE };
-    delete process.env.PRO_MONTHLY_PRICE; delete process.env.PRO_YEARLY_PRICE; delete process.env.EXTRA_SEAT_PRICE;
-    try {
-      const rz = await import("../server/razorpayClient");
-      expect(rz.getProMonthlyPrice()).toBe(PRICING.proMonthlyInr);
-      if (!process.env.STARTER_MONTHLY_PRICE) expect(rz.getStarterMonthlyPrice()).toBe(PRICING.starterMonthlyInr);
-      expect(rz.getExtraSeatPrice()).toBe(PRICING.extraSeatInr);
-    } finally {
-      if (saved.m !== undefined) process.env.PRO_MONTHLY_PRICE = saved.m;
-      if (saved.y !== undefined) process.env.PRO_YEARLY_PRICE = saved.y;
-      if (saved.s !== undefined) process.env.EXTRA_SEAT_PRICE = saved.s;
-    }
-  });
-
   it("checkout is India-only, as the order route enforces", () => {
     expect(PRICING.checkout).toMatch(/India only/);
     expect(PRICING_LINES.join(" ")).toMatch(/Outside India, including the United States, paid plans can't be bought yet/);
@@ -53,25 +23,13 @@ describe("product facts agree with the code that charges and enforces them", () 
     expect(text).toMatch(/DealInSec Starter:[^₹]*₹299 a month/);
   });
 
-  it("local business search: from Google Maps, shown for the search and not kept, and a missing website proves nothing", async () => {
-    const { LANDING_FAQS } = await import("./landing-faqs");
-    const ob = CAPABILITIES.find((c) => c.key === "ai_outbound")!.text;
-    expect(ob).toMatch(/local businesses.*from Google Maps/);
-    expect(ob).toMatch(/shown for that search and not kept/);
-    expect(ob).toMatch(/doesn't mean the business has no website or needs one/);
-    expect(NEVER_CLAIM.join(" ")).toMatch(/business directory/);
-    const faq = LANDING_FAQS.find((f) => /local businesses in my city/.test(f.q))!;
-    expect(faq.a).toMatch(/not kept in DealInSec/);
-    expect(faq.a).toMatch(/One local search uses one Client Radar search/);
-  });
-
   it("no trial: new accounts start on the free plan, and no public answer offers a trial", async () => {
-    const { LANDING_FAQS } = await import("./landing-faqs");
+    const { DEAL_LINK_FAQ } = await import("./deal-link-copy");
     const { ASK_CTA_TEXT } = await import("./ask-dealinsec");
     const offered = /\b\d+-day (pro |free )?trial|free trial|start (your|the) (free )?trial|trial (with|needs) no card/i;
     expect(productFactsMarkdown().split("## Never say")[0]).not.toMatch(/trial/i);
     expect(PRICING_LINES.join(" ")).not.toMatch(/trial/i);
-    for (const f of LANDING_FAQS) expect(`${f.q} ${f.a}`, f.q).not.toMatch(offered);
+    for (const f of DEAL_LINK_FAQ) expect(`${f.q} ${f.a}`, f.q).not.toMatch(offered);
     expect(ASK_CTA_TEXT).not.toMatch(offered);
     expect(NEVER_CLAIM.join(" ")).toMatch(/free trial of Pro/);
   });
@@ -92,19 +50,15 @@ describe("product facts agree with the code that charges and enforces them", () 
     const { readFileSync } = await import("node:fs");
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
-    // While the one link is the product (shared/flags.ts CLIENT_FINDER_HIDDEN) it is free and no plan is on sale, so the
-    // README names no price at all and describes the one link, not client finding.
-    if (CLIENT_FINDER_HIDDEN) {
-      expect(readme).toMatch(/one link/i);
+    // The one link is the product, priced in link credits (shared/link-credits.ts); the README describes the one link,
+    // not client finding.
+    expect(readme).toMatch(/one link/i);
       expect(readme).toMatch(/does not collect, hold or move your clients' money/);
       expect(readme).toMatch(/not Aadhaar eSign/);
-    } else {
-      expect(readme).toContain(`₹${PRICING.starterMonthlyInr}/month`);
-      expect(readme).toContain(`₹${PRICING.proMonthlyInr}`);
-    }
-    // Every rupee figure must be the Pro price or a seeded credit-pack price (script/migrate-credits.ts); packs are
-    // database-driven, so a changed pack price belongs in both places.
-    const chargeable = new Set(CLIENT_FINDER_HIDDEN ? [] : [PRICING.starterMonthlyInr, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr, 199, 299]);
+    // Every rupee figure must be a seeded link-pack price (script/migrate-link-credits.ts); packs are database-driven,
+    // so a changed pack price belongs in both places.
+    const { LINK_PACK_DEFAULTS } = await import("./link-credits");
+    const chargeable = new Set<number>(LINK_PACK_DEFAULTS.map((p) => p.priceRupees));
     for (const m of readme.matchAll(/₹\s?([\d,]+)/g)) {
       expect(chargeable, `₹${m[1]} in README.md can't be charged`).toContain(Number(m[1]!.replace(/,/g, "")));
     }

@@ -1,11 +1,7 @@
 /**
  * Parse errors thrown by apiRequest / throwIfResNotOk, whose message format is
- * `"<status>: <body text>"` (see lib/queryClient.ts). The subscription gates
- * return machine-readable JSON bodies:
- *   402 { code: "NO_CREDITS", feature: "deals", credits: {...} }
- *   403 { code: "UPGRADE_REQUIRED", feature: "agreements" | ... }
- * Mutations' onError handlers use this to decide whether to open the
- * UpgradeModal instead of a generic toast.
+ * `"<status>: <body text>"` (see lib/queryClient.ts), so a mutation can show
+ * the server's own words and react to its machine-readable `code`.
  */
 
 export interface ParsedApiError {
@@ -59,9 +55,4 @@ export function currencyChangedToast(err: unknown): { title: string; description
     title: "Your organisation's currency changed",
     description: parsed.error || "Nothing was saved. Please check the amount and try again.",
   };
-}
-
-/** True when the error should open the upgrade modal rather than a toast. */
-export function isUpgradeError(parsed: ParsedApiError): boolean {
-  return parsed.code === "NO_CREDITS" || parsed.code === "UPGRADE_REQUIRED";
 }

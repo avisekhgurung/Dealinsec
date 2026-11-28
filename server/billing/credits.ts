@@ -105,7 +105,7 @@ export async function undoCreditConsume(o: { orgId: string; sourceRef: string; n
 
 /** Usable purchased credits right now, per kind (open lots, not expired). Zero when the tables don't exist yet. */
 export async function creditBalances(orgId: string, now: Date = new Date()): Promise<Record<CreditKind, number>> {
-  const zero: Record<CreditKind, number> = { search: 0, draft: 0 };
+  const zero: Record<CreditKind, number> = { search: 0, draft: 0, link: 0 };
   try {
     const r = await db.execute(sql`
       SELECT kind, COALESCE(sum(remaining), 0)::int AS n FROM credit_lots
@@ -280,7 +280,7 @@ export async function adminDeductCredits(o: { orgId: string; kind: CreditKind; u
  * holds the per-credit headroom). Zero when the tables don't exist.
  */
 export async function creditsConsumedSince(orgId: string, since: Date): Promise<Record<CreditKind, number>> {
-  const zero: Record<CreditKind, number> = { search: 0, draft: 0 };
+  const zero: Record<CreditKind, number> = { search: 0, draft: 0, link: 0 };
   try {
     const r = await db.execute(sql`
       SELECT kind, COALESCE(sum(CASE reason WHEN 'consume' THEN -delta WHEN 'consume_undo' THEN -delta ELSE 0 END), 0)::int AS n
@@ -304,7 +304,7 @@ export interface CreditKindSummary {
 
 /** Balance and the next expiry per kind: what the wallet and the exhaustion hints show. Zeroes when the tables don't exist. */
 export async function creditSummary(orgId: string, now: Date = new Date()): Promise<Record<CreditKind, CreditKindSummary>> {
-  const out: Record<CreditKind, CreditKindSummary> = { search: { balance: 0, nextExpiry: null }, draft: { balance: 0, nextExpiry: null } };
+  const out: Record<CreditKind, CreditKindSummary> = { search: { balance: 0, nextExpiry: null }, draft: { balance: 0, nextExpiry: null }, link: { balance: 0, nextExpiry: null } };
   try {
     const r = await db.execute(sql`
       SELECT kind, remaining, expires_at FROM credit_lots

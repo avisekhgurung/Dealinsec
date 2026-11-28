@@ -9,21 +9,19 @@
 import { THEME_BOOT } from "./theme-css";
 import { describe, expect, it, vi } from "vitest";
 // The finding-first public pages and llms.txt are pinned here; deal-link-seo.test.ts pins the one-link versions.
-vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: false }));
 import fs from "fs";
 import path from "path";
 import { SSR_PATH_PATTERN, swNavigationMatcher } from "@shared/ssr-paths";
 import { GA_MEASUREMENT_ID, esc, gaSnippet } from "./tools/layout";
 import { consentBanner, consentScript } from "@shared/consent-script";
 import { ALL_POSTS, COPY_SCRIPT, POSTS, blogSitemapPaths, guidesHtml, registerBlogPages, relatedSlugs, tpl } from "./blog";
-import { PRICING_PAGE, registerPricingPage } from "./pricing-page";
 import { PAGES, registerCategoryPages } from "./category-pages";
 import { LEGACY_REDIRECTS } from "./legacy-redirects";
 import { COMPARISON_PAGES, VENDORS, registerComparisonPages, comparisonSitemapPaths } from "./comparison-pages";
 import { TOOLS, registerToolPages, toolSitemapPaths } from "./tools";
 import { CORE_JS as DUE_DATE_CORE_JS, EXAMPLE_INVOICE_DATE, FAQ as DUE_DATE_FAQ } from "./tools/invoice-due-date";
 import { EXAMPLES as DEAL_RISK_EXAMPLES, FAQ as DEAL_RISK_FAQ } from "./tools/deal-risk";
-import { injectLandingSeo, landingSeoBody } from "./landing-seo";
+import { withDealLinkHome as injectLandingSeo, dealLinkSeoBody as landingSeoBody } from "./deal-link-seo";
 import { AUDIENCE_DESCRIPTIONS, COMPARISON_DESCRIPTIONS, TOOL_DESCRIPTIONS, llmsTxt } from "./llms";
 import { categorySitemapPaths } from "./category-pages";
 import { ORGANIZATION_SAME_AS } from "./site-head";
@@ -43,22 +41,25 @@ function renderAll() {
   registerBlogPages(app);
   registerCategoryPages(app);
   registerComparisonPages(app);
-  registerPricingPage(app);
   registerToolPages(app);
 
   const pages = new Map<string, string>();
   for (const [p, h] of routes) {
     let body = "";
+    let redirected = false;
     const res: any = {
       type: () => res,
       setHeader: () => res,
+      status: () => res,
+      redirect: () => { redirected = true; return res; },
       send: (b: string) => {
         body = b;
         return res;
       },
     };
-    h({}, res);
-    pages.set(p, body);
+    h({ params: {}, query: {} }, res);
+    // A retired page only redirects (to "/" or its replacement): it is not a page to check.
+    if (!redirected) pages.set(p, body);
   }
   return { pages, duplicates };
 }
@@ -151,13 +152,6 @@ describe("no stale or misleading claims", () => {
       if (/India's freelancers|Made for India|Indian freelancers|Indian clients|for Indian |India-ready/.test(html)) offenders.push(path);
     }
     expect(offenders).toEqual([]);
-  });
-
-  it("global category pages advertise only the free plan, never an INR price", () => {
-    for (const p of [...PAGES, ...COMPARISON_PAGES].filter((x) => x.region === "global")) {
-      const ld = jsonLdBlocks(pages.get(p.path)!).find((b) => b["@type"] === "SoftwareApplication");
-      for (const o of ld.offers) expect(o.priceCurrency).not.toBe("INR");
-    }
   });
 });
 
@@ -286,13 +280,6 @@ describe("blog topic graph", () => {
     }
   });
 
-  it("the homepage guide list links every post exactly once", () => {
-    const html = guidesHtml();
-    for (const p of POSTS) expect(html.split(`href="/blog/${p.slug}"`).length - 1, p.slug).toBe(1);
-    const landing = landingSeoBody();
-    for (const p of POSTS) expect(landing).toContain(`/blog/${p.slug}`);
-  });
-
   it("sitemap lastmod values are real ISO dates", () => {
     for (const e of blogSitemapPaths()) expect(e.lastmod ?? "").toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
@@ -317,14 +304,6 @@ describe("comparison pages", () => {
       for (const p of shown) {
         expect(pages.get(p.path), `${p.path} shows ${v.name} without a review date`).toContain(`datetime="${v.reviewedOn}"`);
       }
-    }
-  });
-
-  it("state DealInSec's real limits and the payment availability plainly", () => {
-    for (const path of ["/bonsai-alternatives", "/bonsai-vs-dealinsec", "/freelance-business-management-software"]) {
-      const text = stripJsonLd(pages.get(path)!);
-      expect(text, path).toMatch(/can currently be bought in India only|bought in India only/);
-      expect(text, path).toMatch(/time tracking/i);
     }
   });
 
@@ -676,15 +655,6 @@ describe("audience pages: /for-freelancers (the creator page 301s here since 21 
     }
   });
 
-  it("are listed in llms.txt with a factual description, and linked from the footer and header", () => {
-    const llms = llmsTxt("https://www.dealinsec.com");
-    for (const p of PATHS) {
-      expect(llms).toContain(`https://www.dealinsec.com${p}`);
-      expect(AUDIENCE_DESCRIPTIONS[p]).toBeTruthy();
-      expect(pages.get("/quotation-software"), p).toContain(`href="${p}"`);
-    }
-  });
-
   it("relate only to global pages, so an India-framed page never appears on them", () => {
     for (const p of PATHS) {
       // Only the related-pages grid: the shared footer legitimately links every category page.
@@ -694,65 +664,6 @@ describe("audience pages: /for-freelancers (the creator page 301s here since 21 
         expect(grid, `${p} -> ${india}`).not.toContain(`href="${india}"`);
       }
     }
-  });
-});
-
-describe("homepage crawler fallback: small agencies first, freelancers and creators kept", () => {
-  const body = landingSeoBody();
-
-  it("leads with the brand promise, freelancers, consultants and small agencies, and the whole workflow to payment tracking", () => {
-    expect(body).toContain("<h1>Find clients. Win deals. Get paid.</h1>");
-    expect(body.match(/<h1[\s>]/g)?.length).toBe(1);
-    expect(body).toContain("AI researches and drafts; you approve every message and send it yourself, and nothing is sent automatically.");
-    for (const step of ["Describe who you want; AI researches", "Approve the first message and send it", "Track replies, next steps and follow-ups", "When you win the work, the paperwork follows"]) expect(body, step).toContain(step);
-    for (const kind of ["Freelance web developers", "Designers and creatives", "Digital marketers and SEO consultants", "Independent consultants", "web development and software services, digital marketing, SEO and growth, AI automation"]) expect(body, kind).toContain(kind);
-    // An inference is never presented as a verified need, and no outcome is promised.
-    expect(body).toMatch(/Inferences are labelled as possible opportunities, not facts/);
-    expect(body).toMatch(/doesn't guarantee clients, replies or meetings/);
-  });
-
-  it("states the AI research allowances the server enforces, the price and the checkout terms", async () => {
-    const { OUTBOUND_ALLOWANCE_DEFAULTS: OB } = await import("@shared/outbound-plans");
-    // Plans are sold in researched leads since 20 Nov 2026: the free search and its researched companies, then leads.
-    expect(body).toContain(`${OB.free.monthlySearches} Client Radar search every 30 days with ${OB.free.monthlyProspects} companies researched in full`);
-    expect(body).toContain(`up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every 30 days`);
-    expect(body).toContain(`up to ${OB.agency.monthlyProspects} researched leads`);
-    const { PRICING } = await import("@shared/product-facts");
-    expect(body).toContain(`₹${PRICING.proMonthlyInr} a month`);
-    expect(body).toContain(`₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month`);
-    expect(body).toMatch(/at most 5 a day/);
-    expect(body).toMatch(/no auto-debit|no auto-renewal/);
-    expect(body).toContain(`₹${PRICING.starterMonthlyInr} a month`);
-    // Superseded prices must never be printed, even to refute them (₹199 was Pro before 12 Nov 2026). ₹299 was Pro's until
-    // 20 Nov and is Starter's price since 22 Nov: it may only ever stand beside Starter.
-    expect(body).not.toMatch(/a month or a year|Pro Annual|₹199/);
-  });
-
-  it("links the freelancer page and the checker, and no longer the creator page (21 Nov 2026: client work only)", () => {
-    for (const href of ["/for-freelancers", "/tools/deal-risk-checker"]) expect(body, href).toContain(`href="${href}"`);
-    expect(body).not.toContain('href="/for-creators"');
-    expect(body).not.toMatch(/brand deals|brand collaborations|I work with brands/i);
-  });
-
-  it("answers the solo-freelancer question without claiming a marketplace", () => {
-    expect(body).toContain("Can a solo freelancer use DealInSec?");
-    expect(body).toMatch(/It is not a marketplace/);
-  });
-
-  it("is honest about outreach, payments, signatures and US checkout", () => {
-    expect(body).toMatch(/Nothing is ever sent without your approval, and DealInSec never contacts anyone on its own/);
-    expect(body).toMatch(/does not process them/);
-    expect(body).toMatch(/isn't a certified digital signature/);
-    expect(body).toMatch(/paid plans can't be bought from the US yet/);
-    expect(body).toMatch(/one email per press/);
-    expect(body).toMatch(/never sends anything you haven't approved and never reads your inbox/);
-    expect(body).not.toMatch(/limited early access/);
-    // no claims the product can't back
-    expect(body).not.toMatch(/GST-ready|automatically sends|unified inbox|syncs your inbox|collects? (client )?payments/i);
-  });
-
-  it("links the public pricing page (server-rendered for signed-out visitors since 21 Nov 2026)", () => {
-    expect(body).toContain('href="/pricing"');
   });
 });
 
@@ -793,31 +704,6 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
     const missing = htmlPages.filter(([, html]) => !/<meta property="og:image" content="https:\/\/www\.dealinsec\.com\//.test(html) || !/<meta name="twitter:image"/.test(html)).map(([p]) => p);
     expect(missing).toEqual([]);
   });
-  it("DealInSec is ONE software entity: every page that marks it up uses the homepage's id, URL and description", async () => {
-    const { ONE_LINER } = await import("@shared/product-facts");
-    for (const [path, html] of htmlPages) for (const ld of jsonLdBlocks(html)) {
-      if (ld["@type"] !== "SoftwareApplication" || ld.name !== "DealInSec") continue;
-      expect([path, ld["@id"], ld.url, ld.description]).toEqual([path, "https://www.dealinsec.com/#software", "https://www.dealinsec.com/", ONE_LINER]);
-    }
-  });
-  it("/pricing is a real page for signed-out visitors: all four prices, the homepage's own plan FAQ, indexable", async () => {
-    const { PRICING } = await import("@shared/product-facts");
-    const { LANDING_FAQS } = await import("@shared/landing-faqs");
-    const html = pages.get("/pricing") ?? "";
-    const text = visible(html);
-    for (const price of ["₹0", `₹${PRICING.starterMonthlyInr}`, `₹${PRICING.proMonthlyInr}`, `₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}`]) expect(text, price).toContain(price);
-    expect(html).toContain('<link rel="canonical" href="https://www.dealinsec.com/pricing"');
-    expect(html).not.toMatch(/name="robots" content="noindex/);
-    for (const f of PRICING_PAGE.faq) expect(LANDING_FAQS.some((x) => x.q === f.q && x.a === f.a), f.q).toBe(true);
-    expect(SSR_PATH_PATTERN.test("/pricing")).toBe(true);
-  });
-  it("/pricing steps aside for a signed-in person, so the app's own pricing page answers", () => {
-    let route: any = null;
-    registerPricingPage({ get: (p: string, h: unknown) => { if (p === "/pricing") route = h; } } as any);
-    const run = (req: unknown) => { let nextCalled = false, sent = false; route(req, { type: () => ({ send: () => { sent = true; } }) }, () => { nextCalled = true; }); return [nextCalled, sent]; };
-    expect(run({ session: { userId: "u1" } })).toEqual([true, false]);
-    expect(run({ session: {} })).toEqual([false, true]);
-  });
   it("GTA posts: two stay in search; the other ten stay online but out of the sitemap, the lists and llms.txt", async () => {
     const gta = ALL_POSTS.filter((p) => p.slug.includes("gta-6"));
     const kept = gta.filter((p) => !p.noindex).map((p) => p.slug).sort();
@@ -837,16 +723,12 @@ describe("SEO audit, 21 Nov 2026: retired facts stay gone and every page is shar
     }
     for (const slug of kept) expect(pages.get(`/blog/${slug}`), slug).toContain('content="index,follow,max-image-preview:large"');
   });
-  it("the Agency plan is named wherever an agency reads the price", () => {
-    for (const path of ["/for-digital-marketing-agencies", "/for-web-development-agencies", "/for-software-agencies", "/ai-coworkers"]) {
-      expect(visible(pages.get(path) ?? ""), path).toMatch(/Agency(?: is| \()? ?₹2,999/);
-    }
-  });
 });
 
 describe("one subscription at one price, on every public page (India launch, Oct 2026)", () => {
   it("every DealInSec plan price is Starter, Pro or Agency at the charged monthly price; no annual plan, no Deal Boost, no separate AI or CRM plan", async () => {
     const { PRICING } = await import("@shared/product-facts");
+    const { LINK_PACK_DEFAULTS } = await import("@shared/link-credits");
     for (const [path, html] of htmlPages) {
       const text = html.replace(/<[^>]+>/g, " ");
       // A "Pro … ₹N" is Pro's price, unless the sentence names Agency between them (then it is Agency's). This is also what
@@ -859,124 +741,9 @@ describe("one subscription at one price, on every public page (India launch, Oct
       // ₹199 is a superseded Pro price: never printed, even to refute it. ₹299 is Starter's, so it needs Starter or "plans from" before it.
       for (const m of text.matchAll(/.{0,60}₹\s?299\b/g)) expect(m[0], path).toMatch(/Starter|[Pp](aid )?plans?,? (\()?from|[Pp]aid plans/);
       expect(text, path).not.toMatch(/Pro Annual|₹\s?199\b|Deal Boost|separate (Client Radar|CRM) (plan|subscription) (is|costs)/);
-      for (const ld of jsonLdBlocks(html)) for (const o of [ld.offers ?? []].flat()) if (o.priceCurrency === "INR" && Number(o.price) > 0) expect([PRICING.starterMonthlyInr, PRICING.proMonthlyInr, PRICING.agencyMonthlyInr], `${path}: ${o.name}`).toContain(Number(o.price));
+      // Structured-data prices are the link packs only (shared/link-credits.ts, seeded by script/migrate-link-credits.ts).
+      for (const ld of jsonLdBlocks(html)) for (const o of [ld.offers ?? []].flat()) if (o.priceCurrency === "INR" && Number(o.price) > 0) expect(LINK_PACK_DEFAULTS.map((p) => p.priceRupees), `${path}: ${o.name}`).toContain(Number(o.price));
     }
-  });
-});
-
-describe("/find-local-clients: local business search, for India", () => {
-  const P = "/find-local-clients";
-  const html = () => pages.get(P) ?? "";
-  const text = () => stripJsonLd((html().match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "")).replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ").replace(/\s+/g, " ").toLowerCase();
-
-  it("is registered as an India page, in the sitemap, matched by the SSR pattern and listed in llms.txt", () => {
-    expect(html().length).toBeGreaterThan(1000);
-    expect(PAGES.find((x) => x.path === P)?.region).toBe("IN");
-    expect(categorySitemapPaths()).toContain(P);
-    expect(SSR_PATH_PATTERN.test(P)).toBe(true);
-    expect(llmsTxt("https://www.dealinsec.com")).toContain(`https://www.dealinsec.com${P}`);
-    expect(AUDIENCE_DESCRIPTIONS[P]).toMatch(/not kept/);
-  });
-
-  it("has one H1, its own canonical, and a FAQ that matches its markup", () => {
-    const page = PAGES.find((x) => x.path === P)!;
-    expect(html().match(/<h1[\s>]/g)?.length).toBe(1);
-    expect(html()).toContain(`<link rel="canonical" href="https://www.dealinsec.com${P}" />`);
-    expect(page.description.length).toBeLessThan(200);
-    const faq = jsonLdBlocks(html()).find((b) => b["@type"] === "FAQPage");
-    expect(faq.mainEntity.map((q: any) => q.name)).toEqual(page.faq.map((f) => f.q));
-  });
-
-  it("says where listings come from and that they aren't kept, and makes no promise about need or results", () => {
-    const t = text();
-    expect(t).toContain("google maps");
-    expect(t).toMatch(/not copied into dealinsec/);
-    expect(t).toMatch(/not a business directory/);
-    expect(t).toMatch(/doesn.t mean they need one/);
-    expect(t).not.toMatch(/(?<!doesn.t |not )guarantee[ds]? (clients|replies|leads)|verified (phone|email|contact)s?(?! )|the best\b|#1\b/);
-    expect(t).toMatch(/doesn.t guarantee clients/);
-  });
-});
-
-describe("/crm-for-freelancers: a simple CRM for Indian freelancers", () => {
-  const P = "/crm-for-freelancers";
-  const html = () => pages.get(P) ?? "";
-  const text = () => stripJsonLd((html().match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "")).replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ").replace(/\s+/g, " ").toLowerCase();
-
-  it("is registered as an India page, in the sitemap, matched by the SSR pattern, listed in llms.txt and linked from the homepage copy", () => {
-    expect(html().length).toBeGreaterThan(1000);
-    expect(PAGES.find((x) => x.path === P)?.region).toBe("IN");
-    expect(categorySitemapPaths()).toContain(P);
-    expect(SSR_PATH_PATTERN.test(P)).toBe(true);
-    expect(llmsTxt("https://www.dealinsec.com")).toContain(`https://www.dealinsec.com${P}`);
-    expect(landingSeoBody()).toContain(`href="${P}"`);
-  });
-
-  it("has one H1, its own canonical, and a FAQ that matches its markup", () => {
-    const page = PAGES.find((x) => x.path === P)!;
-    expect(html().match(/<h1[\s>]/g)?.length).toBe(1);
-    expect(html()).toContain(`<link rel="canonical" href="https://www.dealinsec.com${P}" />`);
-    expect(page.description.length).toBeLessThan(200);
-    const faq = jsonLdBlocks(html()).find((b) => b["@type"] === "FAQPage");
-    expect(faq.mainEntity.map((q: any) => q.name)).toEqual(page.faq.map((f) => f.q));
-  });
-
-  it("says what it doesn't do: no client directory, no sending on its own, no inbox reading", () => {
-    const t = text();
-    expect(t).toMatch(/no separate client directory/);
-    expect(t).toMatch(/doesn.t send emails or whatsapp messages for you on its own/);
-    expect(t).toMatch(/only when you press send/);
-    expect(t).toMatch(/doesn.t read your inbox/);
-    expect(t).not.toMatch(/limited early access/);
-    expect(t).not.toMatch(/(?<!doesn.t |not )guarantee[ds]? (clients|replies|leads)|sends? (follow-ups|reminders) automatically|gst-ready/);
-  });
-});
-
-describe("/ai-coworkers: Nibo, Mika and Zee, for India", () => {
-  const P = "/ai-coworkers";
-  const html = () => pages.get(P) ?? "";
-  const text = () => stripJsonLd((html().match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "")).replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ").replace(/\s+/g, " ").toLowerCase();
-
-  it("is registered as an India page, in the sitemap, matched by the SSR pattern, listed in llms.txt and linked from the homepage copy", () => {
-    expect(html().length).toBeGreaterThan(1000);
-    expect(PAGES.find((x) => x.path === P)?.region).toBe("IN");
-    expect(categorySitemapPaths()).toContain(P);
-    expect(SSR_PATH_PATTERN.test(P)).toBe(true);
-    expect(llmsTxt("https://www.dealinsec.com")).toContain(`https://www.dealinsec.com${P}`);
-    expect(landingSeoBody()).toContain(`href="${P}"`);
-  });
-
-  it("has one H1, its own canonical, and a FAQ that matches its markup", () => {
-    const page = PAGES.find((x) => x.path === P)!;
-    expect(html().match(/<h1[\s>]/g)?.length).toBe(1);
-    expect(html()).toContain(`<link rel="canonical" href="https://www.dealinsec.com${P}" />`);
-    expect(page.description.length).toBeLessThan(200);
-    const faq = jsonLdBlocks(html()).find((b) => b["@type"] === "FAQPage");
-    expect(faq.mainEntity.map((q: any) => q.name)).toEqual(page.faq.map((f) => f.q));
-  });
-
-  it("the homepage's crawler copy and FAQ structured data introduce the AI team (what search and AI engines read)", () => {
-    const body = landingSeoBody();
-    expect(body).toContain("<h2>Nibo and Mika: the Lead Finder and the Message Writer</h2>");
-    // Two helpers since 20 Nov 2026 (shared/flags.ts AI_TEAM_TRIMMED): their own section names no third one.
-    const section = body.slice(body.indexOf("<h2>Nibo and Mika"), body.indexOf("<h2>", body.indexOf("<h2>Nibo and Mika") + 4));
-    expect(section).not.toMatch(/\bZee\b|Business Buddy|three AI coworkers/);
-    expect(section).toContain('href="/ai-coworkers"');
-    expect(body).toMatch(/never send, pay or sign anything/);
-    const page = injectLandingSeo('<html><head></head><body><div id="root"></div></body></html>');
-    const faq = jsonLdBlocks(page).find((b) => b["@type"] === "FAQPage");
-    expect(faq.mainEntity.map((q: any) => q.name)).toContain("What do Nibo and Mika do?");
-  });
-
-  it("states the plan limits the product enforces, and that coworkers draft but never send", async () => {
-    const { leagueAllowance } = await import("./ai-league/limits");
-    const t = text();
-    expect(t).toContain(`${leagueAllowance("free").monthlyRuns}`);
-    expect(t).toContain(`${leagueAllowance("pro").monthlyRuns}`);
-    expect(t).toMatch(/nothing is sent/);
-    expect(t).toMatch(/send it yourself/);
-    expect(t).toMatch(/don.t guarantee clients/);
-    expect(t).not.toMatch(/(?<!don.t |not )guarantee[ds]? (clients|replies|leads|payments)|(?<!don.t )sends? (the |your )?(emails?|messages?) for you|the best\b|#1\b|autonomous/);
   });
 });
 
@@ -992,40 +759,5 @@ describe("no trial is offered anywhere public", () => {
     }
     expect(llmsTxt("https://www.dealinsec.com")).not.toMatch(OFFER);
     expect(landingSeoBody()).not.toMatch(OFFER);
-  });
-});
-
-describe("the signup offer matches what the reader came for (21 Nov 2026)", () => {
-  const { pages: all } = renderAll();
-  const signups = (html: string) => Array.from(html.matchAll(/href="(\/auth\?[^"]+)"/g)).map((m) => m[1].replace(/&amp;/g, "&"));
-  it("a getting-paid post offers the invoices side, and every signup on it carries intent=get_paid", () => {
-    const html = all.get("/blog/reminder-email-templates")!;
-    expect(html).toContain("Know who owes you, without the spreadsheet");
-    expect(html).toContain("Start free: track your invoices");
-    const links = signups(html);
-    expect(links.length).toBeGreaterThan(0);
-    for (const l of links) expect(l).toBe("/auth?mode=signup&ref=blog_paid&intent=get_paid");
-  });
-  it("a quotation or agreement post offers the paperwork side", () => {
-    const p = POSTS.find((x) => x.cluster === "client-workflow")!;
-    const html = all.get(`/blog/${p.slug}`)!;
-    expect(html).toContain("Quote, agree and invoice from one deal");
-    for (const l of signups(html)) expect(l).toBe("/auth?mode=signup&ref=blog_paperwork&intent=get_paid");
-  });
-  it("a finding-clients post keeps the client-finding offer, with no intent", () => {
-    const html = all.get("/blog/find-international-clients-from-india")!;
-    expect(html).not.toContain("Know who owes you");
-    for (const l of signups(html)) expect(l).toBe("/auth?mode=signup&ref=blog");
-  });
-  it("the invoice-format pages offer a free account to keep invoices, beside the free tool", () => {
-    const html = all.get("/tools/invoice-format/for-chartered-accountants")!;
-    expect(html).toContain('data-testid="invoice-format-signup"');
-    expect(signups(html)).toContain("/auth?mode=signup&ref=tool_invoice_format&intent=get_paid");
-    expect(html).toContain("Create a CA &amp; Accounting invoice free"); // the free tool stays the main button
-  });
-  it("the offers promise nothing DealInSec doesn't do: it drafts the reminder, the person sends it", () => {
-    const html = all.get("/blog/reminder-email-templates")!;
-    expect(html).toMatch(/drafted for you to send yourself/);
-    expect(html).not.toMatch(/DealInSec (sends|collects)/);
   });
 });

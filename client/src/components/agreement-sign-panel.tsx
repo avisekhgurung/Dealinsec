@@ -10,6 +10,7 @@
  * server/agreementSign.ts). The panel mirrors it so a member without it sees
  * why, instead of a button that fails; the server stays the authority.
  */
+import { LINK_CREDITS_KEY, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
@@ -51,6 +52,7 @@ export function AgreementSignPanel({
   const { user } = useAuth();
   const canManage = memberCan(user as any, "agreements.create");
   const qc = useQueryClient();
+  const openBuy = useBuyCredits();
   const [copied, setCopied] = useState(false);
   const key = ["/api/contracts", contractId, "sign-share"];
 
@@ -71,14 +73,18 @@ export function AgreementSignPanel({
     onSuccess: (d) => {
       qc.setQueryData(key, { ...d, signed: false });
       refreshAgreement();
+      qc.invalidateQueries({ queryKey: LINK_CREDITS_KEY });
       trackEvent("agreement_shared");
       trackEvent("agreement_sent", { channel: "link" });
     },
-    onError: (e: unknown) => toast({
-      title: "Couldn't create the signing link",
-      description: parseApiError(e).error || "Nothing was sent. Check your connection, then try again.",
-      variant: "destructive",
-    }),
+    onError: async (e: unknown) => {
+      if (isNoCreditsError(e)) { if (await openBuy({ empty: true })) create.mutate(); return; }
+      toast({
+        title: "Couldn't create the signing link",
+        description: parseApiError(e).error || "Nothing was sent. Check your connection, then try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const revoke = useMutation({

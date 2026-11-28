@@ -20,13 +20,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Search, Plus, ArrowRight, FileText, FileCheck, ReceiptIndianRupee as Receipt, Crown,
-  AlertTriangle, Scissors,
+  Search, Plus, ArrowRight, FileText, FileCheck, ReceiptIndianRupee as Receipt, AlertTriangle, Scissors,
 } from "lucide-react";
 import type { Deal, Contract, Quote, BrandInvoice } from "@shared/schema";
 import { isAgreementSigned } from "@shared/agreement-lifecycle";
 import { useMoney } from "@/hooks/use-locale";
-import { useUpgradeModal } from "@/components/upgrade-modal";
 import { moneyIcon } from "@/components/money-icon";
 import { useAudience } from "@/hooks/use-audience";
 
@@ -69,7 +67,6 @@ export function PickParentDialog({
   const [, setLocation] = useLocation();
   const audience = useAudience();
   const { money, settings: moneySettings } = useMoney();
-  const { openUpgradeModal } = useUpgradeModal();
   const [search, setSearch] = useState("");
   /** invoice flow: agreement chosen, now pick how much */
   const [chosenContract, setChosenContract] = useState<{ id: number; dealId: number; remainingMinor: number; name: string } | null>(null);

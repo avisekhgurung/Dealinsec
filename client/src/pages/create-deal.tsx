@@ -19,9 +19,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
-import { PlatformIcon } from "@/components/platform-icon";
+import { parseApiError } from "@/lib/api-error";
 import { TaxonomyCombobox } from "@/components/taxonomy-combobox";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Plus, Trash2, Loader2, FileText, Pencil } from "lucide-react";
@@ -164,7 +162,6 @@ export default function CreateDealPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const fmt = useMoney();
-  const { openUpgradeModal } = useUpgradeModal();
 
   // Two-step wizard: an app-like full-screen type picker, then the form.
   // Skip the picker when the type is already known: ?type= param (deep links)
@@ -301,12 +298,7 @@ export default function CreateDealPage() {
         toast({ title: "Check the deal details", description: parsed.error, variant: "destructive" });
         return;
       }
-      if (isUpgradeError(parsed)) {
-        // Out of monthly Deal Credits — offer Pro.
-        openUpgradeModal({ feature: "deals" });
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-        return;
-      }
+      
       toast({
         title: "Couldn't create the deal",
         description: "Nothing was saved. Please try again.",

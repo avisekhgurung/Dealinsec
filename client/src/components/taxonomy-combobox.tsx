@@ -3,7 +3,6 @@ import { Check, ChevronDown, Search, ArrowLeft, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
 import { OTHER_OPTION } from "@shared/dealTypeTaxonomy";
 
 export interface TaxonomyComboboxProps {

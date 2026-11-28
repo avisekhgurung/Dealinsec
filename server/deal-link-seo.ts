@@ -4,6 +4,7 @@
  * (React replaces it on mount, same as server/landing-seo.ts), the FAQPage data and the SoftwareApplication data.
  * Every word comes from shared/deal-link-copy.ts, the file the visible page reads, so the two never drift.
  */
+import { LINK_CREDIT_COPY, LINK_FREE_CREDITS, LINK_PACK_DEFAULTS, packLabel } from "@shared/link-credits";
 import { DEAL_LINK_AUDIENCE, DEAL_LINK_DESCRIPTION, DEAL_LINK_FAQ, DEAL_LINK_MADE_FOR, DEAL_LINK_H1, DEAL_LINK_LEAD, DEAL_LINK_STEPS, DEAL_LINK_TITLE } from "@shared/deal-link-copy";
 import { PRODUCT_NAME, SUPPORT_EMAIL } from "@shared/product-facts";
 import { ORGANIZATION_ID, ORGANIZATION_SAME_AS, SITE_ORIGIN, SOFTWARE_ID } from "./site-head";
@@ -22,7 +23,11 @@ export function dealLinkSchemas(): string {
       operatingSystem: "Web",
       url: `${SITE_ORIGIN}/`,
       description: DEAL_LINK_DESCRIPTION,
-      offers: [{ "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR", description: "Quote, signature and advance in one link; ready formats; UPI advance straight to you; advance and balance invoices. Free, no card needed." }],
+      // The price is link credits (shared/link-credits.ts): the first links free, then one-time packs.
+      offers: [
+        { "@type": "Offer", name: `${LINK_FREE_CREDITS} free links`, price: "0", priceCurrency: "INR", description: `Your first ${LINK_FREE_CREDITS} deal links, no card needed. Quote, signature and advance in one link; UPI advance straight to you; advance and balance invoices.` },
+        ...LINK_PACK_DEFAULTS.map((p) => ({ "@type": "Offer", name: packLabel(p.units), price: String(p.priceRupees), priceCurrency: "INR", description: `${packLabel(p.units)}, paid once. Credits never expire. No monthly plan.` })),
+      ],
       publisher: { "@id": ORGANIZATION_ID },
     }),
     json({
@@ -59,7 +64,7 @@ export function dealLinkSeoBody(): string {
 <h2>Money comes to you</h2>
 <p>Your client pays you directly, to your UPI ID or your own PayPal, Wise, Stripe or Razorpay link. DealInSec never touches the money and takes no cut. The client signs online and the proof is saved; it is not Aadhaar eSign. The ready terms can be edited and are not legal advice.</p>
 <h2>Pricing</h2>
-<p>Free, no card needed. If paid plans are added later, users are told first.</p>
+<p>${esc(LINK_CREDIT_COPY.rule)} ${esc(LINK_CREDIT_COPY.free)} ${esc(LINK_CREDIT_COPY.price)} ${esc(LINK_CREDIT_COPY.freeParts)} ${esc(LINK_CREDIT_COPY.noMonthly)} ${esc(LINK_CREDIT_COPY.noCut)}</p>
 <h2>Questions</h2>
 ${DEAL_LINK_FAQ.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("\n")}
 <h2>Free tools</h2>

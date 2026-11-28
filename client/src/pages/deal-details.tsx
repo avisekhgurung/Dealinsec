@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { DealLinkPanel } from "@/components/deal-link/deal-link-panel";
 import { linkStageOf, dealEditable } from "@shared/deal-link";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useParams, Link } from "wouter";
 import { ProtectionFindings, type Finding } from "@/components/protection-findings";
@@ -18,7 +17,6 @@ import { PlatformIcon } from "@/components/platform-icon";
 import { dealTypeMeta } from "@shared/dealTypeTaxonomy";
 import { engagementLabel, engagementModelMeta, serviceLabel } from "@shared/engagement";
 import { engagementDetailRows } from "@/components/deals/engagement-fields";
-import { DealEmailActivity } from "@/components/deals/email-activity";
 import { BottomNav } from "@/components/bottom-nav";
 import { useAuth } from "@/hooks/useAuth";
 import { useMoney } from "@/hooks/use-locale";
@@ -34,8 +32,7 @@ import { dealAudienceLabels } from "@shared/audience";
 import { httpErrorKind } from "@shared/http-error-kind";
 import { WORKFLOW_STEPS, workflowPosition } from "@shared/deal-view";
 import type { Deal, Contract, Quote, BrandInvoice } from "@shared/schema";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
+import { parseApiError } from "@/lib/api-error";
 
 export default function DealDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -48,7 +45,6 @@ export default function DealDetailsPage() {
   const canAgree = memberCan(user as any, "agreements.create");
   const canInvoice = memberCan(user as any, "invoices.create");
   const { toast } = useToast();
-  const { openUpgradeModal } = useUpgradeModal();
   const [splitPercentageStr, setSplitPercentageStr] = useState("50");
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => {
     try {
@@ -161,10 +157,7 @@ export default function DealDetailsPage() {
     },
     onError: (err) => {
       const parsed = parseApiError(err);
-      if (isUpgradeError(parsed)) {
-        openUpgradeModal({ feature: "invoices" });
-        return;
-      }
+      
       toast({
         title: "Couldn't create split invoices",
         description: "Nothing was changed. Please try again.",
@@ -568,9 +561,6 @@ export default function DealDetailsPage() {
         </Card>
         )}
 
-        {/* ── Email: the lead and conversation this deal came from (only for a deal won from a lead) ── */}
-        <DealEmailActivity dealId={deal.id} locale={fmt.locale} />
-
         {/* ── Financial Summary + Deal Information (real data only) ── */}
         <div className="grid sm:grid-cols-2 gap-6">
           <Card className="rounded-3xl border bg-card shadow-sm">
@@ -813,7 +803,7 @@ export default function DealDetailsPage() {
                         </span>
                         <span className="text-muted-foreground leading-relaxed">
                           {/* No "custom" tag: on a one-link deal these ARE the ready terms (28 Nov 2026 audit). */}
-                          {t}{!CLIENT_FINDER_HIDDEN && <span className="text-[10px] uppercase tracking-wide text-amber-600/80 dark:text-amber-400/80 font-semibold ml-1">custom</span>}
+                          {t}
                         </span>
                       </li>
                     ))}

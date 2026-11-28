@@ -15,7 +15,6 @@
  * Certificate or Aadhaar eSign.
  */
 import type { Express } from "express";
-import crypto from "crypto";
 import { storage } from "./storage";
 import { isAuthenticated } from "./auth";
 import { memberCan, canReadModule } from "@shared/permissions";
@@ -25,6 +24,7 @@ import { sendEmail, agreementSignedByClientEmail, signedAgreementCopyEmail, appU
 import { issuedCurrency } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { createAgreementSignLink } from "./services/sharing";
+import { chargeForFirstLink } from "./billing/link-credits";
 import { clientIp } from "./client-ip";
 import { isValidSignatureDataUrl } from "./signature-data";
 
@@ -33,8 +33,6 @@ const inOrg = (resource: { organizationId?: string | null; userId?: string | nul
   if (resource.organizationId) return resource.organizationId === user.organizationId;
   return resource.userId === user.id;
 };
-
-const newToken = () => crypto.randomBytes(24).toString("base64url");
 
 const PER_IP_PER_DAY = 60;
 const ipHits = new Map<string, { day: string; n: number }>();
@@ -82,7 +80,12 @@ export function registerAgreementSignRoutes(app: Express) {
 
   app.post("/api/contracts/:id/sign-share", isAuthenticated, async (req: any, res) => {
     try {
-      const r = await createAgreementSignLink(req.user, parseInt(req.params.id, 10));
+      const contract = await storage.getContract(parseInt(req.params.id, 10));
+      if (!contract || !inOrg(contract, req.user)) return res.status(404).json({ error: "Agreement not found" });
+      if (!memberCan(req.user, "agreements.create")) return res.status(403).json({ error: "Your role doesn't allow sending this for signature." });
+      const charge = await chargeForFirstLink(req.user, { contractId: contract.id });
+      if (!charge.ok) return res.status(charge.status).json({ code: charge.code, error: charge.error });
+      const r = await createAgreementSignLink(req.user, contract.id);
       if (!r.ok) return res.status(r.status).json({ error: r.error });
       res.json({ active: true, url: r.url, sharedAt: r.sharedAt });
     } catch (err) {

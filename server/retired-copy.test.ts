@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: true }));
 import { registerCategoryPages, FINDING_ONLY_PATHS } from "./category-pages";
 import { registerComparisonPages } from "./comparison-pages";
 import { registerToolPages } from "./tools";
@@ -106,11 +105,14 @@ describe("public pages while the one-link deal is the product", () => {
     expect(privacy).toMatch(/UPI ID, payee name and payment link/);
     // Hosting is said once and truly: the Mumbai server, and which providers work from other countries.
     expect(privacy).toContain("Our server and database are in Mumbai, India.");
-    for (const f of [privacy, terms, refund]) expect(f).toContain('CLIENT_FINDER_HIDDEN ? "28 November 2026"');
+    for (const f of [privacy, terms, refund]) expect(f).toContain("Last updated: 28 November 2026");
     // Clients have no profile; "brands" is old wording.
     expect(terms).toContain("who signs on your link without an account");
-    expect(terms).toContain('{CLIENT_FINDER_HIDDEN ? "your clients" : "brands"}');
-    expect(refund).toContain("No paid plan is sold right now, so we charge you nothing");
+    expect(terms).toContain("between you and your clients");
+    // The price is link credits (shared/link-credits.ts): the refund page covers packs, not plans.
+    expect(refund).toContain("one credit makes one new deal link");
+    expect(refund).toContain("Credit pack bought, and none of its credits used");
+    expect(terms).toContain("DealInSec is priced in link credits.");
   });
 
   it("every blog swap still matches the post it was written for (a post edit can't bring old words back unseen)", () => {

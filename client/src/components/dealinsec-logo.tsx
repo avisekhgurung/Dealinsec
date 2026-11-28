@@ -15,11 +15,10 @@
  */
 import { useId } from "react";
 import { Link } from "wouter";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 export const BRAND_NAME = "DealInSec";
 /** While the one-link deal is the product, the slogan says what it does now (the old one sold client finding). */
-export const BRAND_SLOGAN = CLIENT_FINDER_HIDDEN ? "Quote. Sign. Get the advance." : "Find clients. Win deals. Get paid.";
+export const BRAND_SLOGAN = "Quote. Sign. Get the advance.";
 
 type LogoSize = "xs" | "sm" | "md" | "lg" | "xl";
 type Tone = "auto" | "light" | "dark" | "inverse";

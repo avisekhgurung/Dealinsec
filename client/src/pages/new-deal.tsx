@@ -7,7 +7,7 @@
  * sign-up), so none of those entry points change.
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronRight, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, IndianRupee, Link2, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Phone, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,13 +22,13 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { DEAL_TEMPLATES, MONEY_TERM_KEYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId, parsePriceInput } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
 const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, interior: Sofa, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
+import { LINK_CREDITS_KEY, LinkCostLine, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
 
 const CreateDealPage = lazy(() => import("@/pages/create-deal"));
 
@@ -69,6 +69,7 @@ function StepDots({ step }: { step: number }) {
 function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const openBuy = useBuyCredits();
   const { user } = useAuth();
   const fmt = useMoney();
   // A link needs all three (28 Nov 2026 audit: with deals only, the link step failed with 403 after the deal was
@@ -196,9 +197,14 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
       setResult(r);
       window.scrollTo({ top: 0 });
       void queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
+      void queryClient.invalidateQueries({ queryKey: LINK_CREDITS_KEY });
       trackEvent("quick_deal_created", { template: tpl?.id ?? "none", advance });
     },
-    onError: (e) => toast({ title: "Not created", description: errorText(e), variant: "destructive" }),
+    onError: async (e) => {
+      // No link credit left (the deal itself is saved): offer to buy, then make the link straight away.
+      if (isNoCreditsError(e)) { if (await openBuy({ empty: true })) create.mutate(); return; }
+      toast({ title: "Not created", description: errorText(e), variant: "destructive" });
+    },
   });
 
   if (!canCreate) {
@@ -265,9 +271,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           </div>
           {/* The long form (11 billing types) is hidden while the one link is the product: the cards above cover one
               price plus an advance, monthly work included. It stays at /deals/new/full and for prefilled deals. */}
-          {!CLIENT_FINDER_HIDDEN && (
-            <p className="text-xs text-muted-foreground">Monthly or hourly work? <Link href="/deals/new/full" className="font-semibold text-primary hover:underline">Use the full form</Link></p>
-          )}
+          
         </div>
       )}
 
@@ -424,6 +428,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
               {create.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}Make my link
             </Button>
           </div>
+          <LinkCostLine />
         </div>
       )}
     </div>

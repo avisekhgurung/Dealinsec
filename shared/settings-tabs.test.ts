@@ -9,14 +9,14 @@ const NO_LOG = visibleSettingsTabs({ canViewActivity: false });
 
 describe("visibleSettingsTabs", () => {
   it("lists every tab in display order when the activity log is permitted", () => {
-    expect(ALL).toEqual(["organization", "team", "email", "subscription", "preferences", "activity"]);
+    expect(ALL).toEqual(["organization", "team", "preferences", "activity"]);
   });
   it("hides only the activity log without activity.view", () => {
-    expect(NO_LOG).toEqual(["organization", "team", "email", "subscription", "preferences"]);
+    expect(NO_LOG).toEqual(["organization", "team", "preferences"]);
   });
-  it("hides Plan & billing when plans are off (the client finder is switched off, so nothing can be bought)", () => {
-    expect(visibleSettingsTabs({ canViewActivity: true, showPlan: false })).not.toContain("subscription");
-    expect(resolveSettingsTab("?tab=billing", visibleSettingsTabs({ canViewActivity: true, showPlan: false }))).toBe("organization");
+  it("has no Plan & billing or Email tab: old links to them open Business details", () => {
+    expect(resolveSettingsTab("?tab=billing", ALL)).toBe("organization");
+    expect(resolveSettingsTab("?tab=email", ALL)).toBe("organization");
   });
   it("labels every tab", () => {
     for (const t of SETTINGS_TABS) expect(SETTINGS_TAB_META[t].label).toBeTruthy();
@@ -26,12 +26,9 @@ describe("visibleSettingsTabs", () => {
 describe("normalizeSettingsTab", () => {
   it("accepts keys and friendly aliases, any case", () => {
     expect(normalizeSettingsTab("team")).toBe("team");
-    expect(normalizeSettingsTab(" Billing ")).toBe("subscription");
+    expect(normalizeSettingsTab(" Billing ")).toBe("organization");
     expect(normalizeSettingsTab("business")).toBe("organization");
-    // Connecting your own email (SMTP) lives in the Email tab; the old Integrations names open it.
-    expect(normalizeSettingsTab("email")).toBe("email");
-    expect(normalizeSettingsTab("integrations")).toBe("email");
-    expect(normalizeSettingsTab("gmail")).toBe("email");
+    expect(normalizeSettingsTab("seats")).toBe("team");
   });
   it("rejects unknown, empty and oversized values", () => {
     expect(normalizeSettingsTab("nope")).toBeNull();
@@ -100,10 +97,8 @@ describe("nextTabIndex", () => {
 });
 
 describe("tabs hidden for the one-link product (26 Nov 2026)", () => {
-  it("Email hides while client finding is off; Activity shows only in a workspace with a team", async () => {
-    const { visibleSettingsTabs } = await import("./settings-tabs");
-    expect(visibleSettingsTabs({ canViewActivity: true, showEmail: false, hasTeam: false })).toEqual(["organization", "team", "subscription", "preferences"]);
-    expect(visibleSettingsTabs({ canViewActivity: true, showEmail: false, hasTeam: true })).toEqual(["organization", "team", "subscription", "preferences", "activity"]);
-    expect(visibleSettingsTabs({ canViewActivity: true })).toContain("email");
+  it("Activity shows only in a workspace with a team", () => {
+    expect(visibleSettingsTabs({ canViewActivity: true, hasTeam: false })).toEqual(["organization", "team", "preferences"]);
+    expect(visibleSettingsTabs({ canViewActivity: true, hasTeam: true })).toEqual(["organization", "team", "preferences", "activity"]);
   });
 });

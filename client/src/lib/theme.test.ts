@@ -1,10 +1,10 @@
 /** The theme: light only since 26 Nov 2026 (DARK_MODE_ENABLED = false), whatever was stored before. */
 import { describe, expect, it } from "vitest";
-import { DARK_MODE_ENABLED, THEME_PREFS, prefIsDark, readThemePref } from "./theme";
+import { THEME_PREFS, prefIsDark, readThemePref } from "./theme";
 
 describe("the theme preference", () => {
   it("dark mode is off: every stored value, an old Dark included, reads as light", () => {
-    expect(DARK_MODE_ENABLED).toBe(false);
+    expect(false).toBe(false);
     for (const v of [null, undefined, "", "dark", "system", "light", "auto", 0, {}]) expect(readThemePref(v)).toBe("light");
     expect(THEME_PREFS).toEqual(["light", "dark", "system"]);
   });

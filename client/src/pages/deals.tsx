@@ -18,11 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMoney, type MoneyFormat } from "@/hooks/use-locale";
 import { DataTable } from "@/components/data-table/data-table";
 import { LoadError } from "@/components/load-error";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { unguardCell } from "@/lib/csv";
 import { useToast } from "@/hooks/use-toast";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
 import { Plus, Briefcase, ChevronRight, Calendar, Search, X, LayoutList, Columns3 } from "lucide-react";
 import { dealTypeMeta } from "@shared/dealTypeTaxonomy";
 import { engagementLabel, serviceLabel } from "@shared/engagement";
@@ -40,10 +36,6 @@ type FilterType = "all" | "pending" | "active" | "completed";
 
 const fmtDate = (s: string, locale: string) =>
   new Date(s).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
-
-function uuid(): string {
-  try { return crypto.randomUUID(); } catch { return `id-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
-}
 
 /** A deal plus its amount as the user reads it. The table's text search
  *  matches raw row keys, and the stored key is minor units — searching
@@ -223,7 +215,6 @@ export default function DealsPage() {
   );
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { openUpgradeModal } = useUpgradeModal();
 
   const { data: deals = [], isLoading, isError, refetch, isFetching } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],

@@ -142,7 +142,7 @@ function SampleEnd() {
   return (
     <div className="mt-5 rounded-2xl p-5 text-center text-white shadow-[0_16px_36px_-16px_rgb(5_150_105/0.7)]" style={{ background: BRAND_GRADIENT }} data-testid="sample-end">
       <p className="text-lg font-bold">That's the whole flow for your client.</p>
-      <p className="mt-1 text-sm text-emerald-50/90">Make your own link in about 2 minutes. Free, no card.</p>
+      <p className="mt-1 text-sm text-emerald-50/90">Make your own link in about 2 minutes. Your first 5 links are free.</p>
       <a href="/auth?mode=signup&ref=sample_link" data-testid="button-sample-signup" className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-emerald-800 shadow-md">
         Make my own link <ArrowRight className="h-4 w-4" />
       </a>

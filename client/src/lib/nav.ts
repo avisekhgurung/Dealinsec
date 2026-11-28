@@ -5,24 +5,18 @@
  */
 import {
   Home,
-  Radar,
-  Target,
   Briefcase,
   FileText,
   FileCheck,
   ReceiptIndianRupee as Receipt,
   UserCircle,
   Settings,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { NavKey } from "@shared/nav-model";
 
 export const NAV_ICONS: Record<NavKey, LucideIcon> = {
   home: Home,
-  league: UsersRound,
-  outbound: Radar,
-  leads: Target,
   deals: Briefcase,
   quotations: FileText,
   agreements: FileCheck,

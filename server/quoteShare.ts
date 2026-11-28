@@ -14,13 +14,13 @@
  *    looked up ONLY by the opaque token (never by deal id or quote id).
  */
 import type { Express } from "express";
-import crypto from "crypto";
 import { storage } from "./storage";
 import { isAuthenticated } from "./auth";
 import { memberCan } from "@shared/permissions";
 import { documentLocaleSettings } from "@shared/money";
 import { sendEmail, quoteAcceptedEmail } from "./emails";
 import { createQuoteShareLink } from "./services/sharing";
+import { chargeForFirstLink } from "./billing/link-credits";
 import { oneLinkFlow } from "./dealLink";
 import { clientIp } from "./client-ip";
 
@@ -29,11 +29,6 @@ const inOrg = (resource: { organizationId?: string | null; userId?: string | nul
   if (resource.organizationId) return resource.organizationId === user.organizationId;
   return resource.userId === user.id;
 };
-
-/** A capability URL's token: 192 bits, base64url so it drops cleanly into a
- *  path segment with nothing to escape. Not a hash target (see shared/schema
- *  for why this one is stored plain, unlike the password-reset token). */
-const newToken = () => crypto.randomBytes(24).toString("base64url");
 
 /* ── Public-endpoint rate limiting — the same lightweight per-IP + daily
    pattern already used for the public Copilot guide and the free AI tool. ── */
@@ -93,6 +88,11 @@ export function registerQuoteShareRoutes(app: Express) {
   app.post("/api/deals/:id/quote/share", isAuthenticated, async (req: any, res) => {
     try {
       if (await oneLinkLive(parseInt(req.params.id, 10), req.user)) return res.status(409).json({ error: ONE_LINK_HERE });
+      const deal = await storage.getDeal(parseInt(req.params.id, 10));
+      if (!deal || !inOrg(deal, req.user)) return res.status(404).json({ error: "Deal not found" });
+      if (!memberCan(req.user, "quotations.create")) return res.status(403).json({ error: "Your role doesn't allow sharing quotations." });
+      const charge = await chargeForFirstLink(req.user, { dealId: deal.id });
+      if (!charge.ok) return res.status(charge.status).json({ code: charge.code, error: charge.error });
       const r = await createQuoteShareLink(req.user, parseInt(req.params.id, 10));
       if (!r.ok) return res.status(r.status).json({ error: r.error });
       res.json({ active: true, token: r.token, url: r.url, sharedAt: r.sharedAt });

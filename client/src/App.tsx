@@ -1,19 +1,15 @@
 import { lazy, Suspense, useEffect , Component, type ReactNode} from "react";
 import { Switch, Route, Redirect } from "wouter";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
-import { queryClient, apiRequest } from "./lib/queryClient";
+import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLoader, RouteLoader } from "@/components/app-loader";
-import { AgentModeFab, BackToChat } from "@/components/mode-switch";
-import { useUiMode } from "@/hooks/use-ui-mode";
-import { useAgentModeEnabled } from "@/hooks/use-agent-mode";
 import { DesktopTopNav } from "@/components/desktop-topnav";
 import { InstallPrompt } from "@/components/install-prompt";
 import { ConfirmProvider } from "@/components/confirm-dialog";
-import { UpgradeModalProvider } from "@/components/upgrade-modal";
+import { LinkCreditsProvider } from "@/components/link-credits";
 import { trackPageView, trackEvent } from "@/lib/analytics";
 import { setAppShell, setDocumentLight } from "@/lib/theme";
 import { useAudience } from "@/hooks/use-audience";
@@ -41,15 +37,7 @@ function LandingPage() {
 const PublicQuotePage         = lazy(() => import("@/pages/public-quote"));
 const PublicSignPage          = lazy(() => import("@/pages/public-sign"));
 const OnboardingPage          = lazy(() => import("@/pages/onboarding"));
-const DashboardPage           = lazy(() => import("@/pages/dashboard"));
-const AgentPage               = lazy(() => import("@/pages/agent"));
-const AiLeaguePage            = lazy(() => import("@/pages/ai-league"));
 const DealsPage               = lazy(() => import("@/pages/deals"));
-const LeadsPage               = lazy(() => import("@/pages/leads"));
-const OutboundPage            = lazy(() => import("@/pages/outbound"));
-const StartPage               = lazy(() => import("@/pages/start"));
-const LeadDetailsPage         = lazy(() => import("@/pages/lead-details"));
-const OutreachStudioPage      = lazy(() => import("@/pages/outreach-studio"));
 const CreateDealPage          = lazy(() => import("@/pages/create-deal"));
 const NewDealPage             = lazy(() => import("@/pages/new-deal"));
 const DealHomePage            = lazy(() => import("@/pages/deal-home"));
@@ -65,15 +53,11 @@ const BillingPage             = lazy(() => import("@/pages/billing"));
 const BrandInvoiceDetailsPage = lazy(() => import("@/pages/brand-invoice-details"));
 const BrandInvoiceNewPage     = lazy(() => import("@/pages/brand-invoice-new"));
 const ProfilePage             = lazy(() => import("@/pages/profile"));
-const PricingPage             = lazy(() => import("@/pages/pricing"));
-const PitchPage               = lazy(() => import("@/pages/pitch"));
 const TermsPage               = lazy(() => import("@/pages/legal/terms"));
 const PrivacyPage             = lazy(() => import("@/pages/legal/privacy"));
 const CookiePage              = lazy(() => import("@/pages/legal/cookies"));
 const RefundPage              = lazy(() => import("@/pages/legal/refund"));
 const SettingsPage            = lazy(() => import("@/pages/settings"));
-const WalletPage              = lazy(() => import("@/pages/wallet"));
-const AdminCreditsPage        = lazy(() => import("@/pages/admin-credits"));
 const AcceptInvitePage        = lazy(() => import("@/pages/accept-invite"));
 const DealsImportPage         = lazy(() => import("@/pages/deals-import"));
 const AuthPage                = lazy(() => import("@/pages/auth"));
@@ -84,14 +68,11 @@ const ResetPasswordPage       = lazy(() => import("@/pages/reset-password"));
 // (full-bleed marketing / auth / standalone routes).
 const FULL_BLEED_ROUTES = new Set([
   "/",
-  "/pitch",
   "/terms",
   "/privacy",
   "/cookies",
   "/refund",
   "/onboarding",
-  // The first run after onboarding: its own header, no app navigation until the first leads are found.
-  "/start",
 ]);
 
 /** Sets the audience every analytics event from a signed-in page carries. */
@@ -111,10 +92,6 @@ function isFullBleedRoute(pathname: string) {
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const [location, setLocation] = useLocation();
-  const storedUiMode = useUiMode();
-  // Agent mode exists only where the server switches it on; a remembered "agent" preference means nothing without it.
-  const agentOn = useAgentModeEnabled();
-  const uiMode = agentOn === false && storedUiMode === "agent" ? "app" : storedUiMode;
 
   // Fire a GA4 page_view on every SPA route change (and on first render).
   // The gtag config in index.html has send_page_view:false, so this is the
@@ -186,7 +163,7 @@ function Router() {
           {/* /pricing is intentionally NOT here — it's the in-app credit
               purchase page, secured to logged-in users only. Public pricing
               info lives in the LandingPage's #pricing section. */}
-          <Route path="/pitch" component={PitchPage} />
+          <Route path="/pitch"><Redirect to="/" /></Route>
           <Route path="/terms" component={TermsPage} />
           <Route path="/privacy" component={PrivacyPage} />
           <Route path="/cookies" component={CookiePage} />
@@ -214,20 +191,13 @@ function Router() {
     );
   }
 
-  // Agent mode: the chat page owns the whole screen (no navigation bars); other pages (opened from a card)
-  // keep the shell and get a one-tap way back to the chat.
-  const agentFocus = uiMode === "agent" && location.startsWith("/agent");
-  const showShell = !isFullBleedRoute(location) && !agentFocus;
-  const home = uiMode === "agent" ? "/agent" : "/dashboard";
+  const showShell = !isFullBleedRoute(location);
+  const home = "/dashboard";
 
   return (
     <>
       <AudienceAnalytics />
       {showShell && <DesktopTopNav />}
-      {/* One way into the agent on every authed workspace page (not on print/full-bleed views, nor the agent page itself) */}
-      {/* Not over a coworker's chat (AI League): its composer sits where the floating button would. */}
-      {showShell && agentOn === true && uiMode !== "agent" && !location.startsWith("/agent") && !location.startsWith("/ai-league/") && isAuthenticated && <AgentModeFab />}
-      {showShell && uiMode === "agent" && !location.startsWith("/agent") && !location.startsWith("/ai-league/") && <BackToChat />}
       {/* Content sits below the desktop top bar via --dis-topnav-h
           (see .app-shell in index.css). */}
       <div className={showShell ? "app-shell" : ""}>
@@ -242,32 +212,13 @@ function Router() {
             <Route path="/auth"><Redirect to={home} /></Route>
             <Route path="/forgot-password"><Redirect to={home} /></Route>
             <Route path="/reset-password"><Redirect to={home} /></Route>
-            <Route path="/dashboard" component={CLIENT_FINDER_HIDDEN ? DealHomePage : DashboardPage} />
-            {/* Hidden while Agent mode is off (The Nest is the AI surface); only a definite "off" bounces a deep link. */}
-            <Route path="/agent/:id?">{agentOn === false ? <Redirect to="/dashboard" /> : <AgentPage />}</Route>
-            {/* Finding clients is out of the product (shared/flags.ts CLIENT_FINDER_HIDDEN): its pages send people to
-                the quick New deal, so an old bookmark or email link never opens a paid search. */}
-            {CLIENT_FINDER_HIDDEN ? (
-              <>
-                <Route path="/ai-league"><Redirect to="/dashboard" /></Route>
-                <Route path="/ai-league/:bot"><Redirect to="/dashboard" /></Route>
-                <Route path="/start"><Redirect to="/deals/new" /></Route>
-                <Route path="/outbound"><Redirect to="/dashboard" /></Route>
-                <Route path="/leads"><Redirect to="/dashboard" /></Route>
-                <Route path="/leads/:id/outreach"><Redirect to="/dashboard" /></Route>
-                <Route path="/leads/:id"><Redirect to="/dashboard" /></Route>
-              </>
-            ) : (
-              <>
-                <Route path="/ai-league" component={AiLeaguePage} />
-                <Route path="/ai-league/:bot" component={AiLeaguePage} />
-                <Route path="/start" component={StartPage} />
-                <Route path="/outbound" component={OutboundPage} />
-                <Route path="/leads" component={LeadsPage} />
-                <Route path="/leads/:id/outreach" component={OutreachStudioPage} />
-                <Route path="/leads/:id" component={LeadDetailsPage} />
-              </>
-            )}
+            <Route path="/dashboard" component={DealHomePage} />
+            {/* Old addresses from the retired client finder (kept on the archive/client-finder branch): an old
+                bookmark or email link lands on Home instead of a 404. */}
+            {["/agent/:id?", "/ai-league", "/ai-league/:bot", "/outbound", "/leads", "/leads/:id/outreach", "/leads/:id", "/wallet", "/pricing", "/admin/credits"].map((p) => (
+              <Route key={p} path={p}><Redirect to="/dashboard" /></Route>
+            ))}
+            <Route path="/start"><Redirect to="/deals/new" /></Route>
             <Route path="/deals" component={DealsPage} />
             <Route path="/deals/new/full" component={CreateDealPage} />
             <Route path="/deals/new" component={NewDealPage} />
@@ -285,12 +236,8 @@ function Router() {
             <Route path="/brand-invoices/:id" component={BrandInvoiceDetailsPage} />
             <Route path="/profile" component={ProfilePage} />
             <Route path="/settings" component={SettingsPage} />
-            {/* Credits and top-up packs belong to the switched-off client finder: nothing to buy while it is off. */}
-            <Route path="/wallet">{CLIENT_FINDER_HIDDEN ? <Redirect to="/dashboard" /> : <WalletPage />}</Route>
-            <Route path="/admin/credits" component={AdminCreditsPage} />
             <Route path="/invite/:token" component={AcceptInvitePage} />
-            <Route path="/pricing">{CLIENT_FINDER_HIDDEN ? <Redirect to="/dashboard" /> : <PricingPage />}</Route>
-            <Route path="/pitch" component={PitchPage} />
+            <Route path="/pitch"><Redirect to="/dashboard" /></Route>
             <Route path="/terms" component={TermsPage} />
             <Route path="/privacy" component={PrivacyPage} />
             <Route path="/cookies" component={CookiePage} />
@@ -381,16 +328,16 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ConfirmProvider>
-          <UpgradeModalProvider>
+          <LinkCreditsProvider>
             <div className="min-h-screen bg-background text-foreground">
               <CrashGuard>
                 <Router />
               </CrashGuard>
             </div>
+          </LinkCreditsProvider>
             {!isEmbedded() && !clientLink && <InstallPrompt />}
             {!isEmbedded() && !clientLink && <CookieBanner />}
             <Toaster />
-          </UpgradeModalProvider>
         </ConfirmProvider>
       </TooltipProvider>
     </QueryClientProvider>

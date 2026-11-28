@@ -29,8 +29,7 @@ import { useIssuer } from "@/hooks/useIssuer";
 import { memberCan } from "@shared/permissions";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
+import { parseApiError } from "@/lib/api-error";
 import { ArrowLeft, Plus, Trash2, Loader2, ReceiptIndianRupee as Receipt, Scissors, AlertTriangle, Lock, ReceiptText } from "lucide-react";
 import { toMinor } from "@shared/schema-values";
 import type { BrandInvoice, Contract, Deal, InvoiceLineItem } from "@shared/schema";
@@ -113,7 +112,6 @@ export default function BrandInvoiceNewPage() {
   const fmt = useMoney();
   const taxProfile = invoiceTaxProfile(fmt.settings.country);
   const { toast } = useToast();
-  const { openUpgradeModal } = useUpgradeModal();
 
   const params = new URLSearchParams(location.split("?")[1] || window.location.search);
   const contractId = parseInt(params.get("contractId") || "", 10);
@@ -312,10 +310,7 @@ export default function BrandInvoiceNewPage() {
     },
     onError: (err) => {
       const parsed = parseApiError(err);
-      if (isUpgradeError(parsed)) {
-        openUpgradeModal({ feature: "invoices" });
-        return;
-      }
+      
       toast({
         title: "Couldn't create the invoice",
         description: parsed.error || "Please try again.",

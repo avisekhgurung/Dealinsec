@@ -1,10 +1,8 @@
 import express, { type Express, type Response } from "express";
 import fs from "fs";
 import path from "path";
-import { injectLandingSeo } from "./landing-seo";
-import { SPA_PAGE_HEADS, withHomeHead, withPageHead } from "./site-head";
+import { SPA_PAGE_HEADS, withPageHead } from "./site-head";
 import { withDealLinkHome } from "./deal-link-seo";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { precompressed } from "./precompressed";
 import { SSR_PATH_PREFIXES } from "@shared/ssr-paths";
 import { clientLink, linkPreviewText, plausibleToken, withLinkPreview, type LinkPreviewFacts, type LinkPreviewLookup } from "./link-preview";
@@ -149,7 +147,7 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
     shell,
     // The one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN): "/" carries its own title,
     // description, structured data and crawlable copy (server/deal-link-seo.ts).
-    landingHtml: CLIENT_FINDER_HIDDEN ? withDealLinkHome(shell) : injectLandingSeo(withHomeHead(shell)),
+    landingHtml: withDealLinkHome(shell),
     pageHtml: new Map(Object.entries(SPA_PAGE_HEADS).map(([p, head]) => [p, withPrerendered(withPageHead(shell, p, head), readPrerendered(prerenderDir, p))])),
   }));
   const CRAWLABLE = new Set(["/", "/index.html"]);

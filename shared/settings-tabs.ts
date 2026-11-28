@@ -1,16 +1,6 @@
-/**
- * Settings' tabs, kept pure so the rules are tested: which tabs a member sees, which one a URL opens, how the URL
- * records the open tab, and where the arrow keys go. The page (client/src/pages/settings.tsx) only applies them.
- *
- * Deep links: /settings?tab=<key> opens that tab (a few friendly aliases too, e.g. ?tab=billing). A tab the member
- * may not see, or an unknown key, falls back to Business details. Google refused OAuth verification for first-contact
- * outreach (17 Nov 2026), so the Email tab connects a person's own mailbox by its server and an app password (SMTP)
- * only; old ?tab=integrations links open it.
- */
 
-import { DEAL_SUITE_HIDDEN } from "./flags";
 
-export const SETTINGS_TABS = ["organization", "team", "email", "subscription", "preferences", "activity"] as const;
+export const SETTINGS_TABS = ["organization", "team", "preferences", "activity"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export const DEFAULT_SETTINGS_TAB: SettingsTab = "organization";
@@ -18,13 +8,9 @@ export const DEFAULT_SETTINGS_TAB: SettingsTab = "organization";
 export const SETTINGS_TAB_META: Record<SettingsTab, { label: string; description: string }> = {
   organization: {
     label: "Business details",
-    description: DEAL_SUITE_HIDDEN
-      ? "Your business name, work type, country and what your AI team knows about you."
-      : "Your business name, work type, country and how your documents look.",
+    description: "Your business name, work type, country and how your documents look.",
   },
   team: { label: "Team", description: "Who works in this workspace and what each person can do." },
-  email: { label: "Email", description: "Connect your own email to send messages from DealInSec, one at a time, with a daily limit." },
-  subscription: { label: "Plan & billing", description: "Your plan and, for teams, your seats." },
   preferences: { label: "Privacy", description: "Cookies, feedback and your data." },
   activity: { label: "Activity log", description: "A record of what was done in this workspace, and by whom." },
 };
@@ -35,29 +21,22 @@ const ALIASES: Record<string, SettingsTab> = {
   profile: "organization",
   org: "organization",
   members: "team",
-  billing: "subscription",
-  plan: "subscription",
-  seats: "subscription",
+  billing: "organization",
+  plan: "organization",
+  seats: "team",
   appearance: "preferences",
   theme: "preferences",
   log: "activity",
-  integrations: "email",
-  mail: "email",
-  mailbox: "email",
-  gmail: "email",
 };
 
 const isTab = (v: string): v is SettingsTab => (SETTINGS_TABS as readonly string[]).includes(v);
 
 /**
  * The tabs this member sees, in display order. The activity log needs the activity.view permission and a workspace
- * with more than one person (alone, it only lists your own clicks). Email (own-mailbox sending) is only used by
- * client finding, so it hides while that is switched off (shared/flags.ts CLIENT_FINDER_HIDDEN).
+ * with more than one person (alone, it only lists your own clicks).
  */
-export function visibleSettingsTabs(p: { canViewActivity: boolean; showEmail?: boolean; hasTeam?: boolean; showPlan?: boolean }): SettingsTab[] {
-  return SETTINGS_TABS.filter((t) =>
-    (t !== "activity" || (p.canViewActivity && p.hasTeam !== false)) && (t !== "email" || p.showEmail !== false)
-    && (t !== "subscription" || p.showPlan !== false));
+export function visibleSettingsTabs(p: { canViewActivity: boolean; hasTeam?: boolean }): SettingsTab[] {
+  return SETTINGS_TABS.filter((t) => t !== "activity" || (p.canViewActivity && p.hasTeam !== false));
 }
 
 /** A ?tab value (or alias) as a tab key, or null when it names none. */

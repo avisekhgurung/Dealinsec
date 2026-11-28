@@ -20,14 +20,14 @@
 import { storage } from "../storage";
 import { memberCan } from "@shared/permissions";
 import {
-  hasProAccess, hasActiveStarter, hasActiveDealBoost, insertDealSchema, insertContractSchema, insertBrandInvoiceSchema,
+  hasProAccess, hasActiveStarter, insertDealSchema, insertContractSchema, insertBrandInvoiceSchema,
   brandInvoiceTypeOptions, dealTypeOptions, amountMinorSchema,
   resolveLocaleSettings, toMinor, MAX_AMOUNT_MINOR,
-  type User, type Deliverable, type LocaleSettings, type Contract,
+  type User, type Deliverable, type LocaleSettings,
 } from "@shared/schema";
 import { brandDealTypeOptions } from "@shared/dealTypeTaxonomy";
 import { invoiceEligibility, newAgreementLifecycleFields, parseContractCreateBody } from "@shared/agreement-lifecycle";
-import { brandTermsForDeal, defaultExclusive } from "@shared/audience";
+import { brandTermsForDeal } from "@shared/audience";
 import { formatMoney, formatDate } from "@shared/money";
 import { getBillingUser, logOrgActivity } from "../entitlements";
 import { copilotSettings, getDealJourney } from "./workflow";
@@ -38,13 +38,12 @@ import { computeBriefing, computeDealIntel } from "./insights";
 // the form. Only called inside async functions (never at module load), so
 // the require cycle back to routes.ts (which registers these copilot routes)
 // resolves before either side is ever invoked.
-import { documentLocaleFor, issuedCurrency, issuingContext, invoiceableRemainingMinor } from "../routes";
+import { issuedCurrency, issuingContext, invoiceableRemainingMinor } from "../routes";
 import { analyzeDealProtections } from "./riskcheck";
 import { amountVoice, speaksNativeMoney, voiceFor } from "./voice";
 import { readDenial } from "./readAccess";
 import { isoDateInZone } from "@shared/invoice-numbering";
 import { notifyAgreementCreated } from "../services/agreements";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 export const inOrg = (
   resource: { organizationId?: string | null; userId?: string | null } | null | undefined,
@@ -590,7 +589,7 @@ export async function buildAgreementCandidate(rawArgs: any, user: User) {
       // One-link product (founder, 27 Nov 2026): never exclusive, so the agreement says the
       // freelancer may take other clients. Otherwise: true for every client-work deal type,
       // and a brand collaboration is exclusive only when the deal states an exclusivity term.
-      exclusive: CLIENT_FINDER_HIDDEN ? false : defaultExclusive(deal.dealType, deal.brandTerms),
+      exclusive: false,
     },
     settings,
   };

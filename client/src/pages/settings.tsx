@@ -24,19 +24,16 @@ import { BottomNav } from "@/components/bottom-nav";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/hooks/use-locale";
 import { useToast } from "@/hooks/use-toast";
-import { usePlanPrices, formatRupees, usePlanCheckoutAvailable } from "@/hooks/use-plan-prices";
 import { useConfirm } from "@/components/confirm-dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseApiError } from "@/lib/api-error";
 import {
-  memberCan, ROLE_META, INVITABLE_ROLES, PERMISSION_MATRIX,
+  memberCan, ROLE_META, PERMISSION_MATRIX,
   type OrgRole, type Permission,
-  PRO_INCLUDED_SEATS,
 } from "@shared/permissions";
 import {
-  ArrowLeft, Building2, Users, ScrollText, CreditCard, UserPlus, Crown,
-  Mail, RotateCw, Trash2, Loader2, Sparkles, Rocket, Download, Zap,
-  SlidersHorizontal, Check, Shield, Pencil, Plus, AtSign, Briefcase, Cookie, Settings2, ArrowRight,
+  ArrowLeft, Building2, Users, ScrollText, UserPlus, Crown,
+  Mail, RotateCw, Trash2, Loader2, Download, SlidersHorizontal, Shield, Pencil, Plus, Briefcase, Cookie, Settings2,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateRangeFilter, ALL_TIME, inRange, type DateRange } from "@/components/date-range-filter";
@@ -44,23 +41,15 @@ import { pageNumbers } from "@/components/data-table/data-table";
 import { FeedbackCard } from "@/components/feedback-card";
 import { DocumentStyleCard } from "@/components/settings/document-style-card";
 import { PaymentDetailsCard } from "@/components/deal-link/payment-details-card";
-import { IdealClientCard } from "@/components/settings/ideal-client-card";
-import { EmailSendingCard } from "@/components/settings/email-sending-card";
 import { PermissionNote, SectionSkeleton, SettingsSection } from "@/components/settings/section-card";
-import { AppearanceCard } from "@/components/settings/appearance-card";
-import { DARK_MODE_ENABLED } from "@/lib/theme";
 import { SettingsTabsNav, settingsPanelId, settingsTabId, type SettingsTabItem } from "@/components/settings/settings-tabs-nav";
 import { LoadError } from "@/components/load-error";
-import { cn } from "@/lib/utils";
-import { settingsPlan } from "@/lib/settings-plan";
 import {
   SETTINGS_TAB_META, pickSettingsTab, requestedSettingsTab, settingsTabSearch, visibleSettingsTabs,
   type SettingsTab,
 } from "@shared/settings-tabs";
 import { normalizeAudience, type Audience } from "@shared/audience";
 import type { LocaleFields } from "@shared/schema";
-import { CLIENT_FINDER_HIDDEN, DEAL_SUITE_HIDDEN } from "@shared/flags";
-import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { trackEvent } from "@/lib/analytics";
 import { consentChoice, openConsentSettings, OPEN_CONSENT_EVENT } from "@/lib/consent";
 
@@ -111,15 +100,7 @@ interface Activity {
  *  quotation/agreement/invoice modules go with it and "Deals" reads as the
  *  pipeline (converting a lead still uses deals.create under the hood).
  *  Permissions a role already holds are kept — only the checkboxes hide. */
-const PERMISSION_GROUPS = DEAL_SUITE_HIDDEN
-  ? PERMISSION_MATRIX.flatMap((g) =>
-      g.module === "Deals" ? [{ ...g, module: "Pipeline" }]
-      : ["Quotations", "Agreements", "Invoices"].includes(g.module) ? []
-      : [g])
-  // The one-link product has no client finding: its group goes (28 Nov 2026 audit). Permissions a role holds stay.
-  : CLIENT_FINDER_HIDDEN
-    ? PERMISSION_MATRIX.filter((g) => g.module !== "Client finding")
-    : PERMISSION_MATRIX;
+const PERMISSION_GROUPS = PERMISSION_MATRIX.filter((g) => g.module !== "Client finding");
 
 /** The permission checkboxes, shared by the role editor and the invite dialog. */
 function PermissionChecklist({ selected, onToggle }: { selected: string[]; onToggle: (perm: Permission) => void }) {
@@ -175,10 +156,6 @@ export default function SettingsPage() {
   const { data: org, isLoading: orgLoading, error: orgError, refetch: refetchOrg, isFetching: orgFetching } = useQuery<OrgSummary>({ queryKey: ["/api/org"] });
   const visibleTabs = visibleSettingsTabs({
     canViewActivity: canActivity,
-    showEmail: !CLIENT_FINDER_HIDDEN,
-    // Paid plans and top-ups belong to the switched-off client finder (shared/flags.ts): DealInSec is free, so there
-    // is no plan to show or buy (found in the 27 Nov 2026 audit: Pro ₹999 and packs were still on sale here).
-    showPlan: !CLIENT_FINDER_HIDDEN,
     hasTeam: !!org && (org.seatsUsed > 1 || org.pendingInvites > 0),
   });
   const tab = pickSettingsTab(requestedTab, visibleTabs);
@@ -199,11 +176,6 @@ export default function SettingsPage() {
     if (panelRef.current && window.scrollY > 0) window.scrollTo({ top: 0 });
   }, [tab]);
 
-  const { extraSeatPrice, proMonthlyPrice } = usePlanPrices();
-  // Seats, like plans, can only be bought from India for now; elsewhere no
-  // rupee seat price is quoted (see usePlanCheckoutAvailable). Always true for
-  // Indian accounts.
-  const checkoutAvailable = usePlanCheckoutAvailable();
   const { data: members = [], isLoading: membersLoading, error: membersError, refetch: refetchMembers, isFetching: membersFetching } = useQuery<Member[]>({ queryKey: ["/api/org/members"] });
   const { data: invites = [] } = useQuery<Invite[]>({
     queryKey: ["/api/org/invitations"],
@@ -374,7 +346,7 @@ export default function SettingsPage() {
   });
 
   const TAB_ICONS: Record<SettingsTab, SettingsTabItem["icon"]> = {
-    organization: Building2, team: Users, email: AtSign, subscription: CreditCard,
+    organization: Building2, team: Users,
     preferences: SlidersHorizontal, activity: ScrollText,
   };
   const TABS: SettingsTabItem[] = visibleTabs.map((key) => ({ key, label: SETTINGS_TAB_META[key].label, icon: TAB_ICONS[key] }));
@@ -384,15 +356,12 @@ export default function SettingsPage() {
   // language are noise until a second person exists, so they stay out of the
   // way until the first invite (or bought seats) — nothing is removed.
   const isSolo = org ? org.seatsUsed <= 1 && org.pendingInvites === 0 && org.extraSeats === 0 : false;
-  const plan = org ? settingsPlan(org) : null;
-  // Extra seats are an add-on for Pro and Agency; on the other plans the server refuses them, so they are never offered.
-  const canAddSeats = plan?.kind === "pro" || plan?.kind === "agency" || plan?.kind === "trial";
   // With no roles yet, the invite starts on "Create a new role" so the owner names one and ticks its permissions
   // right there; nothing is pre-made.
   const openInvite = () =>
     seatsFree > 0
       ? (setInviteRole(customRoles.length === 0 && isOwner ? NEW_ROLE : ""), setInviteOpen(true))
-      : (setSeatMessage(`Your current plan allows ${org?.seatLimit ?? 1} team member${(org?.seatLimit ?? 1) === 1 ? "" : "s"}. ${canAddSeats ? "Upgrade your plan or buy extra seats." : "Upgrade to Pro or Agency to add people."}`), setSeatDialogOpen(true));
+      : (setSeatMessage(`Your workspace can have ${org?.seatLimit ?? 1} team member${(org?.seatLimit ?? 1) === 1 ? "" : "s"} right now.`), setSeatDialogOpen(true));
 
 
   /** Erasure. The server anonymises the row rather than dropping it, because
@@ -434,23 +403,7 @@ export default function SettingsPage() {
               {org.seatsUsed} / {org.seatLimit}
             </div>
           )}
-          {plan && !CLIENT_FINDER_HIDDEN && (
-            <button
-              type="button"
-              onClick={() => setRequestedTab("subscription")}
-              className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition hover:opacity-90",
-                plan.kind === "free"
-                  ? "border border-border bg-muted/60 text-muted-foreground"
-                  : "bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/30",
-              )}
-              aria-label={`Your plan: ${plan.label}. Open Plan & billing`}
-              data-testid="header-plan"
-            >
-              {plan.kind === "free" ? <Sparkles className="h-3.5 w-3.5" aria-hidden /> : <Crown className="h-3.5 w-3.5" aria-hidden />}
-              {plan.label}
-            </button>
-          )}
+          
         </div>
       </header>
 
@@ -491,10 +444,7 @@ export default function SettingsPage() {
                     <SettingsSection
                       title="Business details"
                       icon={Building2}
-                      description={DEAL_SUITE_HIDDEN ? <>
-                        How your business is named inside DealInSec{isSolo ? "" : " and to your team"}. Freelancing under your
-                        own name? Use it here.
-                      </> : <>
+                      description={<>
                         How your business is named inside DealInSec{isSolo ? "" : " and to your team"}. Freelancing under your
                         own name? Use it here. Your contact, tax and bank details for documents live in your{" "}
                         <Link href="/profile" className="text-primary font-medium hover:underline">profile</Link>.
@@ -562,14 +512,14 @@ export default function SettingsPage() {
                 )}
 
                 {/* Where clients pay the advance on the one-link deal (UPI ID / payment link). */}
-                {!DEAL_SUITE_HIDDEN && <PaymentDetailsCard canEdit={memberCan(user as any, "org.settings")} />}
+                {<PaymentDetailsCard canEdit={memberCan(user as any, "org.settings")} />}
 
                 {/* Styles the printed quotations/agreements/invoices — hidden with the suite. */}
-                {!DEAL_SUITE_HIDDEN && <DocumentStyleCard canEdit={memberCan(user as any, "org.settings")} />}
+                {<DocumentStyleCard canEdit={memberCan(user as any, "org.settings")} />}
 
                 {/* The saved ideal client and offer: same record and dialog as the Leads page, made findable here. */}
                 {/* It only feeds Client Radar searches and AI messages, both off in the one-link product. */}
-                {!CLIENT_FINDER_HIDDEN && <IdealClientCard canEdit={memberCan(user as any, "leads.manage")} />}
+                
               </>
             )}
 
@@ -790,7 +740,6 @@ export default function SettingsPage() {
 
             {/* ── Activity ── */}
             {/* ── Email: your own mailbox by its server and an app password ── */}
-            {tab === "email" && <EmailSendingCard />}
 
             {tab === "activity" && (
               <SettingsSection
@@ -913,7 +862,7 @@ export default function SettingsPage() {
             {/* ── Preferences (per-device) and your data ── */}
             {tab === "preferences" && (
               <>
-                {DARK_MODE_ENABLED && <AppearanceCard />}
+                
 
                 <AnalyticsConsentCard />
 
@@ -935,9 +884,7 @@ export default function SettingsPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium">Download my data</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {DEAL_SUITE_HIDDEN
-                          ? "Your profile plus every record your role can see, as JSON."
-                          : "Your profile plus every deal, quotation, agreement and invoice your role can see, as JSON."}
+                        {"Your profile plus every deal, quotation, agreement and invoice your role can see, as JSON."}
                       </p>
                     </div>
                     <Button
@@ -986,116 +933,6 @@ export default function SettingsPage() {
               </>
             )}
 
-            {/* ── Plan & billing ── */}
-            {tab === "subscription" && orgLoading && <SectionSkeleton lines={2} testId="plan-loading" />}
-
-            {tab === "subscription" && !org && !orgLoading && (
-              <Card className="rounded-3xl border bg-card shadow-sm">
-                <LoadError what="your plan" onRetry={() => void refetchOrg()} retrying={orgFetching} />
-              </Card>
-            )}
-
-            {tab === "subscription" && org && (
-              <SettingsSection
-                title={isSolo ? "Plan & billing" : "Subscription & seats"}
-                icon={CreditCard}
-                action={canBilling ? (
-                  <>
-                    <Link href="/pricing">
-                      <Button className="gradient-btn text-white" data-testid="button-manage-plan">
-                        <Sparkles className="w-4 h-4 mr-2" /> Manage plan
-                      </Button>
-                    </Link>
-                    <Link href="/wallet#boosters">
-                      <Button variant="outline" data-testid="button-boosters">
-                        <Zap className="w-4 h-4 mr-2" /> Top-up packs
-                      </Button>
-                    </Link>
-                    {!isSolo && canAddSeats && (
-                      <Link href="/pricing#seats">
-                        <Button variant="outline" data-testid="button-buy-seats">
-                          <Rocket className="w-4 h-4 mr-2" /> Buy extra seats
-                        </Button>
-                      </Link>
-                    )}
-                  </>
-                ) : undefined}
-              >
-                <div className={cn("grid max-w-2xl gap-3", !isSolo && "sm:grid-cols-[1.4fr_1fr]")}>
-                  <div
-                    className={cn(
-                      "relative overflow-hidden rounded-2xl p-5",
-                      plan?.kind === "free"
-                        ? "border border-border/70 bg-muted/40"
-                        : "bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-700/20",
-                    )}
-                    data-testid="plan-tile"
-                  >
-                    {plan?.kind !== "free" && <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10" aria-hidden />}
-                    <p className={cn("text-[11px] font-bold uppercase tracking-wider", plan?.kind === "free" ? "text-muted-foreground" : "text-emerald-100")}>Your plan</p>
-                    <p className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight" data-testid="plan-name">
-                      {plan?.kind === "free"
-                        ? plan.label
-                        : <><Crown className="h-5 w-5 text-amber-300" aria-hidden />{plan?.label}</>}
-                    </p>
-                    {plan?.until ? (
-                      <p className={cn("mt-1 text-xs", plan.kind === "free" ? "text-muted-foreground" : "text-emerald-100")}>Active until {fmtDate(plan.until, locale)}</p>
-                    ) : plan?.endedOn ? (
-                      <p className="mt-1 text-xs text-muted-foreground" data-testid="plan-ended">Your paid plan ended on {fmtDate(plan.endedOn, locale)}</p>
-                    ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">A sample of researched leads and drafts to try DealInSec</p>
-                    )}
-                  </div>
-                  {!isSolo && (
-                    <div className="rounded-2xl border border-border/70 bg-card p-5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Seats</p>
-                      <p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{org.seatsUsed} / {org.seatLimit}</p>
-                      {org.extraSeats > 0 && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          incl. {org.extraSeats} extra · until {fmtDate(org.extraSeatsExpiresAt, locale)}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {plan?.kind === "free" && canBilling && checkoutAvailable && (
-                  <div className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] via-emerald-500/[0.03] to-transparent p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="plan-upgrade">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-sm font-bold"><Crown className="h-4 w-4 text-amber-500" aria-hidden />Pro · {formatRupees(proMonthlyPrice)}/month</p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">
-                        Up to {OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads every {OUTBOUND_WINDOW_DAYS} days, each with the reason to contact and a message drafted for you.
-                      </p>
-                    </div>
-                    <Link href="/pricing">
-                      <Button className="gradient-btn dis-cta-shine relative shrink-0 overflow-hidden text-white" data-testid="button-plan-upgrade">
-                        See Pro<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-                {isSolo ? (
-                  <p className="text-sm text-muted-foreground max-w-md">
-                    {DEAL_SUITE_HIDDEN
-                      ? `Pro unlocks more researched client leads, outreach drafts and helper tasks — and room for up to ${PRO_INCLUDED_SEATS} people if you ever need help.`
-                      : `Deals, quotations, signed agreements, invoices and payment tracking are free, with no monthly cap. Pro adds more researched client leads and AI outreach drafts — and room for up to ${PRO_INCLUDED_SEATS} people if you ever need help.`}
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground max-w-md">
-                    Free and Starter include 1 user. Pro includes 3 team members; Agency 10.{" "}
-                    {checkoutAvailable
-                      ? <>Need more? Extra seats are {formatRupees(extraSeatPrice)}/seat per month.</>
-                      : <>Need more? Extra seats aren't available in your country yet.</>}
-                  </p>
-                )}
-                <p className="text-sm text-muted-foreground max-w-md">
-                  See what your plan includes, buy a top-up pack when a month runs short, and see the credits you&apos;ve bought and your history.{" "}
-                  <Link href="/wallet" className="font-semibold text-primary hover:underline" data-testid="link-wallet">Credits &amp; usage</Link>
-                </p>
-                {!canBilling && (
-                  <PermissionNote>Only the Owner can manage billing{isSolo ? "" : " and seats"}.</PermissionNote>
-                )}
-              </SettingsSection>
-            )}
           </div>
         </div>
       </main>
@@ -1214,27 +1051,7 @@ export default function SettingsPage() {
             <DialogTitle>Team limit reached</DialogTitle>
             <DialogDescription>{seatMessage}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            {canBilling ? (
-              <>
-                <Link href="/pricing">
-                  <Button className="w-full gradient-btn text-white">Upgrade plan</Button>
-                </Link>
-                {canAddSeats && (
-                  <Link href="/pricing#seats">
-                    <Button variant="outline" className="w-full">
-                      {checkoutAvailable
-                        ? <>Buy extra seats — {formatRupees(extraSeatPrice)}/seat</>
-                        : <>Additional seats — not available in your country yet</>}
-                    </Button>
-                  </Link>
-                )}
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">Ask the workspace Owner to upgrade the plan or buy extra seats.</p>
-            )}
-            <Button variant="ghost" className="w-full" onClick={() => setSeatDialogOpen(false)}>Cancel</Button>
-          </div>
+          <Button variant="outline" className="w-full" onClick={() => setSeatDialogOpen(false)}>OK</Button>
         </DialogContent>
       </Dialog>
 

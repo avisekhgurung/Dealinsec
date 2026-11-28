@@ -49,15 +49,19 @@ photographers, writers and small studios. No app or login is needed for the clie
 
 ## Pricing
 
-- **Free**, with no card. Paid plans will come later; they are not on sale now.
-- **There is no free trial.** There is no platform fee or commission on your deal value or on the advance.
+- **Link credits.** 1 credit = 1 new deal link. Every new account gets 5 free links, with no card.
+- After that: ₹19 for 1 link, or ₹79 for 5 links. Paid once, in India, through Razorpay. There is no monthly plan and
+  credits never expire.
+- Editing a deal, re-sending its link, the client signing and paying, invoices and reminders cost nothing.
+- **There is no free trial.** There is no platform fee or commission on your deal value or on the advance: the client
+  pays you directly.
 
 ## Note on out-of-date descriptions
 
 Older copies of this README, third-party listings and AI summaries may describe DealInSec as an AI client finder
 (Client Radar, AI helpers, researched-lead plans) or as a "deal-management OS" with paid plans. **Those descriptions
 are out of date.** Client finding is no longer offered and its plans are not sold. The product is the one link
-described above, and it is free. This project publishes no user numbers, ratings or customer logos.
+described above, priced in link credits. This project publishes no user numbers, ratings or customer logos.
 
 <!-- Deliberately no superseded price figure here. A refuted number is still a number a crawler or answer engine can
      lift out of the page as the price; see OUT_OF_DATE_CLAIMS in shared/product-facts.ts. -->
@@ -87,7 +91,7 @@ The current public description is [www.dealinsec.com/llms.txt](https://www.deali
 
 ### Infrastructure & integrations
 - **MilesWeb VPS (Mumbai)** — the app and its PostgreSQL run on one box behind **nginx**, with Let's Encrypt TLS
-- **Razorpay** — for paid plans when they are on sale (orders verified server-side, webhooks reconciled). Client payments never pass through it.
+- **Razorpay** — for buying link credits (orders verified server-side, webhooks reconciled). Client payments never pass through it.
 - **ImageKit** — file storage and CDN for uploads, signatures and document proofs
 - **Google Cloud Console** — OAuth 2.0 for Sign in with Google
 - LLM providers behind one router, with a per-workspace spend ceiling enforced on every metered call
@@ -109,7 +113,7 @@ server/                 # Express backend
 ├─ ai-league/           # The Nest: Nibo, Mika and Zee, their tasks and scheduling
 ├─ outreach-studio/     # Draft composition across the manual channels
 ├─ leads/ campaigns/    # Pipeline, follow-ups and review flows
-├─ billing/             # Plans, credit ledger, packs, Razorpay orders and events
+├─ billing/             # Link credits: ledger, packs, Razorpay orders and events
 ├─ llm/                 # Provider router, tracing and the workspace spend ceiling
 ├─ blog.ts              # Server-rendered guides
 ├─ category-pages.ts    # Commercial and audience landing pages

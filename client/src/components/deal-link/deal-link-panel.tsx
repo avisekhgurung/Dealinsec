@@ -15,6 +15,7 @@ import { trackEvent } from "@/lib/analytics";
 import { formatMoney } from "@shared/money";
 import { STAGE_LABEL, dealLinkMessage, whatsappShareUrl, balanceReminderMessage, type DealLinkStage } from "@shared/deal-link";
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
+import { LINK_CREDITS_KEY, LinkCostLine, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
 
 const ADVANCE_CHOICES = [0, 25, 30, 50, 100] as const;
 
@@ -64,6 +65,7 @@ function LinkProgress({ stage, withAdvance }: { stage: DealLinkStage; withAdvanc
 
 export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string; dealTitle: string; dealAmountMinor: number; clientPhone?: string | null; advancePercent?: number | null } }) {
   const { toast } = useToast();
+  const openBuy = useBuyCredits();
   const key = [`/api/deals/${deal.id}/deal-link`];
   const { data: st, isLoading } = useQuery<DealLinkStatus>({ queryKey: key });
   const { data: pay } = useQuery<PaymentDetails>({ queryKey: ["/api/payment-details"] });
@@ -81,8 +83,12 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
   };
   const make = useMutation({
     mutationFn: async (body: Record<string, unknown>) => (await apiRequest("POST", `/api/deals/${deal.id}/deal-link`, body)).json() as Promise<DealLinkStatus>,
-    onSuccess: (d) => { refresh(d); trackEvent("deal_link_created"); },
-    onError: (e) => toast({ title: "Couldn't make the link", description: errorText(e), variant: "destructive" }),
+    onSuccess: (d) => { refresh(d); void queryClient.invalidateQueries({ queryKey: LINK_CREDITS_KEY }); trackEvent("deal_link_created"); },
+    onError: async (e, body) => {
+      // No link credit left: offer to buy, then make the link straight away.
+      if (isNoCreditsError(e)) { if (await openBuy({ empty: true })) make.mutate(body); return; }
+      toast({ title: "Couldn't make the link", description: errorText(e), variant: "destructive" });
+    },
   });
   const received = useMutation({
     mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/advance-received`)).json() as Promise<DealLinkStatus>,
@@ -147,6 +153,7 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
           <Button onClick={() => make.mutate({ advancePercent: advance, clientPhone: phone })} disabled={make.isPending} className="gradient-btn text-white" data-testid="button-make-deal-link">
             {make.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Link2 className="w-4 h-4 mr-2" />}Make the link
           </Button>
+          <LinkCostLine />
         </div>
       ) : (
         <div className="space-y-4">

@@ -8,7 +8,6 @@ const send = vi.fn();
 vi.mock("resend", () => ({ Resend: class { emails = { send }; } }));
 
 import { resetEmailClientForTests, sendEmail, sendProblem, welcomeEmail } from "./emails";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 const MAIL = { to: "Priya.Sharma@Example-Client.in", subject: "Reset your password, Priya", html: "<p>secret link</p>" };
 let lines: string[] = [];
@@ -137,11 +136,7 @@ describe("clientInvoiceEmail: paid, full payment and balance", () => {
 describe("the line at the foot of every email", () => {
   it("says what the product does now", () => {
     const { html } = welcomeEmail({ firstName: "Priya" });
-    if (CLIENT_FINDER_HIDDEN) {
-      expect(html).toContain("Quote. Sign. Get the advance.");
+    expect(html).toContain("Quote. Sign. Get the advance.");
       expect(html).not.toMatch(/Find clients|Client Radar/);
-    } else {
-      expect(html).toContain("Find clients. Win deals. Get paid.");
-    }
   });
 });

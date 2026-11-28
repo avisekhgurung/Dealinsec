@@ -5,15 +5,16 @@
  *   - the client pays the freelancer DIRECTLY (UPI or the freelancer's own link); DealInSec never holds money;
  *   - the signature is electronic acceptance with an audit record, NOT Aadhaar eSign;
  *   - templates are general wording, not legal advice;
- *   - free today; nothing is promised about future prices beyond "we'll tell you first".
+ *   - the price is link credits (shared/link-credits.ts): 5 free links, then ₹19 a link or ₹79 for 5; no monthly plan,
+ *     no cut of the client's money.
  * No invented customers, numbers or testimonials. The phone picture is a labelled example (Asha Clinic, Rahul Designs).
  *
  * Premium pass (27 Nov 2026): light-only, CSS animation only (no framer variants: they once froze rows), every
  * animation off under prefers-reduced-motion (index.css).
  */
+import { LINK_CREDIT_COPY, LINK_FREE_CREDITS, LINK_PACK_DEFAULTS, packLabel } from "@shared/link-credits";
 import { DEAL_LINK_AUDIENCE, DEAL_LINK_FAQ, DEAL_LINK_LEAD, DEAL_LINK_MADE_FOR, DEAL_LINK_STEPS } from "@shared/deal-link-copy";
 import { UpiAppLogo } from "@/components/deal-link/upi-app-logos";
-import { onSectionLinkClick } from "@/components/landing-shared";
 import { trackEvent } from "@/lib/analytics";
 import { SAMPLE_LINK_PATH } from "@shared/sample-link";
 import {
@@ -200,7 +201,7 @@ const COMPARE: [string, boolean, boolean][] = [
   ["Looks professional", false, true],
   ["Invoice made for you", false, true],
   ["Money comes to your UPI", true, true],
-  ["Free", true, true],
+  ["No monthly fee", true, true],
 ];
 
 const TRUST: [Icon, string, string][] = [
@@ -209,7 +210,14 @@ const TRUST: [Icon, string, string][] = [
   [ShieldCheck, "Simple terms", "Ready terms you can edit. Not legal advice. For big projects, ask a lawyer."],
 ];
 
-const PRICING_ITEMS = ["Quote, sign and advance in one link", "Ready formats for common work", "UPI button and QR code", "Advance and balance invoices", "PDF copy for you and client", "Send and remind on WhatsApp"];
+const PRICING_ITEMS = [
+  "1 credit = 1 new deal link: quote, sign and advance",
+  "Editing, re-sending, signing and payment: free",
+  "Advance and balance invoices: free",
+  "Balance reminders on WhatsApp: free",
+  "UPI button, QR code and PDF copies",
+  "Your client pays you directly. DealInSec takes no cut.",
+];
 
 const FAQ = DEAL_LINK_FAQ;
 
@@ -260,7 +268,7 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
               </a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-sm font-medium text-slate-600">
-              {["Free, no card", "Money comes to you directly", "No app needed for client"].map((t) => (
+              {[`${LINK_FREE_CREDITS} free links, no card`, "Money comes to you directly", "No app needed for client"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-600" />{t}</li>
               ))}
             </ul>
@@ -392,18 +400,26 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
       {/* ── Pricing ── */}
       <section id="pricing" className="px-4 py-20 sm:py-24 bg-gradient-to-b from-slate-50 to-white border-y border-slate-200/70">
         <div className="max-w-4xl mx-auto">
-          <SectionHead center eyebrow="Pricing" title="Free. No card needed." />
+          <SectionHead center eyebrow="Pricing" title="Pay only when you send a link." text={`${LINK_CREDIT_COPY.rule} No monthly plan.`} />
           <div className="relative mt-10 overflow-hidden rounded-[2rem] bg-white p-7 sm:p-10 shadow-[0_2px_4px_rgb(15_23_42/0.04),0_32px_64px_-28px_rgb(5_150_105/0.4)] ring-1 ring-emerald-600/20" data-testid="landing-pricing-free">
             <div className="absolute inset-x-0 top-0 h-1" style={{ background: GRADIENT }} aria-hidden />
             <div className="grid gap-8 sm:grid-cols-[0.85fr_1.15fr] sm:items-center">
               <div>
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/15"><Sparkles className="h-3.5 w-3.5" />Free</p>
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/15"><Sparkles className="h-3.5 w-3.5" />Start free</p>
                 <p className="mt-4 flex items-baseline gap-2">
-                  <span className="text-6xl font-extrabold tracking-tight text-slate-900">₹0</span>
-                  <span className="text-base font-medium text-slate-500">no card needed</span>
+                  <span className="text-6xl font-extrabold tracking-tight text-slate-900">{LINK_FREE_CREDITS}</span>
+                  <span className="text-base font-medium text-slate-500">free links, no card</span>
                 </p>
+                <div className="mt-5 grid grid-cols-2 gap-2.5" data-testid="landing-pricing-packs">
+                  {LINK_PACK_DEFAULTS.map((p) => (
+                    <div key={p.units} className="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200/80">
+                      <p className="text-xs font-semibold text-slate-500">Then {packLabel(p.units)}</p>
+                      <p className="text-xl font-extrabold tracking-tight text-slate-900">₹{p.priceRupees}</p>
+                    </div>
+                  ))}
+                </div>
                 <PrimaryCta onClick={() => onPrimary("pricing")} className="mt-6 w-full">Start free</PrimaryCta>
-                <p className="mt-3 text-xs text-slate-500">If we add paid plans later, we will tell you first.</p>
+                <p className="mt-3 text-xs text-slate-500">{LINK_CREDIT_COPY.noMonthly}</p>
               </div>
               <ul className="grid gap-3 text-[15px] sm:border-l sm:border-slate-100 sm:pl-8">
                 {PRICING_ITEMS.map((t) => (
@@ -446,7 +462,7 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
           <div className="pointer-events-none absolute inset-0 -z-10 opacity-60" style={{ backgroundImage: "linear-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.08) 1px, transparent 1px)", backgroundSize: "36px 36px", WebkitMaskImage: "radial-gradient(ellipse at center, #000 20%, transparent 70%)", maskImage: "radial-gradient(ellipse at center, #000 20%, transparent 70%)" }} aria-hidden />
           <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-white/20 blur-3xl" aria-hidden />
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-balance">Client said yes? Send the link.</h2>
-          <p className="mt-4 text-lg text-emerald-50/90">Ready in 2 minutes. Free.</p>
+          <p className="mt-4 text-lg text-emerald-50/90">Ready in 2 minutes. Your first {LINK_FREE_CREDITS} links are free.</p>
           <button type="button" onClick={() => onPrimary("final_banner")}
             className="group mt-8 inline-flex h-[52px] items-center gap-2 rounded-xl bg-white px-8 text-[15px] font-bold text-emerald-800 shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_12px_28px_-10px_rgb(2_44_34/0.6)] transition hover:-translate-y-px hover:shadow-[0_16px_36px_-10px_rgb(2_44_34/0.7)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/60">
             Start free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

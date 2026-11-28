@@ -1,39 +1,22 @@
-import type { Permission } from "@shared/permissions";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+
 import { dealTypeForService, isEngagementModel, validateEngagement } from "@shared/engagement";
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, brandInvoices as brandInvoicesTable, organizations as organizationsTable, newsletterSubscribers, invoiceDocumentCategories, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveStarter, hasActiveAgency, hasActiveDealBoost, hasProAccess, hasActiveTrial, getTrialDaysLeft, getDealCredits, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type PayuOrder, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
+import { insertFeedbackSchema, feedback, insertDealSchema, insertContractSchema, organizations as organizationsTable, invoiceLineItemSchema, brandInvoiceTypeOptions, hasActivePro, hasActiveStarter, hasActiveTrial, getTrialDaysLeft, amountMinorSchema, getCurrency, fromMinor, toMinor, resolveLocaleSettings, CURRENCIES, type User, type Contract, type LocaleSettings, type CurrencyCode, type InvoiceLineItem } from "@shared/schema";
 import { documentLocaleSettings, formatMoney, splitMinor } from "@shared/money";
 import { isCountryCode, normalizeTimeZone } from "@shared/region";
 import { parseAdvancePercent, normalizeClientPhone, dealEditable, dealLockedReason } from "@shared/deal-link";
 import { brandTermsForDeal, isAudience, normalizeAudience } from "@shared/audience";
 import { isoDateInZone, wouldRenumberIssuedInvoice, withoutInvoiceNumber } from "@shared/invoice-numbering";
 import { bankRoutingLabel, invoiceTaxProfile } from "@shared/invoice-tax";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "./db";
 import { setupAuth, isAuthenticated } from "./auth";
 import { requireOrgPermission, withOrg, getBillingUser, logOrgActivity , requireModuleRead, requireLinkedRead} from "./entitlements";
 import { maybeStartTrial } from "./trial";
 import { registerCopilotRoutes } from "./copilot/routes";
-import { registerAgentRoutes } from "./agent/routes";
-import { registerLeadRoutes } from "./leads/routes";
 import { registerDocumentStyleRoutes } from "./documents/routes";
-import { registerKnowledgeRoutes } from "./knowledge/routes";
-import { registerVoiceRoutes } from "./voice/routes";
-import { registerSalesRoutes } from "./sales/routes";
-import { registerOutboundRoutes } from "./outbound/routes";
-import { registerCreditRoutes } from "./billing/routes";
-import { registerAdminRoutes } from "./admin/routes";
-import { registerSocialRoutes } from "./social/routes";
-import { registerClientProfileRoutes } from "./profiles/routes";
-import { registerCampaignRoutes } from "./campaigns/routes";
-import { registerUnsubscribeRoutes } from "./sales/unsubscribe";
-import { registerChannelRoutes } from "./channels/routes";
-import { registerOutreachStudioRoutes } from "./outreach-studio/routes";
-import { registerAiLeagueRoutes } from "./ai-league/routes";
-import { disconnectMailboxesOf, registerGmail } from "./mail/register";
 import { reviseDraftQuote } from "./services/deals";
 import { notifyAgreementCreated } from "./services/agreements";
 import { afterInvoiceStatusChange, paidAtFor } from "./services/payments";
@@ -41,7 +24,8 @@ import { registerQuoteShareRoutes } from "./quoteShare";
 import { registerAgreementSignRoutes } from "./agreementSign";
 import { registerDealLinkRoutes } from "./dealLink";
 import { registerSampleLinkRoutes } from "./sampleLink";
-import { getSeatLimit, INVITABLE_ROLES, hasPermission as hasOrgPermission, orgRoleOptions, CUSTOM_ROLE, ASSIGNABLE_PERMISSIONS , canReadModule} from "@shared/permissions";
+import { registerLinkCreditRoutes } from "./billing/link-routes";
+import { getSeatLimit, INVITABLE_ROLES, CUSTOM_ROLE, ASSIGNABLE_PERMISSIONS , canReadModule} from "@shared/permissions";
 import { aiEnabled, reserve, refund, extractInvoice, extractDealDraft } from "./ai";
 import { analyzeDealProtections, flagPriority, protectionPasses } from "./copilot/riskcheck";
 import { amountAppearsIn } from "./copilot/proposals";
@@ -50,83 +34,18 @@ import { z } from "zod";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
-import { uploadFileToImageKit, isImageKitConfigured, deleteFromImageKit } from "./imagekitClient";
+import { uploadFileToImageKit, isImageKitConfigured } from "./imagekitClient";
 import { parseContractCreateBody, newAgreementLifecycleFields, canEditEstamp } from "@shared/agreement-lifecycle";
 import { sendInternalError, sendUploadError } from "./http-errors";
-import { UPLOAD_DIR, checkProofUpload, recordProofUpload, proofDownload, attachmentDownload, checkAttachmentUpload, recordAttachmentUpload, invoiceAgreementFor, uploadAccess, uploadTagFor, privateFileAccess, signedDeliveryUrl, localUploadsAllowed, STORAGE_UNAVAILABLE, profileImageUpdateAllowed, PROFILE_IMAGE_FIELDS, type DownloadResult } from "./services/agreement-files";
-import {
-  isRazorpayConfigured,
-  getRazorpayKeyId,
-  getAgencyMonthlyPrice,
-  getStarterMonthlyPrice,
-  getProMonthlyPrice,
-  getProYearlyPrice,
-  getDealBoostPrice,
-  getExtraSeatPrice,
-  PRO_MONTHLY_DAYS,
-  PRO_YEARLY_DAYS,
-  DEAL_BOOST_DAYS,
-  EXTRA_SEAT_DAYS,
-  createRazorpayOrder,
-  verifyPaymentSignature,
-  verifyWebhookSignature,
-  fetchRazorpayPayment,
-  captureRazorpayPayment,
-} from "./razorpayClient";
-import { resolveSku } from "./billing/purchase-rules";
-import { confirmCheckout, handleWebhookEvent, parseWebhook } from "./billing/razorpay-events";
-import { paymentEffects, paymentOrderStore, type GrantResult } from "./billing/payment-deps";
-import { createCreditPackOrder, describePack } from "./billing/credit-orders";
+import { UPLOAD_DIR, checkProofUpload, recordProofUpload, proofDownload, checkAttachmentUpload, invoiceAgreementFor, uploadAccess, uploadTagFor, privateFileAccess, signedDeliveryUrl, localUploadsAllowed, STORAGE_UNAVAILABLE, profileImageUpdateAllowed, PROFILE_IMAGE_FIELDS, type DownloadResult } from "./services/agreement-files";
 import { refreshDealDocumentsAfterEdit } from "./services/sharing";
 import { clientFacingName } from "@shared/issuer-name";
 import { refreshMoneyTerms } from "@shared/deal-templates";
 import { clientIp } from "./client-ip";
 import {
   sendEmail,
-  paymentReceiptEmail,
-  proPlanReceiptEmail,
   inviteEmail,
 } from "./emails";
-
-/** Payment receipt email, best-effort. `order.amount` is WHOLE RUPEES: payu_orders was deliberately left out of the
- *  minor-units migration (the Razorpay client converts it), so it goes in as amountRupees and the email converts once. */
-async function sendPurchaseReceipt(order: PayuOrder, paymentId: string, granted: GrantResult): Promise<void> {
-  const buyer = await storage.getUser(order.userId);
-  if (!buyer?.email) return;
-  const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-  const fmt = (d: Date | string | null | undefined) =>
-    d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
-  const firstName = buyer.firstName || undefined;
-  const { subject, html } = granted.kind === "pro"
-    ? proPlanReceiptEmail({ firstName, amountRupees: order.amount, paymentId, date, term: granted.term, expiresOn: fmt(granted.user?.planExpiresAt) })
-    : paymentReceiptEmail({
-        firstName,
-        // Without its own line a plan fell through to "0 Deal Credits" below.
-        product: granted.kind === "starter" || granted.kind === "agency"
-          ? `DealInSec ${granted.kind === "starter" ? "Starter" : "Agency"}, 1 month${granted.user?.planExpiresAt ? ` (until ${fmt(granted.user.planExpiresAt)})` : ""}`
-          : granted.kind === "boost"
-          ? "Deal Boost — unlimited deals & quotations for 1 month"
-          : granted.kind === "seats"
-          ? `${granted.qty} extra team seat${granted.qty > 1 ? "s" : ""} — 1 month`
-          : granted.kind === "credit_pack"
-          ? `${granted.units} ${granted.creditKind === "search" ? "Client Radar search" : "AI draft"} credit${granted.units > 1 ? "s" : ""}${granted.expiresAt ? ` — valid until ${fmt(granted.expiresAt)}` : " — they don't expire"}`
-          : `${order.credits} Deal Credit${order.credits > 1 ? "s" : ""}`,
-        amountRupees: order.amount,
-        paymentId,
-        date,
-      });
-  void sendEmail({ to: buyer.email, subject, html });
-}
-
-// PayU config — read lazily so .env files loaded at runtime are picked up
-function getPayuConfig() {
-  const key = process.env.PAYU_MERCHANT_KEY || "";
-  const salt = process.env.PAYU_SALT || "";
-  const raw = process.env.PAYU_URL || process.env.PAYU_BASE_URL || "https://test.payu.in";
-  const url = raw.endsWith("/_payment") ? raw : `${raw}/_payment`;
-  const price = parseInt(process.env.CREDIT_VALUE ?? "299");
-  return { key, salt, url, price };
-}
 
 // ── Money at the API boundary ─────────────────────────────────────────────
 // Every amount a request carries is already MINOR units under a `*Minor` key:
@@ -643,43 +562,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Before every route, so no GET can answer a stale tab without it.
   app.use("/api", legacyMoneyReadCompat);
   await setupAuth(app);
-  // The client-finding APIs (13 Nov 2026): reading any of them needs a finding permission, and a write needs the
-  // module's own. One guard here, so a custom role that lacks these never reaches the handlers; the services keep
-  // their own checks as well (server/services/leads.ts, the mail services). Owners and legacy roles pass as before.
-  const FINDING_WRITE: [string, Permission][] = [
-    ["/api/outbound", "radar.search"], ["/api/social", "radar.search"], ["/api/client-profiles", "radar.search"],
-    ["/api/leads", "leads.manage"], ["/api/ideal-client", "leads.manage"],
-    ["/api/sales", "outreach.send"], ["/api/channels", "outreach.send"], ["/api/campaigns", "outreach.send"], ["/api/outreach", "outreach.send"],
-    ["/api/ai-league", "ai.tasks"], ["/api/agent", "ai.tasks"],
-  ];
-  app.use(FINDING_WRITE.map(([p]) => p), isAuthenticated, requireModuleRead("finding"), (req: any, res, next) => {
-    if (req.method === "GET" || req.method === "HEAD") return next();
-    const perm = FINDING_WRITE.find(([p]) => req.baseUrl === p || req.baseUrl.startsWith(`${p}/`))?.[1];
-    return perm ? requireOrgPermission(perm)(req, res, next) : next();
-  });
   registerCopilotRoutes(app);
-  registerAgentRoutes(app);
-  registerLeadRoutes(app);
   registerDocumentStyleRoutes(app);
-  registerKnowledgeRoutes(app);
-  registerVoiceRoutes(app);
-  registerSalesRoutes(app);
-  registerOutboundRoutes(app);
-  registerCreditRoutes(app);
-  registerAdminRoutes(app);
-  registerSocialRoutes(app);
-  registerClientProfileRoutes(app);
-  registerCampaignRoutes(app);
-  registerUnsubscribeRoutes(app);
-  registerChannelRoutes(app);
-  registerOutreachStudioRoutes(app);
-  registerAiLeagueRoutes(app);
-  registerGmail(app);
   // The homepage's sample client link (/d/sample): exact paths, before the real token routes; stores nothing.
   registerSampleLinkRoutes(app);
   registerQuoteShareRoutes(app);
   registerAgreementSignRoutes(app);
   registerDealLinkRoutes(app);
+  registerLinkCreditRoutes(app);
 
   // Org-scoped access check: a resource is visible to every active member of
   // its organization. Rows created before the org migration (or by an old
@@ -723,23 +613,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
-
-  app.get("/api/users/:id/public", isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.params.id);
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
-      }
-      res.json({
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-      });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch user" });
     }
   });
 
@@ -1291,74 +1164,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Brand-specific routes
-  app.get("/api/brand/deals", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const user = await storage.getUser(userId);
-      if (!user || user.role !== "brand") {
-        return res.status(403).json({ error: "Brand access required" });
-      }
-      const deals = await storage.getDealsForBrand(userId);
-      // Each deal belongs to ANOTHER workspace, so it must be shown in that
-      // workspace's currency — never the viewing brand's (a ₹65,000 deal
-      // rendered through a JPY viewer's formatter reads ¥6,500,000). Deals
-      // carry no currency column, so resolve it from the owner, once per owner.
-      const ownerCurrency = new Map<string, string>();
-      const withCurrency = [];
-      for (const d of deals as any[]) {
-        const key = d.organizationId ? `org:${d.organizationId}` : `user:${d.userId}`;
-        if (!ownerCurrency.has(key)) {
-          const owner: any = d.organizationId
-            ? await storage.getOrganization(d.organizationId)
-            : await storage.getUser(d.userId);
-          ownerCurrency.set(key, owner?.currency ?? "INR");
-        }
-        withCurrency.push({ ...d, currency: ownerCurrency.get(key) });
-      }
-      res.json(withCurrency);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch brand deals" });
-    }
-  });
-
-  app.get("/api/brand/contracts", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const user = await storage.getUser(userId);
-      if (!user || user.role !== "brand") {
-        return res.status(403).json({ error: "Brand access required" });
-      }
-      const contracts = await storage.getContractsForBrand(userId);
-      res.json(contracts);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch brand contracts" });
-    }
-  });
-
-  // Brand can see invoices sent to them
-  app.get("/api/brand/received-invoices", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const user = await storage.getUser(userId);
-      if (!user || user.role !== "brand") {
-        return res.status(403).json({ error: "Brand access required" });
-      }
-      const brandDeals = await storage.getDealsForBrand(userId);
-      const dealIds = brandDeals.map(d => d.id);
-      if (dealIds.length === 0) return res.json([]);
-      const allBrandInvoices = await Promise.all(
-        brandDeals.map(async (deal) => {
-          const invoiceList = await db.select().from(brandInvoicesTable).where(eq(brandInvoicesTable.dealId, deal.id));
-          return invoiceList;
-        })
-      );
-      res.json(allBrandInvoices.flat());
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch received invoices" });
-    }
-  });
-
   app.get("/api/brands", isAuthenticated, async (req: any, res) => {
     try {
       // Only brands already on this workspace's deals: the old platform-wide list handed every brand
@@ -1647,20 +1452,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ── Invoice tax documents (GST invoice / TDS certificate / receipts) ──────
-  // Centralises the paperwork creators need for tax filing, attached per invoice.
-  app.get("/api/brand-invoices/:id/attachments", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
-    try {
-      const invoice = await storage.getBrandInvoice(parseInt(req.params.id));
-      if (!invoice) return res.status(404).json({ error: "Invoice not found" });
-      if (!inOrg(invoice, req.user)) return res.status(403).json({ error: "Access denied" });
-      const attachments = await storage.getInvoiceAttachments(invoice.id);
-      res.json(attachments);
-    } catch (error) {
-      sendInternalError(res, "attachments", error, "fetch_failed", "Failed to fetch documents");
-    }
-  });
-
   // Invoice documents: the invoice is checked BEFORE multer writes the file;
   // content check, transfer and cleanup follow (server/services/agreement-files.ts).
   const attachmentUploadPrecheck = async (req: any, res: any, next: any) => {
@@ -1672,45 +1463,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       sendInternalError(res, "attachments", error, "upload_failed", "Failed to upload document");
     }
   };
-  app.post("/api/brand-invoices/:id/attachments", isAuthenticated, requireOrgPermission("invoices.create"), attachmentUploadPrecheck, requireDurableUploads, uploadSingle("file"), async (req: any, res) => {
-    try {
-      const r = await recordAttachmentUpload(req.user, parseInt(req.params.id, 10), req.file, req.body?.category);
-      if (!r.ok) return res.status(r.status).json({ code: r.code, error: r.error });
-      const attachment = r.attachment;
-      res.status(201).json(attachment);
-    } catch (error: any) {
-      // The driver's message (table names, SQL) stays in the server log. A
-      // missing table is still told apart, as a code, so support can act on it.
-      const missingTable = /relation .*invoice_attachments.* does not exist|no such table/i.test(String(error?.message || ""));
-      sendInternalError(res, "attachments", error,
-        missingTable ? "storage_not_ready" : "upload_failed",
-        missingTable ? "Document storage isn't available yet. Please contact support." : "Failed to upload document");
-    }
-  });
-
-  // Download a document — redirect to CDN URL or stream a legacy local file.
-  app.get("/api/attachments/:id/download", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
-    try {
-      // Same rule as the proof download: only this app's own upload shapes are served.
-      sendStoredFile(res, await attachmentDownload(req.user, parseInt(req.params.id, 10)));
-    } catch (error) {
-      sendInternalError(res, "attachments", error, "download_failed", "Failed to download document");
-    }
-  });
-
-  app.delete("/api/attachments/:id", isAuthenticated, requireOrgPermission("invoices.delete"), async (req: any, res) => {
-    try {
-      const attachment = await storage.getInvoiceAttachment(parseInt(req.params.id));
-      if (!attachment) return res.status(404).json({ error: "Document not found" });
-      const parentInvoice = await storage.getBrandInvoice(attachment.brandInvoiceId);
-      if (!inOrg(parentInvoice, req.user)) return res.status(403).json({ error: "Access denied" });
-      if (attachment.fileId) await deleteFromImageKit(attachment.fileId);
-      await storage.deleteInvoiceAttachment(attachment.id);
-      res.status(204).end();
-    } catch (error) {
-      sendInternalError(res, "attachments", error, "delete_failed", "Failed to delete document");
-    }
-  });
 
   // Get all brand invoices for a specific deal
   app.get("/api/deals/:id/brand-invoices", isAuthenticated, requireModuleRead("invoices"), async (req: any, res) => {
@@ -2170,7 +1922,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
       }
-      if (orgId) await disconnectMailboxesOf(req.user, orgId, uid, "account_deleted");
       await storage.anonymizeUser(uid);
       req.logout?.(() => {});
       req.session?.destroy?.(() => {});
@@ -2438,8 +2189,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (member.id === req.user.id) return res.status(403).json({ error: "You can't remove yourself" });
       await storage.updateUser(member.id, { memberStatus: "removed" } as any);
       logOrgActivity(req.user, "removed", "member", member.id, `${member.email}`);
-      // Their connected mailbox goes with them: credentials deleted, grant revoked. An admin never inherits it.
-      await disconnectMailboxesOf(req.user, req.org.id, member.id, "member_removed");
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to remove member" });
@@ -2664,376 +2413,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Invitation accept error:", error);
       res.status(500).json({ error: "Failed to accept invitation" });
-    }
-  });
-
-  app.get("/api/credits/balance", isAuthenticated, async (req: any, res) => {
-    try {
-      // The org's credit pool lives on its owner's row. Lazy-reset first so a
-      // stale month never shows 0.
-      const billing = await getBillingUser(req.user);
-      const refreshed = await storage.ensureMonthlyCredits(billing.id);
-      const user = refreshed ?? (await storage.getUser(billing.id));
-      const credits = getDealCredits(user);
-      const transactions = await storage.getCreditTransactions(billing.id);
-      res.json({
-        monthly: credits.monthly,
-        purchased: credits.purchased,
-        total: credits.total,
-        resetsAt: user?.monthlyCreditsResetAt ?? null,
-        // Always true since deals became free: the balance above is kept for
-        // existing rows and older clients, and is not consulted any more.
-        unlimited: true,
-        transactions: transactions.slice(0, 10),
-      });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch credit balance" });
-    }
-  });
-
-  // NOTE: the legacy PayU purchase initiator (POST /api/payments/create) was
-  // removed with the subscription-first model — Razorpay is the only rail.
-  // The PayU success/failure callbacks below stay dormant to safely absorb any
-  // in-flight redirect from before the deploy.
-
-  app.post("/api/payments/success", async (req, res) => {
-    try {
-      const { txnid, mihpayid, status, hash: receivedHash, amount } = req.body;
-
-      if (!txnid) {
-        return res.redirect("/pricing?error=invalid_transaction");
-      }
-
-      // This unauthenticated legacy callback must only ever touch orders the
-      // PayU flow itself created (INFLU_ prefix, credit purchases). Razorpay
-      // orders (order_..., including Pro plans) share the same table and are
-      // completed exclusively by the signature-verified Razorpay paths.
-      if (typeof txnid !== "string" || !txnid.startsWith("INFLU_")) {
-        return res.redirect("/pricing?error=invalid_transaction");
-      }
-
-      const order = await storage.getPayuOrder(txnid);
-      if (!order) {
-        return res.redirect("/pricing?error=order_not_found");
-      }
-
-      if (order.purpose !== "credits") {
-        return res.redirect("/pricing?error=invalid_transaction");
-      }
-
-      if (order.status === "completed") {
-        return res.redirect("/pricing?success=true&already_processed=true");
-      }
-
-      if (order.status !== "pending") {
-        return res.redirect("/pricing?error=invalid_order_status");
-      }
-
-      const parsedAmount = parseFloat(amount);
-      if (parsedAmount !== order.amount) {
-        console.error(`Amount mismatch: expected ${order.amount}, got ${parsedAmount}`);
-        await storage.updatePayuOrder(txnid, { status: "failed" });
-        return res.redirect("/pricing?error=amount_mismatch");
-      }
-
-      // Hash verification is mandatory — fail closed. An absent hash or an
-      // unconfigured salt must never grant credits.
-      const payu = getPayuConfig();
-      if (!payu.salt || !receivedHash) {
-        console.error("PayU callback rejected: missing salt or hash");
-        return res.redirect("/pricing?error=verification_failed");
-      }
-      const reverseHashString = `${payu.salt}|${status}|||||||||||${req.body.email || ""}|${req.body.firstname || ""}|${req.body.productinfo || ""}|${amount}|${txnid}|${payu.key}`;
-      const calculatedHash = crypto.createHash("sha512").update(reverseHashString).digest("hex");
-      if (calculatedHash !== receivedHash) {
-        console.error("Hash verification failed");
-        await storage.updatePayuOrder(txnid, { status: "failed" });
-        return res.redirect("/pricing?error=verification_failed");
-      }
-
-      if (status === "success") {
-        // Atomic claim — grants exactly once even under concurrent callbacks.
-        const claimed = await storage.completePayuOrderOnce(txnid, {
-          payuTxnId: mihpayid,
-          payuHash: receivedHash,
-          completedAt: new Date(),
-        });
-
-        if (claimed) {
-          await storage.addPurchasedCredits(order.userId, order.credits, "purchase", order.amount);
-        }
-
-        res.redirect("/pricing?success=true");
-      } else {
-        await storage.updatePayuOrder(txnid, { status: "failed" });
-        res.redirect("/pricing?error=payment_failed");
-      }
-    } catch (error) {
-      console.error("Payment success callback error:", error);
-      res.redirect("/pricing?error=processing_error");
-    }
-  });
-
-  app.post("/api/payments/failure", async (req, res) => {
-    try {
-      const { txnid } = req.body;
-      // Same scoping as the success callback: only legacy PayU orders, and
-      // never flip an already-completed order to failed.
-      if (typeof txnid === "string" && txnid.startsWith("INFLU_")) {
-        const order = await storage.getPayuOrder(txnid);
-        if (order && order.status === "pending") {
-          await storage.updatePayuOrder(txnid, { status: "failed" });
-        }
-      }
-      res.redirect("/pricing?error=payment_failed");
-    } catch (error) {
-      console.error("Payment failure callback error:", error);
-      res.redirect("/pricing?error=processing_error");
-    }
-  });
-
-  // ─────────────────────────────────────────────────────────────────────
-  // RAZORPAY — primary payment gateway (UPI QR / cards / netbanking)
-  // ─────────────────────────────────────────────────────────────────────
-
-  // Public config — lets the frontend render the live prices (env-driven) so
-  // testing at ₹1 shows ₹1 everywhere.
-  app.get("/api/payments/config", (_req, res) => {
-    res.json({
-      proMonthlyPrice: getProMonthlyPrice(),
-      proYearlyPrice: getProYearlyPrice(),
-      dealBoostPrice: getDealBoostPrice(),
-      extraSeatPrice: getExtraSeatPrice(),
-      // Legacy alias for stale pre-deploy tabs: the old client renders Pro's
-      // price from this key (its {plan:"pro"} order maps to pro_yearly), so
-      // keeping it prevents an old tab showing one price and being charged
-      // another.
-      proPlanPrice: getProYearlyPrice(),
-      agencyMonthlyPrice: getAgencyMonthlyPrice(),
-      starterMonthlyPrice: getStarterMonthlyPrice(),
-      // What can be bought today: Starter, Pro and Agency monthly, and extra seats for Pro and Agency.
-      plans: ["starter_monthly", "pro_monthly", "agency_monthly", "extra_seat"],
-      razorpayEnabled: isRazorpayConfigured(),
-    });
-  });
-
-  // Step 1: create an order. Frontend opens Razorpay Checkout with the
-  // returned orderId + key. Reuses the payu_orders table for persistence.
-  //
-  // What can be bought (one-time payments; terms don't auto-renew), decided by
-  // resolveSku (server/billing/purchase-rules.ts):
-  //   { plan: "starter_monthly" } — DealInSec Starter for 1 month (₹299 by default)
-  //   { plan: "pro_monthly" } — DealInSec Pro for 1 month (₹999 by default)
-  //   { plan: "extra_seat", qty } — extra team seats for 1 month, Pro only
-  // Pro Annual, Deal Boost and the legacy bodies for them are refused (410), never
-  // swapped for another price. Live prices are env-driven (see razorpayClient.ts).
-  app.post("/api/payments/razorpay/order", isAuthenticated, requireOrgPermission("billing.manage"), async (req: any, res) => {
-    try {
-      // Every plan and top-up pack buys client-finder allowances (searches, researched leads, AI drafts), which are
-      // switched off (shared/flags.ts CLIENT_FINDER_HIDDEN). No new order, so nobody pays for something that no longer
-      // runs. Verify and the webhook stay open, so an order started before this still completes.
-      if (CLIENT_FINDER_HIDDEN) {
-        return res.status(410).json({ code: "PLANS_SWITCHED_OFF", error: "DealInSec is free right now. There are no plans or top-ups to buy." });
-      }
-      const userId = req.user.id;
-      const user = await storage.getUser(userId);
-      if (!user) return res.status(404).json({ error: "User not found" });
-
-      if (!isRazorpayConfigured()) {
-        console.error("Razorpay credentials not set (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET)");
-        return res.status(503).json({
-          error: "Payment gateway not configured",
-          message: "Payments aren't switched on for this server yet.",
-        });
-      }
-
-      // International checkout is not open yet (pending Razorpay International
-      // approval). The pricing page already hides the buy buttons outside
-      // India, but that is a UI rule: an account calling this route directly
-      // would otherwise be charged in RUPEES for a plan priced for its own
-      // currency. Both the workspace and the buyer must be in India.
-      const region = await documentLocaleFor(user);
-      // COUNTRY only — deliberately not currency. The region picker supports an
-      // Indian freelancer who invoices overseas clients in USD; their plan is
-      // still charged in ₹, and requiring INR here locked them out of checkout
-      // while the pricing page still showed them the buy buttons.
-      if (region.country !== "IN" || ((user as any).country ?? "IN") !== "IN") {
-        return res.status(403).json({
-          code: "CHECKOUT_UNAVAILABLE_IN_REGION",
-          error: "International checkout isn't open yet — plans can currently only be bought by accounts in India.",
-        });
-      }
-
-      const decided = resolveSku(req.body, hasProAccess(user), hasActiveAgency(user));
-      if (!decided.ok) return res.status(decided.status).json({ code: decided.code, error: decided.error });
-      const sku = decided.sku;
-
-      // A search / AI-draft credit pack: priced from the credit_packs row at this moment, terms frozen onto the order
-      // (server/billing/credit-orders.ts). The same verify route and webhook then grant it once Razorpay confirms payment.
-      if (sku === "credit_pack") {
-        const made = await createCreditPackOrder(user, req.body?.packId, (a) => createRazorpayOrder(a) as any);
-        if (!made.ok) return res.status(made.status).json({ code: made.code, error: made.error });
-        return res.json({
-          keyId: getRazorpayKeyId(),
-          orderId: made.order.id,
-          amount: made.order.amount,
-          currency: made.order.currency,
-          plan: sku,
-          name: "DealInSec",
-          description: `${describePack(made.pack)} — one-time, no renewal`,
-          prefill: {
-            name: [user.firstName, user.lastName].filter(Boolean).join(" ") || undefined,
-            email: user.email || undefined,
-            contact: user.phone || undefined,
-          },
-        });
-      }
-
-      // Seat purchases carry a quantity (1–20); stored in the order's credits
-      // column so the grant/refund paths know how many seats to apply.
-      const seatQty = sku === "extra_seat"
-        ? Math.min(20, Math.max(1, parseInt(req.body.qty, 10) || 1))
-        : 0;
-
-      const PRICES: Record<typeof sku, number> = {
-        starter_monthly: getStarterMonthlyPrice(),
-        pro_monthly: getProMonthlyPrice(),
-        agency_monthly: getAgencyMonthlyPrice(),
-        extra_seat: getExtraSeatPrice() * seatQty,
-      };
-      const DESCRIPTIONS: Record<typeof sku, string> = {
-        starter_monthly: "DealInSec Starter — 1 month",
-        pro_monthly: "DealInSec Pro — 1 month",
-        agency_monthly: "DealInSec Agency — 1 month",
-        extra_seat: `${seatQty} extra team seat${seatQty > 1 ? "s" : ""} — 1 month`,
-      };
-      const amountInRupees = PRICES[sku];
-      const receipt = `DIS_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-      // A double click, or a second try moments later, continues the order already open for exactly this purchase
-      // (as packs do), so the same plan can't be paid for twice by accident.
-      const open = await storage.recentPendingOrder({ userId, purpose: sku, amount: amountInRupees, credits: seatQty, since: new Date(Date.now() - 5 * 60_000) });
-      const order = open ? { id: open.orderId, amount: amountInRupees * 100, currency: "INR" } : await createRazorpayOrder({
-        amountInRupees,
-        receipt,
-        notes: { userId, plan: sku },
-      });
-
-      // Persist as pending — orderId column holds the Razorpay order id
-      if (!open) await storage.createPayuOrder({
-        userId,
-        orderId: order.id,
-        amount: amountInRupees,
-        credits: seatQty,
-        purpose: sku,
-        status: "pending",
-      });
-
-      res.json({
-        keyId: getRazorpayKeyId(),
-        orderId: order.id,
-        amount: order.amount,        // paise
-        currency: order.currency,
-        plan: sku,
-        name: "DealInSec",
-        description: DESCRIPTIONS[sku],
-        prefill: {
-          name: [user.firstName, user.lastName].filter(Boolean).join(" ") || undefined,
-          email: user.email || undefined,
-          contact: user.phone || undefined,
-        },
-      });
-    } catch (error: any) {
-      // Surface the real Razorpay reason — most failures here are credential
-      // or amount issues (wrong key/secret, test-vs-live mismatch, etc.)
-      const rzpDesc =
-        error?.error?.description ||
-        error?.description ||
-        error?.message ||
-        "Unknown error";
-      // The provider's own description goes to the log only: it can name keys, modes and amounts.
-      console.error("Razorpay order creation error:", rzpDesc, JSON.stringify(error?.error || error, null, 2));
-      res.status(500).json({
-        error: "Failed to create payment order",
-        reason: "The payment provider refused the order. Try again in a moment, or email support@dealinsec.com.",
-      });
-    }
-  });
-
-  // Step 2: verify payment after Checkout success (called from the browser).
-  // The fast path; the webhook grants the same payment if this can't (both go
-  // through server/billing/razorpay-events.ts, which claims an order once).
-  app.post("/api/payments/razorpay/verify", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-        return res.status(400).json({ error: "Missing payment verification fields" });
-      }
-      const outcome = await confirmCheckout(
-        { userId, orderId: String(razorpay_order_id), paymentId: String(razorpay_payment_id), signature: String(razorpay_signature) },
-        { store: paymentOrderStore, fx: paymentEffects, verifySignature: verifyPaymentSignature, fetchPayment: fetchRazorpayPayment, capturePayment: captureRazorpayPayment },
-      );
-      const pending = { success: false, pending: true, message: "Your payment is being confirmed. What you bought is applied automatically within a few minutes." };
-      switch (outcome.kind) {
-        case "not_found": return res.status(404).json({ error: "Order not found" });
-        case "forbidden": return res.status(403).json({ error: "Order does not belong to you" });
-        case "already_processed": return res.json({ success: true, alreadyProcessed: true });
-        case "refunded": return res.status(409).json({ error: "This payment was refunded" });
-        case "bad_signature": return res.status(400).json({ error: "Signature verification failed" });
-        case "pending": return res.status(202).json(pending);
-        case "needs_review": return res.status(409).json({
-          code: "PAYMENT_NEEDS_REVIEW",
-          error: `We couldn't apply this payment automatically (${outcome.reason.replace(/_/g, " ")}). Nothing more will be charged; email support@dealinsec.com and we'll sort it out or refund it.`,
-        });
-        case "granted":
-          sendPurchaseReceipt(outcome.order, String(razorpay_payment_id), outcome.result).catch((e) => console.error("receipt email failed:", e));
-          return res.json({ success: true });
-      }
-    } catch (error) {
-      console.error("Razorpay verify error:", (error as Error)?.message ?? error);
-      res.status(500).json({ error: "Failed to verify payment" });
-    }
-  });
-
-  // Step 3 (backup): webhook for server-to-server confirmation and refunds.
-  // The global express.json({ verify }) stashed the exact bytes on
-  // req.rawBody — the HMAC is over those, and a request without them is refused.
-  // Subscribe to: payment.captured (or order.paid), payment.failed,
-  // refund.processed and payment.refunded.
-  app.post("/api/payments/razorpay/webhook", async (req: any, res) => {
-    const parsed = parseWebhook(req.rawBody, req.headers["x-razorpay-signature"], verifyWebhookSignature);
-    if (!parsed.ok) return res.status(parsed.status).json({ error: parsed.error });
-    try {
-      const outcome = await handleWebhookEvent(parsed.event, paymentOrderStore, paymentEffects);
-      if (outcome.kind !== "ignored") console.log("Razorpay webhook:", parsed.event.event, outcome.kind);
-      if (outcome.kind === "granted") sendPurchaseReceipt(outcome.order, outcome.paymentId, outcome.result).catch((e) => console.error("receipt email failed:", e));
-      res.json({ received: true });
-    } catch (error) {
-      // 500 so Razorpay retries (a grant that couldn't deliver was reopened).
-      console.error("Razorpay webhook error:", parsed.event.event, (error as Error)?.message ?? error);
-      res.status(500).json({ error: "Webhook processing failed" });
-    }
-  });
-
-  // Newsletter / waitlist capture (public — from landing footer)
-  app.post("/api/newsletter", async (req, res) => {
-    try {
-      const email = String(req.body.email || "").trim().toLowerCase();
-      const source = String(req.body.source || "footer").slice(0, 40);
-      // basic email shape check
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return res.status(400).json({ error: "Please enter a valid email" });
-      }
-      // Idempotent — ignore duplicates gracefully
-      await db
-        .insert(newsletterSubscribers)
-        .values({ email, source })
-        .onConflictDoNothing();
-      res.status(201).json({ success: true });
-    } catch (error) {
-      console.error("Newsletter signup error:", error);
-      res.status(500).json({ error: "Could not subscribe. Please try again." });
     }
   });
 

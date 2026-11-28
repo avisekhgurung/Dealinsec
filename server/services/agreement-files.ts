@@ -12,10 +12,10 @@
 import fs from "fs";
 import path from "path";
 import { canReadModule, memberCan } from "@shared/permissions";
-import { hasProAccess, invoiceDocumentCategories, type BrandInvoice, type Contract, type InvoiceAttachment, type User } from "@shared/schema";
+import { invoiceDocumentCategories, type BrandInvoice, type Contract, type InvoiceAttachment, type User } from "@shared/schema";
 import { invoiceEligibility, isSignedOnline } from "@shared/agreement-lifecycle";
 import { storage } from "../storage";
-import { getBillingUser, logOrgActivity } from "../entitlements";
+import { logOrgActivity } from "../entitlements";
 import { isImageKitConfigured, uploadFileToImageKit, deleteFromImageKit, signedImageKitUrl } from "../imagekitClient";
 import {
   PRIVATE_FILE_NAME, UPLOAD_FILE_NAME, classifyStoredFile, contentMatchesExtension, privateNameTag, profileImageRefAllowed, safeDownloadName,

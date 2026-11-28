@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-vi.mock("@shared/flags", async (orig) => ({ ...(await orig() as object), CLIENT_FINDER_HIDDEN: true }));
 import { withDealLinkHome, dealLinkSeoBody } from "./deal-link-seo";
 import { llmsTxt } from "./llms";
 import { DEAL_LINK_DESCRIPTION, DEAL_LINK_FAQ, DEAL_LINK_H1, DEAL_LINK_TITLE } from "@shared/deal-link-copy";

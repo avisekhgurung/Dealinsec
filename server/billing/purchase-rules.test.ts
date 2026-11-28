@@ -1,36 +1,6 @@
 import crypto from "crypto";
 import { afterEach, describe, expect, it } from "vitest";
-import { ORDER_MAX_AGE_MS, paidAtOf, paymentDecision, refundIsFull, resolveSku } from "./purchase-rules";
-
-describe("what can be bought: Starter, Pro and Agency monthly, seats only for Pro", () => {
-  it("Starter and Pro are on sale to a free workspace, and Starter can be extended or moved up", () => {
-    expect(resolveSku({ plan: "starter_monthly" }, false)).toEqual({ ok: true, sku: "starter_monthly" });
-    expect(resolveSku({ plan: "pro_monthly" }, false)).toEqual({ ok: true, sku: "pro_monthly" });
-  });
-  it("an active Agency workspace can't buy Pro: it would relabel paid Agency days, and a refund wouldn't put them back", () => {
-    expect(resolveSku({ plan: "pro_monthly" }, true, true)).toMatchObject({ ok: false, status: 409, code: "PLAN_CONFLICT" });
-    // Renewing Agency, buying seats and buying credit packs all stay open to it.
-    expect(resolveSku({ plan: "agency_monthly" }, true, true)).toEqual({ ok: true, sku: "agency_monthly" });
-    expect(resolveSku({ plan: "extra_seat" }, true, true)).toEqual({ ok: true, sku: "extra_seat" });
-    expect(resolveSku({ plan: "credit_pack" }, true, true)).toEqual({ ok: true, sku: "credit_pack" });
-  });
-  it("a workspace on Pro or Agency can't buy Starter on top", () => {
-    expect(resolveSku({ plan: "starter_monthly" }, true)).toMatchObject({ ok: false, status: 409, code: "PLAN_CONFLICT" });
-    expect(resolveSku({ plan: "starter_monthly" }, true, true)).toMatchObject({ ok: false, status: 409, code: "PLAN_CONFLICT" });
-  });
-  it("retired plans and the legacy bodies for them are refused, never swapped for another price", () => {
-    for (const body of [{ plan: "pro_yearly" }, { plan: "pro" }, { plan: "deal_boost" }, { credits: 5 }]) {
-      expect(resolveSku(body, true)).toMatchObject({ ok: false, status: 410, code: "PLAN_RETIRED" });
-    }
-  });
-  it("extra seats are a Pro add-on (a free workspace can't buy seats)", () => {
-    expect(resolveSku({ plan: "extra_seat" }, true)).toEqual({ ok: true, sku: "extra_seat" });
-    expect(resolveSku({ plan: "extra_seat" }, false)).toMatchObject({ ok: false, status: 403, code: "UPGRADE_REQUIRED" });
-  });
-  it("anything else is unknown, and there is no separate Client Radar or CRM plan", () => {
-    for (const plan of ["ai_outbound", "crm", "pro_499", undefined]) expect(resolveSku({ plan }, true)).toMatchObject({ ok: false });
-  });
-});
+import { ORDER_MAX_AGE_MS, paidAtOf, paymentDecision, refundIsFull } from "./purchase-rules";
 
 describe("a payment grants only when Razorpay's record matches the fresh order", () => {
   const created = new Date("2026-10-17T10:00:00Z");
@@ -96,15 +66,5 @@ describe("Razorpay signatures (checkout and webhook)", () => {
     expect(verifyWebhookSignature(body + " ", hmac("wh-secret", body))).toBe(false);
     process.env.RAZORPAY_WEBHOOK_SECRET = "";
     expect(verifyWebhookSignature(body, hmac("wh-secret", body))).toBe(false);
-  });
-
-  it("a malformed price in the environment falls back to the default instead of breaking checkout", async () => {
-    const { getProMonthlyPrice } = await import("../razorpayClient");
-    const before = process.env.PRO_MONTHLY_PRICE;
-    process.env.PRO_MONTHLY_PRICE = "₹499";
-    expect(getProMonthlyPrice()).toBe(999);
-    process.env.PRO_MONTHLY_PRICE = "1";
-    expect(getProMonthlyPrice()).toBe(1); // test-mode runs at ₹1 still work
-    if (before === undefined) delete process.env.PRO_MONTHLY_PRICE; else process.env.PRO_MONTHLY_PRICE = before;
   });
 });

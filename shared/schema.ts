@@ -5,7 +5,7 @@ import { z } from "zod";
 import { dealTypeOptions as TAXONOMY_DEAL_TYPES } from "./dealTypeTaxonomy";
 import { AUDIENCES, brandTermsSchema, type BrandTerms } from "./audience";
 import type { EngagementTerms } from "./engagement";
-import { platformOptions, contentTypeOptions, frequencyOptions, deliverableSchema, dealStatusOptions, contractStatusOptions, invoiceStatusOptions, userRoleOptions, CURRENCIES, currencyOptions, DEFAULT_LOCALE_SETTINGS, getCurrency, getLocaleSettings, resolveLocaleSettings, minorUnitFactor, MAX_AMOUNT_MINOR, toMinor, fromMinor, amountMinorSchema, feedbackCategories, planOptions, planTermOptions, hasActivePro, hasActiveAgency, hasActiveStarter, hasActiveDealBoost, TRIAL_DAYS, hasActiveTrial, hasProAccess, getTrialDaysLeft, getSubscriptionType, hasLapsedTrial, getSubscriptionStatus, getDealCredits, deliverableModeOptions, STANDARD_TERMS, termsForPhase, invoiceDocumentCategories, RECORD_PREFIX, recordNo, type Deliverable, type CurrencyMeta, type CurrencyCode, type LocaleSettings, type LocaleFields, type SubscriptionType, type SubscriptionStatus, type StandardTermId, type TermPhase, type InvoiceDocumentCategory } from "./schema-values";
+import { DEFAULT_LOCALE_SETTINGS, amountMinorSchema, feedbackCategories, type Deliverable } from "./schema-values";
 export * from "./schema-values";
 
 export const dealTypeOptions = TAXONOMY_DEAL_TYPES;
@@ -1824,14 +1824,14 @@ export type CampaignMemberRow = typeof campaignMembers.$inferSelect;
 // plan's window. These tables are created by script/migrate-credits.ts, run on production BEFORE the code deploys.
 
 /** What a credit pays for. */
-export const CREDIT_KINDS = ["search", "draft"] as const;
+export const CREDIT_KINDS = ["search", "draft", "link"] as const;
 export type CreditKind = (typeof CREDIT_KINDS)[number];
 export const isCreditKind = (v: unknown): v is CreditKind => typeof v === "string" && (CREDIT_KINDS as readonly string[]).includes(v);
 
 /** A pack on sale: quantity and price are rows, not code, so the founder can change them without a deploy. */
 export const creditPacks = pgTable("credit_packs", {
   id: serial("id").primaryKey(),
-  kind: varchar("kind", { length: 8 }).notNull(), // search | draft
+  kind: varchar("kind", { length: 8 }).notNull(), // search | draft | link (shared/link-credits.ts)
   units: integer("units").notNull(),
   priceRupees: integer("price_rupees").notNull(),
   active: boolean("active").notNull().default(true),
@@ -1842,7 +1842,7 @@ export const creditPacks = pgTable("credit_packs", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => ({
-  kindCk: check("credit_packs_kind_ck", sql`kind IN ('search', 'draft')`),
+  kindCk: check("credit_packs_kind_ck", sql`kind IN ('search', 'draft', 'link')`),
   unitsCk: check("credit_packs_units_ck", sql`units >= 1`),
   priceCk: check("credit_packs_price_ck", sql`price_rupees >= 1`),
 }));
@@ -1876,13 +1876,13 @@ export const creditLots = pgTable("credit_lots", {
   kind: varchar("kind", { length: 8 }).notNull(),
   units: integer("units").notNull(),
   remaining: integer("remaining").notNull(),
-  source: varchar("source", { length: 12 }).notNull(), // purchase | admin_grant
+  source: varchar("source", { length: 12 }).notNull(), // purchase | admin_grant | free (the sign-up link credits)
   orderId: varchar("order_id"), // the payu_orders order this lot delivers (unique: a replayed grant finds it instead of doubling)
   packId: integer("pack_id"),
   expiresAt: timestamp("expires_at"), // null = never
   createdAt: timestamp("created_at").notNull(),
 }, (t) => ({
-  kindCk: check("credit_lots_kind_ck", sql`kind IN ('search', 'draft')`),
+  kindCk: check("credit_lots_kind_ck", sql`kind IN ('search', 'draft', 'link')`),
   remainingCk: check("credit_lots_remaining_ck", sql`remaining >= 0 AND remaining <= units`),
   orderUq: uniqueIndex("credit_lots_order_uq").on(t.orderId).where(sql`order_id IS NOT NULL`),
   openIdx: index("credit_lots_open_idx").on(t.organizationId, t.kind).where(sql`remaining > 0`),

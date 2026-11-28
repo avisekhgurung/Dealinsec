@@ -1,11 +1,10 @@
 import { useState, useRef, useEffect, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Upload, ArrowLeft, Edit, LogOut, CreditCard, Copy, Share2, User, Mail, Phone, FileText, Building, MapPin, PenTool, Sparkles, Landmark, Hash, Camera, Crown, Check, Stamp, Settings as SettingsIcon } from "lucide-react";
+import { Loader2, Upload, ArrowLeft, Edit, LogOut, User, Mail, Phone, FileText, Building, MapPin, PenTool, Sparkles, Landmark, Hash, Camera, Crown, Check, Stamp, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseApiError } from "@/lib/api-error";
@@ -13,12 +12,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useMoney } from "@/hooks/use-locale";
 import { useLocation, Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
-import { hasActiveTrial, getTrialDaysLeft } from "@shared/schema-values";
+import { hasActiveTrial } from "@shared/schema-values";
 import { bankRoutingLabel, taxIdLabel } from "@shared/invoice-tax";
-import { CLIENT_FINDER_HIDDEN, DEAL_SUITE_HIDDEN } from "@shared/flags";
 import { cn } from "@/lib/utils";
 import { settingsPlan } from "@/lib/settings-plan";
-import { OUTBOUND_ALLOWANCE_DEFAULTS, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 
 // ─── Country-specific field labels ───────────────────────────────────────────
 // India keeps PAN, GSTIN and IFSC exactly as before. Elsewhere a PAN has no
@@ -571,7 +568,7 @@ export default function ProfilePage() {
       <main className="px-4 space-y-4 max-w-lg mx-auto animate-fade-in lg:max-w-[1600px] lg:px-8 lg:space-y-6 xl:px-12">
         {/* With the deal suite hidden the business/bank/signature steps have no
             purpose, and a one-step stepper is noise — so the whole card goes. */}
-        {!DEAL_SUITE_HIDDEN && (
+        {(
         <SetupStepper
           steps={[
             { key: "identity",  label: "Personal",      icon: User,     done: Boolean(user?.firstName && user?.phone) },
@@ -592,9 +589,7 @@ export default function ProfilePage() {
               <h3 className="text-lg font-bold tracking-tight">Edit profile</h3>
             </div>
             <p className="text-sm text-muted-foreground -mt-3">
-              {DEAL_SUITE_HIDDEN
-                ? "Keep these up to date so your workspace knows who you are."
-                : "Keep these up to date. They appear on the agreements and invoices you send."}
+              {"Keep these up to date. They appear on the agreements and invoices you send."}
             </p>
 
             <section id="profile-section-identity" className="scroll-mt-24 space-y-4">
@@ -641,7 +636,7 @@ export default function ProfilePage() {
 
             {/* Tax, bank, signature and stamp exist only for the document suite —
                 hidden with it. The stored values are left untouched. */}
-            {!DEAL_SUITE_HIDDEN && (<>
+            {(<>
             <div className="border-t border-border/60 pt-5">
               <GroupHeading title="On your quotes and invoices" note="Your client sees these on the quote, agreement and invoice." />
             </div>
@@ -964,61 +959,15 @@ export default function ProfilePage() {
 
             {/* The plan lives in Settings → Plan & billing; while client finding is off this card only repeated it. */}
             {/* Plan card: Pro in emerald + gold, trial in the same family, free/lapsed in graphite. */}
-            {!CLIENT_FINDER_HIDDEN && (
-            <div
-              className="relative overflow-hidden rounded-3xl p-5 shadow-lg lg:p-6"
-              style={{
-                background: paid
-                  ? "linear-gradient(135deg, hsl(160 84% 14%) 0%, hsl(160 84% 22%) 50%, hsl(174 77% 26%) 100%)"
-                  : plan.kind === "trial"
-                    ? "linear-gradient(135deg, hsl(160 84% 22%) 0%, hsl(160 84% 30%) 50%, hsl(174 77% 36%) 100%)"
-                    : "linear-gradient(135deg, hsl(215 28% 17%) 0%, hsl(215 25% 24%) 50%, hsl(210 20% 30%) 100%)",
-              }}
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-white/10 -mr-10 -mt-10" />
-              <div className="absolute bottom-0 left-0 w-20 h-20 rounded-full bg-white/5 -ml-6 -mb-6" />
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20" aria-hidden>
-                    {paid ? <Crown className="h-4 w-4 text-amber-300" /> : <Sparkles className="h-4 w-4 text-white/85" />}
-                  </span>
-                  <h3 className="font-bold tracking-tight text-white/90">Your plan</h3>
-                </div>
-                <div className="flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-3xl font-extrabold tracking-tight text-white" data-testid="text-plan">
-                      {paid ? `DealInSec ${plan.label}` : plan.kind === "trial" ? "Pro trial" : "Free"}
-                    </p>
-                    <p className="text-sm text-white/65 mt-1">
-                      {paid
-                        ? `Up to ${OUTBOUND_ALLOWANCE_DEFAULTS[plan.kind as "starter" | "pro" | "agency"].monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days${plan.until ? ` · until ${new Date(plan.until).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}` : ""}`
-                        : plan.kind === "trial"
-                          ? `${getTrialDaysLeft(user) === 1 ? "Last day" : `${getTrialDaysLeft(user)} days left`} · Pro allowances`
-                          : `Upgrade for up to ${OUTBOUND_ALLOWANCE_DEFAULTS.pro.monthlyProspects} researched client leads a month. Deal to invoice stays free.`}
-                    </p>
-                  </div>
-                  <Link href="/pricing">
-                    <Button
-                      size="sm"
-                      className="shrink-0 bg-white/20 hover:bg-white/30 text-white border-0 backdrop-blur-sm"
-                      data-testid="button-upgrade"
-                    >
-                      <CreditCard className="h-4 w-4 mr-2" />
-                      {paid ? "Manage plan" : "Upgrade"}
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </div>
-            )}
+            
 
-            {!DEAL_SUITE_HIDDEN && (
+            {(
               <GroupHeading className="lg:col-span-2 pt-2" title="On your quotes and invoices" note="Your client sees these on the quote, agreement and invoice." />
             )}
 
             {/* Business, bank, signature and stamp cards belong to the document
                 suite — hidden with it, values untouched. */}
-            {!DEAL_SUITE_HIDDEN && (<>
+            {(<>
             {/* Business Info Card */}
             <div className="rounded-3xl border bg-card shadow-sm p-5 lg:p-6">
               <div className="flex items-center gap-3 mb-4">

@@ -1,7 +1,7 @@
 /** /api/document-style: read (any member, so documents can print in it) and change (organization settings). */
 import type { Express, Request, Response } from "express";
 import { isAuthenticated } from "../auth";
-import { agentLog } from "../agent/log";
+import { agentLog } from "../safe-log";
 import * as styles from "../services/document-style";
 import { documentStyleTableReady } from "./style-store";
 

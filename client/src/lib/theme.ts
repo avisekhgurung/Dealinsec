@@ -39,8 +39,7 @@ let documentLight = false;
 
 /** What a stored value means. With dark mode off, always light. */
 export function readThemePref(stored: unknown): ThemePref {
-  if (!DARK_MODE_ENABLED) return "light";
-  return stored === "light" || stored === "system" ? stored : "dark";
+  return "light";
 }
 
 /** Whether a preference shows dark right now, given what the device prefers. */

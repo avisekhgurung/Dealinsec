@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation, useParams, Link } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,15 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMoney } from "@/hooks/use-locale";
-import { ArrowLeft, Shield, AlertTriangle, PenLine, Loader2, CreditCard, CheckCircle, Upload, FileText, Plus, Trash2, Crown } from "lucide-react";
+import { ArrowLeft, Shield, AlertTriangle, PenLine, Loader2, CheckCircle, Upload, FileText, Plus, Trash2, Crown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { CreditAnimationOverlay } from "@/components/credit-animation-overlay";
 import { trackEvent } from "@/lib/analytics";
 import { STANDARD_TERMS } from "@shared/schema-values";
 import type { Deal, Contract } from "@shared/schema";
 import { audienceForDealType, defaultExclusive } from "@shared/audience";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError, currencyChangedToast } from "@/lib/api-error";
+import { parseApiError, currencyChangedToast } from "@/lib/api-error";
 import { taxIdLabel } from "@shared/invoice-tax";
 import { DURATION, useCalmMotion } from "@/lib/motion";
 
@@ -30,7 +29,6 @@ export default function ContractConfirmationPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const fmt = useMoney();
-  const { openUpgradeModal } = useUpgradeModal();
   const [agreed, setAgreed] = useState(false);
   const [billingAddress, setBillingAddress] = useState("");
   const [panNumber, setPanNumber] = useState("");
@@ -197,10 +195,7 @@ export default function ContractConfirmationPage() {
     onError: async (error: any) => {
       setShowOverlay(false);
       const parsed = parseApiError(error);
-      if (isUpgradeError(parsed)) {
-        openUpgradeModal({ feature: "agreements" });
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      } else if (currencyChangedToast(error)) {
+      if (currencyChangedToast(error)) {
         // A CURRENCY_CHANGED refusal is also a 409. Reporting it as a duplicate
         // agreement told the user one existed when none had been created.
         toast({ ...currencyChangedToast(error)!, variant: "destructive" });

@@ -2,7 +2,7 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { llmCalls, providerCalls } from "@shared/schema";
-import { tablesReadyCheck } from "../leads/ready";
+import { tablesReadyCheck } from "../tables-ready";
 import { clipCodeOrNull } from "@shared/error-code";
 import { pricesFromEnv } from "@shared/llm-cost";
 

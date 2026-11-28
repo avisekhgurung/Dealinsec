@@ -1,4 +1,4 @@
-import { DEAL_SUITE_HIDDEN, OUTREACH_SUITE_HIDDEN, CLIENT_FINDER_HIDDEN } from "./flags";
+
 /**
  * The "Get started" checklist: what a new account does first, in the order that
  * fits what the person said they want to do (their first goal, asked during
@@ -125,12 +125,10 @@ export function checklistFor(goal: FirstGoal | null, facts: Facts, can: Checklis
       {
         // As a hand-over (./flags OUTREACH_SUITE_HIDDEN) nobody tells DealInSec a message was sent, so the step is the
         // part it can see: a message was written. A lead the person moved to "contacted" themselves still counts.
-        id: "first_message", module: "leads", href: OUTREACH_SUITE_HIDDEN ? "/outbound?view=prospects" : "/leads",
-        done: OUTREACH_SUITE_HIDDEN ? has(facts.writtenMessages ?? null) || has(facts.contactedLeads) : has(facts.contactedLeads),
-        title: OUTREACH_SUITE_HIDDEN ? "Write a first message" : "Approve and send a first message",
-        detail: OUTREACH_SUITE_HIDDEN
-          ? "Press Write message on a company, then copy it or open it in Gmail or WhatsApp. You send it from your own email app or phone."
-          : "Review the drafted message, then send it from your own email app.",
+        id: "first_message", module: "leads", href: "/outbound?view=prospects",
+        done: has(facts.writtenMessages ?? null) || has(facts.contactedLeads),
+        title: "Write a first message",
+        detail: "Press Write message on a company, then copy it or open it in Gmail or WhatsApp. You send it from your own email app or phone.",
       },
       // Finding and winning the conversation IS this goal, start to end. The Deal Suite is a separate, free part of
       // the product with its own goals below (manage_deals, get_paid); it is deliberately not bolted onto the end of
@@ -194,13 +192,5 @@ export function checklistState(steps: ChecklistStep[]): ChecklistState {
  *  With the deal suite hidden, the deal-first goals can't be chosen and everything lands on finding clients. */
 export function destinationFor(goal: FirstGoal | null): "/start" | "/deals/new" | "/leads" {
   // The one-link deal is the product (./flags CLIENT_FINDER_HIDDEN): everyone starts on the quick New deal.
-  if (CLIENT_FINDER_HIDDEN && !DEAL_SUITE_HIDDEN) return "/deals/new";
-  // Finding clients starts at the first run (/start): what you sell, a first search, your first leads.
-  if (DEAL_SUITE_HIDDEN) return goal === "manage_deals" ? "/leads" : "/start";
-  switch (goal) {
-    case "get_paid": return "/deals/new";
-    // A Deal Suite goal starts inside the Deal Suite, like its checklist (whose first step is Create a deal).
-    case "manage_deals": return "/deals/new";
-    default: return "/start";
-  }
+  return "/deals/new";
 }

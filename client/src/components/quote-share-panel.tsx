@@ -3,6 +3,7 @@
  * one deal. Talks only to /api/deals/:id/quote/share*, never touches the
  * public endpoints (those are for the client's browser, unauthenticated).
  */
+import { LINK_CREDITS_KEY, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
@@ -28,6 +29,7 @@ interface ShareStatus {
 export function QuoteSharePanel({ dealId, party = "client" }: { dealId: number; party?: string }) {
   const Party = party.charAt(0).toUpperCase() + party.slice(1);
   const { toast } = useToast();
+  const openBuy = useBuyCredits();
   const qc = useQueryClient();
   const [copied, setCopied] = useState(false);
   const key = ["/api/deals", dealId, "quote", "share"];
@@ -41,10 +43,14 @@ export function QuoteSharePanel({ dealId, party = "client" }: { dealId: number; 
     mutationFn: async () => (await apiRequest("POST", `/api/deals/${dealId}/quote/share`, {})).json(),
     onSuccess: (d) => {
       qc.setQueryData(key, d);
+      qc.invalidateQueries({ queryKey: LINK_CREDITS_KEY });
       trackEvent("quotation_shared");
       trackEvent("quotation_sent", { channel: "link" });
     },
-    onError: (e: any) => toast({ title: e?.message || "Couldn't create the share link.", variant: "destructive" }),
+    onError: async (e: any) => {
+      if (isNoCreditsError(e)) { if (await openBuy({ empty: true })) create.mutate(); return; }
+      toast({ title: e?.message || "Couldn't create the share link.", variant: "destructive" });
+    },
   });
 
   const revoke = useMutation({

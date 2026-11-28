@@ -40,7 +40,7 @@ describe("the effective config", () => {
   });
   it("does not mutate the shared defaults", () => {
     configFromRows([{ key: "credit_cost", value: { search: 3, draft: 3 } }]);
-    expect(BILLING_CONFIG_DEFAULTS.creditCost).toEqual({ search: 1, draft: 1 });
+    expect(BILLING_CONFIG_DEFAULTS.creditCost).toEqual({ search: 1, draft: 1, link: 1 });
   });
 });
 

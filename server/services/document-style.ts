@@ -6,7 +6,7 @@ import { DEFAULT_DOCUMENT_STYLE, cleanFooterNote, documentStyleInput, normalizeS
 import { memberCan } from "@shared/permissions";
 import type { User } from "@shared/schema";
 import { documentStyleStore } from "../documents/style-store";
-import { fail, firstIssue, type Result, type Who } from "./leads";
+import { fail, firstIssue, type Result, type Who } from "./result";
 
 export async function getDocumentStyle(user: Who): Promise<Result<{ style: DocumentStyle; isSet: boolean }>> {
   if (!user.organizationId) return fail(403, "no_organization", "Finish setting up your workspace first.");

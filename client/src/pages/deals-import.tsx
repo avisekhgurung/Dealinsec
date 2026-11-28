@@ -18,8 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseCsv, toCsv, downloadCsv, unguardCell } from "@/lib/csv";
 import { dealTypeOptions } from "@shared/dealTypeTaxonomy";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
+import { parseApiError } from "@/lib/api-error";
 import { useMoney } from "@/hooks/use-locale";
 import { getCurrency } from "@shared/schema-values";
 import {
@@ -252,7 +251,6 @@ export default function DealsImportPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const fmt = useMoney();
-  const { openUpgradeModal } = useUpgradeModal();
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -300,12 +298,7 @@ export default function DealsImportPage() {
     }
     setImporting(true);
     const out: ImportResult[] = [];
-    let stoppedForCredits = false;
     for (const d of valid) {
-      if (stoppedForCredits) {
-        out.push({ row: d.row, title: d.dealTitle, ok: false, reason: "Monthly deal limit reached" });
-        continue;
-      }
       try {
         await apiRequest("POST", "/api/deals", {
           brandName: d.brandName,
@@ -322,12 +315,7 @@ export default function DealsImportPage() {
         out.push({ row: d.row, title: d.dealTitle, ok: true });
       } catch (err) {
         const parsedErr = parseApiError(err);
-        if (isUpgradeError(parsedErr)) {
-          stoppedForCredits = true;
-          out.push({ row: d.row, title: d.dealTitle, ok: false, reason: "Monthly deal limit reached" });
-        } else {
-          out.push({ row: d.row, title: d.dealTitle, ok: false, reason: parsedErr.error || "Couldn't create this deal" });
-        }
+        out.push({ row: d.row, title: d.dealTitle, ok: false, reason: parsedErr.error || "Couldn't create this deal" });
       }
     }
     await queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
@@ -335,12 +323,7 @@ export default function DealsImportPage() {
     setResults(out);
     setImporting(false);
     const ok = out.filter((r) => r.ok).length;
-    if (stoppedForCredits) {
-      toast({ title: `Imported ${ok} deal${ok !== 1 ? "s" : ""}. Monthly deal limit reached`, description: "Your plan's deal allowance ran out during the import. The remaining rows weren't created.", variant: "destructive" });
-      openUpgradeModal({ feature: "deals" });
-    } else {
-      toast({ title: `Imported ${ok} of ${valid.length} deal${valid.length !== 1 ? "s" : ""}` });
-    }
+    toast({ title: `Imported ${ok} of ${valid.length} deal${valid.length !== 1 ? "s" : ""}` });
   };
 
   return (

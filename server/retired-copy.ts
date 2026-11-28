@@ -1,12 +1,4 @@
-/**
- * Old sentences on the server-rendered public pages (guides, comparisons, free tools; blog posts in retired-blog-copy.ts) that describe the client-finding
- * product and its paid plans. While the one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN) each one
- * is swapped for a plain, true sentence at render time. Exact phrases only, so nothing else on a page can change;
- * server/retired-copy.test.ts renders every public page and fails if any old phrase is still there.
- *
- * Kept as one list (not edits in a dozen data files) so turning the switch back restores every page as it was.
- */
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+
 import { RETIRED_BLOG_PHRASES } from "./retired-blog-copy";
 
 export const RETIRED_PHRASES: readonly [string, string][] = [
@@ -41,7 +33,7 @@ export const RETIRED_PHRASES: readonly [string, string][] = [
 
 /** The page with every retired phrase replaced; unchanged while the finding side is the product. */
 export function withoutRetiredCopy(html: string): string {
-  if (!CLIENT_FINDER_HIDDEN) return html;
+  
   let out = html;
   for (const [from, to] of [...RETIRED_PHRASES, ...RETIRED_BLOG_PHRASES]) out = out.split(from).join(to);
   return out;

@@ -19,7 +19,6 @@
  * country, `region: "IN"`; posts with no region are global.
  */
 import { fitTitle } from "./seo-title";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import { PUBLIC_CTA, PUBLIC_FOOTER_LINE } from "@shared/deal-link-copy";
 import { withoutRetiredCopy } from "./retired-copy";
 import type { Express } from "express";
@@ -28,7 +27,7 @@ import { ORGANIZATION_ID } from "./site-head";
 import { FONT_HEAD, FONT_STACK_SANS } from "./fonts";
 import { THEME_BOOT, THEME_VARS_CSS } from "./theme-css";
 import { consentBanner } from "@shared/consent-script";
-import { PRICING, TAGLINE } from "@shared/product-facts";
+import { PRICING } from "@shared/product-facts";
 import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 import { LEAGUE_ALLOWANCE_DEFAULTS as LG, LEAGUE_WINDOW_DAYS } from "@shared/ai-league";
 import { gta6Posts } from "./blog-posts-gta6";
@@ -401,19 +400,6 @@ const SIGNUP_FOR: Record<CtaIntent, string> = {
   paid: "/auth?mode=signup&ref=blog_paid&intent=get_paid",
   paperwork: "/auth?mode=signup&ref=blog_paperwork&intent=get_paid",
 };
-const BAND_FOR: Record<CtaIntent, { h: string; p: string; btn: string } | null> = {
-  clients: null,
-  paid: {
-    h: "Know who owes you, without the spreadsheet",
-    p: "Raise the invoice, see at a glance who hasn't paid and how late, and get the reminder drafted for you to send yourself. Invoices, quotations and agreements are free on every plan, with no monthly cap. And when you want new clients, Client Radar finds them.",
-    btn: "Start free: track your invoices →",
-  },
-  paperwork: {
-    h: "Quote, agree and invoice from one deal",
-    p: "Turn each deal into a quotation, an agreement your client signs online and invoices that always match. Free on every plan, with no monthly cap. And when you want new clients, Client Radar finds them.",
-    btn: "Start free: make your first quotation →",
-  },
-};
 
 function header(intent: CtaIntent = "clients"): string {
   return `<header class="site"><div class="wrap">
@@ -421,13 +407,13 @@ function header(intent: CtaIntent = "clients"): string {
     <nav class="nav">
       <a href="/blog" class="active">Blog</a>
       <a href="/">Product</a>
-      ${CLIENT_FINDER_HIDDEN ? `<a href="/#how">How it works</a>` : `<a href="/ai-coworkers">AI Helpers</a>`}
+      ${`<a href="/#how">How it works</a>`}
       <a href="/tools">Free Tools</a>
       <a href="mailto:support@dealinsec.com">Contact</a>
     </nav>
-    <a class="btn" href="${CLIENT_FINDER_HIDDEN ? SIGNUP : SIGNUP_FOR[intent]}" data-cta>${CLIENT_FINDER_HIDDEN ? "Start free →" : "Get started free →"}</a>
+    <a class="btn" href="${SIGNUP}" data-cta>${"Start free →"}</a>
   </div>
-  <nav class="mnav" aria-label="Site"><a href="/blog" class="active">Blog</a><a href="/">Product</a><a href="/tools">Free Tools</a>${CLIENT_FINDER_HIDDEN ? `<a href="/#how">How it works</a>` : `<a href="/ai-coworkers">AI Helpers</a>`}<a href="/about">About</a></nav>
+  <nav class="mnav" aria-label="Site"><a href="/blog" class="active">Blog</a><a href="/">Product</a><a href="/tools">Free Tools</a>${`<a href="/#how">How it works</a>`}<a href="/about">About</a></nav>
   </header>`;
 }
 
@@ -446,31 +432,18 @@ function footer(): string {
       ${COOKIE_FOOTER_LINKS}
     </div>
     ${consentBanner()}
-    <div class="muted">© 2026 ${CLIENT_FINDER_HIDDEN ? PUBLIC_FOOTER_LINE : "DealInSec — Client Radar, two AI helpers, leads, quotations, agreements signed online and invoices for freelancers, consultants and small agencies."} Articles are general information, not legal or tax advice.</div>
+    <div class="muted">© 2026 ${PUBLIC_FOOTER_LINE} Articles are general information, not legal or tax advice.</div>
   </div></footer>`;
 }
 
 /** Bottom-of-page conversion band — every blog page funnels into the app. */
 function ctaBand(intent: CtaIntent = "clients"): string {
   // One box on every post while the one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN).
-  if (CLIENT_FINDER_HIDDEN) return `<div class="cta-band"><div class="wrap">
+  return `<div class="cta-band"><div class="wrap">
     <h2>${esc(PUBLIC_CTA.title)}</h2>
     <p>${esc(PUBLIC_CTA.text)}</p>
     <a class="btn" href="${SIGNUP}" data-cta>${esc(PUBLIC_CTA.button)}</a>
-    <span class="sub-note">Free · No card needed · Money comes straight to you</span>
-  </div></div>`;
-  const b = BAND_FOR[intent];
-  if (b) return `<div class="cta-band"><div class="wrap">
-    <h2>${esc(b.h)}</h2>
-    <p>${esc(b.p)}</p>
-    <a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>${esc(b.btn)}</a>
-    <span class="sub-note">No card required · Free plan in every country</span>
-  </div></div>`;
-  return `<div class="cta-band"><div class="wrap">
-    <h2>${TAGLINE}</h2>
-    <p>DealInSec helps freelancers and small agencies find clients with Client Radar, get help from two AI helpers (Nibo and Mika), and turn each won deal into a quotation, an agreement signed online and invoices that always agree with each other — and shows who hasn't paid.</p>
-    <a class="btn" href="${SIGNUP}" data-cta>Get started free →</a>
-    <span class="sub-note">No card required · Free plan in every country</span>
+    <span class="sub-note">First 5 links free · No card needed · Money comes straight to you</span>
   </div></div>`;
 }
 
@@ -543,8 +516,7 @@ function shot(name: string, alt: string, w: number, h: number, caption?: string)
 function ctaInline(heading: string, sub: string, href: string, label: string): string {
   // Every in-article box points at the one link while it is the product (shared/flags.ts CLIENT_FINDER_HIDDEN):
   // the older boxes promote client finding, which is no longer offered.
-  if (CLIENT_FINDER_HIDDEN) return `<div class="cta-inline"><div><b>${esc(PUBLIC_CTA.title)}</b><p>${esc(PUBLIC_CTA.text)}</p></div><a class="btn" href="${esc(SIGNUP)}" data-cta>${esc(PUBLIC_CTA.button)}</a></div>`;
-  return `<div class="cta-inline"><div><b>${esc(heading)}</b><p>${esc(sub)}</p></div><a class="btn" href="${esc(href)}" data-cta>${esc(label)}</a></div>`;
+  return `<div class="cta-inline"><div><b>${esc(PUBLIC_CTA.title)}</b><p>${esc(PUBLIC_CTA.text)}</p></div><a class="btn" href="${esc(SIGNUP)}" data-cta>${esc(PUBLIC_CTA.button)}</a></div>`;
 }
 
 /**
@@ -1176,6 +1148,7 @@ ${ctaInline("Test it on one real deal", "Start free, no card: create the deal, i
   <tr><td><b>Common in</b></td><td>Design, development, writing, video — most freelance work</td><td>Consulting and competitive pitches</td></tr>
 </table></div>
 <p>India note: "quotation" is by far the dominant word in Indian client work — designers, developers and consultants are asked for quotations daily, proposals mostly in competitive consulting pitches. When in doubt, say quotation and nobody blinks.</p>
+<p>Need one now? Make it with the free <a href="/tools/quotation-maker">quotation maker</a> and download it as a PDF.</p>
 
 <h2>One document, both jobs</h2>
 <p>The practical move is to stop choosing. Build your <a href="/blog/quotation-format">quotation properly</a> — itemised deliverables, notes that explain approach where it matters, terms and validity — and it functions as a compact proposal. In <a href="/proposal-management">DealInSec</a>, deliverable rows carry notes precisely so the "why this scope" narrative lives inside the priced document rather than in a separate deck the client skims once and loses. For where quotations sit in the wider freelance toolkit, see <a href="/freelance-business-management-software">freelance business management software</a>.</p>
@@ -3531,7 +3504,7 @@ export const RETIRED_PRODUCT_POSTS: ReadonlySet<string> = new Set([
   "ai-team-nibo-mika-zee-beginners-guide", "how-to-use-dealinsec-beginner-guide", "client-research-with-client-radar",
   "outreach-with-dealinsec-approve-and-send", "what-makes-dealinsec-different", "freelance-lead-pipeline-beginners",
 ]);
-const retired = (slug: string) => CLIENT_FINDER_HIDDEN && RETIRED_PRODUCT_POSTS.has(slug);
+const retired = (slug: string) => RETIRED_PRODUCT_POSTS.has(slug);
 const LISTED_SLUGS = new Set(ALL_POSTS.filter((p) => !p.noindex && !retired(p.slug)).map((p) => p.slug));
 /** The posts that are listed and indexed: the blog's lists, the sitemap, related posts and llms.txt read this. Their
  *  "Keep reading" picks never point at a post kept out of search. */
@@ -3662,13 +3635,7 @@ function sideTools(globalOnly: boolean): string {
 }
 
 function sideCta(intent: CtaIntent): string {
-  if (CLIENT_FINDER_HIDDEN) return `<div class="sbox scta"><h3>DealInSec</h3><p class="scta-h">${esc(PUBLIC_CTA.title)}</p><p>${esc(PUBLIC_CTA.text)}</p><a class="btn" href="${SIGNUP}" data-cta>${esc(PUBLIC_CTA.button)}</a></div>`;
-  const b = BAND_FOR[intent];
-  const h = b ? b.h : "Find clients who fit you";
-  const p = b
-    ? "Free on every plan, with no monthly cap. No card needed."
-    : "Client Radar researches real companies with sources shown. You send every message yourself. Free plan, no card.";
-  return `<div class="sbox scta"><h3>DealInSec</h3><p class="scta-h">${esc(h)}</p><p>${esc(p)}</p><a class="btn" href="${SIGNUP_FOR[intent]}" data-cta>Start free →</a></div>`;
+  return `<div class="sbox scta"><h3>DealInSec</h3><p class="scta-h">${esc(PUBLIC_CTA.title)}</p><p>${esc(PUBLIC_CTA.text)}</p><a class="btn" href="${SIGNUP}" data-cta>${esc(PUBLIC_CTA.button)}</a></div>`;
 }
 
 function popularFor(reader: BlogPost | null, n: number): BlogPost[] {

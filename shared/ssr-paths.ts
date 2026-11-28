@@ -48,8 +48,6 @@ export const SSR_PATH_PREFIXES: readonly string[] = [
   "bonsai-alternatives",
   "bonsai-vs-dealinsec",
   "about",
-  // the public pricing page (server/pricing-page.ts): server-rendered for signed-out visitors; signed in, the app answers
-  "pricing",
   // the unsubscribe page in campaign emails (server/sales/unsubscribe.ts): public, rendered by the server, never the app shell
   "u",
 ];

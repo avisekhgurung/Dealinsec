@@ -40,10 +40,10 @@ export const BILLING_CONFIG_DEFAULTS: Readonly<BillingConfig> = {
   allowances: {},
   warnPercent: 80,
   notify: { warn: true, exhausted: true },
-  creditCost: { search: 1, draft: 1 },
+  creditCost: { search: 1, draft: 1, link: 1 },
   // A completed search cost about $0.07 on average and $0.24 at the 90th percentile (shared/outbound-plans.ts), a draft
   // about $0.002: the headroom covers the 90th percentile search and a few drafts' worth of rounding.
-  spendHeadroomUsd: { search: 0.25, draft: 0.01 },
+  spendHeadroomUsd: { search: 0.25, draft: 0.01, link: 0 },
   defaultExpiryMonths: 12,
 };
 

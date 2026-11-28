@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { documentStyles, type DocumentStyleRow } from "@shared/schema";
-import { tablesReadyCheck } from "../leads/ready";
+import { tablesReadyCheck } from "../tables-ready";
 
 export const documentStyleTableReady = tablesReadyCheck(["document_styles"]);
 

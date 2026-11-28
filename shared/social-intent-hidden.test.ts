@@ -4,7 +4,6 @@
  * assistant, the README check and the SSR copy, so they are the place to pin it.
  */
 import { describe, expect, it, vi } from "vitest";
-vi.mock("./flags", async (orig) => ({ ...(await orig() as object), SOCIAL_INTENT_HIDDEN: true }));
 
 import { PRICING_LINES, productFactsMarkdown } from "./product-facts";
 

@@ -10,7 +10,7 @@
  */
 import crypto from "crypto";
 import { memberCan } from "@shared/permissions";
-import { hasProAccess, type User } from "@shared/schema";
+import { type User } from "@shared/schema";
 import { buildQuoteShareSnapshot } from "@shared/quoteShare";
 import { buildAgreementShareSnapshot } from "@shared/contractSign";
 import { canShare } from "@shared/agreement-lifecycle";

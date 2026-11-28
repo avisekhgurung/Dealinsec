@@ -26,6 +26,7 @@ import { normalizeUpiId, normalizePayeeName, normalizePaymentLink, paymentLinkHo
 import type { QuoteShareSnapshot } from "@shared/quoteShare";
 import type { BrandInvoice, Deal, Organization, User } from "@shared/schema";
 import { createQuoteShareLink, createAgreementSignLink } from "./services/sharing";
+import { chargeForFirstLink } from "./billing/link-credits";
 import { executeCreateAgreement } from "./copilot/tools";
 import { setInvoicePaymentStatus } from "./services/payments";
 import { invoiceAgreementFor } from "./services/agreement-files";
@@ -373,6 +374,10 @@ export function registerDealLinkRoutes(app: Express) {
       }
       let deal = await storage.getDeal(parseInt(req.params.id));
       if (!deal || !inOrg(deal, user)) return res.status(404).json({ error: "Deal not found" });
+
+      // 1 link credit for a deal's FIRST client link; nothing for a link it already has (server/billing/link-credits.ts).
+      const charge = await chargeForFirstLink(user, { dealId: deal.id });
+      if (!charge.ok) return res.status(charge.status).json({ code: charge.code, error: charge.error });
 
       const updates: Partial<Deal> = {};
       if (req.body?.advancePercent !== undefined) {

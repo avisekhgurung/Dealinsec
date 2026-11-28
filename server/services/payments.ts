@@ -7,10 +7,10 @@
  * produce exactly the same trail. The handler keeps all of its own validation.
  */
 import { formatMoney } from "@shared/money";
-import { hasProAccess, type BrandInvoice, type User } from "@shared/schema";
+import { type BrandInvoice, type User } from "@shared/schema";
 import { memberCan } from "@shared/permissions";
 import { storage } from "../storage";
-import { getBillingUser, logOrgActivity } from "../entitlements";
+import { logOrgActivity } from "../entitlements";
 import { paymentReceivedEmail, sendEmail } from "../emails";
 import { documentLocaleFor } from "../routes";
 

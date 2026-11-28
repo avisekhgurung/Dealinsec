@@ -15,14 +15,11 @@ import { ArrowLeft, Download, CheckCircle, Loader2, BellRing, Undo2 } from "luci
 import { WhatsAppShareButton } from "@/components/whatsapp-share";
 import { invoiceReminderMessage } from "@shared/whatsapp-share";
 import { paymentState } from "@shared/paymentState";
-import { InvoiceAttachments } from "@/components/invoice-attachments";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 import type { BrandInvoice, Deal, InvoiceLineItem } from "@shared/schema";
-import { useUpgradeModal } from "@/components/upgrade-modal";
 import { PagedDocument, type DocBlock } from "@/components/document/paged";
 import { useDocumentStyle } from "@/hooks/use-document-style";
 import {
-  DocHeader, docFooter, SectionTitle, TwoParties, Party, KV, tableBlocks, TotalBlock,
+  DocHeader, docFooter, TwoParties, Party, KV, tableBlocks, TotalBlock,
   SignatureCell, DocWarnings, docMoney, docDate,
 } from "@/components/document/primitives";
 import { validateDocData } from "@/components/document/checks";
@@ -34,7 +31,6 @@ import {
   bankRoutingLabel, formatTaxRegistration, invoiceTaxProfile, invoiceTaxTotalMinor, readInvoiceTaxLines, taxLineLabel,
   taxRegistrations,
 } from "@shared/invoice-tax";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
 import { audienceForDealType, dealAudienceLabels } from "@shared/audience";
 import { trackEvent } from "@/lib/analytics";
 
@@ -78,7 +74,6 @@ export default function BrandInvoiceDetailsPage() {
 
   const { toast } = useToast();
   const confirm = useConfirm();
-  const { openUpgradeModal } = useUpgradeModal();
 
   /** Reverse an accidental "Mark as Paid". The API has always allowed the
    *  status to go back; the screen simply never offered a way, so a mistap
@@ -98,10 +93,7 @@ export default function BrandInvoiceDetailsPage() {
       });
     },
     onError: (err) => {
-      if (isUpgradeError(parseApiError(err))) {
-        openUpgradeModal({ feature: "payment_tracking" });
-        return;
-      }
+      
       toast({ title: "Couldn't mark the invoice as unpaid", description: "Nothing was changed. Please try again.", variant: "destructive" });
     },
   });
@@ -118,10 +110,7 @@ export default function BrandInvoiceDetailsPage() {
       toast({ title: "Invoice marked as paid", description: "The payment is recorded. DealInSec doesn't collect or check payments, so this is your own record." });
     },
     onError: (err) => {
-      if (isUpgradeError(parseApiError(err))) {
-        openUpgradeModal({ feature: "payment_tracking" });
-        return;
-      }
+      
       toast({ title: "Couldn't mark the invoice as paid", description: "Nothing was changed. Please try again.", variant: "destructive" });
     },
   });
@@ -431,11 +420,7 @@ export default function BrandInvoiceDetailsPage() {
 
           {/* ── Tax documents (GST / TDS / receipts) ─ hidden in print ──
               Off in the one-link product (founder, 27 Nov 2026): not needed there. */}
-          {!CLIENT_FINDER_HIDDEN && (
-            <div className="mt-6">
-              <InvoiceAttachments invoiceId={invoice.id} />
-            </div>
-          )}
+          
         </main>
 
         {/* Mark as Paid / Paid status */}

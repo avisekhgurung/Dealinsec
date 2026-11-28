@@ -1,44 +1,13 @@
-/**
- * Comparison and pillar pages — the commercial layer for a GLOBAL audience:
- *
- *   /freelance-business-management-software   the pillar
- *   /bonsai-alternatives                       "Bonsai alternatives"
- *   /bonsai-vs-dealinsec                       "bonsai pricing", "bonsai vs dealinsec"
- *
- * Rendered by the same renderer as the category pages (region "global"): no
- * rupee prices, no India framing, and structured data that advertises only the
- * free plan — a price nobody in the reader's country can pay is not an offer.
- *
- * HOW THESE PAGES STAY HONEST
- *  1. Every competitor price and feature below comes from that vendor's OWN
- *     pricing page, opened on `reviewedOn`. Aggregator sites disagree with each
- *     other and with the vendors (HoneyBook, Dubsado and Indy all differed), so
- *     none is used as a source. A vendor that has not been checked on the date
- *     printed must be removed, not left with stale numbers.
- *  2. Tables are generated from VENDORS / FEATURES, and the reviewed date is
- *     rendered next to every table from the same data, so the visible text and
- *     the data cannot drift (server/seo.test.ts asserts it).
- *  3. A feature cell only says what the vendor's pricing page lists. "—" means
- *     "not listed on the pricing page on the review date", which is not proof
- *     the product lacks it; the page says so.
- *  4. DealInSec's own column states its real limits: it does not track time,
- *     run a client portal, do accounting or collect card payments, and its paid
- *     plan can only be bought in India today.
- *
- * When you refresh prices: re-open each pricing URL, update the numbers, set a
- * new `reviewedOn`, and bump `updated` on the pages.
- */
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+
+import { LINK_CREDIT_COPY, LINK_CREDIT_PRICE_INR, LINK_FIVE_PACK, LINK_FREE_CREDITS } from "@shared/link-credits";
 import { DEAL_LINK_DESCRIPTION } from "@shared/deal-link-copy";
 import type { Express } from "express";
 import { esc } from "./tools/layout";
-import { AUDIENCE_LINE, ONE_LINER, PRICING } from "@shared/product-facts";
+import { ONE_LINER } from "@shared/product-facts";
 import { renderCategoryPage, type CategoryPage } from "./category-pages";
 import { ORGANIZATION_SAME_AS } from "./site-head";
 import { GET_CLIENTS_SPECS } from "./tools/data/get-clients";
 import { getClientsGuide } from "./tools/data/get-clients-slugs";
-import { AGENCY_INCLUDED_SEATS, PRO_INCLUDED_SEATS } from "@shared/permissions";
-import { OUTBOUND_ALLOWANCE_DEFAULTS as OB, OUTBOUND_WINDOW_DAYS } from "@shared/outbound-plans";
 
 export const REVIEWED_ON = "2026-09-26";
 
@@ -163,7 +132,7 @@ interface FeatureRow {
 /** "—" = not listed on the vendor's pricing page on the review date. */
 const FEATURES: FeatureRow[] = [
   { label: "Proposals / quotations", cells: { bonsai: "Proposals (Essentials)", moxie: "Proposals, quotes (Starter)", honeybook: "Proposals (Starter)", indy: "Proposals", dealinsec: "Quotations, with a client acceptance link (Free)" } },
-  { label: "Contracts / e-signature", cells: { bonsai: "Contracts (Essentials)", moxie: "Contracts (Starter)", honeybook: "Contracts (Starter)", indy: "Contracts", dealinsec: CLIENT_FINDER_HIDDEN ? "Agreements signed online on the same link (free)" : "Agreements with a public signing link (Pro)" } },
+  { label: "Contracts / e-signature", cells: { bonsai: "Contracts (Essentials)", moxie: "Contracts (Starter)", honeybook: "Contracts (Starter)", indy: "Contracts", dealinsec: "Agreements signed online on the same link (free)" } },
   { label: "Invoicing", cells: { bonsai: "Invoices (Essentials)", moxie: "Invoicing (Starter)", honeybook: "Invoices (Starter)", indy: "Invoices", dealinsec: "Invoices from the agreement (free, every plan)" } },
   { label: "Collects payments online", cells: { bonsai: "Yes — invoices & payments", moxie: "Yes — invoicing & payments", honeybook: "Yes — card fees listed", indy: "—", dealinsec: "No — tracks payment status; your client pays you directly" } },
   { label: "Time tracking", cells: { bonsai: "Yes (Basic)", moxie: "Yes", honeybook: "—", indy: "Yes", dealinsec: "No" } },
@@ -184,7 +153,7 @@ function featureTable(cols: Col[]): string {
   <p class="muted" style="font-size:14px;margin-top:10px">"—" means the feature is not listed on that vendor's pricing page on the review date. It does not prove the product lacks it — check the vendor.</p>`;
 }
 
-const AVAILABILITY = CLIENT_FINDER_HIDDEN ? `<div class="callout honest"><b>What DealInSec costs</b><p>Free, no card needed, in every country. Your client pays you directly; DealInSec takes no cut.</p></div>` : `<div class="callout honest"><b>Where DealInSec's paid plans are available</b><p>The free plan — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — is open in every country, with no card. Paid plans can currently be bought in India only (Starter ₹${PRICING.starterMonthlyInr} a month, Pro ₹${PRICING.proMonthlyInr} a month, Agency ₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month); we can't yet take payments from other countries, and we'll say so here as soon as that changes.</p></div>`;
+const AVAILABILITY = `<div class="callout honest"><b>What DealInSec costs</b><p>${LINK_CREDIT_COPY.rule} Your first ${LINK_FREE_CREDITS} links are free, no card needed. In India it is then ₹${LINK_CREDIT_PRICE_INR} a link, or ₹${LINK_FIVE_PACK.priceRupees} for ${LINK_FIVE_PACK.units}, paid once. Outside India it is free for now. Your client pays you directly; DealInSec takes no cut.</p></div>`;
 
 const METHODOLOGY = (vs: Vendor[]) => `<section><div class="wrap">
   <h2>How this comparison was made</h2>
@@ -207,7 +176,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
       "What freelance business management software should do: quotes, agreements, invoices and payment tracking on one record per client, and where DealInSec fits.",
     h1: "Freelance business management software, built around the client deal",
     sub: "Freelancers don't need an enterprise CRM. They need every client deal — quotation, agreement, invoice, payment — on one record that stays consistent. Here is what to look for, and where DealInSec fits.",
-    chips: ["Quote → agreement → invoice → payment", "50 currencies", "Free plan in every country", "No card needed"],
+    chips: ["Quote → agreement → invoice → payment", "50 currencies", `First ${LINK_FREE_CREDITS} links free`, "No card needed"],
     shortLabel: "Freelance Business Management",
     sections: `
 <section><div class="wrap">
@@ -284,7 +253,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
       },
       {
         q: "Can I use DealInSec for free?",
-        a: CLIENT_FINDER_HIDDEN ? "Yes. It is free, with no card, in every country: deals, quotations, agreements signed online, invoices, and the client's advance paid straight to you." : "Yes. The free plan covers the whole deal-to-invoice flow — deals, quotations, agreements, invoices and payment tracking — with no monthly cap, no card, in every country. Pro buys more AI client research, and can currently be bought in India only.",
+        a: `Yes, to start. Your first ${LINK_FREE_CREDITS} deal links are free, with no card: the quotation, the agreement signed online, the invoices, and the client's advance paid straight to you. After that it is ₹${LINK_CREDIT_PRICE_INR} a link in India (₹${LINK_FIVE_PACK.priceRupees} for ${LINK_FIVE_PACK.units}), paid once, with no monthly plan. Outside India it is free for now.`,
       },
       {
         q: "Does DealInSec collect payments from my clients?",
@@ -324,7 +293,7 @@ export const COMPARISON_PAGES: CategoryPage[] = [
     <div class="ft"><b>HoneyBook</b><p><i>Best for:</i> client-services businesses that want proposals, contracts, invoices and lead forms in one place. <i>Pricing:</i> Starter $29/month, Essentials $59 ($49 billed yearly), Premium $129 ($109). <i>Trade-off:</i> card payments carry processing fees, and automation and scheduling start on Essentials.</p></div>
     <div class="ft"><b>Dubsado</b><p><i>Best for:</i> service businesses that lean on forms, client portals and workflows. <i>Pricing:</i> Starter $335/year, Premier $525/year. <i>Trade-off:</i> shown as annual prices, and unlimited lead forms, advanced scheduling and workflows are on Premier.</p></div>
     <div class="ft"><b>Indy</b><p><i>Best for:</i> solo freelancers who want a free tier to start. <i>Pricing:</i> Free (3 proposals, contracts, invoices and clients a month); Pro shown at $12.50/month against $300 billed every two years. <i>Trade-off:</i> the free plan is capped at three of each per month.</p></div>
-    <div class="ft"><b>DealInSec</b><p><i>Best for:</i> freelancers whose income comes from scoped client deals and who want the quotation, the signed agreement, the invoice and the follow-up on one record, with a check on the terms before sending. <i>Pricing:</i> ${CLIENT_FINDER_HIDDEN ? "free (the whole deal-to-invoice flow, with the client's advance paid straight to you by UPI)." : "free plan (the whole deal-to-invoice flow, no monthly cap); Pro at ₹999/month for more AI client research, bought in India only today."} <i>Trade-off:</i> no time tracking, client portal, accounting or online payment collection.</p></div>
+    <div class="ft"><b>DealInSec</b><p><i>Best for:</i> freelancers whose income comes from scoped client deals and who want the quotation, the signed agreement, the invoice and the follow-up on one record, with a check on the terms before sending. <i>Pricing:</i> ${"free (the whole deal-to-invoice flow, with the client's advance paid straight to you by UPI)."} <i>Trade-off:</i> no time tracking, client portal, accounting or online payment collection.</p></div>
   </div>
   ${AVAILABILITY}
 </div></section>
@@ -353,9 +322,7 @@ ${METHODOLOGY(VENDORS)}`,
     faq: [
       {
         q: "What is the best alternative to Bonsai?",
-        a: CLIENT_FINDER_HIDDEN
-          ? "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers and small businesses in India who want the advance before they start: one link where the client accepts the quote, signs and pays the advance by UPI straight to them, free. This page compares them without ranking them."
-          : "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers who need new clients as well as the paperwork: it researches companies to contact, then keeps each won deal on one record. This page compares them without ranking them.",
+        a: "It depends on what you need. Moxie is the closest all-in-one at a lower entry price, HoneyBook suits client-services businesses that want lead forms and scheduling, Indy has a free tier, and DealInSec suits freelancers and small businesses in India who want the advance before they start: one link where the client accepts the quote, signs and pays the advance by UPI straight to them, free. This page compares them without ranking them.",
       },
       {
         q: "Is there a free alternative to Bonsai?",
@@ -366,8 +333,8 @@ ${METHODOLOGY(VENDORS)}`,
         a: "On Bonsai's own pricing page on 26 September 2026: Basic $15, Essentials $25, Premium $39 and Elite $59 per user per month, or $9, $19, $29 and $49 per user per month when billed annually. Invoicing, proposals and contracts start on Essentials. Check the page before you buy, as prices change.",
       },
       {
-        q: CLIENT_FINDER_HIDDEN ? "Can I use DealInSec outside India?" : "Can I use DealInSec's paid plan outside India?",
-        a: CLIENT_FINDER_HIDDEN ? "Yes. DealInSec is free in every country. Outside India your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you." : "Not yet. The free plan is open in every country, but paid plans can currently be bought in India only. We can't yet take payments from other countries.",
+        q: "Can I use DealInSec outside India?",
+        a: "Yes. Outside India DealInSec is free for now. Your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you.",
       },
       {
         q: "Why do other comparison sites show different prices?",
@@ -400,14 +367,12 @@ ${METHODOLOGY(VENDORS)}`,
   ${pricingTable([vendor("bonsai")])}
   <div class="tbl-scroll"><table class="cmp">
     <tr><th>Tool</th><th>Plan</th><th>Price</th><th>What you get</th></tr>
-    <tr><td rowspan="${CLIENT_FINDER_HIDDEN ? 1 : 4}"><b>DealInSec</b><br><span class="muted" style="font-size:13px">Free plan, no card, in every country</span></td><td>Free</td><td>$0 / ₹0</td><td>${CLIENT_FINDER_HIDDEN ? "One link per deal: quotation, signed agreement, advance paid straight to you by UPI, and invoices, in every country" : "Deals, quotations, agreements, invoices and payment tracking, uncapped, in every country"}</td></tr>
-    ${CLIENT_FINDER_HIDDEN ? "" : `<tr><td>Starter</td><td>₹${PRICING.starterMonthlyInr}/month (India only)</td><td>Up to ${OB.starter.monthlyProspects} researched client leads and ${OB.starter.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days, for one person</td></tr>
-    <tr><td>Pro</td><td>₹${PRICING.proMonthlyInr}/month (India only)</td><td>Up to ${OB.pro.monthlyProspects} researched client leads and ${OB.pro.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${PRO_INCLUDED_SEATS} team members; deals, agreements with a signing link, invoices and payment tracking are free on every plan</td></tr>
-    <tr><td>Agency</td><td>₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}/month (India only)</td><td>Up to ${OB.agency.monthlyProspects} researched client leads and ${OB.agency.monthlyDrafts} AI outreach drafts every ${OUTBOUND_WINDOW_DAYS} days and up to ${AGENCY_INCLUDED_SEATS} team members</td></tr>`}
+    <tr><td rowspan="${1}"><b>DealInSec</b><br><span class="muted" style="font-size:13px">First ${LINK_FREE_CREDITS} links free, no card</span></td><td>Link credits</td><td>${LINK_FREE_CREDITS} links free, then ₹${LINK_CREDIT_PRICE_INR} a link (India)</td><td>${"One link per deal: quotation, signed agreement, advance paid straight to you by UPI, and invoices, in every country"}</td></tr>
+    ${""}
   </table></div>
   ${reviewedNote([vendor("bonsai")])}
   ${AVAILABILITY}
-  <p style="margin-top:12px">To compare like with like: Bonsai's invoicing, proposals and contracts start on Essentials ($25 per user per month, $19 billed annually). ${CLIENT_FINDER_HIDDEN ? "DealInSec's quotation, agreement and invoice are free." : "DealInSec's equivalent is Pro, with a per-account price rather than per user."}</p>
+  <p style="margin-top:12px">To compare like with like: Bonsai's invoicing, proposals and contracts start on Essentials ($25 per user per month, $19 billed annually). ${"DealInSec's quotation, agreement and invoice are free."}</p>
 </div></section>
 <section><div class="wrap">
   <h2>Feature by feature</h2>
@@ -438,7 +403,7 @@ ${METHODOLOGY(VENDORS)}`,
   <div class="tbl-scroll"><table class="cmp">
     <tr><th></th><th>Bonsai</th><th>DealInSec</th></tr>
     <tr><td><b>Built around</b></td><td>The whole freelance business: projects, time, clients, money</td><td>Finding clients, then each won deal from quotation to payment</td></tr>
-    <tr><td><b>Pricing model</b></td><td>Per user, four plans</td><td>${CLIENT_FINDER_HIDDEN ? "Free, no card" : `Free plan, then Starter (₹${PRICING.starterMonthlyInr}), Pro (₹${PRICING.proMonthlyInr}) and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")}), bought in India only today`}</td></tr>
+    <tr><td><b>Pricing model</b></td><td>Per user, four plans</td><td>${`Per new deal link: ${LINK_FREE_CREDITS} free, then ₹${LINK_CREDIT_PRICE_INR}`}</td></tr>
     <tr><td><b>Strongest when</b></td><td>You want one suite for delivery and admin</td><td>You want scoped deals signed, invoiced and followed up</td></tr>
     <tr><td><b>Weakest when</b></td><td>You only need quotes, contracts and invoices</td><td>You need time tracking, a portal or accounting</td></tr>
   </table></div>
@@ -462,8 +427,8 @@ ${METHODOLOGY([vendor("bonsai")])}`,
         a: "No. DealInSec tracks payment status. Your client pays you directly and you mark the invoice paid, so it never handles your client's money.",
       },
       {
-        q: CLIENT_FINDER_HIDDEN ? "Can I use DealInSec outside India?" : "Can I use DealInSec's paid plan outside India?",
-        a: CLIENT_FINDER_HIDDEN ? "Yes. DealInSec is free in every country. Outside India your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you." : "Not yet. The free plan is open in every country, but paid plans can currently be bought in India only (₹999/month).",
+        q: "Can I use DealInSec outside India?",
+        a: "Yes. Outside India DealInSec is free for now. Your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you.",
       },
     ],
   },
@@ -474,10 +439,10 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     updated: REVIEWED_ON,
     metaTitle: "About DealInSec: Who Makes It and How We Write",
     description:
-      CLIENT_FINDER_HIDDEN ? "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for freelancers in India. Who makes it and how we write guides." : "About DealInSec: a simple business workspace for freelancers, consultants and small service agencies, with Client Radar and two AI helpers. Who makes it, what it does and doesn't do, where paid plans are available, and how our guides are written.",
+      "About DealInSec: one link that turns a client's yes into a signed agreement and a paid advance, for freelancers in India. Who makes it and how we write guides.",
     h1: "About DealInSec",
-    sub: CLIENT_FINDER_HIDDEN ? `${DEAL_LINK_DESCRIPTION} Built and run by an independent founder.` : `${ONE_LINER} It helps freelancers, consultants and small agencies find clients, win deals and get paid — built and run by an independent founder.`,
-    chips: CLIENT_FINDER_HIDDEN ? ["Independent founder", "For freelancers and small businesses in India", "Quote, sign and advance in one link", "Money straight to you", "Free, no card"] : ["Independent founder", "Freelancers and small agencies", "Client Radar and two AI helpers", "50 currencies", "Free plan, no card"],
+    sub: `${DEAL_LINK_DESCRIPTION} Built and run by an independent founder.`,
+    chips: ["Independent founder", "For freelancers and small businesses in India", "Quote, sign and advance in one link", "Money straight to you", `First ${LINK_FREE_CREDITS} links free`],
     shortLabel: "About DealInSec",
     extraJsonLd: [
       {
@@ -504,7 +469,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
     sections: `
 <section><div class="wrap">
   <h2>What DealInSec is</h2>
-  <p class="sec-sub">${CLIENT_FINDER_HIDDEN ? `${DEAL_LINK_DESCRIPTION} Each deal carries one connected record:` : `${ONE_LINER} It is built for ${AUDIENCE_LINE}. Client Radar researches real prospects and shows the evidence for each; you approve the outreach and send it yourself; and each won deal carries one connected record:`} a quotation the client can accept online, an agreement they can sign online, invoices drawn from that agreement, and a clear view of what is paid, pending and overdue. Freelancers use it the same way. It works in 50 currencies, with the tax field, invoice numbering and date format of the country you work from.</p>
+  <p class="sec-sub">${`${DEAL_LINK_DESCRIPTION} Each deal carries one connected record:`} a quotation the client can accept online, an agreement they can sign online, invoices drawn from that agreement, and a clear view of what is paid, pending and overdue. Freelancers use it the same way. It works in 50 currencies, with the tax field, invoice numbering and date format of the country you work from.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Who makes it</h2>
@@ -519,9 +484,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
 </div></section>
 <section><div class="wrap">
   <h2>Where it is available</h2>
-  <p class="sec-sub">${CLIENT_FINDER_HIDDEN
-    ? `DealInSec is free, with no card, in every country: the quote, the agreement signed online, the advance paid straight to you and the invoices. There are no paid plans right now, and DealInSec takes no cut of what your client pays you. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.`
-    : `The free plan (deals, quotations, agreements, invoices and payment tracking, with no monthly cap) is open in every country, with no card. The paid plans, from ₹${PRICING.starterMonthlyInr} a month, can currently be bought in India only. We can't yet take payments from other countries, and we will say so on this page when that changes. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.`}</p>
+  <p class="sec-sub">${`DealInSec works in every country: the quote, the agreement signed online, the advance paid straight to you and the invoices. Your first ${LINK_FREE_CREDITS} links are free, with no card. In India it is then ₹${LINK_CREDIT_PRICE_INR} a link (₹${LINK_FIVE_PACK.priceRupees} for ${LINK_FIVE_PACK.units}), paid once, with no monthly plan; outside India it is free for now. DealInSec takes no cut of what your client pays you. The <a href="/tools">free tools</a> need no account and don't store what you type on our servers.`}</p>
 </div></section>
 <section><div class="wrap">
   <h2>How we write our guides</h2>
@@ -544,9 +507,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
       },
       {
         q: "Can I use DealInSec outside India?",
-        a: CLIENT_FINDER_HIDDEN
-          ? "Yes. It is free in every country, and documents follow your currency and country. Outside India your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you."
-          : "Yes. The free plan is open in every country, and documents follow your currency and country. The paid Pro plan can currently be bought in India only.",
+        a: "Yes. Outside India it is free for now, and documents follow your currency and country. Your client pays the advance through your own payment link (for example PayPal, Wise or Stripe), straight to you.",
       },
       {
         q: "Does DealInSec handle my clients' payments?",
@@ -554,9 +515,7 @@ ${METHODOLOGY([vendor("bonsai")])}`,
       },
       {
         q: "Is DealInSec a freelance marketplace?",
-        a: CLIENT_FINDER_HIDDEN
-          ? "No. It does not hand you projects or take a cut. When a client says yes, you send them one link: they accept your quote, sign and pay the advance by UPI straight to you, and the invoice is made for you."
-          : "No. It researches companies for you to contact; it does not hand you projects or take a cut. When you win the work, it turns the client's request into clear terms, a quotation, an agreement and an invoice.",
+        a: "No. It does not hand you projects or take a cut. When a client says yes, you send them one link: they accept your quote, sign and pay the advance by UPI straight to you, and the invoice is made for you.",
       },
       {
         q: "How do I report a mistake in a guide or comparison?",

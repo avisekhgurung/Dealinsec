@@ -1,11 +1,4 @@
-/**
- * Public free-tool / SEO pages.
- *
- * These are server-rendered HTML (indexable) and MUST be registered before the
- * SPA catch-all in server/index.ts. Add new tools to the TOOLS registry; each
- * gets a route, a card on /tools, and an entry in the sitemap automatically.
- */
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+
 import type { Express } from "express";
 import fs from "fs";
 import path from "path";
@@ -25,7 +18,6 @@ import { dealRiskPage, dealRiskMeta } from "./deal-risk";
 import { upiPaymentLinkPage, upiPaymentLinkMeta } from "./upi-payment-link";
 import { registerProgrammaticPages, programmaticSitemapPaths } from "./programmatic";
 import { registerProgrammaticSets, programmaticSetPaths, COLD_EMAIL_HUB, QUOTATION_HUB } from "./programmatic-sets";
-import { PRICING } from "@shared/product-facts";
 
 // html-to-image UMD bundle (for PNG export), read once and served self-hosted
 // so the tool pages have no external CDN dependency.
@@ -100,7 +92,7 @@ const INDEX_FAQ: { q: string; a: string }[] = [
   { q: "Who are the tools for?", a: "Anyone who quotes and bills client work: freelancers, consultants and small agencies. The deal risk checker reads a client's request before you say yes, and the documents cover the work once you do." },
   { q: "Do the tools work outside India?", a: "Yes. The deal risk checker, quotation maker, invoice and bill generator, payment reminder email generator, invoice due date calculator, service agreement, proforma invoice and purchase order work in any country: pick your country and currency, and the document follows it — the currency, the date format, the name of your tax (GST, VAT or sales tax) and the tax number your clients expect. A few tools are built on one country's rules and say so: the GST invoice generator and GST calculator for India, and the late-payment calculator for the UK." },
   { q: "Is my data safe?", a: "Everything runs in your browser. What you type is saved only on your own device and is never sent to or stored on our servers." },
-  { q: "What do I get if I create an account?", a: CLIENT_FINDER_HIDDEN ? "A free DealInSec account lets you send your quote as one link: your client accepts it, signs on their phone and pays the advance straight to your UPI. The invoice is made for you. Free, no card needed." : `DealInSec is a workspace to find clients, close deals and get paid: Client Radar researches prospects with evidence, and each won deal carries its quotation, agreement, invoices and payment tracking instead of scattering them across email and your downloads folder. The free plan covers all of it — deals, quotations, agreements signed online, invoices and payment tracking, with no monthly cap — plus Client Radar research within daily limits, and no card. Paid plans add more researched client leads and AI drafts: in India, Starter is ₹${PRICING.starterMonthlyInr} a month, Pro is ₹${PRICING.proMonthlyInr} a month, and Agency (₹${PRICING.agencyMonthlyInr.toLocaleString("en-IN")} a month) adds more again with room for a bigger team. Payment tracking is free on every plan. Outside India the free plan is open today; paid plans can't be bought from other countries yet.` },
+  { q: "What do I get if I create an account?", a: "A free DealInSec account lets you send your quote as one link: your client accepts it, signs on their phone and pays the advance straight to your UPI. The invoice is made for you. Free, no card needed." },
 ];
 
 function toolCard(t: ToolDef): string {

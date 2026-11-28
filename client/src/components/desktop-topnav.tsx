@@ -1,27 +1,9 @@
-/**
- * Desktop top navigation — a raised, lit bar across the top of the workspace.
- *
- * Like the phone's bottom bar: the daily destinations (Home · The Nest · Client
- * Radar · Leads · Deals) are icon tabs in one rounded segment with a sliding
- * highlight, and the rest (Documents: Quotations, Agreements; Money: Invoices)
- * sit behind "More" at the end of the same segment, which takes the open page's
- * name and icon. Items, gating and active rules come from @shared/nav-model. The account controls sit on
- * the right — plan chip, notifications, settings, the avatar (→ profile) and a
- * Sign out button that is one click, never tucked in a menu (an earlier
- * explicit ask).
- *
- * Height lives in --dis-topnav-h, shared with .app-shell's top padding and the
- * offset every page's own sticky title bar takes (see index.css). Hidden below
- * lg, where the bottom tab bar does this job.
- */
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
+
 import { motion } from "framer-motion";
 import { tSpring } from "@/lib/motion";
-import { ModeSwitcher } from "@/components/mode-switch";
-import { useAgentModeEnabled } from "@/hooks/use-agent-mode";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
-import { Settings, LogOut, Sparkles, Crown, Users, Zap, MoreHorizontal, ChevronDown } from "lucide-react";
+import { Settings, LogOut, MoreHorizontal, ChevronDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -31,20 +13,9 @@ import { NotificationBell } from "@/components/notification-bell";
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { hasActivePro, hasActiveStarter, hasActiveDealBoost, getTrialDaysLeft } from "@shared/schema-values";
 import { NAV_ICONS, desktopBarItems, desktopMoreActive, desktopMoreSections, navItem, type NavSection } from "@/lib/nav";
 import { DEAL_SUITE_LABEL } from "@shared/nav-model";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { usePlanPrices, formatRupees, usePlanCheckoutAvailable } from "@/hooks/use-plan-prices";
-
-/** Plan lifecycle states, resolved strictly in this order. */
-type PlanState =
-  | "MEMBER"        // orgRole ≠ OWNER — plan is the owner's business, no CTA
-  | "PRO"           // paid — always wins over a parallel unexpired trial
-  | "TRIAL_ACTIVE"  // 4–7 days left
-  | "TRIAL_ENDING"  // 1–3 days left
-  | "STARTER" | "BOOST"         // Deal Boost still running (no longer sold)
-  | "FREE";
 
 /** A label without its emoji ("Client Radar 🔎" → "Client Radar"), for the middle widths. */
 const plainLabel = (label: string) => label.replace(/\s*[\uD83C-\uD83E][\uDC00-\uDFFF]\uFE0F?/g, "").trim();
@@ -109,42 +80,14 @@ const iconButton =
 export function DesktopTopNav() {
   const [location, setLocation] = useLocation();
   const { user, isAuthenticated } = useAuth();
-  const agentOn = useAgentModeEnabled();
   const { toast } = useToast();
-
-  // Hourly tick so a trial countdown left open overnight stays honest —
-  // deliberately NOT a refetchInterval on useAuth.
-  const [, tick] = useReducer((x: number) => x + 1, 0);
-  useEffect(() => {
-    const id = setInterval(tick, 3_600_000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Above the auth guard so hook order is stable; idle when signed out.
-  const { proMonthlyPrice } = usePlanPrices({ enabled: isAuthenticated });
-  // No rupee price where no plan can be bought yet (see
-  // usePlanCheckoutAvailable). Always true for Indian accounts.
-  const checkoutAvailable = usePlanCheckoutAvailable();
 
   if (!isAuthenticated) return null;
 
-  const trialDaysLeft = getTrialDaysLeft(user);
   const firstName = user?.firstName ?? "";
   const lastName = user?.lastName ?? "";
   const displayName = [firstName, lastName].filter(Boolean).join(" ") || user?.email || "User";
   const initials = ((firstName[0] ?? "") + (lastName[0] ?? "") || (user?.email?.[0] ?? "U")).slice(0, 2).toUpperCase();
-
-  // Org members see the owner's entitlements (additive field on /api/auth/user).
-  const entitlements = (user as any)?.entitlements as { pro?: boolean; starter?: boolean; trial?: boolean } | undefined;
-
-  const planState: PlanState =
-    user && user.orgRole !== "OWNER" ? "MEMBER"
-    : hasActivePro(user) ? "PRO"
-    : trialDaysLeft >= 4 ? "TRIAL_ACTIVE"
-    : trialDaysLeft >= 1 ? "TRIAL_ENDING"
-    : hasActiveStarter(user) ? "STARTER"
-    : hasActiveDealBoost(user) ? "BOOST"
-    : "FREE"; // a lapsed trial reads as the Free plan: the trial is no longer offered
 
   // Route ownership (/deals/:id/quote → Quotations, /brand-invoices → Invoices)
   // lives in @shared/nav-model.
@@ -165,67 +108,6 @@ export function DesktopTopNav() {
       setLocation("/");
     } catch {
       toast({ title: "Logout failed", description: "Please try again", variant: "destructive" });
-    }
-  };
-
-  // ── Plan chip: the sidebar's plan card, condensed to one line ──
-  const chip = (tone: string, icon: React.ReactNode, text: React.ReactNode, short: React.ReactNode, label: string) => (
-    <BarTip label={label}>
-      <Link
-        href="/pricing"
-        data-testid="topnav-plan-chip"
-        aria-label={label}
-        className={`dis-topnav-chip inline-flex items-center gap-1.5 h-8 px-2.5 xl:px-3 rounded-full text-xs font-semibold whitespace-nowrap ${tone}`}
-      >
-        {icon}
-        {/* The bar stops growing at 1600px, so the long wording appears only once it has reached full width. Below xl
-            (1024–1279px) the chip is its icon (the tooltip and aria-label keep the words): the eight tabs need the room. */}
-        <span className="hidden min-[1600px]:inline">{text}</span>
-        <span className="hidden xl:inline min-[1600px]:hidden tabular-nums">{short}</span>
-      </Link>
-    </BarTip>
-  );
-
-  const planChip = () => {
-    switch (planState) {
-      case "MEMBER":
-        return (
-          <BarTip label="Plan managed by your organization owner">
-            <span
-              data-testid="topnav-plan-chip"
-              className="dis-topnav-chip inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold text-white/75 whitespace-nowrap"
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span className="hidden min-[1600px]:inline">
-                {entitlements?.pro ? "Team · Pro" : entitlements?.trial ? "Team · Pro trial" : entitlements?.starter ? "Team · Starter" : "Team · Free"}
-              </span>
-            </span>
-          </BarTip>
-        );
-      case "PRO":
-        return chip("text-amber-100", <Crown className="w-3.5 h-3.5 text-amber-300" />, "DealInSec Pro", "Pro", "DealInSec Pro — manage plan");
-      case "TRIAL_ACTIVE":
-        return chip(
-          "text-emerald-100",
-          <Sparkles className="w-3.5 h-3.5 text-emerald-300" />,
-          <>Pro trial · <span className="tabular-nums">{trialDaysLeft}</span> days left</>,
-          `${trialDaysLeft}d`,
-          `Pro trial — ${trialDaysLeft} days left, everything unlocked`,
-        );
-      case "TRIAL_ENDING":
-        return chip(
-          "dis-topnav-chip-warn text-amber-50",
-          <Sparkles className="w-3.5 h-3.5 text-amber-300" />,
-          trialDaysLeft === 1 ? "Pro trial · last day" : <>Pro trial · <span className="tabular-nums">{trialDaysLeft}</span> days left</>,
-          `${trialDaysLeft}d`,
-          trialDaysLeft === 1 ? "Pro trial — last day. Keep Pro" : `Pro trial — ${trialDaysLeft} days left. Keep Pro`,
-        );
-      case "STARTER":
-        return chip("text-emerald-50", <Sparkles className="w-3.5 h-3.5 text-emerald-300" />, "DealInSec Starter", "Starter", "DealInSec Starter — manage plan");
-      case "BOOST":
-        return chip("text-orange-100", <Zap className="w-3.5 h-3.5 text-orange-300" />, "Deal Boost", "Boost", "Deal Boost active — upgrade to Pro");
-      case "FREE":
-        return chip("text-white/85", <Sparkles className="w-3.5 h-3.5 text-emerald-300" />, "Free plan · Upgrade", "Upgrade", "Free plan — see paid plans");
     }
   };
 
@@ -276,9 +158,8 @@ export function DesktopTopNav() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:gap-2 pl-3">
             {/* Icons, with their names as tooltip and accessible label. The bar is capped at 1600px, so a wider
                 screen never buys room for the switcher's words next to seven full tab labels and the plan chip. */}
-            {agentOn === true && <ModeSwitcher tone="dark" labelsFrom="never" />}
-            {/* No plans to sell while the one-link deal is free (shared/flags.ts CLIENT_FINDER_HIDDEN). */}
-            {!CLIENT_FINDER_HIDDEN && planChip()}
+            {/* Link credits show on Home (components/link-credits.tsx). */}
+            
 
             <span aria-hidden="true" className="mx-1 h-6 w-px bg-white/15" />
 

@@ -12,6 +12,7 @@ import { formatMoney } from "@shared/money";
 import { memberCan } from "@shared/permissions";
 import { STAGE_LABEL, type DealLinkStage } from "@shared/deal-link";
 import type { PaymentDetails } from "@/lib/deal-link-api";
+import { LinkCreditsChip } from "@/components/link-credits";
 
 interface Row {
   id: number; title: string; client: string; amountMinor: number; advanceMinor: number; url: string | null;
@@ -52,9 +53,12 @@ export default function DealHomePage() {
           <h1 className="text-[1.7rem] leading-tight sm:text-4xl font-extrabold tracking-tight mt-1 text-balance">Client said yes? Send one link.</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Client accepts, signs and pays the advance to you. Then you start work, safely.</p>
           {canCreate && (
-            <Button asChild size="lg" className="gradient-btn text-white mt-5 h-12 px-6" data-testid="button-home-new-deal">
-              <Link href="/deals/new"><Plus className="w-5 h-5 mr-2" />New link</Link>
-            </Button>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button asChild size="lg" className="gradient-btn text-white h-12 px-6" data-testid="button-home-new-deal">
+                <Link href="/deals/new"><Plus className="w-5 h-5 mr-2" />New link</Link>
+              </Button>
+              <LinkCreditsChip />
+            </div>
           )}
           {pay && !pay.upiId && !pay.paymentLink && (
             <p className="text-sm mt-4"><Link href="/settings?tab=organization#payment" className="font-semibold text-primary hover:underline">Add your UPI ID</Link> <span className="text-muted-foreground">so clients can pay the advance.</span></p>

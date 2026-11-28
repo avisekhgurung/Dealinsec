@@ -21,8 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Loader2, Radar, Handshake, Wallet, Check, ArrowLeft, Eye, EyeOff,
-  Mail, Lock, ShieldCheck, KeyRound, Trash2, Sparkles, ArrowRight, FileSignature, CheckCircle2,
+  Loader2, Handshake, Wallet, Check, ArrowLeft, Eye, EyeOff,
+  Mail, Lock, KeyRound, Trash2, Sparkles, ArrowRight, FileSignature, CheckCircle2,
 } from "lucide-react";
 import { UpiAppLogo } from "@/components/deal-link/upi-app-logos";
 import { useToast } from "@/hooks/use-toast";
@@ -33,29 +33,19 @@ import { trackEvent } from "@/lib/analytics";
 import { postAuthDestination } from "@/lib/deal-prefill";
 import { authErrorMessage } from "@/lib/auth-copy";
 import { rememberSignupIntent } from "@/lib/first-goal";
-import { CLIENT_FINDER_HIDDEN } from "@shared/flags";
 
 /** The three things the product does, the same three the homepage hero shows, in the order they happen. */
-const JOURNEY = CLIENT_FINDER_HIDDEN ? [
+const JOURNEY = [
   { icon: Handshake, label: "Send quote", text: "Make your quote in 2 minutes and send one link on WhatsApp" },
   { icon: Check, label: "Client signs", text: "Client accepts and signs on their phone. No app needed" },
   { icon: Wallet, label: "Get advance", text: "Client pays the advance to your UPI. Then you start work" },
-] : [
-  { icon: Radar, label: "Find clients", text: "AI research with evidence and a reason to reach out now" },
-  { icon: Handshake, label: "Win deals", text: "A first message written for you to send; follow-ups written too" },
-  { icon: Wallet, label: "Get paid", text: "Quotation, signed agreement, invoice and payment tracking, free" },
 ];
 
-const PROOF_POINTS = CLIENT_FINDER_HIDDEN ? [
+const PROOF_POINTS = [
   "Made for freelancers in India",
   "Everything in writing: work, price, changes, advance",
   "Money comes straight to you. DealInSec never touches it",
-  "Free, no card needed",
-] : [
-  "Built for freelancers and service providers in India",
-  "AI finds clients with evidence and writes the first message; you send it, nothing goes out on its own",
-  "Deal to invoice free on every plan: quotation, agreement, invoice, payment tracking",
-  "Free plan, no credit card required. Pro when you need more",
+  "First 5 links free, no card needed",
 ];
 
 /** Security facts, each one verifiable in the code — see the PRIVACY policy. */
@@ -158,11 +148,10 @@ export default function AuthPage() {
         <div className="relative mt-7">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200 ring-1 ring-inset ring-white/15">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-            {CLIENT_FINDER_HIDDEN ? "For freelancers in India" : "For freelancers and service providers in India"}
+            {"For freelancers in India"}
           </p>
           <h2 className="mt-3 text-[1.7rem] leading-[1.15] font-extrabold tracking-[-0.02em]">
-            {CLIENT_FINDER_HIDDEN ? <>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">before you start work.</span></> : <>Find clients.<br />
-            <span className="text-emerald-300">Win deals. Get paid.</span></>}
+            {<>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">before you start work.</span></>}
           </h2>
 
           <ol className="grid grid-cols-3 gap-2 mt-5">
@@ -235,7 +224,7 @@ export default function AuthPage() {
               </h1>
               <p className="text-sm text-slate-500 mt-1.5 mb-6">
                 {mode === "signup"
-                  ? (CLIENT_FINDER_HIDDEN ? "Send your quote as one link. Client signs and pays the advance. Free, no card needed." : "Find clients with evidence, and run every won deal from quotation to invoice, free. No credit card required.")
+                  ? ("Send your quote as one link. Client signs and pays the advance. Your first 5 links are free, no card needed.")
                   : "Log in and pick up where you left off."}
               </p>
 
@@ -409,17 +398,16 @@ export default function AuthPage() {
         <div className="relative w-full min-w-0 max-w-lg py-10">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-emerald-200 ring-1 ring-inset ring-white/15">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgb(110_231_183/0.25)]" />
-            {CLIENT_FINDER_HIDDEN ? "For freelancers in India" : "For freelancers and service providers in India"}
+            {"For freelancers in India"}
           </p>
           <h2 className="mt-5 text-[clamp(2rem,3.3vw,3.3rem)] font-extrabold text-white leading-[1.06] tracking-[-0.035em]">
-            {CLIENT_FINDER_HIDDEN ? <>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 via-emerald-300 to-teal-200 bg-clip-text text-transparent">before you start work.</span></> : <>Find clients.<br />
-            <span className="text-emerald-300">Win deals. Get paid.</span></>}
+            {<>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 via-emerald-300 to-teal-200 bg-clip-text text-transparent">before you start work.</span></>}
           </h2>
           <p className="text-emerald-50/75 mt-4 text-[15px] leading-relaxed">
-            {CLIENT_FINDER_HIDDEN ? "Send your client one link. They accept your quote, sign, and pay the advance by UPI. All from their phone." : "DealInSec finds potential clients with evidence, grades each one, and writes the first message for you to send. Deal to invoice is free on every plan."}
+            {"Send your client one link. They accept your quote, sign, and pay the advance by UPI. All from their phone."}
           </p>
 
-          {CLIENT_FINDER_HIDDEN && (
+          {(
             /* What the client sees: a labelled example, the same one as the homepage's phone. */
             <div className="mt-8 rounded-2xl bg-white/[0.08] p-4 ring-1 ring-inset ring-white/15 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop-blur-md" aria-hidden="true">
               <div className="flex items-center justify-between">
@@ -476,19 +464,7 @@ export default function AuthPage() {
             ))}
           </ul>
 
-          {!CLIENT_FINDER_HIDDEN && (
-            <div className="mt-9 rounded-2xl border border-emerald-400/20 bg-white/5 px-5 py-4 flex items-start gap-3">
-              <span className="w-9 h-9 rounded-xl bg-emerald-400/15 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-[18px] h-[18px] text-emerald-300" strokeWidth={2} />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">Made for your country and currency</p>
-                <p className="text-xs text-emerald-100/70 leading-relaxed mt-0.5">
-                  Search for potential clients in your own city or worldwide, with evidence and sources behind every name, and amounts shown in your own currency.
-                </p>
-              </div>
-            </div>
-          )}
+          
         </div>
       </div>
     </div>

@@ -5,15 +5,18 @@
  *
  * Every line must stay true (shared/deal-link.ts): the client pays the freelancer directly and DealInSec never
  * holds that money; the signature is electronic acceptance with an audit record, not Aadhaar eSign; templates are
- * general wording, not legal advice; it is free to start and nothing is promised about later prices beyond notice.
+ * general wording, not legal advice; the price is link credits (shared/link-credits.ts): 5 free links, then ₹19 a
+ * link, no monthly plan and no cut of the client's money.
  */
 
 /** The day the homepage became the one-link page: sitemap lastmod for "/" and the "current since" in llms.txt. */
+import { LINK_CREDIT_PRICE_INR, LINK_FIVE_PACK, LINK_FREE_CREDITS } from "./link-credits";
+
 export const DEAL_LINK_SINCE = "2026-11-26";
 
 export const DEAL_LINK_TITLE = "DealInSec: Get advance before you start work | Quote, sign and pay in one link";
 export const DEAL_LINK_DESCRIPTION =
-  "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes to you. Free for freelancers and small businesses in India.";
+  "Send your client one link. They accept your quote, sign and pay the advance by UPI to you. First 5 links free. For freelancers and small businesses in India.";
 export const DEAL_LINK_H1 = "Get the advance before you start work.";
 /** Who it is for, on the homepage badge and in the footer: anyone in India who does work for a client. */
 export const DEAL_LINK_AUDIENCE = "For freelancers and small businesses in India";
@@ -36,14 +39,14 @@ export const DEAL_LINK_FAQ: readonly { q: string; a: string }[] = [
   { q: "Can I change the terms?", a: "Yes. The ready terms are simple and you can edit everything before sending. They are not legal advice." },
   // Not tax advice (28 Nov 2026 audit: "No." alone read as "you don't need GST", and AI assistants repeat this FAQ).
   { q: "Do I need GST to use DealInSec?", a: "Not to use DealInSec. If you have a GST number, add it in Settings and it is printed on your invoices. Whether you need GST registration depends on your income and work. Ask a CA." },
-  { q: "How much does it cost?", a: "Free to start, no card needed. If we add paid plans later, we will tell you first." },
+  { q: "How much does it cost?", a: `Your first ${LINK_FREE_CREDITS} links are free, no card needed. After that, ₹${LINK_CREDIT_PRICE_INR} a link, or ₹${LINK_FIVE_PACK.priceRupees} for ${LINK_FIVE_PACK.units}. 1 credit = 1 new deal link. Editing, re-sending, signing, payment, invoices and reminders are free. No monthly plan, and credits never expire.` },
   { q: "My client is outside India. Will it work?", a: "Yes. Quote in their currency and add your PayPal, Wise or Stripe link in Settings. They will see it instead of UPI." },
 ];
 
 /** The sign-up box, header link and footer line every public page shares (tools, blog, guides, comparisons). */
 export const PUBLIC_CTA = {
   title: "Get the advance before you start work.",
-  text: "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Free, no card needed.",
+  text: `Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Your first ${LINK_FREE_CREDITS} links are free, no card needed.`,
   button: "Start free →",
 };
 export const PUBLIC_FOOTER_LINE = "DealInSec: quote, sign and advance in one link. For freelancers and small businesses in India.";

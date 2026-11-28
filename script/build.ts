@@ -83,20 +83,6 @@ async function buildAll() {
     logLevel: "info",
   });
 
-  // The background worker (server/worker.ts): same code, its own entry, run as a separate always-on process.
-  await esbuild({
-    entryPoints: ["server/worker.ts"],
-    platform: "node",
-    bundle: true,
-    format: "cjs",
-    outfile: "dist/worker.cjs",
-    define: {
-      "process.env.NODE_ENV": '"production"',
-    },
-    minify: true,
-    external: externals,
-    logLevel: "info",
-  });
 
   // The assistant's product knowledge (ai-knowledge/*.md) is read at run time, and a deploy ships dist and nothing
   // else. So it goes INSIDE the build (server/copilot/knowledge.ts looks beside the server file first). A build

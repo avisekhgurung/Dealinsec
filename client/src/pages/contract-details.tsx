@@ -15,14 +15,11 @@ import { canEditEstamp, isAgreementSigned } from "@shared/agreement-lifecycle";
 import { useToast } from "@/hooks/use-toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useUpgradeModal } from "@/components/upgrade-modal";
-import { parseApiError, isUpgradeError } from "@/lib/api-error";
+import { parseApiError } from "@/lib/api-error";
 import { ArrowLeft, Calendar, Upload, FileText, Loader2, CheckCircle, CheckCircle2, ExternalLink, Download, Scissors, ReceiptIndianRupee as Receipt, Trash2, Pencil, ArrowRight, FileSignature } from "lucide-react";
 import { moneyIcon } from "@/components/money-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Landmark } from "lucide-react";
 import type { Contract, Deal, BrandInvoice, Quote } from "@shared/schema";
 import { WorkflowStepper } from "@/components/workflow-stepper";
 import { AgreementSignPanel } from "@/components/agreement-sign-panel";
@@ -43,7 +40,6 @@ export default function ContractDetailsPage() {
   const canInvoice = memberCan(user as any, "invoices.create");
   const canAgree = memberCan(user as any, "agreements.create");
   const confirm = useConfirm();
-  const { openUpgradeModal } = useUpgradeModal();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   // Invoice amount, split and bank-details capture all moved to the invoice
@@ -180,10 +176,7 @@ export default function ContractDetailsPage() {
       // storage unavailable); "try again" only fits a failure that may pass on
       // retry. A server error shows its reference, never its internals.
       const parsed = parseApiError(err);
-      if (isUpgradeError(parsed)) {
-        openUpgradeModal({ feature: "agreements" });
-        return;
-      }
+      
       const reference = parsed.errorId ? ` (Reference: ${parsed.errorId})` : "";
       toast({
         title: "Upload failed",
@@ -212,10 +205,7 @@ export default function ContractDetailsPage() {
     },
     onError: (err: any) => {
       const parsed = parseApiError(err);
-      if (isUpgradeError(parsed)) {
-        openUpgradeModal({ feature: "invoices" });
-        return;
-      }
+      
       toast({
         title: "Couldn't delete the invoice",
         description: parsed.error || "Please try again.",
@@ -243,10 +233,7 @@ export default function ContractDetailsPage() {
     },
     onError: (err: any) => {
       const parsed = parseApiError(err);
-      if (isUpgradeError(parsed)) {
-        openUpgradeModal({ feature: "payment_tracking" });
-        return;
-      }
+      
       toast({
         title: "Couldn't update the amount",
         description: parsed.error || "Please try again.",

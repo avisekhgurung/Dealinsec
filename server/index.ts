@@ -1,11 +1,9 @@
 import express, { type Request, Response, NextFunction } from "express";
-import path from "path";
 import passport from "passport";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { db } from "./db";
 import { sql } from "drizzle-orm";
-import { createServer } from "http";
 import { setupGoogleAuth } from './googleAuth';
 import { getSession } from './auth';
 import { storage } from './storage';
@@ -15,11 +13,8 @@ import { registerToolPages, toolSitemapPaths } from './tools';
 import { registerBlogPages, blogSitemapPaths } from './blog';
 import { registerCategoryPages, categorySitemapPaths } from './category-pages';
 import { registerComparisonPages, comparisonSitemapPaths } from './comparison-pages';
-import { registerPricingPage } from './pricing-page';
 import { llmsTxt } from './llms';
 import { indexableSpaPaths } from './site-head';
-import { PRICING } from '@shared/product-facts';
-import { CLIENT_FINDER_HIDDEN } from '@shared/flags';
 import { DEAL_LINK_SINCE } from '@shared/deal-link-copy';
 import { registerLegacyRedirects } from './legacy-redirects';
 // The ledger key only, from a module with no side effects. NEVER import
@@ -157,9 +152,9 @@ process.on("uncaughtException", (e) => {
     const entries: (string | { loc: string; lastmod?: string })[] = [
       // The homepage's lastmod is the day its content last really changed: the prices, or (CLIENT_FINDER_HIDDEN) the
       // day it became the one-link page.
-      ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: CLIENT_FINDER_HIDDEN ? DEAL_LINK_SINCE : PRICING.pricesFrom } : p)),
+      ...indexableSpaPaths().map((p) => (p === "/" ? { loc: p, lastmod: DEAL_LINK_SINCE } : p)),
       // /pricing redirects to the homepage while CLIENT_FINDER_HIDDEN is on, so it leaves the sitemap until it is a page again.
-      ...(CLIENT_FINDER_HIDDEN ? [] : [{ loc: "/pricing", lastmod: PRICING.pricesFrom }]),
+      ...([]),
       ...categorySitemapPaths(), ...comparisonSitemapPaths(), ...toolSitemapPaths(), ...blogSitemapPaths(),
     ];
     const urls = entries
@@ -481,6 +476,30 @@ process.on("uncaughtException", (e) => {
     process.exit(1);
   }
 
+  // Link credits GATE — the same fail-closed rule. Every new deal link spends a 'link' credit, which the credit_lots /
+  // credit_packs CHECK constraints refuse until script/migrate-link-credits.ts has widened them: without this gate a
+  // build on an unmigrated database would answer every new link with an error. Read-only (pg_constraint).
+  try {
+    const r = await db.execute(sql`
+      SELECT c.conname, pg_get_constraintdef(c.oid) AS def FROM pg_constraint c
+      JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
+      WHERE n.nspname = current_schema() AND c.conname IN ('credit_lots_kind_ck', 'credit_packs_kind_ck')`);
+    const ok = new Set((r.rows ?? []).filter((x: any) => String(x.def).includes("'link'")).map((x: any) => String(x.conname)));
+    const missingLink = ["credit_lots_kind_ck", "credit_packs_kind_ck"].filter((n) => !ok.has(n));
+    if (missingLink.length) {
+      console.error(
+        `REFUSING TO SERVE: ${missingLink.join(", ")} does not allow link credits yet, which this build spends on every new deal link. ` +
+          "Run once (safe to repeat):\n    bash script/prod-migrate.sh script/migrate-link-credits.ts\n" +
+          "(If you are a developer seeing this locally, you are probably pointed at the shared production database.)",
+      );
+      process.exit(1);
+    }
+    log("schema gate: link credits ready");
+  } catch (err) {
+    console.error("REFUSING TO SERVE: could not verify the link credits schema:", err);
+    process.exit(1);
+  }
+
   // Billing configuration (allowance overrides, warn threshold, credit costs): loaded once before serving, then kept
   // fresh in the background. A failed load leaves the environment/code defaults in force (the pre-credits behaviour).
   await (await import("./billing/config-store")).primeBillingConfig();
@@ -496,11 +515,8 @@ process.on("uncaughtException", (e) => {
   registerBlogPages(app);
   registerCategoryPages(app);
   registerComparisonPages(app);
-  // The lead plans /pricing sells are not offered while the one-link deal is the product (shared/flags.ts
-  // CLIENT_FINDER_HIDDEN): everyone goes to the homepage's price section. Registered first, so it answers before the
-  // page itself; temporary (302) on purpose, until paid plans for the new product are decided.
-  if (CLIENT_FINDER_HIDDEN) app.get("/pricing", (_req, res) => res.redirect(302, "/#pricing"));
-  registerPricingPage(app);
+  // The price is on the homepage (link credits, shared/link-credits.ts): /pricing goes to that section.
+  app.get("/pricing", (_req, res) => res.redirect(302, "/#pricing"));
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -544,15 +560,8 @@ process.on("uncaughtException", (e) => {
     listenOptions,
     () => {
       log(`serving on ${host}:${port}`);
-      log(`PayU configured: KEY=${!!process.env.PAYU_MERCHANT_KEY} SALT=${!!process.env.PAYU_SALT}`);
       // Said at every start, so a build that lost the assistant's how-to files is seen at once (it logs its own error too).
       import("./copilot/knowledge").then((m) => { const k = m.knowledgeStatus(); log(`assistant knowledge: ${k.howTo} how-to files loaded${k.howTo ? "" : " — NONE FOUND, the assistant is answering from the product facts only"}`); }).catch(() => {});
-      // Resume any prospect run a restart or sleep interrupted (its lease has expired). Does nothing without the tables.
-      import("./outbound/runner").then((m) => m.outboundRunner.kick()).catch(() => {});
-      // AI League: resume runs a restart interrupted and wake for the next scheduled task. Does nothing without the tables.
-      import("./ai-league/runtime").then((m) => m.kickLeague()).catch(() => {});
-      // Social Intent: wake for the next scheduled scan. Claims nothing unless SOCIAL_SCHEDULE_ENABLED=on and the tables exist.
-      import("./social/schedule").then((m) => m.socialScheduleRunner.kick()).catch(() => {});
     },
   );
 })();
