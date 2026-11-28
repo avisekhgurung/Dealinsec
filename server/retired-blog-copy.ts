@@ -235,4 +235,9 @@ export const RETIRED_BLOG_PHRASES: readonly [string, string][] = [
     ` When you need new clients, <a href="/">Client Radar</a> finds companies that match the clients you describe and shows its sources, and you send every message yourself.`,
     " For new work, one link lets the client accept your quote, sign and pay the advance by UPI.",
   ],
+  // Bank-holiday post: "plans" and follow-up dates belonged to the old product.
+  [
+    "Invoices, payment tracking and follow-up dates are free on every plan.",
+    "When your client pays the advance and you tap Advance received, the advance and balance invoices are made for you.",
+  ],
 ];
