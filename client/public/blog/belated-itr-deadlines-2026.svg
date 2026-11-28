@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="72" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">Income earned April 2025 to March 2026: the dates left</text>
+  <text x="600" y="110" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">For freelancers and professionals whose accounts don't need an audit (assessment year 2026-27)</text>
+  <path d="M140 250 H1060" stroke="hsl(215,25%,30%)" stroke-width="4"/>
+  <circle cx="160" cy="250" r="14" fill="hsl(215,15%,55%)"/>
+  <circle cx="460" cy="250" r="18" fill="hsl(38,90%,62%)"/>
+  <circle cx="760" cy="250" r="14" fill="hsl(158,60%,52%)"/>
+  <circle cx="1040" cy="250" r="14" fill="hsl(0,65%,62%)"/>
+  <text x="160" y="205" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="22" font-weight="700">31 Aug 2026</text>
+  <text x="460" y="205" text-anchor="middle" fill="hsl(38,90%,70%)" font-size="24" font-weight="700">31 Dec 2026</text>
+  <text x="760" y="205" text-anchor="middle" fill="hsl(158,75%,72%)" font-size="22" font-weight="700">31 Mar 2027</text>
+  <text x="1040" y="205" text-anchor="middle" fill="hsl(0,75%,75%)" font-size="22" font-weight="700">After that</text>
+  <text x="160" y="300" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">Due date</text>
+  <text x="160" y="328" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">(passed)</text>
+  <text x="460" y="300" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">Last day for a late</text>
+  <text x="460" y="326" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">(belated) return</text>
+  <text x="460" y="356" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">Late fee up to ₹5,000</text>
+  <text x="460" y="380" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">(₹1,000 if income ≤ ₹5 lakh)</text>
+  <text x="760" y="300" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">Last day to revise</text>
+  <text x="760" y="326" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">a return you filed</text>
+  <text x="760" y="356" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">Fee if revised after 31 Dec</text>
+  <text x="1040" y="300" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">Only an updated</text>
+  <text x="1040" y="326" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="20" font-weight="700">return (ITR-U)</text>
+  <text x="1040" y="356" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">Extra 25% to 70% of tax</text>
+  <rect x="70" y="440" width="1060" height="110" rx="14" fill="hsl(38,45%,14%)" stroke="hsl(38,70%,50%)"/>
+  <text x="600" y="484" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="22">Filing late also means 1% a month interest on unpaid tax, no carrying forward</text>
+  <text x="600" y="518" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="22">of business losses, and (with business income) no switch to the old regime.</text>
+  <text x="600" y="610" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Dates per PwC's India tax summary and CBDT Circular 7/2026. General information, not tax advice; ask a CA.</text>
+</svg>
