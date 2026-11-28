@@ -193,3 +193,54 @@ export function LinkCostLine({ className = "" }: { className?: string }) {
     </p>
   );
 }
+
+/**
+ * The balance on every app screen, inside the navigation itself: the desktop top bar ("topnav") and a slim row on top
+ * of the phone tab bar ("bar"). Both sit on the dark green nav surface. A workspace that is never charged (unlimited,
+ * or outside India) reads "Unlimited links"; while the balance is loading nothing shows, so a wrong number never flashes.
+ */
+export function NavLinkCredits({ variant }: { variant: "topnav" | "bar" }) {
+  const { data } = useLinkCredits();
+  const openBuy = useBuyCredits();
+  if (!data) return null;
+  const unlimited = !data.metered;
+  const empty = !unlimited && data.balance <= 0;
+  const low = !unlimited && data.balance <= 1;
+  const label = unlimited ? "Unlimited links" : linksLeftLabel(data.balance);
+  const dot = (
+    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${low ? "bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/40" : "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-300/30"}`} aria-hidden>
+      <Link2 className="h-3.5 w-3.5" />
+    </span>
+  );
+  const number = unlimited ? label : (
+    <>
+      <span className="tabular-nums font-bold text-white">{data.balance > 0 ? data.balance : "No"}</span>
+      <span className="text-white/75">{data.balance === 1 ? " link left" : " links left"}</span>
+    </>
+  );
+  const buy = !unlimited && data.canBuy && (
+    <button type="button" onClick={() => void openBuy({ empty })} data-testid={`button-nav-buy-${variant}`}
+      className={`shrink-0 rounded-full font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${low ? "bg-amber-300 text-amber-950 hover:bg-amber-200" : "bg-emerald-400 text-emerald-950 hover:bg-emerald-300"} ${variant === "bar" ? "h-7 px-3 text-xs" : "h-7 px-3 text-[13px]"}`}>
+      {empty ? "Buy links" : "Buy more"}
+    </button>
+  );
+
+  if (variant === "topnav") {
+    return (
+      <div className="flex h-9 items-center gap-2 rounded-full bg-white/[0.07] pl-1.5 pr-1 ring-1 ring-inset ring-white/15" data-testid="nav-link-credits" title={`${LINK_CREDIT_COPY.rule} ${LINK_CREDIT_COPY.freeParts}`}>
+        {dot}
+        <span className={`whitespace-nowrap text-sm ${unlimited ? "pr-2 font-semibold text-white/90" : ""}`} data-testid="text-nav-links-left">{number}</span>
+        {buy}
+      </div>
+    );
+  }
+  return (
+    <div className="dis-credit-strip mx-auto flex h-10 max-w-lg items-center justify-between gap-3 border-b border-white/10 px-4" data-testid="bar-link-credits">
+      <span className="flex min-w-0 items-center gap-2 text-[13px]" data-testid="text-bar-links-left">
+        {dot}
+        <span className={`truncate ${unlimited ? "font-semibold text-white/90" : ""}`}>{number}</span>
+      </span>
+      {buy}
+    </div>
+  );
+}

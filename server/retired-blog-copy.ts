@@ -8,6 +8,19 @@
  * an entry here no longer matches anything (so a post edit can't silently bring the old words back).
  */
 export const RETIRED_BLOG_PHRASES: readonly [string, string][] = [
+  // "Free plan" and "every plan": there are no plans now, only link credits. 29 Nov 2026.
+  [
+    "Free plans (DealInSec's covers the whole deal-to-invoice flow) exist for exactly this stage.",
+    "Free starts (DealInSec gives you 5 free deal links) exist for exactly this stage.",
+  ],
+  ["and the agreement and invoice carry on from it, free on every plan.", "and the agreement and invoice carry on from it at no extra cost."],
+  ["you'll know whether Pro is worth it.", "you'll know whether ₹19 a link is worth it."],
+  [
+    "and the app's free plan covers deals, quotations, agreements, invoices and payment tracking with no monthly cap and no card.",
+    "and in the app your first 5 deal links are free, with no card.",
+  ],
+  ["the invoice and the payment tracking, free on every plan.", "the invoice and the payment tracking, with your first 5 links free."],
+
   // Quotation posts: old plan prices.
   [
     "a free plan with no card for deals and quotations, all free with no monthly cap; Pro (₹999/month) adds AI client research.",

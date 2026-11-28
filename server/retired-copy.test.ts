@@ -70,6 +70,18 @@ describe("public pages while the one-link deal is the product", () => {
     expect(bad).toEqual([]);
   });
 
+  it("no page says DealInSec has a free plan, a Pro plan or 'every plan' (it has link credits only)", () => {
+    // Other products' plans (Indy's free plan, Bonsai's Pro, Mailchimp's free plan) are facts about them and stay.
+    const OLD = /DealInSec(?:'|&#39;)s free plan|Free plan ·|>Free plan|Free plan in every country|[Ff]ree on every plan|start on the free plan|starts on a free plan|The free plan (?:covers|needs|, which)|the free plan covers|app(?:'|&#39;)s free plan|Is there a free plan\?|whether Pro is worth|Free is ₹0/;
+    const bad: string[] = [];
+    for (const [p, { body, redirect }] of pages) {
+      if (redirect) continue;
+      const m = body.match(OLD);
+      if (m) bad.push(`${p}: ${body.slice(Math.max(0, m.index! - 60), m.index! + 60)}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("no blog page links to a page that now redirects", () => {
     const gone = new Set([...FINDING_ONLY_PATHS, ...[...RETIRED_PRODUCT_POSTS].map((s) => `/blog/${s}`)]);
     const bad: string[] = [];

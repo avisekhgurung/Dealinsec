@@ -628,7 +628,9 @@ describe("audience pages: /for-freelancers (the creator page 301s here since 21 
       expect(t, p).toContain("not legal advice");
       expect(t, p).toMatch(/doesn.t collect payment|does not collect payments?|doesn.t do/);
       expect(t, p).toContain("not specified");
-      expect(t, p).toMatch(/free plan/);
+      // No plans now, only link credits (server/retired-copy.ts): the page still says how to start for free.
+      expect(t, p).toMatch(/free links?|works in every country/i);
+      expect(t, p).not.toMatch(/free plan/i);
     }
   });
 

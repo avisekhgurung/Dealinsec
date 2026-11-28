@@ -324,7 +324,7 @@ export default function ContractConfirmationPage() {
 
   return (
     <>
-      {/* Credit consumption overlay — Pro users spend nothing */}
+      {/* The "creating your agreement" animation (no credit is used) */}
       <CreditAnimationOverlay
         show={showOverlay}
         phase={overlayPhase}
@@ -399,7 +399,7 @@ export default function ContractConfirmationPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-bold text-emerald-800 dark:text-emerald-300">
-                    Free on every plan
+                    Agreements are free
                   </p>
                   <p className="text-xs text-emerald-700/70 dark:text-emerald-400/60 mt-0.5">
                     No cap on agreements, and no card needed
@@ -767,7 +767,7 @@ export default function ContractConfirmationPage() {
             </Button>
 
             <p className="text-center text-xs text-muted-foreground">
-              Free on every plan · no cap on agreements
+              Free · no credit used · no cap on agreements
             </p>
           </div>
         </main>

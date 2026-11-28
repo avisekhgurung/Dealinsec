@@ -1,10 +1,9 @@
 import { useState, useRef, useEffect, Fragment } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Upload, ArrowLeft, Edit, LogOut, User, Mail, Phone, FileText, Building, MapPin, PenTool, Sparkles, Landmark, Hash, Camera, Crown, Check, Stamp, Settings as SettingsIcon } from "lucide-react";
+import { Loader2, Upload, ArrowLeft, Edit, LogOut, User, Mail, Phone, FileText, Building, MapPin, PenTool, Landmark, Hash, Camera, Check, Stamp, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseApiError } from "@/lib/api-error";
@@ -12,10 +11,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useMoney } from "@/hooks/use-locale";
 import { useLocation, Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
-import { hasActiveTrial } from "@shared/schema-values";
 import { bankRoutingLabel, taxIdLabel } from "@shared/invoice-tax";
-import { cn } from "@/lib/utils";
-import { settingsPlan } from "@/lib/settings-plan";
+import { LinkCreditsChip } from "@/components/link-credits";
 
 // ─── Country-specific field labels ───────────────────────────────────────────
 // India keeps PAN, GSTIN and IFSC exactly as before. Elsewhere a PAN has no
@@ -130,12 +127,6 @@ function GroupHeading({ title, note, className = "" }: { title: string; note: st
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  // Billing is the workspace owner's: a teammate in a paid workspace is on that plan, and Agency is its own tier.
-  const orgPlan = useQuery<{ ownerPlan: string; ownerPlanExpiresAt: string | null; ownerOnTrial?: boolean; ownerTrialEndsAt?: string | null }>({ queryKey: ["/api/org"] });
-  const plan = orgPlan.data
-    ? settingsPlan(orgPlan.data)
-    : settingsPlan({ ownerPlan: user?.plan ?? null, ownerPlanExpiresAt: user?.planExpiresAt ? String(user.planExpiresAt) : null, ownerOnTrial: hasActiveTrial(user), ownerTrialEndsAt: user?.trialEndsAt ? String(user.trialEndsAt) : null });
-  const paid = plan.kind === "starter" || plan.kind === "pro" || plan.kind === "agency";
   const { locale } = useLocale();
   // These fields print on the ORGANISATION's documents, so they are named for
   // the country those documents are issued in — the org's, not the member's.
@@ -559,10 +550,8 @@ export default function ProfilePage() {
       <div className="text-center mt-3 mb-6 px-4">
         <h2 className="text-xl font-bold" data-testid="text-fullname">{fullName}</h2>
         <p className="text-sm text-muted-foreground" data-testid="text-email">{user?.email || "No email"}</p>
-        <Link href="/settings?tab=subscription" className={cn("mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition hover:opacity-90",
-          paid ? "bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/30" : "border border-border bg-muted/60 text-muted-foreground")} data-testid="profile-plan-chip">
-          {paid ? <Crown className="h-3.5 w-3.5" aria-hidden /> : <Sparkles className="h-3.5 w-3.5" aria-hidden />}{paid ? plan.label : plan.kind === "trial" ? "Pro trial" : "Free plan"}
-        </Link>
+        {/* Link credits, not a plan: there is no monthly plan (shared/link-credits.ts). */}
+        <LinkCreditsChip className="mt-2.5" />
       </div>
 
       <main className="px-4 space-y-4 max-w-lg mx-auto animate-fade-in lg:max-w-[1600px] lg:px-8 lg:space-y-6 xl:px-12">

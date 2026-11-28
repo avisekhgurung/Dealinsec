@@ -12,7 +12,6 @@ import { formatMoney } from "@shared/money";
 import { memberCan } from "@shared/permissions";
 import { STAGE_LABEL, type DealLinkStage } from "@shared/deal-link";
 import type { PaymentDetails } from "@/lib/deal-link-api";
-import { LinkCreditsChip } from "@/components/link-credits";
 
 interface Row {
   id: number; title: string; client: string; amountMinor: number; advanceMinor: number; url: string | null;
@@ -57,7 +56,6 @@ export default function DealHomePage() {
               <Button asChild size="lg" className="gradient-btn text-white h-12 px-6" data-testid="button-home-new-deal">
                 <Link href="/deals/new"><Plus className="w-5 h-5 mr-2" />New link</Link>
               </Button>
-              <LinkCreditsChip />
             </div>
           )}
           {pay && !pay.upiId && !pay.paymentLink && (

@@ -300,7 +300,7 @@ export default function SettingsPage() {
       const raw = err instanceof Error ? err.message : "";
       if (raw.includes("SEAT_LIMIT")) {
         setInviteOpen(false);
-        setSeatMessage(parsed.error || "You've reached your plan's team limit.");
+        setSeatMessage(parsed.error || "You've reached your workspace's team limit.");
         setSeatDialogOpen(true);
         return;
       }

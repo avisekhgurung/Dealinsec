@@ -442,7 +442,7 @@ export default function QuotePreviewPage() {
 
         {!sharedNumber && (
           <p className="text-xs text-muted-foreground px-1 pt-4 print:hidden">
-            Your quotation is ready. Next, create the agreement from this deal, get it signed online and raise the invoices, free on every plan.
+            Your quotation is ready. Next, create the agreement from this deal, get it signed online and raise the invoices. All free.
           </p>
         )}
 

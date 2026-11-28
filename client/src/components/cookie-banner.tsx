@@ -39,7 +39,7 @@ export function CookieBanner() {
   };
   return (
     <div role="region" aria-label="Cookie choices" data-testid="cookie-banner"
-      className="fixed inset-x-3 bottom-[5.5rem] z-[60] mx-auto max-w-xl rounded-2xl border border-neutral-700 bg-neutral-900 p-4 text-sm text-neutral-50 shadow-2xl lg:bottom-5">
+      className="fixed inset-x-3 bottom-[calc(var(--dis-bottomnav-h)+1.5rem)] z-[60] mx-auto max-w-xl rounded-2xl border border-neutral-700 bg-neutral-900 p-4 text-sm text-neutral-50 shadow-2xl lg:bottom-5">
       <p className="leading-relaxed">
         We'd like to use Google Analytics to understand how DealInSec is used. It sets cookies, and it stays off unless you accept.{" "}
         <a href="/cookies" className="font-semibold text-emerald-300 underline-offset-2 hover:underline">Cookie policy</a>

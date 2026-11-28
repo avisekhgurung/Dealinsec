@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { DealinsecMark, DealinsecWordmark } from "@/components/dealinsec-logo";
 import { NotificationBell } from "@/components/notification-bell";
+import { NavLinkCredits } from "@/components/link-credits";
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
@@ -158,8 +159,8 @@ export function DesktopTopNav() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:gap-2 pl-3">
             {/* Icons, with their names as tooltip and accessible label. The bar is capped at 1600px, so a wider
                 screen never buys room for the switcher's words next to seven full tab labels and the plan chip. */}
-            {/* Link credits show on Home (components/link-credits.tsx). */}
-            
+            {/* The link-credit balance, on every screen (components/link-credits.tsx). */}
+            <NavLinkCredits variant="topnav" />
 
             <span aria-hidden="true" className="mx-1 h-6 w-px bg-white/15" />
 

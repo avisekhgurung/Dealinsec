@@ -132,9 +132,9 @@ export function CreditAnimationOverlay({ show, phase }: Props) {
                 </div>
 
                 <div className="flex flex-col items-center">
-                  <span className="text-3xl font-black text-white">Pro</span>
+                  <span className="text-3xl font-black text-white">Agreement</span>
                   <span className="text-xs text-violet-300/80 uppercase tracking-wider mt-0.5">
-                    Unlimited agreements
+                    Free · no credit used
                   </span>
                 </div>
 

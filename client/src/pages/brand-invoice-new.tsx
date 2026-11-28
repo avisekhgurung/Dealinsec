@@ -845,7 +845,7 @@ export default function BrandInvoiceNewPage() {
       </div>
 
       {/* Mobile sticky action */}
-      <div className="lg:hidden fixed bottom-16 left-0 right-0 px-4 pb-3 pt-3 bg-background/95 backdrop-blur border-t border-border z-30">
+      <div className="lg:hidden fixed bottom-[var(--dis-bottomnav-h)] left-0 right-0 px-4 pb-3 pt-3 bg-background/95 backdrop-blur border-t border-border z-30">
         <SaveButton
           pending={create.isPending}
           disabled={!canSubmit || create.isPending}

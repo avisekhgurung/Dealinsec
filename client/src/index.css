@@ -892,7 +892,13 @@ button:not(:disabled):active,
    instead of sliding beneath it. Below lg the bar is hidden and the bottom
    tab bar takes over, so all offsets stay 0 there.
    ═══════════════════════════════════════════════════════════════════════ */
-:root { --dis-topnav-h: 4rem; }
+:root { --dis-topnav-h: 4rem; --dis-bottomnav-h: 4rem; }
+/* The phone tab bar grows by the link-credit row (.dis-credit-strip, 2.5rem) when it shows: bars parked above the
+   tab bar read --dis-bottomnav-h, and every page gets the same extra room at its foot. */
+:root:has(.dis-bottomnav .dis-credit-strip) { --dis-bottomnav-h: 6.5rem; }
+@media (max-width: 1023px) {
+  :root:has(.dis-bottomnav .dis-credit-strip) .app-shell { padding-bottom: 2.5rem; }
+}
 
 @media (min-width: 1024px) {
   .app-shell { padding-top: var(--dis-topnav-h); }

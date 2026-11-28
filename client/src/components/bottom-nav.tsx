@@ -4,6 +4,7 @@ import { useLocation, Link } from "wouter";
 import { MoreHorizontal } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { NavLinkCredits } from "@/components/link-credits";
 import { NAV_ICONS, isMoreActive, mobileBarItems, moreSheetSections } from "@/lib/nav";
 
 /**
@@ -45,6 +46,8 @@ function BottomNavBar() {
 
   return (
     <nav aria-label="Primary" className="dis-bottomnav fixed bottom-0 inset-x-0 z-50 safe-area-pb lg:hidden">
+      {/* The link-credit balance on every phone screen (components/link-credits.tsx). */}
+      <NavLinkCredits variant="bar" />
       <div className="flex items-stretch h-16 max-w-lg mx-auto px-1.5">
         {mobileBarItems(user as any).map((item) => {
           const active = item.isActive(location);

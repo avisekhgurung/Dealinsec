@@ -1,5 +1,9 @@
 
 import { RETIRED_BLOG_PHRASES } from "./retired-blog-copy";
+import { LINK_CREDIT_PRICE_INR, LINK_FIVE_PACK, LINK_FREE_CREDITS } from "@shared/link-credits";
+
+const N = LINK_FREE_CREDITS;
+const PRICE = `₹${LINK_CREDIT_PRICE_INR} a link, or ₹${LINK_FIVE_PACK.priceRupees} for ${LINK_FIVE_PACK.units}`;
 
 export const RETIRED_PHRASES: readonly [string, string][] = [
   // Prices of plans that are no longer sold.
@@ -20,6 +24,48 @@ export const RETIRED_PHRASES: readonly [string, string][] = [
   // Longer phrase first: the shorter one below sits inside it.
   ["Agreements are free on every plan; Pro (₹999/month in India; paid plans can't be bought from other countries yet) adds more AI client research. The free plan needs no card.", "Agreements are free, with no card needed."],
   [" Pro (₹999/month in India; paid plans can't be bought from other countries yet) adds more AI client research.", ""],
+  // "Free plan" and "every plan": there are no plans now, only link credits (shared/link-credits.ts). 29 Nov 2026.
+  ["Free on every plan, with no monthly cap and no card.", `Your first ${N} links are free, with no card. No monthly plan.`],
+  ["Free plan · no card", `${N} free links · no card`],
+  ["Free plan · no monthly cap", `${N} free links · no monthly plan`],
+  [">Free plan in every country<", ">Works in every country<"],
+  [">Free plan<", `>${N} free links<`],
+  ["Free plan in every country, no card.", "Works in every country. No card needed."],
+  ["Is there a free plan?", "Is it free to start?"],
+  [
+    "The free plan covers deals, quotations, invoices, agreements and payment tracking, with no card, so you can run real client work before deciding.",
+    `Yes. Your first ${N} deal links are free, with no card, so you can run real client work before deciding. After that it is ${PRICE}.`,
+  ],
+  [
+    "DealInSec has a free plan with no card that covers the whole job — deals, quotations, agreements, invoices and payment tracking, with no monthly cap — plus",
+    `DealInSec has no monthly plan: your first ${N} deal links are free, with no card, then ${PRICE} — plus`,
+  ],
+  ["Yes — start on the free plan and run one live client deal", `Yes — use one of your ${N} free links and run one live client deal`],
+  [
+    "every new DealInSec account starts on a free plan (no card) covering deals and their quotations with no monthly cap.",
+    `every new DealInSec account gets ${N} free deal links, with no card.`,
+  ],
+  [
+    "Yes. The free plan, which covers deals, quotations, agreements, invoices and payment tracking with no monthly cap and needs no card, is free in every country, in 50 currencies.",
+    "Yes. It works in every country, in 50 currencies, with no card needed.",
+  ],
+  [
+    "The free plan covers all of it — quotations, e-signed agreements, invoices and payment tracking — with no monthly cap and no card.",
+    `Your first ${N} deal links are free, with no card, and there is no monthly plan.`,
+  ],
+  ["the free plan covers all of it, with no monthly cap.", `your first ${N} deal links are free, with no card.`],
+  [
+    "Free is ₹0, and it covers the whole job: deals, quotations, e-signed agreements, invoices and payment tracking, with no monthly cap. The free plan needs no card.",
+    `Your first ${N} deal links are free, with no card. After that it is ${PRICE}, with no monthly plan.`,
+  ],
+  [
+    "Free is ₹0 and covers deals, quotations, e-signed agreements, invoices and payment tracking. No card needed,",
+    `Your first ${N} deal links are free, with no card. After that it is ${PRICE},`,
+  ],
+  [
+    "DealInSec's free plan covers deals, quotations, agreements and invoices with no monthly cap",
+    `DealInSec has no monthly plan: the first ${N} deal links are free, then ₹${LINK_CREDIT_PRICE_INR} a link`,
+  ],
   // What the product is.
   [
     "Client Radar prospect research with sources and dates; two AI helpers (Nibo finds and researches clients, Mika writes the first message) who ask before using one of your searches; a leads pipeline with follow-up tasks and a do-not-contact list; AI-drafted first messages you approve and send from your own email; deals and quotations with a client acceptance link;",
