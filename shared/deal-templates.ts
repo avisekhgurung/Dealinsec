@@ -11,9 +11,19 @@ import { formatMoney } from "./money";
 
 export interface TemplateDeliverable { platform: string; contentType: string; quantity: number; frequency: string }
 
+/** The picker's sections, in the order they show. */
+export const TEMPLATE_GROUPS = [
+  { id: "online", label: "Online and design" },
+  { id: "media", label: "Photo, video and events" },
+  { id: "home", label: "Home and repairs" },
+  { id: "more", label: "Business and more" },
+] as const;
+export type TemplateGroup = (typeof TEMPLATE_GROUPS)[number]["id"];
+
 export interface DealTemplate {
   id: string;
   label: string;
+  group: TemplateGroup;
   /** One line for the picker. */
   blurb: string;
   dealType: DealType;
@@ -32,7 +42,10 @@ export interface DealTemplate {
  * example with another business's name in it (27 Nov 2026 audit: a blank name put "Logo for Chai Point" on the quote,
  * agreement and WhatsApp message of a different client).
  */
-const TITLE_WORK: Record<string, string> = { app: "App", custom: "Work" };
+const TITLE_WORK: Record<string, string> = {
+  app: "App", custom: "Work", makeup: "Makeup", decor: "Decor", ac: "AC work", renovation: "Renovation", carpentry: "Carpentry", welding: "Welding work",
+  tax: "Tax filing", tuition: "Tuition", printing: "Printing", reels: "Reels", wedding: "Wedding photo and video",
+};
 export function defaultDealTitle(tpl: Pick<DealTemplate, "id" | "label"> | null | undefined, client: string): string {
   const work = tpl ? TITLE_WORK[tpl.id] ?? tpl.label : "Work";
   const who = client.trim();
@@ -42,7 +55,7 @@ export function defaultDealTitle(tpl: Pick<DealTemplate, "id" | "label"> | null 
 
 export const DEAL_TEMPLATES: readonly DealTemplate[] = [
   {
-    id: "website", label: "Website", blurb: "Design and build a website",
+    id: "website", group: "online", label: "Website", blurb: "Design and build a website",
     dealType: "Development", serviceCategory: "web_design_dev", titleHint: "Website for Asha Clinic",
     deliverables: [
       { platform: "Website", contentType: "Design and build, up to 5 pages", quantity: 1, frequency: "One-time" },
@@ -52,7 +65,7 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "domain and hosting fees, paid themes or plugins, and writing the content or taking photos",
   },
   {
-    id: "logo", label: "Logo", blurb: "Logo designs and final files",
+    id: "logo", group: "online", label: "Logo", blurb: "Logo designs and final files",
     dealType: "Design", serviceCategory: "brand_identity", titleHint: "Logo for Chai Point",
     deliverables: [
       { platform: "Branding", contentType: "Logo concepts", quantity: 3, frequency: "One-time" },
@@ -62,7 +75,7 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "a full brand guideline book, printing, and social media templates",
   },
   {
-    id: "video", label: "Video editing", blurb: "Edit the client's video",
+    id: "video", group: "media", label: "Video editing", blurb: "Edit the client's video",
     dealType: "Video & Photo", serviceCategory: "video_production", titleHint: "Product video edit",
     deliverables: [
       { platform: "Video", contentType: "Edited video, up to 3 minutes", quantity: 1, frequency: "One-time" },
@@ -71,7 +84,7 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "shooting, stock footage or music licences, and voice-over",
   },
   {
-    id: "social", label: "Social media", blurb: "Monthly posts, designed and posted",
+    id: "social", group: "online", label: "Social media", blurb: "Monthly posts, designed and posted",
     dealType: "Marketing", serviceCategory: "social_media", titleHint: "Instagram management, January",
     deliverables: [
       { platform: "Social media", contentType: "Posts designed and published", quantity: 12, frequency: "Per month" },
@@ -81,7 +94,27 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "the paid ads budget, photo or video shoots, and replying to messages or comments",
   },
   {
-    id: "photography", label: "Photography", blurb: "Event or shoot, with edited photos",
+    id: "reels", group: "media", label: "Reels & short videos", blurb: "Shoot and edit reels for a brand",
+    dealType: "Video & Photo", serviceCategory: "video_production", titleHint: "Instagram reels for Chai Point, March",
+    deliverables: [
+      { platform: "Video", contentType: "Reels shot and edited, up to 60 seconds", quantity: 8, frequency: "Per month" },
+      { platform: "Video", contentType: "Captions and hashtags for each reel", quantity: 1, frequency: "Per month" },
+    ],
+    days: 30, revisions: 1, advancePercent: 50,
+    notIncluded: "actors or models, location fees, paid music, and posting or running ads",
+  },
+  {
+    id: "shoot", group: "media", label: "Video shoot", blurb: "Ad, brand or YouTube video, shot and edited",
+    dealType: "Video & Photo", serviceCategory: "photo_video", titleHint: "Brand video for Asha Clinic",
+    deliverables: [
+      { platform: "Video", contentType: "Shoot, up to 4 hours, with camera and lights", quantity: 1, frequency: "One-time" },
+      { platform: "Video", contentType: "Edited video, up to 2 minutes", quantity: 1, frequency: "One-time" },
+    ],
+    days: 10, revisions: 2, advancePercent: 50,
+    notIncluded: "actors or models, location and travel fees, drone shots, and paid music",
+  },
+  {
+    id: "photography", group: "media", label: "Photography", blurb: "Event or shoot, with edited photos",
     dealType: "Video & Photo", serviceCategory: "photo_video", titleHint: "Wedding photography, 12 Feb",
     deliverables: [
       { platform: "Photography", contentType: "Event coverage, up to 6 hours", quantity: 1, frequency: "Per event" },
@@ -91,7 +124,48 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "travel outside the city, printed albums, and extra hours",
   },
   {
-    id: "interior", label: "Interior design", blurb: "Design for a home, shop or office",
+    id: "wedding", group: "media", label: "Wedding photo & video", blurb: "Wedding day photos and a highlight film",
+    dealType: "Video & Photo", serviceCategory: "photo_video", titleHint: "Wedding of Priya and Rahul, 12 Feb",
+    deliverables: [
+      { platform: "Photography", contentType: "Photo and video coverage on the wedding day, up to 10 hours", quantity: 1, frequency: "Per event" },
+      { platform: "Photography", contentType: "Edited photos in an online gallery", quantity: 500, frequency: "One-time" },
+      { platform: "Video", contentType: "Highlight film, 3 to 5 minutes", quantity: 1, frequency: "One-time" },
+    ],
+    days: 45, revisions: 1, advancePercent: 30,
+    notIncluded: "printed albums, drone shots, extra days, and travel or stay outside the city",
+  },
+  {
+    id: "makeup", group: "media", label: "Makeup artist", blurb: "Bridal, party or shoot makeup",
+    dealType: "Custom", serviceCategory: null, titleHint: "Bridal makeup for Priya, 12 Feb",
+    deliverables: [
+      { platform: "Service", contentType: "Bridal makeup and hairstyling on the day", quantity: 1, frequency: "Per event" },
+      { platform: "Service", contentType: "Trial session before the day", quantity: 1, frequency: "One-time" },
+    ],
+    days: 30, revisions: 1, advancePercent: 30,
+    notIncluded: "outfits and jewellery, makeup for family or guests, and travel outside the city",
+  },
+  {
+    id: "decor", group: "media", label: "Event & decor", blurb: "Birthdays, weddings, launches and parties",
+    dealType: "Custom", serviceCategory: null, titleHint: "Birthday decor for Aarav, 5 Jan",
+    deliverables: [
+      { platform: "Service", contentType: "Venue decor: flowers, lights and backdrop", quantity: 1, frequency: "Per event" },
+      { platform: "Service", contentType: "Setup before the event and removal after", quantity: 1, frequency: "Per event" },
+    ],
+    days: 14, revisions: 1, advancePercent: 50,
+    notIncluded: "venue booking, food and drinks, sound or DJ, and permission fees",
+  },
+  {
+    id: "catering", group: "media", label: "Catering", blurb: "Food for weddings, parties and offices",
+    dealType: "Custom", serviceCategory: null, titleHint: "Catering for Sharma family function",
+    deliverables: [
+      { platform: "Service", contentType: "Plates, as per the agreed menu", quantity: 100, frequency: "Per event" },
+      { platform: "Service", contentType: "Cooking, serving staff and cleanup on the day", quantity: 1, frequency: "Per event" },
+    ],
+    days: 14, revisions: 1, advancePercent: 50,
+    notIncluded: "plates over the agreed count (charged per plate), the venue, and decor",
+  },
+  {
+    id: "interior", group: "home", label: "Interior design", blurb: "Design for a home, shop or office",
     dealType: "Design", serviceCategory: null, titleHint: "Interior design for 3BHK, Sharma home",
     deliverables: [
       { platform: "Interior", contentType: "Site visit and measurements", quantity: 1, frequency: "One-time" },
@@ -102,7 +176,77 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "furniture, materials, civil and contractor work",
   },
   {
-    id: "writing", label: "Content writing", blurb: "Blog posts, website copy or articles",
+    id: "plumbing", group: "home", label: "Plumbing", blurb: "Fittings, leaks, bathroom and kitchen work",
+    dealType: "Custom", serviceCategory: null, titleHint: "Bathroom plumbing, Sharma home",
+    deliverables: [
+      { platform: "Service", contentType: "Plumbing work as discussed on the site visit", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "30-day warranty on our work (not on parts)", quantity: 1, frequency: "One-time" },
+    ],
+    days: 2, revisions: 0, advancePercent: 30,
+    notIncluded: "pipes, taps and other materials (charged at actual cost), and breaking or repairing tiles or walls",
+  },
+  {
+    id: "electrical", group: "home", label: "Electrical work", blurb: "Wiring, fittings, switchboards and repairs",
+    dealType: "Custom", serviceCategory: null, titleHint: "Wiring for new shop, Gupta Stores",
+    deliverables: [
+      { platform: "Service", contentType: "Electrical work as discussed on the site visit", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "30-day warranty on our work (not on parts)", quantity: 1, frequency: "One-time" },
+    ],
+    days: 2, revisions: 0, advancePercent: 30,
+    notIncluded: "wires, switches, lights and other materials (charged at actual cost), and wall repair or painting after the work",
+  },
+  {
+    id: "painting", group: "home", label: "Painting", blurb: "Home, office or shop painting",
+    dealType: "Custom", serviceCategory: null, titleHint: "2BHK painting, Sharma home",
+    deliverables: [
+      { platform: "Service", contentType: "Wall preparation and putty", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "Painting, 2 coats, in the agreed colours", quantity: 1, frequency: "One-time" },
+    ],
+    days: 7, revisions: 0, advancePercent: 40,
+    notIncluded: "paint and materials (unless the price says so), moving heavy furniture, and fixing cracks or damp walls",
+  },
+  {
+    id: "carpentry", group: "home", label: "Carpentry & furniture", blurb: "Wardrobes, kitchens, beds and repairs",
+    dealType: "Custom", serviceCategory: null, titleHint: "Wardrobe and TV unit, Sharma home",
+    deliverables: [
+      { platform: "Service", contentType: "Furniture made as per the agreed design and size", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "Fitting at the site", quantity: 1, frequency: "One-time" },
+    ],
+    days: 21, revisions: 1, advancePercent: 50,
+    notIncluded: "hinges, handles and other hardware (unless the price says so), electrical or civil work, and polish or paint",
+  },
+  {
+    id: "ac", group: "home", label: "AC & appliance repair", blurb: "AC service, installation and repairs",
+    dealType: "Custom", serviceCategory: null, titleHint: "AC service, Gupta Stores",
+    deliverables: [
+      { platform: "Service", contentType: "Service or repair as discussed", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "30-day warranty on our work (not on parts)", quantity: 1, frequency: "One-time" },
+    ],
+    days: 1, revisions: 0, advancePercent: 30,
+    notIncluded: "spare parts and gas refill (charged at actual cost), extra copper pipe, and stands or brackets",
+  },
+  {
+    id: "welding", group: "home", label: "Welding & fabrication", blurb: "Grills, gates, sheds and railings",
+    dealType: "Custom", serviceCategory: null, titleHint: "Window grills, Sharma home",
+    deliverables: [
+      { platform: "Service", contentType: "Made as per the agreed design and size", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "Fitting at the site, with one coat of primer", quantity: 1, frequency: "One-time" },
+    ],
+    days: 10, revisions: 0, advancePercent: 50,
+    notIncluded: "final paint (unless the price says so), civil work to fix it in place, and extra work not on the design",
+  },
+  {
+    id: "renovation", group: "home", label: "Renovation & civil work", blurb: "Tiles, walls, bathrooms, waterproofing",
+    dealType: "Custom", serviceCategory: null, titleHint: "Kitchen renovation, Sharma home",
+    deliverables: [
+      { platform: "Service", contentType: "Work as per the agreed drawing and list", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "Clearing debris after the work", quantity: 1, frequency: "One-time" },
+    ],
+    days: 45, revisions: 0, advancePercent: 30,
+    notIncluded: "materials (unless the price says so), society or city permissions, and plumbing or electrical work",
+  },
+  {
+    id: "writing", group: "online", label: "Content writing", blurb: "Blog posts, website copy or articles",
     dealType: "Writing", serviceCategory: "content_production", titleHint: "Blog posts for Green Leaf Cafe",
     deliverables: [
       { platform: "Writing", contentType: "Blog posts, about 1,000 words each", quantity: 4, frequency: "One-time" },
@@ -111,7 +255,7 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "photos or design, uploading to the website, and paid research tools",
   },
   {
-    id: "app", label: "App / software", blurb: "Build an app or software tool",
+    id: "app", group: "online", label: "App / software", blurb: "Build an app or software tool",
     dealType: "Development", serviceCategory: "software_dev", titleHint: "Booking app for FitZone Gym",
     deliverables: [
       { platform: "Software", contentType: "App built to the agreed feature list", quantity: 1, frequency: "One-time" },
@@ -121,7 +265,7 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "app store, server and paid tool fees, features not on the agreed list, and support after launch",
   },
   {
-    id: "ads", label: "Marketing & ads", blurb: "Google or Meta ads, run for a month",
+    id: "ads", group: "online", label: "Marketing & ads", blurb: "Google or Meta ads, run for a month",
     dealType: "Marketing", serviceCategory: "paid_ads", titleHint: "Google ads for Sharma Dental, March",
     deliverables: [
       { platform: "Ads", contentType: "Ad campaigns set up and managed", quantity: 1, frequency: "Per month" },
@@ -131,7 +275,37 @@ export const DEAL_TEMPLATES: readonly DealTemplate[] = [
     notIncluded: "the ad budget paid to Google or Meta, photo or video shoots, and website changes",
   },
   {
-    id: "custom", label: "Any other work", blurb: "Consulting, tuition, repairs, anything. Start blank",
+    id: "tax", group: "more", label: "Tax & accounts", blurb: "GST, income tax filing and bookkeeping",
+    dealType: "Consulting", serviceCategory: null, titleHint: "ITR filing for Rahul Mehta, 2026-27",
+    deliverables: [
+      { platform: "Service", contentType: "Income tax return (ITR) filed", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "Tax working and filing receipt shared", quantity: 1, frequency: "One-time" },
+    ],
+    days: 7, revisions: 0, advancePercent: 50,
+    notIncluded: "government fees, late fees or penalties, and replying to tax notices",
+  },
+  {
+    id: "tuition", group: "more", label: "Tuition & coaching", blurb: "Classes, courses and coaching",
+    dealType: "Custom", serviceCategory: "training", titleHint: "Maths tuition for Aarav, April",
+    deliverables: [
+      { platform: "Service", contentType: "Classes, 1 hour each", quantity: 12, frequency: "Per month" },
+      { platform: "Service", contentType: "Notes and practice tests", quantity: 1, frequency: "Per month" },
+    ],
+    days: 30, revisions: 0, advancePercent: 100,
+    notIncluded: "books, exam fees, and extra classes outside the agreed time",
+  },
+  {
+    id: "printing", group: "more", label: "Printing & signs", blurb: "Banners, boards, visiting cards",
+    dealType: "Design", serviceCategory: null, titleHint: "Shop board for Gupta Stores",
+    deliverables: [
+      { platform: "Service", contentType: "Design and printing in the agreed size and count", quantity: 1, frequency: "One-time" },
+      { platform: "Service", contentType: "Fitting at the site", quantity: 1, frequency: "One-time" },
+    ],
+    days: 5, revisions: 1, advancePercent: 50,
+    notIncluded: "permission fees for boards or hoardings, and changes after the design is approved",
+  },
+  {
+    id: "custom", group: "more", label: "Any other work", blurb: "Anything else. Start blank",
     dealType: "Custom", serviceCategory: null, titleHint: "What you'll do for the client",
     deliverables: [{ platform: "Service", contentType: "", quantity: 1, frequency: "One-time" }],
     days: 14, revisions: 2, advancePercent: 50,

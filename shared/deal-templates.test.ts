@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STANDARD_TERMS } from "./schema-values";
-import { DEAL_TEMPLATES, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT, refreshMoneyTerms } from "./deal-templates";
+import { DEAL_TEMPLATES, TEMPLATE_GROUPS, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT, refreshMoneyTerms } from "./deal-templates";
 
 const base = { advancePercent: 25, revisions: 2, notIncluded: "hosting fees." };
 
@@ -126,5 +126,25 @@ describe("refreshMoneyTerms", () => {
   });
   it("leaves terms alone when the money didn't change", () => {
     expect(refreshMoneyTerms("a\nb", { totalMinor: 1, advancePercent: 50 }, { totalMinor: 1, advancePercent: 50 }, money)).toBe("a\nb");
+  });
+});
+
+describe("the work types on the New link picker", () => {
+  it("every work type has a unique id, a known section, and ready lines to start from", () => {
+    const ids = DEAL_TEMPLATES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const groups = new Set(TEMPLATE_GROUPS.map((g) => g.id));
+    for (const t of DEAL_TEMPLATES) {
+      expect(groups.has(t.group)).toBe(true);
+      expect(t.days).toBeGreaterThan(0);
+      if (t.id !== "custom") expect(t.deliverables.every((d) => d.contentType.trim() && d.quantity >= 1)).toBe(true);
+    }
+    for (const g of TEMPLATE_GROUPS) expect(DEAL_TEMPLATES.some((t) => t.group === g.id)).toBe(true);
+    expect(DEAL_TEMPLATES.at(-1)?.id).toBe("custom");
+  });
+
+  it("names a project in plain words when the person leaves the name empty", () => {
+    expect(defaultDealTitle(DEAL_TEMPLATES.find((t) => t.id === "plumbing"), "Sharma home")).toBe("Plumbing for Sharma home");
+    expect(defaultDealTitle(DEAL_TEMPLATES.find((t) => t.id === "makeup"), "Priya")).toBe("Makeup for Priya");
   });
 });

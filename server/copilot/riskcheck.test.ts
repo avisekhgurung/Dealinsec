@@ -302,6 +302,10 @@ describe("the quick New deal's plain-words terms (shared/deal-templates.ts)", ()
     expect(ids(quickDeal(DEAL_TEMPLATES[0], { revisions: 0 }))).not.toContain("no_revision_limit");
   });
 
+  it("a Full payment deal is not told it has no advance", () => {
+    expect(ids(quickDeal(DEAL_TEMPLATES[0], { advancePercent: 100 }))).not.toContain("no_advance");
+  });
+
   it("a 'No advance' deal is told it has no advance, and nothing else new", () => {
     expect(ids(quickDeal(DEAL_TEMPLATES[0], { advancePercent: 0 })).sort()).toEqual(["no_advance"]);
   });

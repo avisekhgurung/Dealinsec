@@ -9,7 +9,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronRight, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, IndianRupee, Link2, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Phone, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
+import { AirVent, Flame, ArrowLeft, ArrowRight, Briefcase, Calculator, Droplets, Film, GraduationCap, Hammer, HardHat, Heart, PaintRoller, PartyPopper, Printer, UtensilsCrossed, Video, Zap, Brush, Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronRight, Clapperboard, Code2, Copy, ExternalLink, FileText, Globe, IndianRupee, Link2, Loader2, MessageCircle, Megaphone, Pencil, PenTool, Phone, Plus, RotateCcw, Sofa, Sparkles, Target, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,11 +22,16 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
-import { DEAL_TEMPLATES, MONEY_TERM_KEYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
+import { DEAL_TEMPLATES, TEMPLATE_GROUPS, MONEY_TERM_KEYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId, parsePriceInput } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
-const TEMPLATE_ICON: Record<string, LucideIcon> = { website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, interior: Sofa, writing: FileText, app: Code2, ads: Target, custom: Sparkles };
+const TEMPLATE_ICON: Record<string, LucideIcon> = {
+  website: Globe, logo: PenTool, video: Clapperboard, social: Megaphone, photography: Camera, interior: Sofa, writing: FileText, app: Code2, ads: Target, custom: Sparkles,
+  reels: Film, shoot: Video, wedding: Heart, makeup: Brush, decor: PartyPopper, catering: UtensilsCrossed,
+  plumbing: Droplets, electrical: Zap, painting: PaintRoller, carpentry: Hammer, welding: Flame, ac: AirVent, renovation: HardHat,
+  tax: Calculator, tuition: GraduationCap, printing: Printer,
+};
 import { absoluteUrl, errorText, type DealLinkStatus, type PaymentDetails } from "@/lib/deal-link-api";
 import { LINK_CREDITS_KEY, LinkCostLine, LinkCreditsChip, isNoCreditsError, useBuyCredits } from "@/components/link-credits";
 
@@ -258,21 +263,28 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
             <h2 className="text-xl font-bold">What's the work?</h2>
             <p className="text-sm text-muted-foreground mt-0.5">Pick one. You can change anything until your client signs.</p>
           </div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {DEAL_TEMPLATES.map((t) => (
-              <button key={t.id} type="button" onClick={() => pick(t)} data-testid={`template-${t.id}`}
-                className={`${t.id === "custom" && DEAL_TEMPLATES.length % 2 === 1 ? "sm:col-span-2 " : ""}group relative text-left rounded-2xl border border-slate-200/80 bg-card p-4 pr-10 flex items-center gap-3.5 shadow-xs hover:border-emerald-400/70 hover:bg-gradient-to-br hover:from-emerald-50/70 hover:to-white hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 dark:hover:shadow-[0_12px_32px_-14px_hsl(158_85%_45%/0.55)] transition-all duration-200 min-h-[76px]`}>
-                {(() => { const Icon = TEMPLATE_ICON[t.id] ?? Sparkles; return (
-                  <span className="dis-stat-icon !w-11 !h-11 !rounded-xl shrink-0 bg-gradient-to-br from-emerald-50 to-emerald-100/60 text-emerald-600 ring-1 ring-emerald-200/70 shadow-xs dark:text-emerald-300 transition-all group-hover:from-emerald-500 group-hover:to-emerald-600 group-hover:text-white group-hover:ring-emerald-600"><Icon className="w-5 h-5" /></span>
-                ); })()}
-                <span className="min-w-0">
-                  <span className="block font-bold">{t.label}</span>
-                  <span className="block text-sm text-muted-foreground mt-0.5">{t.blurb}</span>
-                </span>
-                <ChevronRight aria-hidden className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-emerald-600" />
-              </button>
-            ))}
-          </div>
+          {TEMPLATE_GROUPS.map((g) => (
+            <section key={g.id} className="space-y-2.5" data-testid={`template-group-${g.id}`}>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-1">{g.label}</h3>
+              {/* Two small cards a row on a phone (icon and name), the full card with its one-line hint from sm up. */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                {DEAL_TEMPLATES.filter((t) => t.group === g.id).map((t) => {
+                  const Icon = TEMPLATE_ICON[t.id] ?? Sparkles;
+                  return (
+                    <button key={t.id} type="button" onClick={() => pick(t)} data-testid={`template-${t.id}`}
+                      className="group relative text-left rounded-2xl border border-slate-200/80 bg-card p-3 sm:p-4 sm:pr-10 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3.5 shadow-xs hover:border-emerald-400/70 hover:bg-gradient-to-br hover:from-emerald-50/70 hover:to-white hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 transition-all duration-200 sm:min-h-[76px]">
+                      <span className="dis-stat-icon !w-9 !h-9 sm:!w-11 sm:!h-11 !rounded-xl shrink-0 bg-gradient-to-br from-emerald-50 to-emerald-100/60 text-emerald-600 ring-1 ring-emerald-200/70 shadow-xs transition-all group-hover:from-emerald-500 group-hover:to-emerald-600 group-hover:text-white group-hover:ring-emerald-600"><Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5" /></span>
+                      <span className="min-w-0">
+                        <span className="block font-bold text-sm leading-snug sm:text-base">{t.label}</span>
+                        <span className="hidden sm:block text-sm text-muted-foreground mt-0.5">{t.blurb}</span>
+                      </span>
+                      <ChevronRight aria-hidden className="hidden sm:block absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-emerald-600" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           {/* The long form (11 billing types) is hidden while the one link is the product: the cards above cover one
               price plus an advance, monthly work included. It stays at /deals/new/full and for prefilled deals. */}
           

@@ -201,7 +201,8 @@ export function analyzeDealProtections(deal: Deal, settings: LocaleSettings): Pr
 
   /* ── Missing protections ── */
   gapShared(
-    "no_advance", !has(/advance|upfront|up-front|token|booking amount/i),
+    // "The client pays the full price … before work starts" (the quick New deal's Full payment) is paid upfront too.
+    "no_advance", !has(/advance|upfront|up-front|token|booking amount|full price[^.\n]{0,40}before (work|we) starts?/i),
     "50% advance payment is required to confirm the project; work begins on receipt.",
   );
   gap(
