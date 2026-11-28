@@ -296,7 +296,7 @@ export function renderClauseBody(body: string): ReactNode {
 /* ── Signatures ────────────────────────────────────────────────────────── */
 
 export function SignatureCell({
-  heading, name, date, signatureUrl, sealUrl, note, noDateLine,
+  heading, name, date, signatureUrl, sealUrl, note, noDateLine, awaiting,
 }: {
   heading: string;
   name?: string | null;
@@ -311,6 +311,9 @@ export function SignatureCell({
   note?: string;
   /** No "Date: ____" blank: for a side that agrees by sending, not by pen. */
   noDateLine?: boolean;
+  /** Screen-only words in an empty box. Never pen-and-paper wording: most
+   *  parties here sign online, not "above the line". */
+  awaiting?: string;
 }) {
   return (
     <div>
@@ -320,7 +323,7 @@ export function SignatureCell({
           ? <img src={signatureUrl} alt={`${heading} signature`} />
           : note
           ? <span className="doc-sig-awaiting">{note}</span>
-          : <span className="doc-sig-awaiting print:hidden">Awaiting signature — sign above the line</span>}
+          : <span className="doc-sig-awaiting print:hidden">{awaiting ?? "Not signed yet"}</span>}
       </div>
       {sealUrl && <img className="doc-seal" src={sealUrl} alt="Company stamp" />}
       <div style={{ marginTop: "1.5mm", display: "grid", gap: "0.5mm" }}>

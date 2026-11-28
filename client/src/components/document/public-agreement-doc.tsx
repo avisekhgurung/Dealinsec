@@ -224,6 +224,10 @@ export function PublicAgreementDoc({
               name={signerName || null}
               date={signedAt ? docDate(signedAt, loc) : null}
               signatureUrl={signatureDataUrl}
+              // Party B signs online on this page, and the date fills in when
+              // they do: no pen line wording, no "Date: ____" blank to fill.
+              awaiting="Not signed yet. The client signs online with this link."
+              noDateLine
             />
           </div>
         </div>
