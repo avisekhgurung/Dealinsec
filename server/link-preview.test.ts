@@ -14,7 +14,7 @@ const SHELL = `<!doctype html><html><head>
     <meta name="twitter:title" content="DealInSec: Get advance before you start work" />
     <meta name="twitter:description" content="Send your client one link. Free for Indian freelancers." />
     <link rel="canonical" href="https://www.dealinsec.com/" />
-    <title>DealInSec: Get advance before you start work | Quote, sign and pay in one link</title>
+    <title>DealInSec: Quote, Sign &amp; Get Your Advance in One Link</title>
   </head><body><div id="root"></div></body></html>`;
 
 describe("a client link's preview", () => {

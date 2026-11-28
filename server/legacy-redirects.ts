@@ -33,6 +33,9 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   // A retired post about RA (running account) bills: the bill generator is the closest match for that search, and a
   // redirect to an unrelated page such as the blog index can be treated by Google as a missing page.
   "/blog/ra-bill-format": "/tools/bill-generator",
+  // The old product overview (client finder, AI helpers). The app already sent visitors to "/", but crawlers got a 200
+  // page that still described the retired product (SEO audit, 29 Nov 2026).
+  "/pitch": "/",
   ...Object.fromEntries(
     REMOVED_PROFESSIONS.map((slug) => [
       `/tools/invoice-format/for-${slug}`,

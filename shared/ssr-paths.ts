@@ -32,6 +32,9 @@ export const SSR_PATH_PREFIXES: readonly string[] = [
   "for-wedding-photographers",
   "for-interior-designers",
   "for-creators",
+  // server redirects (server/legacy-redirects.ts, server/index.ts): the service worker must let them reach the server
+  "pitch",
+  "pricing",
   "find-local-clients",
   "ai-coworkers",
   "crm-for-freelancers",

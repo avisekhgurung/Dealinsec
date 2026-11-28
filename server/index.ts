@@ -516,7 +516,8 @@ process.on("uncaughtException", (e) => {
   registerCategoryPages(app);
   registerComparisonPages(app);
   // The price is on the homepage (link credits, shared/link-credits.ts): /pricing goes to that section.
-  app.get("/pricing", (_req, res) => res.redirect(302, "/#pricing"));
+  // Permanent: the separate pricing page is gone for good, so its search history moves to the homepage (SEO audit, 29 Nov 2026).
+  app.get("/pricing", (_req, res) => res.redirect(301, "/#pricing"));
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

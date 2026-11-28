@@ -1,3 +1,4 @@
+import { PRERENDER_NAV } from "./site-head";
 /**
  * Serving the built app. What this guards is a deploy: a new build is uploaded while the old server is still running,
  * and the page it hands out must always belong to the same build as the script files on disk. A real Express app on a
@@ -176,7 +177,10 @@ describe("the page and its scripts always belong to the same build", () => {
     await new Promise((r) => server.once("listening", r));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const terms = await (await fetch(base + "/terms")).text();
-    expect(terms).toContain('<div id="root"><div id="seo-fallback"><h1>Terms of Service</h1><main><p>Refunds within 7 days.</p></main></div></div>');
+    expect(terms).toContain(`<div id="root"><div id="seo-fallback"><h1>Terms of Service</h1><main><p>Refunds within 7 days.</p></main>${PRERENDER_NAV}</div></div>`);
+    // Its own structured data: what the page is and where it sits.
+    expect(terms).toMatch(/"@type":"WebPage"[^<]*"url":"https:\/\/www.dealinsec.com\/terms"/);
+    expect(terms).toContain('"@type":"BreadcrumbList"');
     expect(terms).toContain("<title>Terms of Service | DealInSec</title>");
     // No file for /privacy here: the shell as before. The script tag stays, so the app still loads.
     const privacy = await (await fetch(base + "/privacy")).text();

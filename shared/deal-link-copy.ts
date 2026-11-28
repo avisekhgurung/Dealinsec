@@ -14,7 +14,8 @@ import { LINK_CREDIT_PRICE_INR, LINK_FIVE_PACK, LINK_FREE_CREDITS } from "./link
 
 export const DEAL_LINK_SINCE = "2026-11-26";
 
-export const DEAL_LINK_TITLE = "DealInSec: Get advance before you start work | Quote, sign and pay in one link";
+/** Under the 65-character title limit (server/seo-title.ts), so search results show it whole (SEO audit, 29 Nov 2026). */
+export const DEAL_LINK_TITLE = "DealInSec: Quote, Sign & Get Your Advance in One Link";
 export const DEAL_LINK_DESCRIPTION =
   "Send your client one link. They accept your quote, sign and pay the advance by UPI to you. First 5 links free. For freelancers and small businesses in India.";
 export const DEAL_LINK_H1 = "Get the advance before you start work.";

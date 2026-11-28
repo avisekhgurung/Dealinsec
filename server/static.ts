@@ -1,7 +1,7 @@
 import express, { type Express, type Response } from "express";
 import fs from "fs";
 import path from "path";
-import { SPA_PAGE_HEADS, withPageHead } from "./site-head";
+import { PRERENDER_NAV, SPA_PAGE_HEADS, withPageHead } from "./site-head";
 import { withDealLinkHome } from "./deal-link-seo";
 import { precompressed } from "./precompressed";
 import { SSR_PATH_PREFIXES } from "@shared/ssr-paths";
@@ -100,7 +100,7 @@ export function missingFile(url: string): boolean {
  */
 export function withPrerendered(html: string, fragment: string | null): string {
   const marker = '<div id="root"></div>';
-  return fragment && html.includes(marker) ? html.replace(marker, `<div id="root"><div id="seo-fallback">${fragment}</div></div>`) : html;
+  return fragment && html.includes(marker) ? html.replace(marker, `<div id="root"><div id="seo-fallback">${fragment}${PRERENDER_NAV}</div></div>`) : html;
 }
 
 export interface ServeStaticOptions {

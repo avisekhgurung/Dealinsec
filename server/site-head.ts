@@ -46,12 +46,6 @@ export interface PageHead { title: string; description: string; /** "noindex, fo
 
 /** The public pages the SPA renders (the rest of the public site is server-rendered with its own head). */
 export const SPA_PAGE_HEADS: Readonly<Record<string, PageHead>> = {
-  "/pitch": {
-    title: "DealInSec product overview: find clients, win deals, get paid",
-    description: "A one-page overview of DealInSec: Client Radar to find clients, two AI helpers (Nibo and Mika), leads, deals, quotations, agreements signed online, invoices and payment follow-ups.",
-    // A printable sales overview with illustrative figures, not a page to rank: kept out of search and the sitemap.
-    robots: "noindex, follow",
-  },
   "/terms": { title: "Terms of Service | DealInSec", description: "The terms for using DealInSec: one link for your quote, signed agreement and UPI advance, and our free tools." },
   "/privacy": { title: "Privacy Policy | DealInSec", description: "What DealInSec collects from you and from clients who sign your link, why, who processes it, how long it is kept, and your choices." },
   "/cookies": { title: "Cookie Policy | DealInSec", description: "The cookies DealInSec uses, which are optional, and how to change your choice." },
@@ -72,6 +66,17 @@ export function withPageHead(shell: string, path: string, head: PageHead): strin
     .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${d}" />`)
     .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${t}" />`)
     .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${d}" />`)
-    .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />\n    <meta property="og:url" content="${url}" />${head.robots ? `\n    <meta name="robots" content="${escapeAttr(head.robots)}" />` : ""}`);
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />\n    <meta property="og:url" content="${url}" />${head.robots ? `\n    <meta name="robots" content="${escapeAttr(head.robots)}" />` : ""}`)
+    // What the page is and where it sits, for search and AI engines (these pages had no structured data: SEO audit, 29 Nov 2026).
+    .replace("</head>", `    ${json({
+      "@context": "https://schema.org", "@type": "WebPage", "@id": `${url}#webpage`, url, name: head.title, description: head.description,
+      isPartOf: { "@id": `${SITE_ORIGIN}/#website` }, publisher: { "@id": ORGANIZATION_ID }, inLanguage: "en-IN",
+    })}\n    ${json({
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${SITE_ORIGIN}/` }, { "@type": "ListItem", position: 2, name: head.title.replace(/ \| DealInSec$/, ""), item: url }],
+    })}\n  </head>`);
 }
+
+/** Links under a prerendered page's text, so a crawler reaching it without the app can go on to the rest of the site. */
+export const PRERENDER_NAV = `<nav aria-label="More from DealInSec"><p><a href="/">DealInSec home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/cookies">Cookies</a> · <a href="/refund">Refunds</a> · <a href="/tools">Free tools</a> · <a href="/blog">Blog</a></p></nav>`;
 

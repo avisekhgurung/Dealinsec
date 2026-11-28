@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { withDealLinkHome, dealLinkSeoBody } from "./deal-link-seo";
 import { llmsTxt } from "./llms";
 import { DEAL_LINK_DESCRIPTION, DEAL_LINK_FAQ, DEAL_LINK_H1, DEAL_LINK_TITLE } from "@shared/deal-link-copy";
+import { TITLE_MAX } from "./seo-title";
 
 const SHELL = `<html><head><title>Old</title>
 <meta name="description" content="old" />
@@ -32,7 +33,7 @@ describe("the one-link homepage, as search and answer engines read it", () => {
   });
 
   it("is plain and short: the title fits a search result, the description a snippet", () => {
-    expect(DEAL_LINK_TITLE.length).toBeLessThanOrEqual(90);
+    expect(Array.from(DEAL_LINK_TITLE).length).toBeLessThanOrEqual(TITLE_MAX);
     expect(DEAL_LINK_DESCRIPTION.length).toBeLessThanOrEqual(160);
   });
 });

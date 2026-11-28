@@ -39,6 +39,9 @@ export function dealLinkSchemas(): string {
       logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
       email: SUPPORT_EMAIL,
       description: DEAL_LINK_DESCRIPTION,
+      // Who stands behind it (the same facts as the Terms page), for search and AI engines judging who runs the site.
+      founder: { "@type": "Person", name: "Avisekh Gurung" },
+      address: { "@type": "PostalAddress", addressLocality: "Darjeeling", addressRegion: "West Bengal", postalCode: "734101", addressCountry: "IN" },
       sameAs: [...ORGANIZATION_SAME_AS],
     }),
     json({ "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_ORIGIN}/#website`, name: PRODUCT_NAME, url: `${SITE_ORIGIN}/`, publisher: { "@id": ORGANIZATION_ID } }),
