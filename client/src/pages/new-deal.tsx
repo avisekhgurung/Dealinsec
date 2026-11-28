@@ -102,7 +102,8 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
 
   const pick = (t: DealTemplate) => {
     setTpl(t);
-    setRows(t.deliverables.map((d) => ({ ...d, id: rowId() })));
+    // One plain line per item: a template's count goes into the text ("3 × Logo concepts"), the way the quote shows it.
+    setRows(t.deliverables.map((d) => ({ ...d, contentType: d.quantity > 1 ? `${d.quantity} × ${d.contentType}` : d.contentType, quantity: 1, id: rowId() })));
     setDays(t.days);
     setRevisions(t.revisions);
     setNotIncluded(t.notIncluded);
@@ -308,33 +309,23 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
             <Label>What you will deliver</Label>
             {rows.map((r, i) => (
               <div key={r.id} className="flex items-center gap-2">
-                {/* Empty while typing (0), so clearing and typing 7 gives 7, not 17; back to 1 on leaving the field. */}
-                <Input aria-label="Quantity" type="number" min={1} className="w-20 self-start" value={r.quantity || ""} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, quantity: e.target.value === "" ? 0 : Math.max(1, Math.min(999, parseInt(e.target.value) || 1)) } : x))} onBlur={() => setRows(rows.map((x, j) => j === i && !x.quantity ? { ...x, quantity: 1 } : x))} />
                 {/* Wraps on a phone instead of cutting long text off. */}
-                <Textarea aria-label="Deliverable" rows={1} className="min-h-10 resize-none py-2 leading-snug [field-sizing:content]" value={r.contentType} placeholder="e.g. Landing page design" onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, contentType: e.target.value.replace(/\n/g, " ") } : x))} data-testid={`input-deliverable-${i}`} />
+                <Textarea aria-label="What you will deliver" rows={1} className="min-h-10 resize-none py-2 leading-snug [field-sizing:content]" value={r.contentType} placeholder="e.g. Landing page design" onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, contentType: e.target.value.replace(/\n/g, " ") } : x))} data-testid={`input-deliverable-${i}`} />
                 {rows.length > 1 && <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></Button>}
               </div>
             ))}
-            <Button variant="ghost" size="sm" onClick={() => setRows([...rows, { id: rowId(), platform: rows[0]?.platform || "Service", contentType: "", quantity: 1, frequency: "One-time" }])}><Plus className="w-4 h-4 mr-1" />Add another</Button>
+            <Button variant="ghost" size="sm" className="-ml-2" onClick={() => setRows([...rows, { id: rowId(), platform: rows[0]?.platform || "Service", contentType: "", quantity: 1, frequency: "One-time" }])}><Plus className="w-4 h-4 mr-1" />Add another</Button>
           </div>
-          <div className="grid grid-cols-2 gap-3 max-w-md">
+          <div className="grid gap-4 sm:grid-cols-2 sm:max-w-lg">
+            <div className="space-y-1.5">
+              <Label htmlFor="qd-price">Total price ({fmt.currency})</Label>
+              <IconField icon={fmt.currency === "INR" ? IndianRupee : Wallet}><Input id="qd-price" className="!h-11 !pl-9 text-[15px] font-semibold tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" aria-invalid={priceBad || undefined} data-testid="input-quick-price" /></IconField>
+              {priceBad && <p className="text-xs text-rose-600" data-testid="text-price-bad">Type the price in numbers, like 30000 or 30k.</p>}
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="qd-days">Delivery in (days)</Label>
-              <IconField icon={CalendarDays}><Input id="qd-days" className="!pl-9" type="number" min={1} max={365} value={days || ""} onChange={(e) => setDays(e.target.value === "" ? 0 : Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} onBlur={() => { if (!days) setDays(1); }} /></IconField>
+              <IconField icon={CalendarDays}><Input id="qd-days" className="!h-11 !pl-9" type="number" min={1} max={365} value={days || ""} onChange={(e) => setDays(e.target.value === "" ? 0 : Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} onBlur={() => { if (!days) setDays(1); }} /></IconField>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="qd-rev">Changes included</Label>
-              <IconField icon={RotateCcw}><Input id="qd-rev" className="!pl-9" type="number" min={0} max={10} value={Number.isNaN(revisions) ? "" : revisions} onChange={(e) => setRevisions(e.target.value === "" ? NaN : Math.max(0, Math.min(10, parseInt(e.target.value) || 0)))} onBlur={() => { if (Number.isNaN(revisions)) setRevisions(0); }} /></IconField>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="qd-ni">Not included <span className="text-muted-foreground font-normal">(saves you from free extra work)</span></Label>
-            <Textarea id="qd-ni" rows={2} value={notIncluded} onChange={(e) => setNotIncluded(e.target.value)} placeholder="e.g. hosting fees, writing the content" />
-          </div>
-          <div className="space-y-1.5 max-w-xs">
-            <Label htmlFor="qd-price">Total price ({fmt.currency})</Label>
-            <IconField icon={fmt.currency === "INR" ? IndianRupee : Wallet}><Input id="qd-price" className="!pl-9 text-[15px] font-semibold tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" aria-invalid={priceBad || undefined} data-testid="input-quick-price" /></IconField>
-            {priceBad && <p className="text-xs text-rose-600" data-testid="text-price-bad">Type the price in numbers, like 30000 or 30k.</p>}
           </div>
           <div className="space-y-1.5">
             <Label>Advance before you start</Label>
