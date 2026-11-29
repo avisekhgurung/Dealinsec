@@ -2,8 +2,7 @@
  * The homepage ("/"): the header, the one-link page (components/landing/deal-link-landing.tsx) and the footer.
  * The old client-finder homepage lives on the archive/client-finder branch.
  */
-import { useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Briefcase, ReceiptIndianRupee as Receipt, ChevronDown, LayoutDashboard, LogOut, Menu, UserCircle, X } from "lucide-react";
 import { SiInstagram, SiLinkedin } from "react-icons/si";
@@ -16,7 +15,6 @@ import { DealLinkLanding } from "@/components/landing/deal-link-landing";
 import { openConsentSettings } from "@/lib/consent";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { onSectionLinkClick, scrollToSection } from "@/components/landing-shared";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Server-rendered routes that live OUTSIDE the React SPA (Express pages). Links to these must be plain <a>
 // navigations: wouter has no such routes and would silently swallow the click. ONE list, used by header and footer.
@@ -250,15 +248,11 @@ function Header({
         </div>
       </div>
 
-      {/* Mobile menu */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="lg:hidden overflow-hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950"
+      {/* Mobile menu. A CSS entrance, not an animation library: the homepage is the first thing a visitor's phone
+          runs, and every kilobyte of script here is time before the page answers a tap (Lighthouse "blocking time"). */}
+      {mobileMenuOpen && (
+          <div
+            className="lg:hidden overflow-hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none"
           >
             <div className="px-4 py-4 space-y-1">
               {(isAuthenticated ? DASHBOARD_LINKS : flatNav(NAV_LINKS)).map((link: any) => {
@@ -300,9 +294,8 @@ function Header({
                 </div>
               )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
     </header>
   );
 }
@@ -330,27 +323,97 @@ function NavItem({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** A header menu (Product, Resources): keyboard-operable (Radix), hash and server links as real anchors. */
+/**
+ * A header menu (Product, Resources): hash and server links as real anchors. Hand-built on purpose, not the app's
+ * Radix dropdown: that one brings the whole menu, positioning and focus stack (~150 KB of script) to the homepage,
+ * where it was the largest single cost of the page becoming usable on a phone. Keyboard: Enter/Space/ArrowDown opens
+ * and focuses the first item, arrows move, Escape closes and returns focus, Tab out or a click elsewhere closes.
+ */
 function NavMenu({ label, items }: { label: string; items: NavLink[] }) {
-  // Controlled: an in-page item cancels the browser's jump (to scroll smoothly instead), which also skips the
-  // menu's own close-on-select, so the click closes it here.
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const itemLinks = () => Array.from(wrapRef.current?.querySelectorAll<HTMLAnchorElement>("[role=menuitem]") ?? []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!wrapRef.current?.contains(e.target as Node)) setOpen(false); };
+    // Escape closes it wherever focus is (after a mouse click focus is still on the button, not in the list).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      if (wrapRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+
+  // Which item to focus once the list exists: set by the keyboard, applied right after the list renders (no animation
+  // frame: a background tab may not draw one).
+  const focusOnOpen = useRef<number | null>(null);
+  const focusItem = (index: number) => { const l = itemLinks(); l[(index + l.length) % l.length]?.focus(); };
+  useEffect(() => {
+    if (open && focusOnOpen.current !== null) { focusItem(focusOnOpen.current); focusOnOpen.current = null; }
+  }, [open]);
+  const openAndFocus = (index: number) => {
+    if (open) return focusItem(index);
+    focusOnOpen.current = index;
+    setOpen(true);
+  };
+  const onTriggerKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); openAndFocus(0); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); openAndFocus(-1); }
+  };
+  const onMenuKey = (e: React.KeyboardEvent) => {
+    const l = itemLinks();
+    const at = l.indexOf(document.activeElement as HTMLAnchorElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); l[(at + 1) % l.length]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); l[(at - 1 + l.length) % l.length]?.focus(); }
+    else if (e.key === "Home") { e.preventDefault(); l[0]?.focus(); }
+    else if (e.key === "End") { e.preventDefault(); l[l.length - 1]?.focus(); }
+  };
+
   return (
-    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-neutral-600 outline-none transition-colors hover:bg-neutral-100/70 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-emerald-500/50 data-[state=open]:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/50 dark:hover:text-white">
-        {label}<ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={8} className="w-64 rounded-xl p-1.5" onCloseAutoFocus={(e) => e.preventDefault()}>
-        {items.map((i) => (
-          <DropdownMenuItem key={i.href} asChild className="cursor-pointer rounded-lg px-3 py-2">
-            <a href={i.href} onClick={(e) => { onSectionLinkClick(e, 30); setOpen(false); }} className="flex flex-col items-start">
+    <div
+      ref={wrapRef}
+      className="relative"
+      onBlur={(e) => { if (!wrapRef.current?.contains(e.relatedTarget as Node)) setOpen(false); }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-state={open ? "open" : "closed"}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={onTriggerKey}
+        className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-neutral-600 outline-none transition-colors hover:bg-neutral-100/70 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-emerald-500/50 data-[state=open]:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/50 dark:hover:text-white"
+      >
+        {label}<ChevronDown className={`h-3.5 w-3.5 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          aria-label={label}
+          onKeyDown={onMenuKey}
+          className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-neutral-200 bg-white p-1.5 text-neutral-900 shadow-lg animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none"
+        >
+          {items.map((i) => (
+            <a
+              key={i.href}
+              role="menuitem"
+              href={i.href}
+              onClick={(e) => { onSectionLinkClick(e, 30); setOpen(false); }}
+              className="flex flex-col items-start rounded-lg px-3 py-2 outline-none hover:bg-neutral-100 focus-visible:bg-neutral-100"
+            >
               <span className="text-sm font-medium">{i.label}</span>
               {i.note && <span className="text-xs text-neutral-500">{i.note}</span>}
             </a>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

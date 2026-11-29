@@ -13,6 +13,7 @@ function browser(o: { host?: string; stored?: unknown; cookies?: string[] } = {}
   const events: string[] = [];
   const listeners: Record<string, ((e: any) => void)[]> = {};
   const document: any = {
+    readyState: "loading",
     head: { appendChild: (el: any) => appended.push(el) },
     createElement: () => ({ async: false, src: "" }),
     addEventListener: (t: string, f: any) => { (listeners[t] ??= []).push(f); },
@@ -22,7 +23,18 @@ function browser(o: { host?: string; stored?: unknown; cookies?: string[] } = {}
       if (/expires=Thu, 01 Jan 1970/.test(v)) jar = jar.filter((c) => !c.startsWith(name + "="));
     },
   };
-  const window: any = { dispatchEvent: (e: any) => events.push(`${e.type}:${e.detail}`) };
+  const idle: (() => void)[] = [];
+  const window: any = {
+    dispatchEvent: (e: any) => events.push(`${e.type}:${e.detail}`),
+    addEventListener: (t: string, f: any) => { (listeners["window:" + t] ??= []).push(f); },
+    requestIdleCallback: (f: () => void) => { idle.push(f); return idle.length; },
+  };
+  /** The page finishes loading and the browser goes idle: gtag.js is only added then. */
+  const settle = () => {
+    document.readyState = "complete";
+    for (const f of listeners["window:load"]?.splice(0) ?? []) f({});
+    for (const f of idle.splice(0)) f();
+  };
   const localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
   const location = { hostname: o.host ?? "www.dealinsec.com", pathname: "/pricing" };
   class CustomEvent { constructor(public type: string, init?: { detail?: unknown }) { (this as any).detail = init?.detail; } }
@@ -31,7 +43,7 @@ function browser(o: { host?: string; stored?: unknown; cookies?: string[] } = {}
       new Function("window", "document", "localStorage", "location", "CustomEvent", m[1])(window, document, localStorage, location, CustomEvent);
     }
   };
-  return { window, document, store, appended, events, run, cookies: () => jar };
+  return { window, document, store, appended, events, run, settle, cookies: () => jar };
 }
 const granted = (at = new Date().toISOString()) => ({ v: 1, analytics: "granted", at });
 
@@ -50,6 +62,7 @@ describe("consent script: nothing from Google Analytics before consent", () => {
       b.run(consentScript(mode));
       b.window.disConsent.set("granted");
       b.window.disConsent.set("granted");
+      b.settle();
       expect(b.appended.map((s) => s.src)).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`]);
       const cfg = b.window.dataLayer.find((a: any) => a[0] === "config");
       expect(cfg[1]).toBe(GA_ID);
@@ -62,11 +75,24 @@ describe("consent script: nothing from Google Analytics before consent", () => {
   it("a stored acceptance loads GA on the next page; a stored refusal never does", () => {
     const yes = browser({ stored: granted() });
     yes.run(consentScript("spa"));
+    yes.settle();
     expect(yes.appended).toHaveLength(1);
     const no = browser({ stored: { v: 1, analytics: "denied", at: new Date().toISOString() } });
     no.run(consentScript("spa"));
+    no.settle();
     expect(no.appended).toHaveLength(0);
     expect(no.window.disConsent.get()).toBe("denied");
+  });
+
+  it("a stored acceptance queues page views at once but adds gtag.js only after the page has loaded and gone idle", () => {
+    const b = browser({ stored: granted() });
+    b.run(consentScript("spa"));
+    expect(typeof b.window.gtag).toBe("function");
+    b.window.gtag("event", "page_view");
+    expect(b.appended).toHaveLength(0);
+    b.settle();
+    expect(b.appended).toHaveLength(1);
+    expect(b.window.dataLayer.some((a: any) => a[0] === "event" && a[1] === "page_view")).toBe(true);
   });
 
   it("asks again after 12 months, or when the stored value is unreadable or from another version", () => {
@@ -92,6 +118,7 @@ describe("consent script: nothing from Google Analytics before consent", () => {
       const b = browser({ host, stored: granted() });
       b.run(consentScript("spa"));
       b.window.disConsent.set("granted");
+      b.settle();
       expect(b.appended, host).toHaveLength(0);
     }
   });

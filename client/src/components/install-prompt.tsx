@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
@@ -73,15 +72,12 @@ export function InstallPrompt() {
     setDeferredPrompt(null);
   };
 
+  // A CSS entrance, not framer-motion: this banner is mounted on every page, including the homepage, so an animation
+  // library here would load before any visitor's first screen could respond.
+  if (!show) return null;
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          className="fixed inset-x-0 bottom-0 z-[90] px-4 pb-[max(16px,env(safe-area-inset-bottom))] lg:bottom-4 lg:left-4 lg:right-auto lg:px-0 lg:max-w-sm"
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          transition={{ type: "spring", damping: 24, stiffness: 280 }}
+        <div
+          className="fixed inset-x-0 bottom-0 z-[90] px-4 pb-[max(16px,env(safe-area-inset-bottom))] lg:bottom-4 lg:left-4 lg:right-auto lg:px-0 lg:max-w-sm animate-in fade-in slide-in-from-bottom-8 duration-300 motion-reduce:animate-none"
         >
           <div className="relative rounded-2xl border border-border/60 bg-card shadow-2xl shadow-black/10 p-4">
             <button
@@ -132,8 +128,6 @@ export function InstallPrompt() {
               </div>
             </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        </div>
   );
 }

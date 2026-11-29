@@ -1,26 +1,46 @@
-import { lazy, Suspense, useEffect , Component, type ReactNode} from "react";
+import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLoader, RouteLoader } from "@/components/app-loader";
-import { DesktopTopNav } from "@/components/desktop-topnav";
 import { InstallPrompt } from "@/components/install-prompt";
-import { ConfirmProvider } from "@/components/confirm-dialog";
-import { LinkCreditsProvider } from "@/components/link-credits";
 import { trackPageView, trackEvent } from "@/lib/analytics";
 import { setAppShell, setDocumentLight } from "@/lib/theme";
-import { useAudience } from "@/hooks/use-audience";
 import { useLocation } from "wouter";
 
 // Eagerly loaded — always needed for first render
 import NotFound from "@/pages/not-found";
 import { CookieBanner } from "@/components/cookie-banner";
 import { RouteTransition } from "@/components/motion/route-transition";
-import { MotionConfig } from "framer-motion";
 import { showsOnboarding, useFinishingOnboarding } from "@/lib/onboarding-finish";
+
+// Every page but the public homepage sits inside AppProviders (framer-motion, Radix tooltip/dialogs, link credits),
+// a lazy chunk, so a first-time visitor's phone runs none of it before the homepage can respond. See app-providers.tsx.
+const AppProviders = lazy(() => import("@/components/app-providers"));
+const DesktopTopNav = lazy(() => import("@/components/app-providers").then((m) => ({ default: m.DesktopTopNav })));
+const AudienceAnalytics = lazy(() => import("@/components/app-providers").then((m) => ({ default: m.AudienceAnalytics })));
+const Toaster = lazy(() => import("@/components/ui/toaster").then((m) => ({ default: m.Toaster })));
+
+/** The toast viewport, mounted once the page has loaded and the browser is idle: toasts only follow something the
+ *  person did, and use-toast keeps any raised earlier in memory, so they still show the moment it mounts. */
+function DeferredToaster() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let idle: number | undefined;
+    const go = () => {
+      const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: { timeout: number }) => number) | undefined;
+      idle = ric ? ric(() => setReady(true), { timeout: 2000 }) : window.setTimeout(() => setReady(true), 200);
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+    return () => {
+      window.removeEventListener("load", go);
+      if (idle !== undefined) ((window as any).cancelIdleCallback ?? window.clearTimeout)(idle);
+    };
+  }, []);
+  return ready ? <Suspense fallback={null}><Toaster /></Suspense> : null;
+}
 
 // Lazy-loaded — only fetched when the user navigates to that route
 // The marketing page (~130 KB with its demo) is its own chunk, so people working in the app never download it. On
@@ -75,12 +95,6 @@ const FULL_BLEED_ROUTES = new Set([
   "/onboarding",
 ]);
 
-/** Sets the audience every analytics event from a signed-in page carries. */
-function AudienceAnalytics() {
-  useAudience();
-  return null;
-}
-
 function isFullBleedRoute(pathname: string) {
   if (FULL_BLEED_ROUTES.has(pathname)) return true;
   if (pathname.startsWith("/invite/")) return true;
@@ -128,14 +142,14 @@ function Router() {
   if (location.startsWith("/d/")) {
     return (
       <Suspense fallback={<RouteLoader />}>
-        <PublicQuotePage />
+        <AppProviders><PublicQuotePage /></AppProviders>
       </Suspense>
     );
   }
   if (location.startsWith("/s/")) {
     return (
       <Suspense fallback={<RouteLoader />}>
-        <PublicSignPage />
+        <AppProviders><PublicSignPage /></AppProviders>
       </Suspense>
     );
   }
@@ -156,24 +170,31 @@ function Router() {
     return (
       <Suspense fallback={<RouteLoader />}>
         <Switch>
+          {/* The homepage alone renders without AppProviders: it is what a phone measures first. */}
           <Route path="/" component={LandingPage} />
-          <Route path="/auth" component={AuthPage} />
-          <Route path="/forgot-password" component={ForgotPasswordPage} />
-          <Route path="/reset-password" component={ResetPasswordPage} />
-          {/* /pricing is intentionally NOT here — it's the in-app credit
-              purchase page, secured to logged-in users only. Public pricing
-              info lives in the LandingPage's #pricing section. */}
-          <Route path="/pitch"><Redirect to="/" /></Route>
-          <Route path="/terms" component={TermsPage} />
-          <Route path="/privacy" component={PrivacyPage} />
-          <Route path="/cookies" component={CookiePage} />
-          <Route path="/refund" component={RefundPage} />
-          <Route path="/invite/:token" component={AcceptInvitePage} />
-          {/* Any protected/unknown route while logged out (e.g. the PWA
-              opening at its start_url /dashboard) → bounce to landing so the
-              user can log in, instead of a dead 404. */}
           <Route>
-            <Redirect to="/" />
+            <AppProviders>
+              <Switch>
+                <Route path="/auth" component={AuthPage} />
+                <Route path="/forgot-password" component={ForgotPasswordPage} />
+                <Route path="/reset-password" component={ResetPasswordPage} />
+                {/* /pricing is intentionally NOT here — it's the in-app credit
+                    purchase page, secured to logged-in users only. Public pricing
+                    info lives in the LandingPage's #pricing section. */}
+                <Route path="/pitch"><Redirect to="/" /></Route>
+                <Route path="/terms" component={TermsPage} />
+                <Route path="/privacy" component={PrivacyPage} />
+                <Route path="/cookies" component={CookiePage} />
+                <Route path="/refund" component={RefundPage} />
+                <Route path="/invite/:token" component={AcceptInvitePage} />
+                {/* Any protected/unknown route while logged out (e.g. the PWA
+                    opening at its start_url /dashboard) → bounce to landing so the
+                    user can log in, instead of a dead 404. */}
+                <Route>
+                  <Redirect to="/" />
+                </Route>
+              </Switch>
+            </AppProviders>
           </Route>
         </Switch>
       </Suspense>
@@ -183,10 +204,12 @@ function Router() {
   if (needsOnboarding) {
     return (
       <Suspense fallback={<RouteLoader />}>
-        <Switch>
-          <Route path="/onboarding" component={OnboardingPage} />
-          <Route component={OnboardingPage} />
-        </Switch>
+        <AppProviders>
+          <Switch>
+            <Route path="/onboarding" component={OnboardingPage} />
+            <Route component={OnboardingPage} />
+          </Switch>
+        </AppProviders>
       </Suspense>
     );
   }
@@ -195,7 +218,8 @@ function Router() {
   const home = "/dashboard";
 
   return (
-    <>
+    <Suspense fallback={<RouteLoader />}>
+    <AppProviders>
       <AudienceAnalytics />
       {showShell && <DesktopTopNav />}
       {/* Content sits below the desktop top bar via --dis-topnav-h
@@ -247,7 +271,8 @@ function Router() {
           </RouteTransition>
         </Suspense>
       </div>
-    </>
+    </AppProviders>
+    </Suspense>
   );
 }
 
@@ -324,24 +349,16 @@ function App() {
   }, []);
 
   return (
-    <MotionConfig reducedMotion="user">
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <ConfirmProvider>
-          <LinkCreditsProvider>
-            <div className="min-h-screen bg-background text-foreground">
-              <CrashGuard>
-                <Router />
-              </CrashGuard>
-            </div>
-          </LinkCreditsProvider>
-            {!isEmbedded() && !clientLink && <InstallPrompt />}
-            {!isEmbedded() && !clientLink && <CookieBanner />}
-            <Toaster />
-        </ConfirmProvider>
-      </TooltipProvider>
+      <div className="min-h-screen bg-background text-foreground">
+        <CrashGuard>
+          <Router />
+        </CrashGuard>
+      </div>
+      {!isEmbedded() && !clientLink && <InstallPrompt />}
+      {!isEmbedded() && !clientLink && <CookieBanner />}
+      <DeferredToaster />
     </QueryClientProvider>
-    </MotionConfig>
   );
 }
 

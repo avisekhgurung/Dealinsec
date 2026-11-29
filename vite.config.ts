@@ -115,6 +115,10 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // .vite/manifest.json: which files each page needs. The server reads it to tell a browser opening "/" to fetch the
+    // homepage's chunks at once, alongside the main script, instead of only after it has run (server/static.ts
+    // landingPreloadTags). express.static ignores dot-folders, so the manifest itself is never served.
+    manifest: true,
     // Split vendor libraries into separate cached chunks
     rollupOptions: {
       output: {
@@ -123,22 +127,14 @@ export default defineConfig({
           "vendor-react": ["react", "react-dom"],
           // Routing + data fetching — used on every page
           "vendor-query": ["@tanstack/react-query", "wouter"],
-          // Radix UI primitives bundled together
-          "vendor-radix": [
-            "@radix-ui/react-dialog",
-            "@radix-ui/react-dropdown-menu",
-            "@radix-ui/react-select",
-            "@radix-ui/react-tabs",
-            "@radix-ui/react-toast",
-            "@radix-ui/react-tooltip",
-            "@radix-ui/react-label",
-            "@radix-ui/react-checkbox",
-            "@radix-ui/react-slot",
-          ],
-          // Form utilities
-          "vendor-forms": ["react-hook-form", "@hookform/resolvers", "zod"],
-          // Icons (react-icons is heavy — isolate it)
-          "vendor-icons": ["react-icons", "lucide-react"],
+          // Lucide icons together (~8 KB compressed): left alone, each icon shared by two pages became its own tiny file
+          // (16 on the homepage), and on a phone every extra request costs a round trip.
+          "vendor-icons": ["lucide-react"],
+          // NOT grouped on purpose: Radix, the form libraries (react-hook-form, zod) and react-icons. A named group
+          // loads whole wherever any one member is used, so the homepage's single button (Radix Slot) used to pull
+          // dialog/select/menu/toast/tooltip, and an eager zod import pulled react-hook-form: ~340 KB of script a
+          // first-time visitor's phone ran before the page could respond. Left to Rollup, each page loads only what
+          // it uses, and pieces shared by many pages still land in shared chunks.
           // Tiny utilities every page uses: in their own chunk, so cn()'s clsx can never be hoisted
           // into a heavy vendor chunk (it once landed in vendor-charts, which then loaded on EVERY page).
           "vendor-utils": ["clsx", "tailwind-merge"],

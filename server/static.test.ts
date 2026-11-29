@@ -98,6 +98,25 @@ describe("the page and its scripts always belong to the same build", () => {
     for (const p of ["/dashboard", "/leads/12", "/index.html", "/d/abc.def", "/s/tok.en", "/invite/a.b"]) expect([p, (await s.get(p)).status]).toEqual([p, 200]);
   });
 
+  it("the build's hidden folders (the .vite manifest) are never served, yet the homepage still uses the manifest", async () => {
+    const dir = build();
+    fs.mkdirSync(path.join(dir, ".vite"));
+    fs.writeFileSync(path.join(dir, ".vite", "manifest.json"), JSON.stringify({
+      "src/pages/landing.tsx": { file: "assets/landing-X.js", src: "src/pages/landing.tsx" },
+      "/Users/someone/project/node_modules/x.mjs": { file: "assets/x.js" },
+    }));
+    const s = await serve(dir);
+    for (const p of ["/.vite/manifest.json", "/.vite/", "/.vite"]) {
+      const r = await s.get(p);
+      expect([p, r.text.includes("/Users/someone")]).toEqual([p, false]);
+      expect([p, r.type.includes("json")]).toEqual([p, false]);
+    }
+    expect((await s.get("/.vite/manifest.json")).status).toBe(404);
+    // …while the homepage (only) preloads its chunk from it (landing-preload.ts).
+    expect((await s.get("/")).text).toContain('<link rel="modulepreload" crossorigin href="/assets/landing-X.js">');
+    expect((await s.get("/dashboard")).text).not.toContain("landing-X.js");
+  });
+
   it("an API address the server doesn't have is a JSON 404, never the app's page with a 200", async () => {
     const s = await serve(build());
     for (const p of ["/api/documents", "/api/ai/invoice", "/api", "/api/nope?x=1"]) {

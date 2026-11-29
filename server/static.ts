@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { PRERENDER_NAV, SPA_PAGE_HEADS, withPageHead } from "./site-head";
 import { withDealLinkHome } from "./deal-link-seo";
+import { withLandingPreloads } from "./landing-preload";
 import { precompressed } from "./precompressed";
 import { SSR_PATH_PREFIXES } from "@shared/ssr-paths";
 import { clientLink, linkPreviewText, plausibleToken, withLinkPreview, type LinkPreviewFacts, type LinkPreviewLookup } from "./link-preview";
@@ -137,7 +138,9 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
   // The squeezed copy the build left beside a script or style file, for a browser that can read it (precompressed.ts);
   // everything else, and every browser that cannot, gets the file itself from the ordinary handler below.
   app.use(precompressed(distPath, cacheHeaders));
-  app.use(express.static(distPath, { index: false, setHeaders: cacheHeaders }));
+  // dotfiles "ignore" spelled out: Express's unset default hides dot-FILES but still serves files inside a dot-FOLDER,
+  // so /.vite/manifest.json (the build map, with this computer's folder names in it) was public on 30 Nov 2026.
+  app.use(express.static(distPath, { index: false, dotfiles: "ignore", setHeaders: cacheHeaders }));
 
   const indexPath = path.resolve(distPath, "index.html");
   // Built at boot, and again whenever index.html changes on disk (freshFromFile): the marketing routes get a crawlable
@@ -147,7 +150,8 @@ export function serveStatic(app: Express, distPath: string = path.resolve(__dirn
     shell,
     // The one-link deal is the product (shared/flags.ts CLIENT_FINDER_HIDDEN): "/" carries its own title,
     // description, structured data and crawlable copy (server/deal-link-seo.ts).
-    landingHtml: withDealLinkHome(shell),
+    // …and preloads its lazy chunks so they download alongside the main script (landing-preload.ts).
+    landingHtml: withLandingPreloads(withDealLinkHome(shell), distPath),
     pageHtml: new Map(Object.entries(SPA_PAGE_HEADS).map(([p, head]) => [p, withPrerendered(withPageHead(shell, p, head), readPrerendered(prerenderDir, p))])),
   }));
   const CRAWLABLE = new Set(["/", "/index.html"]);

@@ -27,7 +27,12 @@ export function consentScript(mode: "spa" | "server"): string {
   return `<script>(function(){var ID='${GA_ID}',KEY='${CONSENT_KEY}',V=${CONSENT_VERSION},MAX=${CONSENT_MAX_AGE_DAYS}*864e5;`
     + `function read(){try{var v=JSON.parse(localStorage.getItem(KEY)||'null');if(!v||v.v!==V||(v.analytics!=='granted'&&v.analytics!=='denied'))return null;if(!(Date.now()-Date.parse(v.at)<MAX))return null;return v.analytics}catch(e){return null}}`
     + `function local(){var h=location.hostname;return h==='localhost'||h==='127.0.0.1'||h==='[::1]'||/\\.local$/.test(h)}`
-    + `function load(){if(window.__disGa||local())return;window.__disGa=true;window['ga-disable-'+ID]=false;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};window.gtag('js',new Date());window.gtag('config',ID,${config});${after}}`
+    // gtag's queue (window.gtag → dataLayer) is set up at once, so no page view or event is lost; the 180 KB gtag.js
+    // itself is added only after the page has loaded and the browser is idle, so it never delays a returning
+    // visitor's first screen (it was the largest third-party cost in a Lighthouse run). gtag.js reads the queue on arrival.
+    + `function add(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.appendChild(s)}`
+    + `function later(){var r=window.requestIdleCallback;if(r)r(add,{timeout:3000});else setTimeout(add,1)}`
+    + `function load(){if(window.__disGa||local())return;window.__disGa=true;window['ga-disable-'+ID]=false;window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};window.gtag('js',new Date());window.gtag('config',ID,${config});${after}if(document.readyState==='complete')later();else window.addEventListener('load',later)}`
     + `function wipe(){var d=location.hostname.replace(/^www\\./,'');document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(!/^_ga/.test(n))return;['',';domain='+d,';domain=.'+d].forEach(function(x){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+x})})}`
     + `window.disConsent={get:read,load:load,set:function(a){if(a!=='granted'&&a!=='denied')return;try{localStorage.setItem(KEY,JSON.stringify({v:V,analytics:a,at:new Date().toISOString()}))}catch(e){}if(a==='granted'){load()}else{window['ga-disable-'+ID]=true;wipe()}try{window.dispatchEvent(new CustomEvent('dis:consent',{detail:a}))}catch(e){}}};`
     + `if(read()==='granted')load()})();</script>`;
