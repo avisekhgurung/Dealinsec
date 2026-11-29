@@ -52,12 +52,12 @@ describe("on the live site", () => {
     expect(statuses).toEqual([200, 200, 200, 404, 301, 200, 403, 500]);
   });
 
-  it("the promise to use HTTPS is made only on an answer that arrived over HTTPS, for 180 days, for this host alone", async () => {
+  it("the promise to use HTTPS is made only on an answer that arrived over HTTPS, for 180 days, for every name under the domain", async () => {
     const get = await serve({ NODE_ENV: "production" });
-    expect((await get("/", "https")).hsts).toBe("max-age=15552000");
+    expect((await get("/", "https")).hsts).toBe("max-age=15552000; includeSubDomains");
     expect((await get("/", "http")).hsts).toBeNull();
     expect((await get("/", null)).hsts).toBeNull(); // asked directly, with no web server in front
-    expect(HSTS).not.toMatch(/includeSubDomains|preload/i);
+    expect(HSTS).not.toMatch(/preload/i); // the preload list is hard to leave: a decision of its own, not a side effect
   });
 
   it("only DealInSec may show a DealInSec page in a frame, and that policy restricts nothing else", async () => {

@@ -15,15 +15,17 @@
  *      approves messages and holds billing; another site must not be able to lay it invisibly under its own buttons.
  *      The agreement preview frames our own export route, which "same origin" allows.
  *      Strict-Transport-Security, on answers that arrived over HTTPS: the browser stops trying plain HTTP for this
- *      host for the next 180 days. No includeSubDomains (other names under the domain are not ours to promise for)
- *      and no preload.
+ *      host and every name under dealinsec.com for the next 180 days. includeSubDomains since 29 Nov 2026: DNS has
+ *      only dealinsec.com and www (mail is Google's MX, which browsers never visit), and both answer over HTTPS. Any
+ *      future subdomain must have HTTPS from day one, or browsers that saw this header refuse to open it. No preload:
+ *      that list is hard to leave, and the header alone gives the protection to everyone who has visited once.
  *
  * A route that sets a stricter policy of its own afterwards (the knowledge file viewer) simply replaces ours.
  * No script policy here: the page loads payments and analytics from outside, and a wrong one blanks the site.
  */
 import type { Express, NextFunction, Request, Response } from "express";
 
-export const HSTS = "max-age=15552000"; // 180 days
+export const HSTS = "max-age=15552000; includeSubDomains"; // 180 days, every name under the domain, no preload
 export const FRAME_POLICY = "frame-ancestors 'self'";
 export const REFERRER_POLICY = "strict-origin-when-cross-origin";
 
