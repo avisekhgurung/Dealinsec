@@ -32,6 +32,8 @@ export interface DealLinkStatus {
   /** The balance invoice, made at "Work delivered" (due 7 days later). */
   balanceInvoice?: { number: string; dueDate: string | null; paid: boolean } | null;
   stale: boolean;
+  /** Days the client has to pay the balance after getting the work (the deal's terms). */
+  balanceDays: number;
   currency: string;
   locale: string;
 }

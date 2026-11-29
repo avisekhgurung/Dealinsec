@@ -337,6 +337,20 @@ export const VALIDITY_TERM_TEXT = "This quotation is valid for 30 days from the 
  *  made at "Work delivered" (server/dealLink.ts) is due this many days later, so the two never disagree. */
 export const BALANCE_DUE_DAYS = 7;
 
+/** The balance windows a person can pick on a new deal (29 Nov 2026). Different work has different payment cycles. */
+export const BALANCE_DAY_CHOICES = [3, 7, 15, 30] as const;
+
+/**
+ * The days the TERMS give the client to pay after getting the work, read back from the payment line itself
+ * ("… within 15 days of getting the work."), so the balance invoice is always due when the signed terms say.
+ * No such line (older or hand-written terms): BALANCE_DUE_DAYS.
+ */
+export function balanceDaysFromTerms(customTerms: string | null | undefined): number {
+  const m = (customTerms ?? "").match(/within (\d{1,3}) days of getting the work/);
+  const n = m ? parseInt(m[1], 10) : NaN;
+  return Number.isFinite(n) && n >= 1 && n <= 365 ? n : BALANCE_DUE_DAYS;
+}
+
 /** Lines whose words depend on the price or advance: a hand edit to them is dropped when either changes. */
 export const MONEY_TERM_KEYS: readonly string[] = ["advance", "balance", "cancel"];
 
@@ -445,8 +459,10 @@ export function refreshMoneyTerms(
   money: { currency: string; locale: string },
 ): string | null | undefined {
   if (!customTerms || (before.totalMinor === after.totalMinor && before.advancePercent === after.advancePercent)) return customTerms;
+  // Keep the deal's own balance window (3, 7, 15 or 30 days) when the amounts are rewritten.
+  const balanceDays = balanceDaysFromTerms(customTerms);
   const lines = (p: { totalMinor: number; advancePercent: number }) =>
-    defaultDealTerms({ advancePercent: p.advancePercent, revisions: 0, notIncluded: "", totalMinor: p.totalMinor, currency: money.currency, locale: money.locale })
+    defaultDealTerms({ advancePercent: p.advancePercent, revisions: 0, notIncluded: "", totalMinor: p.totalMinor, currency: money.currency, locale: money.locale, balanceDays })
       .filter((t) => MONEY_TERM_KEYS.includes(t.key));
   const old = lines(before);
   const next = new Map(lines(after).map((t) => [t.key, t.text] as const));

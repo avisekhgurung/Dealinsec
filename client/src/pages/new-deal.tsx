@@ -22,7 +22,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
 import { memberCan } from "@shared/permissions";
-import { DEAL_TEMPLATES, TEMPLATE_GROUPS, MONEY_TERM_KEYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
+import { DEAL_TEMPLATES, TEMPLATE_GROUPS, MONEY_TERM_KEYS, BALANCE_DAY_CHOICES, BALANCE_DUE_DAYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId, parsePriceInput } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
@@ -95,6 +95,8 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
   const [notIncluded, setNotIncluded] = useState("");
   const [price, setPrice] = useState("");
   const [advance, setAdvance] = useState(50);
+  // Days the client has to pay the rest after getting the work: printed in the terms, and the balance invoice's due date.
+  const [balanceDays, setBalanceDays] = useState<number>(BALANCE_DUE_DAYS);
   const [upi, setUpi] = useState("");
   // The person's changes to the ready terms, made on the "Check and send" step.
   const [termEdits, setTermEdits] = useState<TermEdits>(NO_TERM_EDITS);
@@ -130,9 +132,9 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
       for (const k of MONEY_TERM_KEYS) delete edited[k];
       return { ...e, edited };
     });
-  }, [advance, priceMinor]);
+  }, [advance, priceMinor, balanceDays]);
 
-  const termInputs = { advancePercent: advance, revisions: Number.isNaN(revisions) ? 0 : revisions, notIncluded, totalMinor: priceMinor, currency: fmt.currency, locale: fmt.locale };
+  const termInputs = { advancePercent: advance, revisions: Number.isNaN(revisions) ? 0 : revisions, notIncluded, totalMinor: priceMinor, currency: fmt.currency, locale: fmt.locale, balanceDays };
   const terms = applyTermEdits(defaultDealTerms(termInputs), termEdits);
   const startEditTerm = (key: string, text: string) => { setEditingTerm(key); setTermDraft(text); setAddingTerm(false); };
   const removeTerm = (key: string) => setTermEdits((e) => key.startsWith("added-")
@@ -344,6 +346,27 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
             <AdvanceChoice value={advance} onChange={setAdvance} idBase="qd-adv" />
             {adv && <p className="text-sm text-muted-foreground">Advance <span className="font-semibold text-foreground">{fmt.money(adv.advanceMinor)}</span>{adv.balanceMinor > 0 ? <> · balance {fmt.money(adv.balanceMinor)} after work</> : null}</p>}
           </div>
+          {advance < 100 && (
+            <div className="space-y-1.5" data-testid="balance-days">
+              <Label>{advance > 0 ? "Client pays the rest within" : "Client pays within"}</Label>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Days to pay after getting the work">
+                {BALANCE_DAY_CHOICES.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={balanceDays === n}
+                    onClick={() => setBalanceDays(n)}
+                    data-testid={`balance-days-${n}`}
+                    className={`inline-flex h-9 items-center gap-1.5 px-3.5 rounded-full border text-sm font-semibold transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 ${balanceDays === n ? "border-emerald-700 bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_2px_6px_-2px_rgb(5_150_105/0.5)]" : "border-slate-200 bg-white text-slate-700 shadow-xs hover:border-slate-300 hover:bg-slate-50"}`}
+                  >
+                    {balanceDays === n && <Check className="h-3.5 w-3.5" />}{n} days
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Counted from the day they get the work. The terms and the balance invoice both use it.</p>
+            </div>
+          )}
           <div className="flex gap-2 pt-2">
             <Button variant="outline" onClick={() => setStep(2)}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
             <Button className="gradient-btn text-white" disabled={!priceOk || !rowsOk || !fmt.ready || !days} onClick={() => setStep(4)} data-testid="button-quick-next-3">Review<ArrowRight className="w-4 h-4 ml-1.5" /></Button>

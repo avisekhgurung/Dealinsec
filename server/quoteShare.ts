@@ -23,6 +23,7 @@ import { createQuoteShareLink } from "./services/sharing";
 import { chargeForFirstLink } from "./billing/link-credits";
 import { oneLinkFlow } from "./dealLink";
 import { clientIp } from "./client-ip";
+import type { QuoteShareSnapshot } from "@shared/quoteShare";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -130,6 +131,9 @@ export function registerQuoteShareRoutes(app: Express) {
       // always produces this length, so anything else cannot be a real token.
       if (token.length < 30 || token.length > 40) return res.status(404).json({ error: "Quotation not found." });
       const quote = await storage.getQuoteByShareToken(token);
+      // A cancelled one-link (server/dealLink.ts) names who sent it, so the client knows whom to ask.
+      const cancelled = quote?.shareRevokedAt && (quote.shareSnapshot as QuoteShareSnapshot | null)?.oneLink;
+      if (cancelled) return res.status(410).json({ error: "This link is no longer available.", cancelled: true, issuerName: (quote!.shareSnapshot as QuoteShareSnapshot).issuerName });
       if (!quote || quote.shareRevokedAt || !quote.shareSnapshot) {
         return res.status(404).json({ error: "This quotation link is no longer available." });
       }

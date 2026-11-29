@@ -5,7 +5,8 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Check, Copy, ExternalLink, Link2, Loader2, MessageCircle, RotateCcw, Undo2, Wallet } from "lucide-react";
+import { AlertTriangle, Ban, Check, Copy, ExternalLink, Link2, Loader2, MessageCircle, RotateCcw, Undo2, Wallet } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -104,10 +105,19 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
     mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/balance-invoice`)).json() as Promise<DealLinkStatus>,
     onSuccess: (d) => {
       refresh(d);
-      toast({ title: "Balance invoice sent", description: "It is on your client's link, due in 7 days, and emailed if they gave an email." });
+      toast({ title: "Balance invoice sent", description: `It is on your client's link, due in ${d.balanceDays} days, and emailed if they gave an email.` });
       trackEvent("deal_link_balance_invoice");
     },
     onError: (e) => toast({ title: "Balance invoice not made", description: errorText(e), variant: "destructive" }),
+  });
+  const cancel = useMutation({
+    mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/deal-link/cancel`)).json() as Promise<DealLinkStatus>,
+    onSuccess: (d) => {
+      refresh(d);
+      toast({ title: "Link cancelled", description: "It no longer opens. You can make a new link for this deal at no cost." });
+      trackEvent("deal_link_cancelled");
+    },
+    onError: (e) => toast({ title: "Couldn't cancel the link", description: errorText(e), variant: "destructive" }),
   });
   const undo = useMutation({
     mutationFn: async () => (await apiRequest("POST", `/api/deals/${deal.id}/advance-received/undo`)).json() as Promise<DealLinkStatus>,
@@ -185,6 +195,28 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
             <Button variant="ghost" asChild data-testid="button-preview-deal-link">
               <a href={st.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-2" />Preview</a>
             </Button>
+            {!st.signedAt && (st.stage === "sent" || st.stage === "accepted") && (
+              // Wrong person, or a change of mind: stop the link before anyone signs (server/dealLink.ts).
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" className="text-rose-700 hover:bg-rose-50 hover:text-rose-800" disabled={cancel.isPending} data-testid="button-cancel-deal-link">
+                    {cancel.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Ban className="w-4 h-4 mr-2" />}Cancel link
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Cancel this link?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Anyone who opens it will see "This link is no longer available" and be asked to contact you. They can't accept, sign or pay on it. You can make a new link for this deal later, at no cost.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Keep the link</AlertDialogCancel>
+                    <AlertDialogAction className="bg-rose-600 text-white hover:bg-rose-700" onClick={() => cancel.mutate()} data-testid="button-confirm-cancel-link">Cancel link</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
 
           {st.stale && st.stage !== "advance_received" && !st.signedAt && (
@@ -237,7 +269,7 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
                           <Button size="sm" onClick={() => balance.mutate()} disabled={balance.isPending} className="gradient-btn text-white" data-testid="button-work-delivered">
                             {balance.isPending ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Check className="w-3.5 h-3.5 mr-1.5" />}Work delivered: send balance invoice
                           </Button>
-                          <p className="text-xs text-muted-foreground">Tap after you hand over the work. Your client gets the {money(st.balanceMinor)} balance invoice, due in 7 days, as the agreement says.</p>
+                          <p className="text-xs text-muted-foreground">Tap after you hand over the work. Your client gets the {money(st.balanceMinor)} balance invoice, due in {st.balanceDays} days, as the agreement says.</p>
                         </div>
                       )}
                     </div>

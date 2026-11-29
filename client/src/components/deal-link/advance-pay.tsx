@@ -5,6 +5,9 @@
  * to copy for anyone whose app refuses a pre-filled link), then the freelancer's own payment link for clients
  * without UPI. "I have paid" only tells the freelancer; they confirm once the money is in their account. Nothing
  * here claims a payment succeeded: DealInSec never sees it.
+ *
+ * Trust first (29 Nov 2026): who is paid, their UPI ID and "DealInSec does not collect, hold or take any part" sit in
+ * one box above the buttons, and the UPI transaction ID is asked for as step 2 (still never required, never checked).
  */
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -118,6 +121,8 @@ export function AdvancePay(props: {
     document.addEventListener("visibilitychange", onBack);
     return () => document.removeEventListener("visibilitychange", onBack);
   }, [claimed]);
+  const hasUpi = !!(pay.upiId && pay.upiUri);
+  const refName = hasUpi ? "UPI transaction ID" : "payment reference";
   const refField = (
     <div>
       <input
@@ -125,13 +130,15 @@ export function AdvancePay(props: {
         onChange={(e) => setRefInput(e.target.value.slice(0, 40))}
         inputMode="text"
         autoComplete="off"
-        placeholder="UPI transaction ID (optional)"
-        aria-label="UPI transaction ID, optional"
+        placeholder={hasUpi ? "UPI transaction ID, e.g. 412345678901" : "Payment reference or transaction ID"}
+        aria-label={hasUpi ? "UPI transaction ID" : "Payment reference"}
         data-testid="input-payment-ref"
         className="w-full h-11 rounded-xl border border-neutral-300 dark:border-white/15 bg-white dark:bg-white/[0.04] px-3 text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
       />
       <p className={`text-[11px] mt-1 ${refBad ? "text-rose-600" : "text-neutral-500"}`}>
-        {refBad ? "Check the number: letters and digits only, at least 6." : `The 12-digit number in your UPI app after paying. It helps ${props.issuerName} find your payment.`}
+        {refBad ? "Check the number: letters and digits only, at least 6." : hasUpi
+          ? `Find it in your UPI app's payment history: the 12-digit "UPI transaction ID" or "UTR". It helps ${props.issuerName} find your payment and confirm it fast.`
+          : `It helps ${props.issuerName} find your payment and confirm it fast.`}
       </p>
     </div>
   );
@@ -147,24 +154,40 @@ export function AdvancePay(props: {
     );
   }
 
-  const hasUpi = !!(pay.upiId && pay.upiUri);
   const hasLink = !!pay.paymentLink;
   const apps = hasUpi ? upiAppLinks(pay.upiUri!, platform) : [];
   const onPhone = apps.length > 0;
+  // There is a way to pay here, so there is a reference to ask for afterwards.
+  const askRef = hasUpi || hasLink;
 
   return (
     <div className="space-y-5" data-testid="advance-pay">
       <div className="text-center">
-        <p className="text-sm text-neutral-500">{props.full ? "Pay" : "Pay advance to"} <span className="font-semibold text-neutral-800 dark:text-neutral-200">{pay.payeeName}</span></p>
-        <p className="money-glow text-5xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5">{props.advanceLabel}</p>
-        <p className="text-xs text-neutral-500 mt-1.5">Goes straight to {pay.payeeName}. DealInSec does not touch it.</p>
-        {hasUpi && (
-          // The UPI ID in plain sight, so the client can check who is paid before paying (founder, 27 Nov 2026).
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1" data-testid="text-payee-upi">
-            UPI ID: <span className="font-semibold text-neutral-800 dark:text-neutral-200 break-all">{pay.upiId}</span>
-          </p>
-        )}
+        <p className="text-sm text-neutral-500">{props.full ? "Pay" : "Pay the advance to"} <span className="font-semibold text-neutral-800 dark:text-neutral-200">{pay.payeeName}</span></p>
+        <p className="money-glow text-5xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5" data-testid="text-pay-amount">{props.advanceLabel}</p>
       </div>
+
+      {/* Who is paid, in one place, before any button (29 Nov 2026): the client's "is this a scam?" answered first. */}
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4" data-testid="pay-trust">
+        <p className="flex items-start gap-2 text-sm font-bold text-emerald-900">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <span>This money goes straight to {pay.payeeName}{hasUpi ? ", into their own UPI account" : ""}.</span>
+        </p>
+        <p className="mt-1 pl-6 text-xs leading-relaxed text-emerald-900/80">DealInSec does not collect, hold or take any part of this payment.</p>
+        <dl className="mt-3 space-y-1.5 border-t border-emerald-200/70 pt-3 pl-6 text-xs">
+          <div className="flex flex-wrap gap-x-2"><dt className="text-neutral-500">Paid to</dt><dd className="font-semibold text-neutral-900" data-testid="text-payee-name">{pay.payeeName}</dd></div>
+          {hasUpi && (
+            // The UPI ID in plain sight, so the client can check who is paid before paying (founder, 27 Nov 2026).
+            <div className="flex flex-wrap gap-x-2"><dt className="text-neutral-500">UPI ID</dt><dd className="font-semibold text-neutral-900 break-all" data-testid="text-payee-upi">{pay.upiId}</dd></div>
+          )}
+          {pay.payeeName.trim().toLowerCase() !== props.issuerName.trim().toLowerCase() && (
+            <div className="flex flex-wrap gap-x-2"><dt className="text-neutral-500">Quote from</dt><dd className="font-semibold text-neutral-900">{props.issuerName}</dd></div>
+          )}
+        </dl>
+        {hasUpi && <p className="mt-3 pl-6 text-xs leading-relaxed text-neutral-600">Before you pay, check that your UPI app shows the name <span className="font-semibold text-neutral-800">{pay.payeeName}</span>.</p>}
+      </div>
+
+      {(hasUpi || hasLink) && <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500" data-testid="pay-step-1">Step 1 · Pay {props.advanceLabel}</p>}
 
       {hasUpi && onPhone && (
         <div className="grid grid-cols-2 gap-2.5" data-testid="upi-app-buttons">
@@ -228,6 +251,13 @@ export function AdvancePay(props: {
             <p className="text-xs text-neutral-500">Open your UPI app, choose "Pay to UPI ID", and use these:</p>
             <CopyRow label="UPI ID" value={pay.upiId!} testId="button-copy-upi" />
             <CopyRow label="Amount" value={props.advanceAmount} testId="button-copy-amount" />
+            {onPhone && qr && (
+              // Works on every phone: scan from a second phone, or screenshot it and pick it in the UPI app's scanner.
+              <div className="flex items-center gap-3 pt-1" data-testid="upi-qr-phone">
+                <img src={qr} alt={`UPI QR code to pay ${props.advanceLabel} to ${pay.payeeName}`} width={112} height={112} className="shrink-0 rounded-xl border border-neutral-200 bg-white p-1.5" />
+                <p className="text-xs leading-relaxed text-neutral-500">{props.sample ? "On a real link, this QR pays the advance. This sample QR only opens this page." : "Or scan this QR from another phone. You can also take a screenshot and open it from your UPI app's QR scanner."}</p>
+              </div>
+            )}
             {hasLink && (
               <a href={pay.paymentLink!} target="_blank" rel="noopener noreferrer nofollow" data-testid="button-pay-link" onClick={() => trackEvent("public_advance_link_open")} className="flex items-center gap-1.5 pt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                 Outside India? Pay on {pay.paymentHost} <ExternalLink className="w-3.5 h-3.5" />
@@ -241,8 +271,9 @@ export function AdvancePay(props: {
         {claimed ? (
           <div className="rounded-2xl bg-neutral-50 dark:bg-emerald-400/[0.06] border border-neutral-200 dark:border-emerald-400/25 p-4 space-y-3" data-testid="advance-claimed">
             <div>
-              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Done. {props.issuerName} is told you paid.</p>
-              <p className="text-xs text-neutral-500 mt-1">DealInSec does not check bank payments. {props.issuerName} confirms here after checking their UPI app.</p>
+              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Sent. {props.issuerName} is told you paid.</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 mt-2" data-testid="text-waiting-confirm"><Loader2 className="w-3.5 h-3.5" /> Waiting for {props.issuerName} to confirm they got it.</p>
+              <p className="text-xs text-neutral-500 mt-1">DealInSec does not check bank payments. {props.issuerName} checks their {hasUpi ? "UPI app" : "account"}, then confirms. This page then shows your invoice.</p>
               {sentRef && <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1" data-testid="text-sent-ref">Transaction ID sent: <span className="font-semibold tabular-nums">{sentRef}</span></p>}
             </div>
             {!sentRef && (
@@ -273,17 +304,24 @@ export function AdvancePay(props: {
           </div>
         ) : (
           <>
-            {refField}
+            {askRef && <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-500" data-testid="pay-step-2">Step 2 · After paying, paste the {refName}</p>}
+            {askRef && refField}
             <button
               type="button"
-              disabled={claim.isPending || refBad}
+              disabled={claim.isPending || refBad || (askRef && !refValue && !props.sample)}
               onClick={() => claim.mutate()}
               data-testid="button-i-have-paid"
               className="mt-3 w-full h-12 rounded-xl border-2 border-emerald-600 dark:border-emerald-400/70 dark:bg-emerald-400/[0.06] text-emerald-700 dark:text-emerald-300 text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {claim.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} I have paid
             </button>
-            <p className="text-xs text-neutral-500 text-center mt-1.5">Tap after you pay, so {props.issuerName} knows.</p>
+            <p className="text-xs text-neutral-500 text-center mt-1.5">This only tells {props.issuerName} that you have paid. It does not confirm the payment.</p>
+            {askRef && !refValue && !props.sample && (
+              // Asked for, never required: a client who can't find the ID can still tell the freelancer.
+              <button type="button" disabled={claim.isPending} onClick={() => claim.mutate()} data-testid="button-paid-without-ref" className="mt-2 block w-full text-center text-xs font-semibold text-neutral-500 underline underline-offset-2 hover:text-neutral-800 disabled:opacity-60">
+                Can't find the {refName}? Send without it
+              </button>
+            )}
             {claim.isError && <p className="text-xs text-rose-600 mt-2">{(claim.error as Error).message}</p>}
           </>
         )}

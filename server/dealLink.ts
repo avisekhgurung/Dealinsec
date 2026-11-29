@@ -10,7 +10,7 @@
  *   - "Advance received" (only after the client signed) creates the advance invoice, or the full invoice on a 100%
  *     deal, with the same split rule as POST /api/deals/:id/split-invoices, and records the payment through
  *     setInvoicePaymentStatus. The BALANCE invoice is made later, when the freelancer taps "Work delivered", due
- *     BALANCE_DUE_DAYS after that, as the signed terms say ("within 7 days of getting the work").
+ *     the days the signed terms give after that (balanceDaysFromTerms: "within 7 days of getting the work").
  *
  * MONEY: the advance goes from the client straight to the freelancer's own UPI ID or payment link. DealInSec never
  * collects, holds, processes or verifies it. "I have paid" is the client's claim (it only emails the freelancer);
@@ -34,7 +34,7 @@ import { issuingContext, issuedCurrency, documentLocaleFor } from "./routes";
 import { logOrgActivity } from "./entitlements";
 import { sendEmail, advanceClaimedEmail, clientInvoiceEmail, appUrl } from "./emails";
 import { isoDateInZone } from "@shared/invoice-numbering";
-import { BALANCE_DUE_DAYS, refreshMoneyTerms } from "@shared/deal-templates";
+import { balanceDaysFromTerms, refreshMoneyTerms } from "@shared/deal-templates";
 import { upiPayeeName } from "@shared/issuer-name";
 import { clientIp } from "./client-ip";
 
@@ -169,6 +169,8 @@ async function linkStatus(deal: Deal) {
     balanceInvoice: balance ? { number: balance.invoiceNumber, dueDate: balance.dueDate ?? null, paid: balance.status === "Paid" } : null,
     // Stale when the deal changed after the link was made (price, advance): the owner may send a fresh one.
     stale: live && !!snap && (snap.amountMinor !== deal.dealAmountMinor || (snap.advancePercent ?? 0) !== (adv?.percent ?? 0)),
+    // Days the client has to pay the balance after getting the work, as the terms say.
+    balanceDays: balanceDaysFromTerms(deal.customTerms),
     currency: settings.currency,
     locale: settings.locale,
   };
@@ -239,8 +241,8 @@ async function oneAtATime<T>(dealId: number, fn: () => Promise<T>): Promise<T> {
 }
 
 /**
- * The balance invoice, made when the freelancer says the work is delivered, due BALANCE_DUE_DAYS from that day: the
- * signed terms say "within 7 days of getting the work". Before 27 Nov 2026 it was made with the advance, dated that
+ * The balance invoice, made when the freelancer says the work is delivered, due as many days later as the signed
+ * terms say ("within 7 days of getting the work", or 3, 15, 30: balanceDaysFromTerms). Before 27 Nov 2026 it was made with the advance, dated that
  * day and "due on receipt", so the client saw a balance demand before any work. Reuses an existing one.
  */
 async function ensureBalanceInvoice(user: User, deal: Deal): Promise<{ ok: true; invoice: BrandInvoice; created: boolean } | { ok: false; status: number; error: string }> {
@@ -261,7 +263,7 @@ async function ensureBalanceInvoice(user: User, deal: Deal): Promise<{ ok: true;
     userId: user.id,
     organizationId: user.organizationId,
     invoiceDate: today,
-    dueDate: addDaysIsoDate(today, BALANCE_DUE_DAYS),
+    dueDate: addDaysIsoDate(today, balanceDaysFromTerms(deal.customTerms)),
     dealId: deal.id,
     contractId: advanceInv.contractId ?? null,
     brandName: deal.brandName,
@@ -437,6 +439,37 @@ export function registerDealLinkRoutes(app: Express) {
     }
   });
 
+  /**
+   * Cancel the client link (29 Nov 2026): sent to the wrong person, or the freelancer changed their mind. The link
+   * and its signing page stop working at once; the client sees "no longer available, contact <name>". Only BEFORE
+   * the client signs: a signed agreement is a record both sides keep, so it is never withdrawn from the client.
+   * Making a link again later is free (the deal already paid its link credit).
+   */
+  app.post("/api/deals/:id/deal-link/cancel", isAuthenticated, async (req: any, res) => {
+    try {
+      const user: User = req.user;
+      if (!memberCan(user, "quotations.create")) return res.status(403).json({ error: "Your role doesn't allow cancelling links." });
+      const deal = await storage.getDeal(parseInt(req.params.id));
+      if (!deal || !inOrg(deal, user)) return res.status(404).json({ error: "Deal not found" });
+      const quote = await storage.getQuoteByDealId(deal.id);
+      const contract = await storage.getContractByDealId(deal.id);
+      const snap = (quote?.shareSnapshot ?? null) as QuoteShareSnapshot | null;
+      if (!quote?.shareToken || quote.shareRevokedAt || !snap?.oneLink) return res.status(409).json({ error: "This deal has no live link to cancel." });
+      if (contract?.signedByBrand) return res.status(409).json({ error: "Your client already signed, so the link stays: it holds their signed copy." });
+      // The signing page first, refused in the same UPDATE if the client signed this instant; only then the link.
+      if (contract?.clientShareToken && !contract.clientShareRevokedAt) {
+        const revoked = await storage.revokeContractShare(contract.id, { onlyUnsigned: true });
+        if (!revoked) return res.status(409).json({ error: "Your client signed just now, so the link stays: it holds their signed copy." });
+      }
+      await storage.updateQuote(quote.id, { shareRevokedAt: new Date() });
+      logOrgActivity(user, "cancelled", "deal link", deal.id, `Link for: ${deal.dealTitle || deal.brandName}`);
+      res.json(await linkStatus((await storage.getDeal(deal.id)) ?? deal));
+    } catch (err) {
+      console.error("[deal-link] cancel error:", err);
+      res.status(500).json({ error: "Couldn't cancel the link. Please try again." });
+    }
+  });
+
   /** The freelancer confirms the advance reached their own account. Marks the advance invoice paid (making the
    *  advance (or full) invoice if it doesn't exist yet). Idempotent. */
   app.post("/api/deals/:id/advance-received", isAuthenticated, async (req: any, res) => {
@@ -490,7 +523,7 @@ export function registerDealLinkRoutes(app: Express) {
     }
   });
 
-  /** "Work delivered": make the balance invoice, due BALANCE_DUE_DAYS from today, show it on the client's link and
+  /** "Work delivered": make the balance invoice, due when the terms say, show it on the client's link and
    *  email it to them (once, when it is first made). */
   app.post("/api/deals/:id/balance-invoice", isAuthenticated, async (req: any, res) => {
     try {

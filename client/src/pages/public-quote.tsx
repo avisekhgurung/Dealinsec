@@ -7,7 +7,7 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChevronDown, Download, Eye, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { isSampleToken } from "@shared/sample-link";
 import { PublicDocFooter } from "@/components/public-doc-footer";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
@@ -39,6 +39,8 @@ interface Snapshot {
   advanceMinor?: number;
   advanceLabel?: string;
   balanceLabel?: string;
+  /** This link replaced an earlier one after the deal changed (server/services/sharing.ts). */
+  updated?: true;
 }
 
 /** Present only on a one-link deal. */
@@ -137,6 +139,30 @@ function SampleBanner() {
   );
 }
 
+/** Above the signature (29 Nov 2026): what signing leads to, so the payment step is never a surprise. */
+function AfterSignSteps({ s, withPay, fullPay }: { s: Snapshot; withPay: boolean; fullPay: boolean }) {
+  const lines = [
+    "Sign below. Your signed copy is emailed to you, and you can download it right away.",
+    ...(withPay ? [
+      `Pay the ${s.advanceLabel} ${fullPay ? "payment" : "advance"} straight to ${s.issuerName} by UPI. DealInSec does not collect or hold it.`,
+      `${s.issuerName} confirms they got it. Then your invoice is on this link and sent to your email.`,
+    ] : [`${s.issuerName} can then start the work.`]),
+  ];
+  return (
+    <div className="mb-5 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-4" data-testid="after-sign-steps">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">What happens after you sign</p>
+      <ol className="mt-2 space-y-1.5">
+        {lines.map((t, i) => (
+          <li key={i} className="flex gap-2.5 text-sm leading-snug text-neutral-700">
+            <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">{i + 1}</span>
+            <span>{t}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /** After the sample's last step: the visitor has seen it all, so offer the real thing. */
 function SampleEnd() {
   return (
@@ -208,6 +234,16 @@ function OneLinkView(props: {
             <div key={step} className="dis-rise mt-5 pt-5 border-t border-neutral-200 dark:border-white/[0.07]">
               {step === 1 && (
                 <div className="space-y-4" data-testid="deal-link-quote-step">
+                  {s.updated && (
+                    // The deal changed after an earlier link went out: impossible to miss before accepting again.
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4" data-testid="quote-updated">
+                      <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                      <div>
+                        <p className="text-sm font-bold text-amber-900">Quote updated</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-amber-900/80">{s.issuerName} changed this quote after sending an earlier link. Please read it again before you accept. The earlier link no longer works.</p>
+                      </div>
+                    </div>
+                  )}
                   <QuoteDetails s={s} />
                   <button
                     type="button"
@@ -225,6 +261,7 @@ function OneLinkView(props: {
 
               {step === 2 && (
                 <div data-testid="deal-link-sign-step">
+                  {flow.agreement?.token && <AfterSignSteps s={s} withPay={withPay} fullPay={fullPay} />}
                   {flow.agreement?.token ? (
                     <PublicSignPage token={flow.agreement.token} embedded onSigned={() => { setSignedNow(true); props.onSigned(); }} />
                   ) : (
@@ -235,6 +272,17 @@ function OneLinkView(props: {
 
               {step === 3 && flow.pay && (
                 <div data-testid="deal-link-pay-step">
+                  {!flow.advanceReceivedAt && (
+                    // The signed copy first, before money (29 Nov 2026): the client has their agreement whatever happens next.
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3" data-testid="signed-before-pay">
+                      <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-800"><CheckCircle2 className="h-4 w-4" /> Agreement signed</p>
+                      {flow.agreement?.token && !props.sample && (
+                        <a href={`/s/${flow.agreement.token}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:underline" data-testid="link-download-signed">
+                          <Download className="h-4 w-4" /> Signed copy
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <AdvancePay
                     token={props.token}
                     pay={flow.pay}
@@ -316,11 +364,14 @@ export default function PublicQuotePage() {
   const [invoiceNumber] = useState(invoiceNumberFromPath);
   const [acceptedNow, setAcceptedNow] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useQuery<{ snapshot: Snapshot; acceptedAt: string | null; flow?: Flow }>({
+  const { data, isLoading, isError, error, refetch } = useQuery<{ snapshot: Snapshot; acceptedAt: string | null; flow?: Flow }>({
     queryKey: ["/api/public/quotes", token],
     queryFn: async () => {
       const res = await fetch(`/api/public/quotes/${token}`);
-      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || "Not found");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw Object.assign(new Error(body?.error || "Not found"), { cancelledBy: body?.cancelled ? String(body.issuerName || "") : null });
+      }
       return res.json();
     },
     retry: false,
@@ -346,6 +397,21 @@ export default function PublicQuotePage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
         <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+      </div>
+    );
+  }
+
+  const cancelledBy = (error as { cancelledBy?: string | null } | null)?.cancelledBy;
+  if (isError && cancelledBy != null) {
+    // The freelancer cancelled this link (server/dealLink.ts): say who to ask for a new one.
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-neutral-50 px-4 text-center" data-testid="deal-link-cancelled">
+        <DealinsecLogo size="md" withText />
+        <p className="text-lg font-semibold mt-2">This link is no longer available</p>
+        <p className="text-sm text-neutral-500 max-w-sm">
+          {cancelledBy ? `Please contact ${cancelledBy} for a new quote.` : "Please contact the sender for a new quote."} Nothing here was paid or signed.
+        </p>
+        <PublicDocFooter />
       </div>
     );
   }

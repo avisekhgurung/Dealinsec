@@ -48,6 +48,9 @@ export interface QuoteShareSnapshot {
   advanceMinor?: number;
   advanceLabel?: string;
   balanceLabel?: string;
+  /** One-link only: this link replaced one the client already had (the deal changed), so the page says
+   *  "Quote updated" before they accept. Absent on a deal's first link. */
+  updated?: true;
 }
 
 const deliverableLabel = (d: Deliverable) => `${d.contentType || d.platform}${d.notes ? ` — ${d.notes}` : ""}`;

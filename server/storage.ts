@@ -58,7 +58,8 @@ export interface IStorage {
   /** A new signing link, only while nobody has signed; Draft becomes Pending. undefined = refused (409). */
   shareContract(id: number, token: string, snapshot: unknown): Promise<Contract | undefined>;
   /** Revoke the link; an unsigned Pending agreement goes back to Draft. */
-  revokeContractShare(id: number): Promise<Contract | undefined>;
+  /** `onlyUnsigned`: refuse (undefined) if the client has signed, decided in the same UPDATE (no race). */
+  revokeContractShare(id: number, opts?: { onlyUnsigned?: boolean }): Promise<Contract | undefined>;
   /** The owner-attested signed copy: Signed, unless the client signed online. undefined = refused (409). */
   recordContractProof(id: number, proof: { proofFileName: string; proofFilePath: string }): Promise<Contract | undefined>;
   /** Record or clear the e-stamp reference while the client hasn't signed. undefined = refused (409). */
@@ -304,13 +305,15 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async revokeContractShare(id: number): Promise<Contract | undefined> {
+  async revokeContractShare(id: number, opts: { onlyUnsigned?: boolean } = {}): Promise<Contract | undefined> {
     const [updated] = await db.update(contracts)
       .set({
         clientShareRevokedAt: new Date(),
         status: sql`CASE WHEN ${contracts.status} = 'Pending' AND ${contracts.signedByBrand} = false AND ${contracts.clientSignedAt} IS NULL THEN 'Draft' ELSE ${contracts.status} END`,
       })
-      .where(eq(contracts.id, id))
+      .where(opts.onlyUnsigned
+        ? and(eq(contracts.id, id), eq(contracts.signedByBrand, false), isNull(contracts.clientSignedAt))
+        : eq(contracts.id, id))
       .returning();
     return updated;
   }

@@ -82,6 +82,10 @@ export async function createQuoteShareLink(
   if (!quote) return { ok: false, status: 400, error: "Generate the quotation before sharing it." };
 
   const snapshot = await quoteSnapshotFor(user, deal, quote, opts.oneLink);
+  // A one-link re-made after the deal changed (replacing a LIVE one, not a cancelled one): the client is told plainly
+  // that this is an updated quote.
+  const before = quote.shareSnapshot as QuoteShareSnapshot | null;
+  if (opts.oneLink && before?.oneLink && quote.shareToken && !quote.shareRevokedAt) (snapshot as QuoteShareSnapshot).updated = true;
 
   const token = newToken();
   const updated = await storage.updateQuote(quote.id, {

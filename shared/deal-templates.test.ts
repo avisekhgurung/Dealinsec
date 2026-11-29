@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STANDARD_TERMS } from "./schema-values";
-import { DEAL_TEMPLATES, TEMPLATE_GROUPS, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT, refreshMoneyTerms } from "./deal-templates";
+import { DEAL_TEMPLATES, TEMPLATE_GROUPS, applyTermEdits, buildDealTerms, defaultDealTerms, defaultDealTitle, NO_TERM_EDITS, VALIDITY_TERM_ID, VALIDITY_TERM_TEXT, refreshMoneyTerms, balanceDaysFromTerms, BALANCE_DAY_CHOICES, BALANCE_DUE_DAYS } from "./deal-templates";
 
 const base = { advancePercent: 25, revisions: 2, notIncluded: "hosting fees." };
 
@@ -146,5 +146,31 @@ describe("the work types on the New link picker", () => {
   it("names a project in plain words when the person leaves the name empty", () => {
     expect(defaultDealTitle(DEAL_TEMPLATES.find((t) => t.id === "plumbing"), "Sharma home")).toBe("Plumbing for Sharma home");
     expect(defaultDealTitle(DEAL_TEMPLATES.find((t) => t.id === "makeup"), "Priya")).toBe("Makeup for Priya");
+  });
+});
+
+describe("balance window (3, 7, 15 or 30 days)", () => {
+  const money = { currency: "INR", locale: "en-IN" };
+  it("reads the days back from the payment line, so the balance invoice is due when the terms say", () => {
+    for (const d of BALANCE_DAY_CHOICES) {
+      const { customTerms } = buildDealTerms({ ...base, balanceDays: d, totalMinor: 3_000_000, ...money });
+      expect(balanceDaysFromTerms(customTerms)).toBe(d);
+    }
+  });
+  it("full price later (no advance) carries the window too", () => {
+    const { customTerms } = buildDealTerms({ ...base, advancePercent: 0, balanceDays: 30, totalMinor: 3_000_000, ...money });
+    expect(balanceDaysFromTerms(customTerms)).toBe(30);
+  });
+  it("falls back to 7 when the terms have no such line", () => {
+    expect(balanceDaysFromTerms(null)).toBe(BALANCE_DUE_DAYS);
+    expect(balanceDaysFromTerms("Payment on delivery.")).toBe(BALANCE_DUE_DAYS);
+    // The acceptance line ("…within 15 days of getting it.") is not the payment line.
+    expect(balanceDaysFromTerms("The work is accepted if the client asks for no changes within 15 days of getting it.")).toBe(BALANCE_DUE_DAYS);
+  });
+  it("a new price or advance keeps the deal's own window", () => {
+    const { customTerms } = buildDealTerms({ ...base, advancePercent: 50, balanceDays: 15, totalMinor: 3_000_000, ...money });
+    const next = refreshMoneyTerms(customTerms, { totalMinor: 3_000_000, advancePercent: 50 }, { totalMinor: 4_000_000, advancePercent: 30 }, money);
+    expect(next).toContain("₹28,000 within 15 days of getting the work");
+    expect(balanceDaysFromTerms(next)).toBe(15);
   });
 });
