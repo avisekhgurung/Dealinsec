@@ -214,10 +214,10 @@ export function linkStageOf(
 export const STAGE_LABEL: Record<DealLinkStage, string> = {
   not_sent: "Not sent",
   sent: "Sent, waiting for client",
-  accepted: "Quote accepted, not signed yet",
-  signed: "Signed",
-  advance_due: "Signed, advance pending",
-  advance_claimed: "Client says paid, check your bank",
+  accepted: "Client accepted the quote",
+  signed: "Agreement signed",
+  advance_due: "Signed, waiting for advance",
+  advance_claimed: "Client says paid. Check UPI",
   advance_received: "Advance received",
 };
 

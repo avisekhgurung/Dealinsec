@@ -20,7 +20,8 @@ import { LINK_CREDITS_KEY, LinkCostLine, isNoCreditsError, useBuyCredits } from 
 
 const ADVANCE_CHOICES = [0, 25, 30, 50, 100] as const;
 
-export function AdvanceChoice({ value, onChange, idBase = "advance" }: { value: number; onChange: (n: number) => void; idBase?: string }) {
+/** `amountFor`: the rupee amount beside each choice ("50% · ₹15,000"), once the price is known. */
+export function AdvanceChoice({ value, onChange, idBase = "advance", amountFor }: { value: number; onChange: (n: number) => void; idBase?: string; amountFor?: (pct: number) => string }) {
   return (
     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Advance">
       {ADVANCE_CHOICES.map((n) => (
@@ -36,6 +37,7 @@ export function AdvanceChoice({ value, onChange, idBase = "advance" }: { value: 
         >
           {value === n && <Check className="h-3.5 w-3.5" />}
           {n === 0 ? "No advance" : n === 100 ? "Full payment" : `${n}%`}
+          {amountFor && n > 0 && <span className={`font-medium tabular-nums ${value === n ? "text-emerald-50" : "text-slate-500"}`}>· {amountFor(n)}</span>}
         </button>
       ))}
     </div>

@@ -82,6 +82,9 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
   const canCreate = memberCan(user as any, "deals.create") && memberCan(user as any, "quotations.create") && memberCan(user as any, "agreements.create");
   const canEditOrg = memberCan(user as any, "org.settings");
   const { data: pay } = useQuery<PaymentDetails>({ queryKey: ["/api/payment-details"] });
+  // First deal ever: one welcome line above the work types instead of a tour (29 Nov 2026).
+  const { data: existing } = useQuery<{ deals: unknown[] }>({ queryKey: ["/api/deal-links"] });
+  const firstDeal = !!existing && existing.deals.length === 0;
 
   const [step, setStepRaw] = useState(1);
   const setStep = (n: number) => { setStepRaw(n); window.scrollTo({ top: 0 }); };
@@ -103,6 +106,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
   const [editingTerm, setEditingTerm] = useState<string | null>(null);
   const [termDraft, setTermDraft] = useState("");
   const [addingTerm, setAddingTerm] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [newTerm, setNewTerm] = useState("");
   const [result, setResult] = useState<{ dealId: number; link: DealLinkStatus } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -229,7 +233,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_20px_-6px_rgb(5_150_105/0.6)]">
             <Check className="h-6 w-6" strokeWidth={2.75} />
           </span>
-          <h2 className="relative mt-4 text-2xl font-extrabold tracking-[-0.02em] text-slate-900">Your link is ready</h2>
+          <h2 className="relative mt-4 text-2xl font-extrabold tracking-[-0.02em] text-slate-900">Your deal is ready</h2>
           <p className="relative text-sm text-slate-600 mt-1">Send it to <span className="font-semibold text-slate-900">{client}</span>. They can accept, sign{adv ? <> and pay <span className="font-semibold text-emerald-700">{fmt.money(adv.advanceMinor)}</span> advance</> : ""} from their phone.</p>
           <div className="relative mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/90 py-1.5 pl-3 pr-1.5 shadow-xs">
             <Link2 aria-hidden className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -247,8 +251,13 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           </Button>
           <Button size="lg" variant="ghost" asChild><a href={result.link.url ?? "#"} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-2" />Preview</a></Button>
         </div>
+        <p className="text-sm text-muted-foreground" data-testid="text-after-send">You get an email when {client} accepts, signs, or says they have paid.</p>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <Button variant="ghost" className="-ml-3 text-primary hover:text-emerald-800" onClick={() => setLocation(`/deals/${result.dealId}`)} data-testid="button-open-deal">Track this deal<ArrowRight className="w-4 h-4" /></Button>
+          <div className="flex flex-wrap gap-x-1">
+            <Button variant="ghost" className="-ml-3 text-primary hover:text-emerald-800" onClick={() => setLocation(`/deals/${result.dealId}`)} data-testid="button-open-deal">Track this deal<ArrowRight className="w-4 h-4" /></Button>
+            <Button variant="ghost" className="text-muted-foreground" onClick={() => { window.location.href = "/deals/new"; }} data-testid="button-another-deal"><Plus className="w-4 h-4 mr-1" />Send another deal</Button>
+            <Button variant="ghost" className="text-muted-foreground" onClick={() => setLocation("/")} data-testid="button-go-home">Go to Home</Button>
+          </div>
           <LinkCreditsChip />
         </div>
       </div>
@@ -261,6 +270,12 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
 
       {step === 1 && (
         <div className="space-y-4">
+          {firstDeal && (
+            <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5" data-testid="first-deal-intro">
+              <p className="text-lg font-extrabold tracking-tight text-slate-900">Get your advance before you start work</p>
+              <p className="mt-1 text-sm text-slate-600">Make one link. Your client checks the quote, signs, and pays the advance by UPI, straight to you. Start by picking the work below.</p>
+            </div>
+          )}
           <div>
             <h2 className="text-xl font-bold">What's the work?</h2>
             <p className="text-sm text-muted-foreground mt-0.5">Pick one. You can change anything until your client signs.</p>
@@ -307,7 +322,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           <div className="space-y-1.5">
             <Label htmlFor="qd-phone">Client's WhatsApp number <span className="text-muted-foreground font-normal">(optional)</span></Label>
             <IconField icon={Phone}><Input id="qd-phone" className="!pl-9" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98765 43210" data-testid="input-quick-phone" /></IconField>
-            {phoneBad ? <p className="text-xs text-rose-600">Use numbers only. Add country code if outside India.</p> : <p className="text-xs text-muted-foreground">To open their WhatsApp chat directly.</p>}
+            {phoneBad ? <p className="text-xs text-rose-600">Use numbers only. Add country code if outside India.</p> : <p className="text-xs text-muted-foreground">Add it to send the link in one tap.</p>}
           </div>
           <div className="flex gap-2 pt-2">
             <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
@@ -332,7 +347,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 sm:max-w-lg">
             <div className="space-y-1.5">
-              <Label htmlFor="qd-price">Total price ({fmt.currency})</Label>
+              <Label htmlFor="qd-price">Total price{fmt.currency === "INR" ? "" : ` (${fmt.currency})`}</Label>
               <IconField icon={fmt.currency === "INR" ? IndianRupee : Wallet}><Input id="qd-price" className="!h-11 !pl-9 text-[15px] font-semibold tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 30000" aria-invalid={priceBad || undefined} data-testid="input-quick-price" /></IconField>
               {priceBad && <p className="text-xs text-rose-600" data-testid="text-price-bad">Type the price in numbers, like 30000 or 30k.</p>}
             </div>
@@ -343,8 +358,20 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           </div>
           <div className="space-y-1.5">
             <Label>Advance before you start</Label>
-            <AdvanceChoice value={advance} onChange={setAdvance} idBase="qd-adv" />
-            {adv && <p className="text-sm text-muted-foreground">Advance <span className="font-semibold text-foreground">{fmt.money(adv.advanceMinor)}</span>{adv.balanceMinor > 0 ? <> · balance {fmt.money(adv.balanceMinor)} after work</> : null}</p>}
+            <AdvanceChoice value={advance} onChange={setAdvance} idBase="qd-adv" amountFor={priceMinor ? (n) => fmt.money(advanceFor(priceMinor, n, fmt.currency)?.advanceMinor ?? 0) : undefined} />
+            {priceMinor > 0 && (
+              // The money in rupees, big, so nobody has to work out what "50%" means (29 Nov 2026).
+              <div className="grid grid-cols-2 gap-2.5 pt-1" data-testid="advance-summary">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+                  <p className="text-xs font-semibold text-emerald-800">{advance >= 100 ? "Pay before work" : "Advance now"}</p>
+                  <p className="text-2xl font-extrabold tracking-tight tabular-nums text-emerald-700">{fmt.money(advance >= 100 ? priceMinor : adv?.advanceMinor ?? 0)}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                  <p className="text-xs font-semibold text-slate-600">After work</p>
+                  <p className="text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{fmt.money(advance >= 100 ? 0 : advance <= 0 ? priceMinor : adv?.balanceMinor ?? 0)}</p>
+                </div>
+              </div>
+            )}
           </div>
           {advance < 100 && (
             <div className="space-y-1.5" data-testid="balance-days">
@@ -391,10 +418,16 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
             ))}
           </div>
           <div className="space-y-2" data-testid="quick-terms">
-            <div>
-              <p className="font-semibold">Terms your client agrees to</p>
-              <p className="text-xs text-muted-foreground">Change, remove or add anything. Your client sees these on the quote and agrees when they sign.</p>
-            </div>
+            {/* Closed by default (29 Nov 2026): nobody has to read terms to send. Simple ready terms are already in. */}
+            <button type="button" onClick={() => setTermsOpen((v) => !v)} aria-expanded={termsOpen} data-testid="button-terms-toggle"
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-card px-4 py-3 text-left shadow-xs hover:bg-slate-50">
+              <span>
+                <span className="block font-semibold">What the client will agree to</span>
+                <span className="block text-xs text-muted-foreground">{terms.length} simple terms. Already filled in for you.</span>
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-primary">{termsOpen ? "Close" : "Change"}</span>
+            </button>
+            {termsOpen && (<>
             <ul className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm divide-y divide-slate-100">
               {terms.map((t) => (
                 <li key={t.key} className="group/term px-3 py-2.5 transition-colors hover:bg-slate-50/70" data-testid={`term-${t.key}`}>
@@ -435,6 +468,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
                 )}
               </div>
             )}
+            </>)}
           </div>
           {needsUpi && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2">
@@ -479,8 +513,8 @@ export default function NewDealPage() {
         <div className="px-4 py-4 flex items-center gap-3 max-w-3xl mx-auto">
           <Button variant="ghost" size="icon" aria-label="Back" onClick={() => { if (!dirtyRef.current || window.confirm("Leave this page? What you typed here will be lost.")) setLocation("/deals"); }}><ArrowLeft className="w-5 h-5" /></Button>
           <div className="min-w-0">
-            <h1 className="text-lg font-bold">New link</h1>
-            <p className="text-xs text-muted-foreground">Quote, sign and advance in one link</p>
+            <h1 className="text-lg font-bold">New deal</h1>
+            <p className="text-xs text-muted-foreground">Quote, sign and advance in one WhatsApp link</p>
           </div>
         </div>
       </header>

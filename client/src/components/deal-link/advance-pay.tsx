@@ -190,7 +190,7 @@ export function AdvancePay(props: {
       {(hasUpi || hasLink) && <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500" data-testid="pay-step-1">Step 1 · Pay {props.advanceLabel}</p>}
 
       {hasUpi && onPhone && (
-        <div className="grid grid-cols-2 gap-2.5" data-testid="upi-app-buttons">
+        <div className="grid grid-cols-1 gap-2.5" data-testid="upi-app-buttons">
           {apps.map((a) => (
             <a
               key={a.id}
@@ -201,7 +201,7 @@ export function AdvancePay(props: {
               className="h-14 rounded-2xl border border-neutral-300 dark:border-white/10 bg-white dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)] flex items-center gap-2.5 px-3 text-sm font-bold active:scale-[0.97] transition hover:border-emerald-500 dark:hover:border-emerald-400/60 dark:hover:bg-white/[0.07]"
             >
               <UpiAppLogo id={a.id} />
-              <span className="truncate">{a.label}</span>
+              <span className="truncate">{a.id === "any" ? "Other UPI app" : `Pay with ${a.label}`}</span>
             </a>
           ))}
         </div>
@@ -244,7 +244,7 @@ export function AdvancePay(props: {
       {hasUpi && (
         <details className="group rounded-2xl border border-neutral-200 dark:border-white/[0.08] dark:bg-white/[0.02]" data-testid="pay-trouble">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden px-3 py-2.5 text-sm font-semibold text-neutral-600 dark:text-neutral-400 flex items-center justify-between">
-            Payment not going through?
+            Payment not working?
             <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
           </summary>
           <div className="px-3 pb-3 space-y-2">
@@ -271,9 +271,9 @@ export function AdvancePay(props: {
         {claimed ? (
           <div className="rounded-2xl bg-neutral-50 dark:bg-emerald-400/[0.06] border border-neutral-200 dark:border-emerald-400/25 p-4 space-y-3" data-testid="advance-claimed">
             <div>
-              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Sent. {props.issuerName} is told you paid.</p>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 mt-2" data-testid="text-waiting-confirm"><Loader2 className="w-3.5 h-3.5" /> Waiting for {props.issuerName} to confirm they got it.</p>
-              <p className="text-xs text-neutral-500 mt-1">DealInSec does not check bank payments. {props.issuerName} checks their {hasUpi ? "UPI app" : "account"}, then confirms. This page then shows your invoice.</p>
+              <p className="flex items-center gap-1.5 text-sm font-bold"><Check className="w-4 h-4 text-emerald-600" /> Payment details sent to {props.issuerName}.</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 mt-2" data-testid="text-waiting-confirm"><Loader2 className="w-3.5 h-3.5" /> Waiting for {props.issuerName} to confirm payment.</p>
+              <p className="text-xs text-neutral-500 mt-1">They confirm once the money reaches their {hasUpi ? "UPI account" : "account"}. DealInSec does not check bank payments. Then your invoice is on this page and sent to your email.</p>
               {sentRef && <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1" data-testid="text-sent-ref">Transaction ID sent: <span className="font-semibold tabular-nums">{sentRef}</span></p>}
             </div>
             {!sentRef && (

@@ -54,10 +54,12 @@ interface Flow {
   invoices?: ClientInvoice[];
 }
 
-function Steps({ current, withPay, fullPay }: { current: 1 | 2 | 3 | 4; withPay: boolean; fullPay?: boolean }) {
+function Steps({ current, withPay, fullPay, hint }: { current: 1 | 2 | 3 | 4; withPay: boolean; fullPay?: boolean; hint?: string }) {
+  // Short labels so all three fit on a phone; the hint line under them says what the current step is for.
   const steps = withPay ? ["Quote", "Sign", fullPay ? "Pay" : "Pay advance"] : ["Quote", "Sign"];
   return (
-    <ol className="flex items-center gap-2 mb-5" data-testid="deal-link-steps">
+    <div className="mb-5">
+    <ol className="flex items-center gap-2" data-testid="deal-link-steps">
       {steps.map((label, i) => {
         const n = i + 1;
         const done = current > n;
@@ -73,6 +75,8 @@ function Steps({ current, withPay, fullPay }: { current: 1 | 2 | 3 | 4; withPay:
         );
       })}
     </ol>
+    {hint && <p className="mt-2 text-xs text-neutral-500" data-testid="deal-link-step-hint">{hint}</p>}
+    </div>
   );
 }
 
@@ -83,8 +87,13 @@ function fmtDate(iso: string) {
   return isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** The ready "Not included: …" term, shown on its own so the client sees it before the terms. */
+const NOT_INCLUDED = /^Not included:\s*(.+?)\.?$/i;
+
 function QuoteDetails({ s }: { s: Snapshot }) {
   const termRows = brandTermRows(s.brandTerms);
+  const notIncluded = s.terms.map((t) => t.match(NOT_INCLUDED)?.[1]).find(Boolean);
+  const terms = s.terms.filter((t) => !NOT_INCLUDED.test(t));
   return (
     <div className="space-y-3" data-testid="quote-details">
       <div className="rounded-2xl border border-neutral-200 dark:border-white/[0.08] dark:bg-white/[0.025] p-4">
@@ -98,6 +107,12 @@ function QuoteDetails({ s }: { s: Snapshot }) {
           ))}
         </ul>
         <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-3">{fmtDate(s.startDate)} – {fmtDate(s.endDate)}</p>
+        {notIncluded && (
+          <div className="mt-3 border-t border-neutral-200 pt-3" data-testid="quote-not-included">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">Not included</p>
+            <p className="text-sm text-neutral-700">{notIncluded.charAt(0).toUpperCase() + notIncluded.slice(1)}</p>
+          </div>
+        )}
       </div>
       {termRows.length > 0 && (
         <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4" data-testid="quote-brand-terms">
@@ -113,14 +128,14 @@ function QuoteDetails({ s }: { s: Snapshot }) {
         </div>
       )}
       {/* Open from the start: the client should read the terms before accepting, not find them behind a tap. */}
-      {s.terms.length > 0 && (
+      {terms.length > 0 && (
         <details open className="group rounded-2xl border border-neutral-200 dark:border-white/[0.08] dark:bg-white/[0.025]" data-testid="quote-terms">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden px-4 py-3 flex items-center justify-between text-sm font-semibold">
-            Terms ({s.terms.length})
+            Simple terms ({terms.length})
             <ChevronDown className="w-4 h-4 text-neutral-500 transition-transform group-open:rotate-180" />
           </summary>
           <ul className="px-4 pb-4 space-y-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-            {s.terms.map((t) => <li key={t} className="flex gap-2"><CheckCircle2 aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-emerald-500" /><span>{t}</span></li>)}
+            {terms.map((t) => <li key={t} className="flex gap-2"><CheckCircle2 aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-emerald-500" /><span>{t}</span></li>)}
           </ul>
         </details>
       )}
@@ -222,7 +237,12 @@ function OneLinkView(props: {
         <div className="relative rounded-3xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-[hsl(224_34%_7%/0.72)] dark:backdrop-blur-xl shadow-xl shadow-emerald-900/5 dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06),0_30px_80px_-30px_hsl(158_85%_40%/0.35)] overflow-hidden" data-testid="deal-link-card">
           <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />
           <div className="p-5 sm:p-7 lg:p-10">
-            <Steps current={step} withPay={withPay} fullPay={fullPay} />
+            <Steps current={step} withPay={withPay} fullPay={fullPay} hint={
+              step === 1 ? "See exactly what you will get, and the price."
+                : step === 2 ? "Read the agreement and sign online."
+                : step === 3 ? `Pay ${s.advanceLabel ?? ""} straight to ${s.issuerName}. DealInSec takes no cut.`
+                : undefined
+            } />
 
             <p className="text-xs text-neutral-500">{s.issuerName} · for {s.clientName}</p>
             <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-balance mt-0.5">{s.dealTitle}</h1>
@@ -244,6 +264,19 @@ function OneLinkView(props: {
                       </div>
                     </div>
                   )}
+                  {withPay && (
+                    // The money first, in plain words (29 Nov 2026): what to pay now and what after the work.
+                    <div className="grid grid-cols-2 gap-2.5" data-testid="quote-money">
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+                        <p className="text-xs font-semibold text-emerald-800">{fullPay ? "Pay before work" : "Pay now (advance)"}</p>
+                        <p className="text-2xl font-extrabold tracking-tight tabular-nums text-emerald-700">{fullPay ? s.amountLabel : s.advanceLabel}</p>
+                      </div>
+                      <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
+                        <p className="text-xs font-semibold text-neutral-600">Pay after work</p>
+                        <p className="text-2xl font-extrabold tracking-tight tabular-nums text-neutral-900">{fullPay ? "Nothing" : s.balanceLabel}</p>
+                      </div>
+                    </div>
+                  )}
                   <QuoteDetails s={s} />
                   <button
                     type="button"
@@ -252,10 +285,11 @@ function OneLinkView(props: {
                     data-testid="button-accept-quotation"
                     className="gradient-btn w-full h-[52px] rounded-xl text-white text-[15px] font-bold disabled:opacity-60 inline-flex items-center justify-center gap-2"
                   >
-                    {props.accepting ? "Accepting…" : "Accept quote"} {!props.accepting && <ArrowRight className="w-4 h-4" />}
+                    {props.accepting ? "Saving…" : "I agree, continue"} {!props.accepting && <ArrowRight className="w-4 h-4" />}
                   </button>
                   {props.acceptError && <p className="text-xs text-rose-600">{props.acceptError}</p>}
                   <p className="text-xs text-neutral-500 text-center">Next: sign{withPay ? `, then pay ${s.advanceLabel}${fullPay ? "" : " advance"}` : ""}. All here.</p>
+                  <p className="text-[11px] text-neutral-400 text-center" data-testid="quote-trust-cues">No app or account needed. Your agreement and invoice stay on this link.</p>
                 </div>
               )}
 

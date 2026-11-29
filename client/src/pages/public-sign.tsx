@@ -337,7 +337,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
                     style={{ background: BRAND_GRADIENT }}
                   >
                     {sign.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    {sign.isPending ? "Signing…" : "Sign Agreement"}
+                    {sign.isPending ? "Signing…" : embedded ? "Sign and continue" : "Sign agreement"}
                   </button>
                   {sign.isError && <p className="text-xs text-rose-600">{(sign.error as Error).message}</p>}
                 </div>

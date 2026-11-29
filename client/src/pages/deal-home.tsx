@@ -43,6 +43,14 @@ export default function DealHomePage() {
   const advancesThisMonth = deals.filter((d) => d.advanceReceivedAt && new Date(d.advanceReceivedAt) >= monthStart).reduce((s, d) => s + d.advanceMinor, 0);
   const waitingAmount = deals.filter((d) => ["sent", "accepted", "advance_due", "advance_claimed"].includes(d.stage)).reduce((s, d) => s + d.advanceMinor, 0);
   const first = (user as any)?.firstName as string | undefined;
+  // One plain line of what needs the person, in real-life words (29 Nov 2026).
+  const count = (stages: DealLinkStage[]) => deals.filter((d) => stages.includes(d.stage)).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const summary = [
+    count(["advance_claimed"]) && `${plural(count(["advance_claimed"]), "client says", "clients say")} paid. Check UPI`,
+    count(["advance_due"]) && `${plural(count(["advance_due"]), "deal", "deals")} waiting for advance`,
+    count(["sent", "accepted"]) && `${plural(count(["sent", "accepted"]), "deal", "deals")} waiting for client`,
+  ].filter(Boolean) as string[];
 
   return (
     <div className="min-h-screen bg-background pb-24 lg:pb-12">
@@ -54,9 +62,12 @@ export default function DealHomePage() {
           {canCreate && (
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button asChild size="lg" className="gradient-btn text-white h-12 px-6" data-testid="button-home-new-deal">
-                <Link href="/deals/new"><Plus className="w-5 h-5 mr-2" />New link</Link>
+                <Link href="/deals/new"><Plus className="w-5 h-5 mr-2" />New deal</Link>
               </Button>
             </div>
+          )}
+          {summary.length > 0 && (
+            <p className="mt-4 text-sm font-semibold text-slate-700" data-testid="home-summary">{summary.join(" · ")}</p>
           )}
           {pay && !pay.upiId && !pay.paymentLink && (
             <p className="text-sm mt-4"><Link href="/settings?tab=organization#payment" className="font-semibold text-primary hover:underline">Add your UPI ID</Link> <span className="text-muted-foreground">so clients can pay the advance.</span></p>
