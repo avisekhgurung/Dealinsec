@@ -268,7 +268,8 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
               </a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-sm font-medium text-slate-600">
-              {[`${LINK_FREE_CREDITS} free links, no card`, "Money comes to you directly", "No app needed for client"].map((t) => (
+              {/* The promise in one honest line (29 Nov 2026): 5 free links, then ₹19 a link, so never just "Free". */}
+              {[`First ${LINK_FREE_CREDITS} links free`, "No app for your client", "No commission"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-600" />{t}</li>
               ))}
             </ul>
@@ -468,7 +469,7 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
             Start free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </button>
           <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-emerald-50/90">
-            {["No card", "No app for client", "Money comes to you"].map((t) => (
+            {[`First ${LINK_FREE_CREDITS} links free`, "No app for your client", "No commission"].map((t) => (
               <li key={t} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-emerald-200" />{t}</li>
             ))}
           </ul>

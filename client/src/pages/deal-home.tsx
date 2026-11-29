@@ -47,7 +47,7 @@ export default function DealHomePage() {
   const count = (stages: DealLinkStage[]) => deals.filter((d) => stages.includes(d.stage)).length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const summary = [
-    count(["advance_claimed"]) && `${plural(count(["advance_claimed"]), "client says", "clients say")} paid. Check UPI`,
+    count(["advance_claimed"]) && `${plural(count(["advance_claimed"]), "client says", "clients say")} paid. Check your UPI`,
     count(["advance_due"]) && `${plural(count(["advance_due"]), "deal", "deals")} waiting for advance`,
     count(["sent", "accepted"]) && `${plural(count(["sent", "accepted"]), "deal", "deals")} waiting for client`,
   ].filter(Boolean) as string[];

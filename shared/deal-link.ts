@@ -216,8 +216,8 @@ export const STAGE_LABEL: Record<DealLinkStage, string> = {
   sent: "Sent, waiting for client",
   accepted: "Client accepted the quote",
   signed: "Agreement signed",
-  advance_due: "Signed, waiting for advance",
-  advance_claimed: "Client says paid. Check UPI",
+  advance_due: "Signed. Waiting for advance",
+  advance_claimed: "Client says paid. Check your UPI",
   advance_received: "Advance received",
 };
 

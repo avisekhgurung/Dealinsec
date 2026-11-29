@@ -209,7 +209,7 @@ export function DealLinkPanel({ deal }: { deal: { id: number; brandName: string;
                   <AlertDialogHeader>
                     <AlertDialogTitle>Cancel this link?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Anyone who opens it will see "This link is no longer available" and be asked to contact you. They can't accept, sign or pay on it. You can make a new link for this deal later, at no cost.
+                      The client will not be able to open it. Anyone who tries sees "This link is no longer available" and is asked to contact you. They can't accept, sign or pay on it. You can make a new link for this deal later, at no cost.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

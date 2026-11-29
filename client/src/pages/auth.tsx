@@ -33,6 +33,7 @@ import { trackEvent } from "@/lib/analytics";
 import { postAuthDestination } from "@/lib/deal-prefill";
 import { authErrorMessage } from "@/lib/auth-copy";
 import { rememberSignupIntent } from "@/lib/first-goal";
+import { DEAL_LINK_LEAD } from "@shared/deal-link-copy";
 
 /** The three things the product does, the same three the homepage hero shows, in the order they happen. */
 const JOURNEY = [
@@ -404,7 +405,7 @@ export default function AuthPage() {
             {<>Get the advance<br /><span className="bg-gradient-to-r from-emerald-200 via-emerald-300 to-teal-200 bg-clip-text text-transparent">before you start work.</span></>}
           </h2>
           <p className="text-emerald-50/75 mt-4 text-[15px] leading-relaxed">
-            {"Send your client one link. They accept your quote, sign, and pay the advance by UPI. All from their phone."}
+            {DEAL_LINK_LEAD}
           </p>
 
           {(

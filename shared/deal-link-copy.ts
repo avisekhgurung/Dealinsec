@@ -24,7 +24,7 @@ export const DEAL_LINK_AUDIENCE = "For freelancers and small businesses in India
 /** Named jobs, so a visitor sees their own work; the last item keeps it open to everyone. */
 export const DEAL_LINK_MADE_FOR: readonly string[] = ["photographers", "designers", "website makers", "interior designers", "event planners", "tutors", "anyone who does work for a client"];
 export const DEAL_LINK_LEAD =
-  "Send your client one link. They accept your quote, sign, and pay the advance by UPI. All from their phone.";
+  "Send your client one WhatsApp link. They check the quote, sign, and pay the advance directly to your UPI.";
 
 export const DEAL_LINK_STEPS: readonly { title: string; text: string }[] = [
   { title: "Make your quote", text: "Choose the work, add client name, price and advance. Simple ready terms are filled in for you. Takes 2 minutes." },
