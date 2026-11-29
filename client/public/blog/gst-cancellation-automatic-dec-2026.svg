@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">Cancelling GST registration from 1 December 2026</text>
+  <text x="600" y="104" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">Notification 08/2026-Central Tax: no officer needed when your returns and dues are clear</text>
+  <rect x="70" y="150" width="300" height="120" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+  <text x="220" y="200" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="26" font-weight="700">Apply in REG-16</text>
+  <text x="220" y="234" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="19">Pick the date to cancel from</text>
+  <path d="M370 210 H440" stroke="hsl(215,25%,45%)" stroke-width="4"/>
+  <path d="M440 210 l-14 -9 v18 z" fill="hsl(215,25%,45%)"/>
+  <rect x="450" y="150" width="300" height="120" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+  <text x="600" y="194" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="24" font-weight="700">Portal checks</text>
+  <text x="600" y="226" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="19">Returns filed on time?</text>
+  <text x="600" y="252" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="19">All tax, fees, interest paid?</text>
+  <path d="M750 190 C800 190 800 175 830 175" stroke="hsl(158,60%,42%)" stroke-width="4" fill="none"/>
+  <path d="M750 240 C800 240 800 330 830 330" stroke="hsl(0,60%,50%)" stroke-width="4" fill="none"/>
+  <rect x="830" y="130" width="300" height="110" rx="16" fill="hsl(158,45%,14%)" stroke="hsl(158,60%,42%)"/>
+  <text x="980" y="170" text-anchor="middle" fill="hsl(158,75%,72%)" font-size="22" font-weight="700">Yes: cancelled automatically</text>
+  <text x="980" y="200" text-anchor="middle" fill="hsl(215,15%,85%)" font-size="19">From the date you chose</text>
+  <text x="980" y="224" text-anchor="middle" fill="hsl(215,15%,85%)" font-size="19">Confirmed in REG-38</text>
+  <rect x="830" y="280" width="300" height="100" rx="16" fill="hsl(0,40%,15%)" stroke="hsl(0,60%,50%)"/>
+  <text x="980" y="320" text-anchor="middle" fill="hsl(0,80%,78%)" font-size="22" font-weight="700">No: goes to an officer</text>
+  <text x="980" y="352" text-anchor="middle" fill="hsl(215,15%,85%)" font-size="19">Clear everything first</text>
+  <rect x="70" y="420" width="1060" height="130" rx="14" fill="hsl(38,45%,14%)" stroke="hsl(38,70%,50%)"/>
+  <text x="100" y="462" fill="hsl(38,90%,70%)" font-size="22" font-weight="700">Gone from 1 December</text>
+  <text x="100" y="494" fill="hsl(210,25%,95%)" font-size="20">The ₹2.5 lakh monthly B2B tax limit, and filing GSTR-10 first, as conditions</text>
+  <text x="100" y="530" fill="hsl(38,90%,70%)" font-size="22" font-weight="700">Still due</text>
+  <text x="230" y="530" fill="hsl(210,25%,95%)" font-size="20">GSTR-10, the final return, within three months of cancellation</text>
+  <text x="600" y="620" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Sources: Notifications 08/2026 and 05/2026 (Central Tax) as summarised by StudyCafe, A2Z Taxcorp and TaxGuru. Not tax advice.</text>
+</svg>
