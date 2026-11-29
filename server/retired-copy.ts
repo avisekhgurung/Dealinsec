@@ -7,22 +7,22 @@ const PRICE = `₹${LINK_CREDIT_PRICE_INR} a link, or ₹${LINK_FIVE_PACK.priceR
 
 export const RETIRED_PHRASES: readonly [string, string][] = [
   // Prices of plans that are no longer sold.
-  [" Pro ₹999/month; free plan, no card.", " Free, no card."],
-  [" Pro ₹999/month; free plan.", " Free, no card."],
-  [" Free plan; Pro ₹999/month.", " Free, no card."],
-  ["Free plan for quotations; Pro ₹999/month", "Free"],
-  ["Free plan; Pro ₹999/month", "Free"],
-  [">Pro ₹999/month · free plan<", ">Free, no card<"],
-  [">Pro ₹999/month<", ">Free, no card<"],
+  [" Pro ₹999/month; free plan, no card.", ` First ${N} links free, no card.`],
+  [" Pro ₹999/month; free plan.", ` First ${N} links free, no card.`],
+  [" Free plan; Pro ₹999/month.", ` First ${N} links free, no card.`],
+  ["Free plan for quotations; Pro ₹999/month", `First ${N} links free, then ₹${LINK_CREDIT_PRICE_INR} a link`],
+  ["Free plan; Pro ₹999/month", `First ${N} links free, then ₹${LINK_CREDIT_PRICE_INR} a link`],
+  [">Pro ₹999/month · free plan<", `>First ${N} links free<`],
+  [">Pro ₹999/month<", ">No card needed<"],
   [" Pro (₹999/month) only adds more AI client research and drafts.", ""],
-  [" — one thread per client, ₹999/month.", " — one thread per client, free."],
-  ["The free plan needs no card and is open in every country; paid plans can currently be bought in India only.", "It is free, with no card, in every country."],
-  ["is open in every country, in 50 currencies. Paid plans can currently be bought in India only.", "is free in every country, in 50 currencies."],
-  [": a free plan for quotations with no card, and Pro at ₹999/month.", ": free, with no card."],
-  [": a free plan, then Pro at ₹999/month.", ": free, with no card."],
+  [" — one thread per client, ₹999/month.", ` — one thread per client, first ${N} links free.`],
+  ["The free plan needs no card and is open in every country; paid plans can currently be bought in India only.", `First ${N} links free, with no card, in every country.`],
+  ["is open in every country, in 50 currencies. Paid plans can currently be bought in India only.", `works in every country, in 50 currencies, and your first ${N} links are free.`],
+  [": a free plan for quotations with no card, and Pro at ₹999/month.", `: first ${N} links free, with no card.`],
+  [": a free plan, then Pro at ₹999/month.", `: first ${N} links free, with no card.`],
   [", and Pro (₹999/month) adds more AI client research.", "."],
   // Longer phrase first: the shorter one below sits inside it.
-  ["Agreements are free on every plan; Pro (₹999/month in India; paid plans can't be bought from other countries yet) adds more AI client research. The free plan needs no card.", "Agreements are free, with no card needed."],
+  ["Agreements are free on every plan; Pro (₹999/month in India; paid plans can't be bought from other countries yet) adds more AI client research. The free plan needs no card.", `The agreement comes with each deal link, and your first ${N} links are free.`],
   [" Pro (₹999/month in India; paid plans can't be bought from other countries yet) adds more AI client research.", ""],
   // "Free plan" and "every plan": there are no plans now, only link credits (shared/link-credits.ts). 29 Nov 2026.
   ["Free on every plan, with no monthly cap and no card.", `Your first ${N} links are free, with no card. No monthly plan.`],
@@ -46,8 +46,9 @@ export const RETIRED_PHRASES: readonly [string, string][] = [
     `every new DealInSec account gets ${N} free deal links, with no card.`,
   ],
   [
-    "Yes. The free plan, which covers deals, quotations, agreements, invoices and payment tracking with no monthly cap and needs no card, is free in every country, in 50 currencies.",
-    "Yes. It works in every country, in 50 currencies, with no card needed.",
+    // Matches the text AFTER the "is open in every country" swap above (the swaps run in order).
+    `Yes. The free plan, which covers deals, quotations, agreements, invoices and payment tracking with no monthly cap and needs no card, works in every country, in 50 currencies, and your first ${N} links are free.`,
+    `Yes. It works in every country, in 50 currencies, and your first ${N} links are free, with no card needed.`,
   ],
   [
     "The free plan covers all of it — quotations, e-signed agreements, invoices and payment tracking — with no monthly cap and no card.",

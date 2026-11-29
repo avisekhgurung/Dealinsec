@@ -23,7 +23,7 @@ export function advancePosts(h: TrendingHelpers): BlogPost[] {
   const oneLinkCta = () =>
     h.cta(
       "Send the quote, signature and advance in one link",
-      "Your client opens one link on WhatsApp, taps Accept, signs and pays the advance by UPI, straight to you. Free, no card needed.",
+      "Your client opens one link on WhatsApp, taps Accept, signs and pays the advance by UPI, straight to you. First 5 links free, no card needed.",
     );
   return [
     /* ── How to ask for advance payment ─────────────────────────────────── */
@@ -376,7 +376,7 @@ Priya`, "Always reply. It closes the loop and repeats the advance.")}
 <p>Most small clients in India will say yes on WhatsApp. Make that yes count by asking them to confirm the details, not just "ok":</p>
 ${h.tpl(4, "Asking for a clear yes", `Great! Just to confirm, you're OK with quote Q-104: website design for ₹30,000, 50% advance (₹15,000) to start and the rest on delivery? Reply "Yes, confirmed" and I'll share the payment details.`)}
 
-${h.cta("Let the client accept, sign and pay in one link", "Send your quote as one link on WhatsApp. The client taps Accept, signs and pays the advance by UPI, and you get a record of who accepted what, and when. Free, no card needed.")}
+${h.cta("Let the client accept, sign and pay in one link", "Send your quote as one link on WhatsApp. The client taps Accept, signs and pays the advance by UPI, and you get a record of who accepted what, and when. First 5 links free, no card needed.")}
 
 <h2 id="online-acceptance">Online quotation acceptance with signature</h2>
 <p>Letters and emails work, but they depend on the client writing them correctly. Online acceptance does it for them. The client opens your quote as a link, reads it, taps Accept and signs, and the system records who accepted, what version and when.</p>

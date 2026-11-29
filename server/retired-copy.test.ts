@@ -26,6 +26,23 @@ function render() {
 describe("public pages while the one-link deal is the product", () => {
   const pages = render();
 
+  it("never says just \"Free\": the honest line is \"First 5 links free\" (29 Nov 2026)", () => {
+    // Link credits: 5 free, then ₹19 a link. A bare "Free, no card" reads as free for ever. Fine when the same
+    // sentence names the free links ("Your first 5 links are free, no card needed") or a free tool ("no sign-up").
+    const VAGUE = /\b(?:[Ss]tart free|[Ff]ree)(?:,| and)? (?:with )?no card|DealInSec is free(?! for now)|\(free, no card\)/g;
+    const bad = new Set<string>();
+    for (const [p, { body, redirect }] of pages) {
+      if (redirect) continue;
+      const text = body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+      for (const m of text.matchAll(VAGUE)) {
+        const before = text.slice(Math.max(0, m.index! - 70), m.index!);
+        if (/\d+ (?:free )?(?:deal )?links?(?: are| is)? $|links? (?:are |is )?$|first \d+[^.]*$/i.test(before)) continue;
+        bad.add(`${p}: …${text.slice(Math.max(0, m.index! - 60), m.index! + 30)}…`);
+      }
+    }
+    expect([...bad]).toEqual([]);
+  });
+
   it("pages only about finding clients send visitors to the homepage", () => {
     for (const p of FINDING_ONLY_PATHS) expect(pages.get(p)?.redirect, p).toBe("/");
     for (const slug of RETIRED_PRODUCT_POSTS) {

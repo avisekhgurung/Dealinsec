@@ -113,8 +113,8 @@ __CTA2__
 
 ${sources(SRC.bsUpi, SRC.kotak, SRC.openPress, SRC.ani2025, SRC.passbook)}
 ${note("General information, not tax, legal or financial advice. The plans above are as reported by the outlets listed, citing officials. EPFO had not announced the facility officially by 27 November 2026. Check EPFO's website before you rely on any date or limit. DealInSec is not affiliated with EPFO.")}`
-        .replace("__CTA1__", h.cta("Get the advance before you start work", "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. Free, no card needed."))
-        .replace("__CTA2__", h.cta("Quote, sign and advance in one link", "Make your quote in two minutes and send it on WhatsApp. Your client needs no app or login. Free, no card needed.")),
+        .replace("__CTA1__", h.cta("Get the advance before you start work", "Send your client one link. They accept your quote, sign and pay the advance by UPI. Money comes straight to you. First 5 links free, no card needed."))
+        .replace("__CTA2__", h.cta("Quote, sign and advance in one link", "Make your quote in two minutes and send it on WhatsApp. Your client needs no app or login. First 5 links free, no card needed.")),
     },
 
     /* ── SAP layoffs ──────────────────────────────────────────────────────── */
@@ -206,8 +206,8 @@ __CTA2__
 
 ${sources(SRC.bloomberg)}
 ${note("General information, not legal, tax or career advice. The SAP plans are as reported by Bloomberg, citing unnamed people. SAP has not confirmed any job cuts. Check your employment contract with a lawyer and your tax setup with a chartered accountant. DealInSec is not affiliated with SAP.")}`
-        .replace("__CTA1__", h.cta("Get the advance before you start work", "Send your client one link. They accept your quote, sign and pay the advance. Money comes straight to you. Free, no card needed."))
-        .replace("__CTA2__", h.cta("Quote, sign and advance in one link", "Make your quote in two minutes and send it on WhatsApp or email. Your client needs no app or login. Free, no card needed.")),
+        .replace("__CTA1__", h.cta("Get the advance before you start work", "Send your client one link. They accept your quote, sign and pay the advance. Money comes straight to you. First 5 links free, no card needed."))
+        .replace("__CTA2__", h.cta("Quote, sign and advance in one link", "Make your quote in two minutes and send it on WhatsApp or email. Your client needs no app or login. First 5 links free, no card needed.")),
     },
   ];
 }

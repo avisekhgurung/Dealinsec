@@ -221,7 +221,7 @@ const BODY = `
 <section><div class="wrap">
   <div class="up-cta">
     <h2>Quote, signature and advance in one link</h2>
-    <p>With DealInSec, you send your client one web link on WhatsApp. They see your quote, tap Accept, sign the agreement and pay the advance by UPI, straight to your account. You get told when they say they have paid, and the invoices are made for you. Free, no card needed.</p>
+    <p>With DealInSec, you send your client one web link on WhatsApp. They see your quote, tap Accept, sign the agreement and pay the advance by UPI, straight to your account. You get told when they say they have paid, and the invoices are made for you. First 5 links free, no card needed.</p>
     <a class="btn" href="${SIGNUP}" data-cta>Start free →</a>
   </div>
 </div></section>

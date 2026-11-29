@@ -146,7 +146,7 @@ function coldEmailPage(s: ColdEmailSpec): string {
     <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px" data-testid="cold-email-signup">
       <div style="min-width:0;flex:1 1 320px">
         ${`<b>Client replied yes? Get the advance first.</b>
-        <p class="muted" style="margin:6px 0 0">Send one link. Your client accepts your quote, signs and pays the advance by UPI. Money comes straight to you. Free, no card.</p>
+        <p class="muted" style="margin:6px 0 0">Send one link. Your client accepts your quote, signs and pays the advance by UPI. Money comes straight to you. First 5 links free, no card.</p>
       </div>
       <a class="btn" href="${SIGNUP("tool_cold_email")}" data-cta>Start free →</a>`}
     </div>

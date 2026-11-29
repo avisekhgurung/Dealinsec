@@ -24,10 +24,10 @@ export const RETIRED_BLOG_PHRASES: readonly [string, string][] = [
   // Quotation posts: old plan prices.
   [
     "a free plan with no card for deals and quotations, all free with no monthly cap; Pro (₹999/month) adds AI client research.",
-    "one link where your client accepts the quote, signs and pays the advance by UPI. Free, no card.",
+    "one link where your client accepts the quote, signs and pays the advance by UPI. First 5 links free, no card.",
   ],
-  ["₹0 to start (free tool / free plan); ₹999/mo for Pro", "₹0 (free, no card)"],
-  ["Look for flat plans in ₹ — DealInSec's Pro is ₹999/month.", "Look for flat plans in ₹, or a free plan. DealInSec is free, with no card."],
+  ["₹0 to start (free tool / free plan); ₹999/mo for Pro", "₹0 for your first 5 links, then ₹19 a link"],
+  ["Look for flat plans in ₹ — DealInSec's Pro is ₹999/month.", "Look for flat plans in ₹, or a free plan. DealInSec gives your first 5 links free, with no card."],
 
   // How to find clients as a freelancer in India.
   [

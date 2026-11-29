@@ -721,7 +721,7 @@ export const PAGES: CategoryPage[] = [
       },
       {
         q: "What does it cost?",
-        a: "E-signed agreements are free, with no card — along with deals, quotations, invoices and payment tracking.",
+        a: "E-signed agreements come with each deal link, and your first 5 links are free, with no card — along with deals, quotations, invoices and payment tracking.",
       },
     ],
   },

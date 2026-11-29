@@ -92,7 +92,7 @@ const INDEX_FAQ: { q: string; a: string }[] = [
   { q: "Who are the tools for?", a: "Anyone who quotes and bills client work: freelancers, consultants and small agencies. The deal risk checker reads a client's request before you say yes, and the documents cover the work once you do." },
   { q: "Do the tools work outside India?", a: "Yes. The deal risk checker, quotation maker, invoice and bill generator, payment reminder email generator, invoice due date calculator, service agreement, proforma invoice and purchase order work in any country: pick your country and currency, and the document follows it — the currency, the date format, the name of your tax (GST, VAT or sales tax) and the tax number your clients expect. A few tools are built on one country's rules and say so: the GST invoice generator and GST calculator for India, and the late-payment calculator for the UK." },
   { q: "Is my data safe?", a: "Everything runs in your browser. What you type is saved only on your own device and is never sent to or stored on our servers." },
-  { q: "What do I get if I create an account?", a: "A free DealInSec account lets you send your quote as one link: your client accepts it, signs on their phone and pays the advance straight to your UPI. The invoice is made for you. Free, no card needed." },
+  { q: "What do I get if I create an account?", a: "A free DealInSec account lets you send your quote as one link: your client accepts it, signs on their phone and pays the advance straight to your UPI. The invoice is made for you. First 5 links free, no card needed." },
 ];
 
 function toolCard(t: ToolDef): string {
