@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">RBI repo rate: decision on 4 December 2026</text>
+  <text x="600" y="104" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">Retail inflation was 6.09% in October, above the RBI's 6% upper limit</text>
+  <line x1="110" y1="420" x2="700" y2="420" stroke="hsl(215,25%,30%)" stroke-width="2"/>
+  <rect x="140" y="320" width="110" height="100" rx="8" fill="hsl(215,20%,35%)"/>
+  <text x="195" y="305" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="24" font-weight="700">5.25%</text>
+  <text x="195" y="452" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">Before Oct</text>
+  <rect x="300" y="280" width="110" height="140" rx="8" fill="hsl(215,40%,50%)"/>
+  <text x="355" y="265" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="24" font-weight="700">5.50%</text>
+  <text x="355" y="452" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">7 Oct 2026</text>
+  <rect x="460" y="240" width="110" height="180" rx="8" fill="hsl(38,70%,45%)"/>
+  <text x="515" y="225" text-anchor="middle" fill="hsl(38,90%,72%)" font-size="24" font-weight="700">5.75%?</text>
+  <rect x="590" y="200" width="90" height="220" rx="8" fill="none" stroke="hsl(0,60%,55%)" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="635" y="185" text-anchor="middle" fill="hsl(0,80%,78%)" font-size="22" font-weight="700">6.00%?</text>
+  <text x="580" y="452" text-anchor="middle" fill="hsl(38,90%,72%)" font-size="18" font-weight="700">4 Dec 2026</text>
+  <text x="515" y="485" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="17">Reuters poll:</text>
+  <text x="515" y="507" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="17">56 of 61 economists</text>
+  <text x="645" y="485" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="17">SBI</text>
+  <text x="645" y="507" text-anchor="middle" fill="hsl(215,15%,75%)" font-size="17">Research</text>
+  <rect x="760" y="150" width="370" height="380" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+  <text x="945" y="192" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="22" font-weight="700">₹30 lakh home loan, 20 years</text>
+  <text x="945" y="220" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="18">at 8.5% today, full change passed on</text>
+  <text x="790" y="275" fill="hsl(215,15%,80%)" font-size="20">EMI now</text>
+  <text x="1100" y="275" text-anchor="end" fill="hsl(210,25%,95%)" font-size="22" font-weight="700">₹26,035</text>
+  <text x="790" y="335" fill="hsl(38,90%,72%)" font-size="20">+0.25%</text>
+  <text x="1100" y="335" text-anchor="end" fill="hsl(210,25%,95%)" font-size="22" font-weight="700">+₹476 a month</text>
+  <text x="790" y="395" fill="hsl(0,80%,78%)" font-size="20">+0.50%</text>
+  <text x="1100" y="395" text-anchor="end" fill="hsl(210,25%,95%)" font-size="22" font-weight="700">+₹957 a month</text>
+  <text x="945" y="470" text-anchor="middle" fill="hsl(158,75%,72%)" font-size="19">Fixed deposit rates tend</text>
+  <text x="945" y="496" text-anchor="middle" fill="hsl(158,75%,72%)" font-size="19">to rise too</text>
+  <text x="600" y="610" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Forecasts, not the decision. Sources: Reuters poll via IndexBox, SBI Research via ANI, MoSPI. Not financial advice.</text>
+</svg>

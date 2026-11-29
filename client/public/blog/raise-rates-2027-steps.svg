@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="'Source Sans 3',system-ui,sans-serif">
+  <rect width="1200" height="675" rx="24" fill="hsl(222,40%,9%)"/>
+  <text x="600" y="68" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="36" font-weight="700">Prices rose 6.09%. Did your rates?</text>
+  <text x="600" y="104" text-anchor="middle" fill="hsl(215,15%,70%)" font-size="20">India's retail inflation, October 2026 (MoSPI, provisional). Food: 8.94%.</text>
+  <g font-size="22">
+    <rect x="70" y="140" width="520" height="170" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+    <text x="100" y="186" fill="hsl(38,90%,70%)" font-weight="700">1. New quotes: new rate today</text>
+    <text x="100" y="226" fill="hsl(215,15%,80%)" font-size="19">Add a "valid until" date,</text>
+    <text x="100" y="254" fill="hsl(215,15%,80%)" font-size="19">15 or 30 days out</text>
+    <rect x="610" y="140" width="520" height="170" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+    <text x="640" y="186" fill="hsl(38,90%,70%)" font-weight="700">2. Existing clients: 30 days' notice</text>
+    <text x="640" y="226" fill="hsl(215,15%,80%)" font-size="19">Tell them in early December,</text>
+    <text x="640" y="254" fill="hsl(215,15%,80%)" font-size="19">new rate from 1 January 2027</text>
+    <rect x="70" y="330" width="520" height="170" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+    <text x="100" y="376" fill="hsl(38,90%,70%)" font-weight="700">3. Pushback? Trade scope, not price</text>
+    <text x="100" y="416" fill="hsl(215,15%,80%)" font-size="19">Fewer revisions or a slower turnaround</text>
+    <text x="100" y="444" fill="hsl(215,15%,80%)" font-size="19">at the old price, never the same work cheaper</text>
+    <rect x="610" y="330" width="520" height="170" rx="16" fill="hsl(222,36%,13%)" stroke="hsl(215,25%,35%)"/>
+    <text x="640" y="376" fill="hsl(38,90%,70%)" font-weight="700">4. Add a yearly review line</text>
+    <text x="640" y="416" fill="hsl(215,15%,80%)" font-size="19">"Rates are reviewed once a year,</text>
+    <text x="640" y="444" fill="hsl(215,15%,80%)" font-size="19">with 30 days' notice."</text>
+  </g>
+  <rect x="70" y="520" width="1060" height="64" rx="14" fill="hsl(0,40%,15%)" stroke="hsl(0,60%,50%)"/>
+  <text x="600" y="560" text-anchor="middle" fill="hsl(210,25%,95%)" font-size="21">Same rate as last year = roughly a 6% pay cut in what your money buys</text>
+  <text x="600" y="625" text-anchor="middle" fill="hsl(215,15%,60%)" font-size="17">Source: MoSPI CPI press release for October 2026 (12 Nov 2026). General information, not financial advice.</text>
+</svg>

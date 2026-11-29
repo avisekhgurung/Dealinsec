@@ -21,6 +21,7 @@ import { trendingNov29Posts } from "./blog-posts-trending-nov29";
 import { trendingNov29bPosts } from "./blog-posts-trending-nov29b";
 import { trendingNov29cPosts } from "./blog-posts-trending-nov29c";
 import { trendingNov29dPosts } from "./blog-posts-trending-nov29d";
+import { trendingNov30Posts } from "./blog-posts-trending-nov30";
 
 export interface TrendingHelpers {
   /** An inline call-to-action block that links to sign-up. */
@@ -481,5 +482,6 @@ ${sources(SRC.digiday, SRC.drum)}
     ...trendingNov29bPosts(h),
     ...trendingNov29cPosts(h),
     ...trendingNov29dPosts(h),
+    ...trendingNov30Posts(h),
   ];
 }
