@@ -16,6 +16,7 @@ import { registerComparisonPages, comparisonSitemapPaths } from './comparison-pa
 import { llmsTxt } from './llms';
 import { indexableSpaPaths } from './site-head';
 import { DEAL_LINK_SINCE } from '@shared/deal-link-copy';
+import { INDEXNOW_KEY, INDEXNOW_KEY_PATH } from '@shared/indexnow';
 import { registerLegacyRedirects } from './legacy-redirects';
 // The ledger key only, from a module with no side effects. NEVER import
 // script/migrate-money-minor-units.ts here: that bundles its CLI into the server.
@@ -132,6 +133,12 @@ process.on("uncaughtException", (e) => {
     res.type("text/plain").send(
       `User-agent: *\nAllow: /\nDisallow: /d/\nDisallow: /s/\nDisallow: /q/\nDisallow: /api/\n\n# Plain-text brief for AI answer engines: https://${CANONICAL_HOST}/llms.txt\n\nSitemap: https://${CANONICAL_HOST}/sitemap.xml\n`,
     );
+  });
+
+  // IndexNow key file: proves to Bing and the other IndexNow engines that the submissions after each deploy come from
+  // the site's owner (shared/indexnow.ts). Plain text, the key and nothing else.
+  app.get(INDEXNOW_KEY_PATH, (_req, res) => {
+    res.type("text/plain").set("Cache-Control", "public, max-age=86400").send(INDEXNOW_KEY);
   });
 
   // llms.txt — a factual brief for AI answer engines, generated from the page

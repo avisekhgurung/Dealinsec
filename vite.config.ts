@@ -53,6 +53,8 @@ export default defineConfig({
           /^\/sitemap\.xml$/,
           /^\/robots\.txt$/,
           /^\/llms\.txt$/,
+          // The IndexNow key file (shared/indexnow.ts): served by Express, so a person opening it sees the key.
+          /^\/[0-9a-f]{32}\.txt$/,
         ],
         runtimeCaching: [
           {
