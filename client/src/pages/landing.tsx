@@ -450,7 +450,7 @@ function Footer() {
             ].map(({ Icon, href, label }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-emerald-50 hover:text-emerald-700">
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden focusable="false" />
               </a>
             ))}
           </div>
@@ -459,7 +459,7 @@ function Footer() {
           {more.map((l) => link(l, "hover:text-emerald-700"))}
           <button type="button" onClick={openConsentSettings} className="hover:text-emerald-700">Cookie settings</button>
         </div>
-        <p className="mt-4 text-center text-xs text-neutral-400">© {new Date().getFullYear()} DealInSec. All rights reserved. Your client pays you directly. DealInSec never handles that money.</p>
+        <p className="mt-4 text-center text-xs text-neutral-500">© {new Date().getFullYear()} DealInSec. All rights reserved. Your client pays you directly. DealInSec never handles that money.</p>
       </div>
     </footer>
   );

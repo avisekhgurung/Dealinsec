@@ -7,15 +7,16 @@ export default function PrivacyPolicy() {
     <div className="min-h-screen bg-background">
       <header className="glass-header sticky top-0 z-40">
         <div className="flex items-center gap-3 px-4 py-4">
-          <Link href="/">
-            <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-          </Link>
+          {/* One named link styled as a button (a button inside a link has no name for a screen reader). */}
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/" aria-label="Back to home"><ArrowLeft className="w-5 h-5" aria-hidden /></Link>
+          </Button>
           <h1 className="text-xl font-bold">Privacy Policy</h1>
         </div>
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 28 November 2026</p>
+        <p className="text-slate-600 text-xs">Last updated: 28 November 2026</p>
 
         <p>
           This Privacy Policy explains how DealInSec, a sole proprietorship of Avisekh Gurung ("we", "us")
@@ -50,7 +51,7 @@ export default function PrivacyPolicy() {
         <ul>
           <li><strong>Usage data (only if you allow analytics):</strong> pages visited and steps completed, through Google Analytics. It is not loaded until you accept, and page addresses are sent without document links or record numbers.</li>
           <li><strong>Device data:</strong> Browser type and operating system, in our server logs and, if you allow analytics, in Google Analytics.</li>
-          <li><strong>Cookies and local storage:</strong> a session cookie that keeps you signed in, your preferences on your device, and analytics cookies only with your consent (see our <Link href="/cookies" className="text-primary underline">Cookie Policy</Link>).</li>
+          <li><strong>Cookies and local storage:</strong> a session cookie that keeps you signed in, your preferences on your device, and analytics cookies only with your consent (see our <Link href="/cookies" className="text-emerald-700 underline">Cookie Policy</Link>).</li>
         </ul>
 
         <h2>2. Purpose of Data Collection</h2>

@@ -15,15 +15,16 @@ export default function CookiePolicy() {
     <div className="min-h-screen bg-background">
       <header className="glass-header sticky top-0 z-40">
         <div className="flex items-center gap-3 px-4 py-4">
-          <Link href="/">
-            <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-          </Link>
+          {/* One named link styled as a button (a button inside a link has no name for a screen reader). */}
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/" aria-label="Back to home"><ArrowLeft className="w-5 h-5" aria-hidden /></Link>
+          </Button>
           <h1 className="text-xl font-bold">Cookie Policy</h1>
         </div>
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 16 October 2026</p>
+        <p className="text-slate-600 text-xs">Last updated: 16 October 2026</p>
 
         <p>
           This Cookie Policy explains how DealInSec, a sole proprietorship of Avisekh Gurung ("we", "us") uses cookies
@@ -32,7 +33,7 @@ export default function CookiePolicy() {
 
         <div className="not-prose my-4 rounded-xl border p-4">
           <p className="text-sm font-semibold">Your choice</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-slate-600">
             Analytics on this device: <span className="font-semibold text-foreground" data-testid="cookies-consent-state">{choice === "granted" ? "allowed" : choice === "denied" ? "off" : "not chosen (off)"}</span>.
             Google Analytics only runs if you allow it.
           </p>
@@ -91,7 +92,7 @@ export default function CookiePolicy() {
           We send page addresses without document links, record numbers or anything you type, and event details without
           names, emails or message text. If you decline or later change your mind, Google Analytics stays off (or stops
           for the rest of the visit) and we delete its cookies from your browser. Google's handling of this data is
-          governed by <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary">Google's Privacy Policy</a>.
+          governed by <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline">Google's Privacy Policy</a>.
         </p>
 
         <h2>3. Third Parties</h2>
@@ -99,17 +100,17 @@ export default function CookiePolicy() {
           <li>
             <strong>Google Fonts:</strong> our pages load fonts from Google's servers, so your browser's IP address and
             browser details reach Google when a page loads. We don't set cookies for this.
-            See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary">Google's Privacy Policy</a>.
+            See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline">Google's Privacy Policy</a>.
           </li>
           <li>
             <strong>Razorpay (payments, India):</strong> only when you start paying for a plan, Razorpay's checkout loads
             and may set its own cookies, governed by
-            <a href="https://razorpay.com/privacy/" target="_blank" rel="noopener noreferrer" className="text-primary"> Razorpay's Privacy Policy</a>.
+            <a href="https://razorpay.com/privacy/" target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline"> Razorpay's Privacy Policy</a>.
           </li>
           <li>
             <strong>Google (sign-in):</strong> if you sign in with Google, Google may set cookies on its own pages during
             sign-in, governed by
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary"> Google's Privacy Policy</a>.
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline"> Google's Privacy Policy</a>.
           </li>
         </ul>
 

@@ -130,7 +130,7 @@ export default function AuthPage() {
   const field = "h-12 rounded-xl border-slate-200 bg-slate-50/70 shadow-[inset_0_1px_2px_rgb(15_23_42/0.04)] transition-colors hover:border-slate-300 focus-visible:bg-white";
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[1fr_1.05fr] bg-white">
+    <main className="min-h-screen lg:grid lg:grid-cols-[1fr_1.05fr] bg-white">
 
       {/* ══ Mobile brand hero — the desktop panel, compressed ══ */}
       <div className="lg:hidden relative isolate overflow-hidden px-5 pt-6 pb-20 text-white" style={{ background: PANEL_BG }}>
@@ -213,7 +213,7 @@ export default function AuthPage() {
                     aria-selected={mode === m}
                     onClick={() => setMode(m)}
                     data-testid={`tab-${m}`}
-                    className={`h-9 rounded-lg text-sm font-semibold transition-all ${mode === m ? "bg-white text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.08),0_1px_1px_rgb(15_23_42/0.04)]" : "text-slate-500 hover:text-slate-800"}`}
+                    className={`h-9 rounded-lg text-sm font-semibold transition-all ${mode === m ? "bg-white text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.08),0_1px_1px_rgb(15_23_42/0.04)]" : "text-slate-600 hover:text-slate-800"}`}
                   >
                     {m === "signup" ? "Create account" : "Log in"}
                   </button>
@@ -241,7 +241,7 @@ export default function AuthPage() {
 
               <div className="flex items-center gap-3 my-5" aria-hidden="true">
                 <span className="flex-1 h-px bg-gradient-to-r from-transparent to-slate-200" />
-                <span className="text-[11px] uppercase tracking-[0.14em] text-slate-400 font-semibold">or with email</span>
+                <span className="text-[11px] uppercase tracking-[0.14em] text-slate-500 font-semibold">or with email</span>
                 <span className="flex-1 h-px bg-gradient-to-l from-transparent to-slate-200" />
               </div>
 
@@ -465,9 +465,9 @@ export default function AuthPage() {
             ))}
           </ul>
 
-          
+
         </div>
       </div>
-    </div>
+    </main>
   );
 }

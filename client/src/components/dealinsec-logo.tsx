@@ -115,8 +115,11 @@ export function DealinsecLogo({ size = "md", withText = true, tagline = false, a
 
   if (asLink) {
     return (
-      <Link href="/" aria-label={`${BRAND_NAME} home`} className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50">
+      // Named by its visible words plus "home" (screen-reader only), not an aria-label: a label replacing the visible
+      // text fails "label in name" wherever the slogan shows (a voice-control user says what they see).
+      <Link href="/" className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50">
         {content}
+        <span className="sr-only"> home</span>
       </Link>
     );
   }

@@ -74,12 +74,12 @@ function PrimaryCta({ onClick, testId, children, className = "" }: { onClick: ()
 }
 
 const YesMark = () => (
-  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_2px_6px_-1px_rgb(5_150_105/0.5)]" aria-label="Yes">
+  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_2px_6px_-1px_rgb(5_150_105/0.5)]" role="img" aria-label="Yes">
     <Check className="h-3.5 w-3.5" strokeWidth={3} />
   </span>
 );
 const NoMark = () => (
-  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-400 ring-1 ring-inset ring-slate-200" aria-label="No">
+  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-400 ring-1 ring-inset ring-slate-200" role="img" aria-label="No">
     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
   </span>
 );
@@ -122,7 +122,7 @@ function PhoneMock() {
             </div>
 
             <div className="rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgb(15_23_42/0.06),0_4px_12px_-4px_rgb(15_23_42/0.08)] ring-1 ring-slate-200/70">
-              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-600">Quotation</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-700">Quotation</p>
               <p className="mt-0.5 text-[15px] font-bold leading-tight">Website for Asha Clinic</p>
               <div className="mt-2 space-y-1 text-[10.5px] text-slate-600">
                 <p className="flex items-start gap-1.5"><CheckCircle2 className="mt-px h-3 w-3 shrink-0 text-emerald-600" />Design and build, up to 5 pages</p>
@@ -133,7 +133,7 @@ function PhoneMock() {
             <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 ring-1 ring-inset ring-emerald-600/15">
               <FileSignature className="h-4 w-4 text-emerald-600" />
               <p className="text-[10.5px] font-semibold text-emerald-800">Signed by Asha</p>
-              <span className="ml-auto font-[cursive] text-[13px] italic text-emerald-700/80">Asha</span>
+              <span className="ml-auto font-[cursive] text-[13px] italic text-emerald-700">Asha</span>
             </div>
 
             <div className="rounded-2xl p-3 text-white shadow-[0_10px_24px_-10px_rgb(5_150_105/0.7)]" style={{ background: GRADIENT }}>
@@ -318,7 +318,13 @@ export function DealLinkLanding({ onPrimary }: { onPrimary: (ref: string) => voi
             <div className="pointer-events-none absolute left-[16%] right-[16%] top-[2.75rem] hidden h-px md:block" style={{ backgroundImage: "linear-gradient(90deg, rgb(16 185 129 / 0.5) 50%, transparent 50%)", backgroundSize: "10px 1px" }} aria-hidden />
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative overflow-hidden rounded-3xl bg-white p-7 text-center shadow-[0_1px_2px_rgb(15_23_42/0.05),0_12px_32px_-16px_rgb(15_23_42/0.16)] ring-1 ring-slate-200/80">
-                <span className="pointer-events-none absolute right-4 top-2 select-none text-7xl font-extrabold tracking-tighter text-slate-100" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                {/* The big faint step number is decoration (the step is also written out): drawn by CSS from data-n, so it
+                    is not text that screen readers or contrast checks treat as content. */}
+                <span
+                  data-n={String(i + 1).padStart(2, "0")}
+                  className="pointer-events-none absolute right-4 top-2 select-none text-7xl font-extrabold tracking-tighter text-slate-100 before:content-[attr(data-n)]"
+                  aria-hidden
+                />
                 <span className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_10px_24px_-8px_rgb(5_150_105/0.65)]" style={{ background: GRADIENT }}>
                   <s.icon className="h-6 w-6" />
                 </span>

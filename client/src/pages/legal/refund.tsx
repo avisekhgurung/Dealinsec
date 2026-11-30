@@ -7,15 +7,16 @@ export default function RefundPolicy() {
     <div className="min-h-screen bg-background">
       <header className="glass-header sticky top-0 z-40">
         <div className="flex items-center gap-3 px-4 py-4">
-          <Link href="/">
-            <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-          </Link>
+          {/* One named link styled as a button (a button inside a link has no name for a screen reader). */}
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/" aria-label="Back to home"><ArrowLeft className="w-5 h-5" aria-hidden /></Link>
+          </Button>
           <h1 className="text-xl font-bold">Refund Policy</h1>
         </div>
       </header>
 
       <main className="px-4 py-8 max-w-2xl mx-auto prose prose-sm dark:prose-invert animate-fade-in">
-        <p className="text-muted-foreground text-xs">Last updated: 28 November 2026</p>
+        <p className="text-slate-600 text-xs">Last updated: 28 November 2026</p>
 
         <p>
           This Refund Policy applies to all purchases made on DealInSec ("Platform"),
