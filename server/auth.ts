@@ -232,7 +232,7 @@ export async function setupAuth(app: Express) {
             email: user.email,
             token,
           });
-          void sendEmail({ to: user.email, subject, html });
+          void sendEmail({ to: user.email, subject, html, essential: true });
         }
       }
       res.json({ ok: true });

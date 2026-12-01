@@ -1801,6 +1801,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const stars = "★".repeat(parsed.data.rating) + "☆".repeat(5 - parsed.data.rating);
       void sendEmail({
         to,
+        essential: true, // the founder's own feedback inbox: never muted by EMAIL_MUTED_TO
         subject: `Feedback ${stars} — ${req.user.email}`,
         // Every user-controlled field is escaped: a first name is freely editable via PATCH /api/profile.
         html: (() => { const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;"); return `<p><strong>${stars}</strong> (${parsed.data.rating}/5)</p>

@@ -39,6 +39,19 @@ interface SendArgs {
   to: string;
   subject: string;
   html: string;
+  /** Sent even to a muted address (EMAIL_MUTED_TO): only the password reset and the founder's feedback inbox. */
+  essential?: boolean;
+}
+
+/**
+ * Test accounts that should get no mail (2 Dec 2026): EMAIL_MUTED_TO, a comma-separated list of addresses, set only
+ * on the server (never in this public repo). Deal emails (accepted, signed, paid, invoices, signed copies, welcome,
+ * receipts) to those addresses are skipped; `essential` ones still go, so a muted account can always reset its
+ * password. Matching ignores case and spaces.
+ */
+export function isMutedAddress(to: string, env: Record<string, string | undefined> = process.env): boolean {
+  const list = String(env.EMAIL_MUTED_TO ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return list.length > 0 && list.includes(to.trim().toLowerCase());
 }
 
 const CODE = /^[a-z][a-z0-9_]{2,49}$/;
@@ -66,8 +79,9 @@ const logEmail = (kind: "email_send_failed" | "email_skipped", reason: string, s
  * Fire-and-forget send. Never throws: it answers true only when the email service accepted the message, and
  * otherwise writes one line to the log (the reason code, never the recipient or the text) and answers false.
  */
-export async function sendEmail({ to, subject, html }: SendArgs): Promise<boolean> {
+export async function sendEmail({ to, subject, html, essential = false }: SendArgs): Promise<boolean> {
   if (!to) return false;
+  if (!essential && isMutedAddress(to)) { logEmail("email_skipped", "muted", null, to); return false; }
   if (!isEmailConfigured()) { logEmail("email_skipped", "no_key", null, to); return false; }
   try {
     const problem = sendProblem(await getResend().emails.send({ from: fromAddress(), to, subject, html }));

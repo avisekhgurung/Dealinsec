@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const send = vi.fn();
 vi.mock("resend", () => ({ Resend: class { emails = { send }; } }));
 
-import { resetEmailClientForTests, sendEmail, sendProblem, welcomeEmail } from "./emails";
+import { isMutedAddress, resetEmailClientForTests, sendEmail, sendProblem, welcomeEmail } from "./emails";
 
 const MAIL = { to: "Priya.Sharma@Example-Client.in", subject: "Reset your password, Priya", html: "<p>secret link</p>" };
 let lines: string[] = [];
@@ -87,6 +87,41 @@ describe("sending an email", () => {
     expect(await sendEmail({ ...MAIL, to: "" })).toBe(false);
     expect(send).not.toHaveBeenCalled();
     expect(lines).toEqual([]);
+  });
+});
+
+describe("a muted test account (EMAIL_MUTED_TO)", () => {
+  const MUTED = process.env.EMAIL_MUTED_TO;
+  afterEach(() => { if (MUTED === undefined) delete process.env.EMAIL_MUTED_TO; else process.env.EMAIL_MUTED_TO = MUTED; });
+
+  it("matches the listed addresses only, ignoring case and spaces; an empty setting mutes nobody", () => {
+    const env = { EMAIL_MUTED_TO: " tester@example.test , other@example.test" };
+    expect(isMutedAddress("Tester@Example.TEST", env)).toBe(true);
+    expect(isMutedAddress("other@example.test ", env)).toBe(true);
+    expect(isMutedAddress("client@example.test", env)).toBe(false);
+    expect(isMutedAddress("tester@example.test", {})).toBe(false);
+    expect(isMutedAddress("tester@example.test", { EMAIL_MUTED_TO: " , " })).toBe(false);
+  });
+
+  it("deal emails to a muted address are skipped, and the log names no one", async () => {
+    process.env.EMAIL_MUTED_TO = "priya.sharma@example-client.in";
+    send.mockResolvedValue({ data: { id: "abc" }, error: null });
+    expect(await sendEmail(MAIL)).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(JSON.parse(lines[0])).toEqual({ kind: "email_skipped", reason: "muted", status: null, toDomain: "example-client.in" });
+  });
+
+  it("an essential email (password reset) still goes to a muted address", async () => {
+    process.env.EMAIL_MUTED_TO = "priya.sharma@example-client.in";
+    send.mockResolvedValue({ data: { id: "abc" }, error: null });
+    expect(await sendEmail({ ...MAIL, essential: true })).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("everyone else still gets their email", async () => {
+    process.env.EMAIL_MUTED_TO = "someone.else@example.test";
+    send.mockResolvedValue({ data: { id: "abc" }, error: null });
+    expect(await sendEmail(MAIL)).toBe(true);
   });
 });
 
