@@ -112,7 +112,7 @@ export default function LandingPage() {
         onAuthClick={openAuth}
       />
       <main className="relative z-[1]">
-        <DealLinkLanding onPrimary={(ref) => { trackEvent("hero_cta_click", { location: ref, signed_in: isAuthenticated }); isAuthenticated ? setLocation("/deals/new") : openAuth("signup", ref); }} />
+        <DealLinkLanding onPrimary={(ref) => { trackEvent("hero_cta_click", { location: ref, signed_in: isAuthenticated }); setLocation(isAuthenticated ? "/deals/new" : `/deals/new?ref=${ref}`); }} />
       </main>
       <Footer />
     </div>

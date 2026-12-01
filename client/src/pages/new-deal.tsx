@@ -21,8 +21,10 @@ import { useMoney } from "@/hooks/use-locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { trackEvent } from "@/lib/analytics";
 import { hasPendingDealPrefill } from "@/lib/deal-prefill";
+import { clearGuestDeal, readGuestDeal, saveGuestDeal } from "@/lib/guest-deal";
+import { toMinor } from "@shared/schema-values";
 import { memberCan } from "@shared/permissions";
-import { DEAL_TEMPLATES, TEMPLATE_GROUPS, MONEY_TERM_KEYS, BALANCE_DAY_CHOICES, BALANCE_DUE_DAYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
+import { DEAL_TEMPLATES, TEMPLATE_GROUPS, templateById, MONEY_TERM_KEYS, BALANCE_DAY_CHOICES, BALANCE_DUE_DAYS, defaultDealTitle, NO_TERM_EDITS, applyTermEdits, buildDealTerms, defaultDealTerms, addDaysIso, type DealTemplate, type TermEdits } from "@shared/deal-templates";
 import { advanceFor, dealLinkMessage, whatsappShareUrl, normalizeClientPhone, normalizeUpiId, parsePriceInput } from "@shared/deal-link";
 import { AdvanceChoice } from "@/components/deal-link/deal-link-panel";
 
@@ -71,38 +73,48 @@ function StepDots({ step }: { step: number }) {
   );
 }
 
-function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
+/**
+ * `guest`: a visitor with no account (1 Dec 2026). They fill the same four steps; "Make my link" keeps the deal in
+ * this browser (lib/guest-deal.ts) and opens sign-up. Signed in, the same screen opens on step 4 with it filled in.
+ */
+function QuickNewDeal({ dirtyRef, guest = false }: { dirtyRef: MutableRefObject<boolean>; guest?: boolean }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const openBuy = useBuyCredits();
   const { user } = useAuth();
-  const fmt = useMoney();
+  const money = useMoney();
+  // A visitor has no workspace yet, so no currency is "stored" for them: amounts are shown and kept as typed, in the
+  // default (India, rupees). Nothing is written until they sign up, and then the workspace's own currency is used.
+  const fmt = useMemo(() => (guest ? { ...money, ready: true, minor: (major: number) => toMinor(major, money.currency) } : money), [guest, money]);
   // A link needs all three (28 Nov 2026 audit: with deals only, the link step failed with 403 after the deal was
   // made, and each retry made another deal).
-  const canCreate = memberCan(user as any, "deals.create") && memberCan(user as any, "quotations.create") && memberCan(user as any, "agreements.create");
-  const canEditOrg = memberCan(user as any, "org.settings");
-  const { data: pay } = useQuery<PaymentDetails>({ queryKey: ["/api/payment-details"] });
+  const canCreate = guest || (memberCan(user as any, "deals.create") && memberCan(user as any, "quotations.create") && memberCan(user as any, "agreements.create"));
+  const canEditOrg = guest || memberCan(user as any, "org.settings");
+  const { data: pay } = useQuery<PaymentDetails>({ queryKey: ["/api/payment-details"], enabled: !guest });
   // First deal ever: one welcome line above the work types instead of a tour (29 Nov 2026).
-  const { data: existing } = useQuery<{ deals: unknown[] }>({ queryKey: ["/api/deal-links"] });
-  const firstDeal = !!existing && existing.deals.length === 0;
+  const { data: existing } = useQuery<{ deals: unknown[] }>({ queryKey: ["/api/deal-links"], enabled: !guest });
+  const firstDeal = guest || (!!existing && existing.deals.length === 0);
 
-  const [step, setStepRaw] = useState(1);
+  // A deal typed before sign-up (or before leaving for the sign-up page and coming back): read once, on first render.
+  const [saved] = useState(() => readGuestDeal());
+  const savedTpl = saved ? templateById(saved.tplId) : null;
+  const [step, setStepRaw] = useState(saved ? 4 : 1);
   const setStep = (n: number) => { setStepRaw(n); window.scrollTo({ top: 0 }); };
-  const [tpl, setTpl] = useState<DealTemplate | null>(null);
-  const [client, setClient] = useState("");
-  const [title, setTitle] = useState("");
-  const [phone, setPhone] = useState("");
-  const [rows, setRows] = useState<Row[]>([]);
-  const [days, setDays] = useState(14);
-  const [revisions, setRevisions] = useState(2);
-  const [notIncluded, setNotIncluded] = useState("");
-  const [price, setPrice] = useState("");
-  const [advance, setAdvance] = useState(50);
+  const [tpl, setTpl] = useState<DealTemplate | null>(savedTpl);
+  const [client, setClient] = useState(saved?.client ?? "");
+  const [title, setTitle] = useState(saved?.title ?? "");
+  const [phone, setPhone] = useState(saved?.phone ?? "");
+  const [rows, setRows] = useState<Row[]>(() => (saved?.rows ?? []).map((contentType) => ({ id: rowId(), platform: savedTpl?.deliverables[0]?.platform || "Service", contentType, quantity: 1, frequency: "One-time" })));
+  const [days, setDays] = useState(saved?.days ?? 14);
+  const [revisions, setRevisions] = useState(saved?.revisions ?? 2);
+  const [notIncluded, setNotIncluded] = useState(saved?.notIncluded ?? "");
+  const [price, setPrice] = useState(saved?.price ?? "");
+  const [advance, setAdvance] = useState(saved?.advance ?? 50);
   // Days the client has to pay the rest after getting the work: printed in the terms, and the balance invoice's due date.
-  const [balanceDays, setBalanceDays] = useState<number>(BALANCE_DUE_DAYS);
-  const [upi, setUpi] = useState("");
+  const [balanceDays, setBalanceDays] = useState<number>(saved?.balanceDays ?? BALANCE_DUE_DAYS);
+  const [upi, setUpi] = useState(saved?.upi ?? "");
   // The person's changes to the ready terms, made on the "Check and send" step.
-  const [termEdits, setTermEdits] = useState<TermEdits>(NO_TERM_EDITS);
+  const [termEdits, setTermEdits] = useState<TermEdits>(saved?.termEdits ?? NO_TERM_EDITS);
   const [editingTerm, setEditingTerm] = useState<string | null>(null);
   const [termDraft, setTermDraft] = useState("");
   const [addingTerm, setAddingTerm] = useState(false);
@@ -129,14 +141,19 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
   const priceMinor = useMemo(() => { try { return priceOk && fmt.ready ? fmt.minor(priceNum) : 0; } catch { return 0; } }, [priceOk, priceNum, fmt]);
 
   // A changed price or advance rewrites the payment lines, so a hand edit to them would now say the wrong amount: drop it.
+  // Only when they really change: a restored deal's edits were made against the figures it was saved with.
+  const moneyKey = useRef(saved ? `${saved.advance}|${saved.price}|${saved.balanceDays}` : "");
   useEffect(() => {
+    const k = `${advance}|${price}|${balanceDays}`;
+    if (k === moneyKey.current) return;
+    moneyKey.current = k;
     setTermEdits((e) => {
       if (!MONEY_TERM_KEYS.some((k) => k in e.edited)) return e;
       const edited = { ...e.edited };
       for (const k of MONEY_TERM_KEYS) delete edited[k];
       return { ...e, edited };
     });
-  }, [advance, priceMinor, balanceDays]);
+  }, [advance, price, balanceDays]);
 
   const termInputs = { advancePercent: advance, revisions: Number.isNaN(revisions) ? 0 : revisions, notIncluded, totalMinor: priceMinor, currency: fmt.currency, locale: fmt.locale, balanceDays };
   const terms = applyTermEdits(defaultDealTerms(termInputs), termEdits);
@@ -163,7 +180,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
 
   const adv = priceMinor ? advanceFor(priceMinor, advance, fmt.currency) : null;
   const phoneBad = phone.trim() !== "" && normalizeClientPhone(phone) === undefined;
-  const needsUpi = !!pay && !pay.upiId && !pay.paymentLink && advance > 0 && fmt.currency === "INR";
+  const needsUpi = (guest || (!!pay && !pay.upiId && !pay.paymentLink)) && advance > 0 && fmt.currency === "INR";
   const upiBad = upi.trim() !== "" && normalizeUpiId(upi) === undefined;
   const rowsOk = rows.length > 0 && rows.every((r) => r.contentType.trim() && r.quantity >= 1);
 
@@ -206,6 +223,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
       return { dealId, link };
     },
     onSuccess: (r) => {
+      clearGuestDeal();
       setResult(r);
       window.scrollTo({ top: 0 });
       void queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
@@ -218,6 +236,18 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
       toast({ title: "Not created", description: errorText(e), variant: "destructive" });
     },
   });
+
+  // A visitor: keep the deal in this browser and open sign-up. It is made, for real, once they are signed in.
+  const continueToSignUp = () => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    saveGuestDeal({
+      ref, tplId: tpl?.id ?? null, client, title, phone, rows: rows.map((r) => r.contentType), days, revisions, notIncluded,
+      price, advance, balanceDays, upi, termEdits,
+    });
+    trackEvent("guest_deal_saved", { template: tpl?.id ?? "none", advance });
+    dirtyRef.current = false;
+    setLocation(`/auth?mode=signup&ref=${encodeURIComponent(`deal_${(ref || "direct").replace(/[^a-z0-9_]/gi, "").slice(0, 30)}`)}`);
+  };
 
   if (!canCreate) {
     return <p className="text-sm text-muted-foreground">Your role can't make client links (it needs deals, quotations and agreements). Ask your account owner.</p>;
@@ -403,6 +433,12 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
 
       {step === 4 && (
         <div className="space-y-5 max-w-xl">
+          {saved && !guest && (
+            <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 to-white p-4" data-testid="guest-deal-restored">
+              <p className="font-bold text-slate-900">Your deal is saved</p>
+              <p className="mt-0.5 text-sm text-slate-600">Check it once, then tap <span className="font-semibold">Make my link</span> to send it to {client}.</p>
+            </div>
+          )}
           <h2 className="text-xl font-bold">Check and send</h2>
           <div className="rounded-2xl border border-slate-200/80 bg-card shadow-sm divide-y divide-slate-100 text-sm overflow-hidden">
             {([
@@ -476,7 +512,7 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
               {canEditOrg ? (
                 <>
                   <Input id="qd-upi" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="e.g. rahul@okaxis" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-testid="input-quick-upi" />
-                  {upiBad ? <p className="text-xs text-rose-600">This is not a UPI ID. It looks like name@bank.</p> : <p className="text-xs text-muted-foreground">Asked only once. Money comes straight to you. You can also add it later in Settings.</p>}
+                  {upiBad ? <p className="text-xs text-rose-600">This is not a UPI ID. It looks like name@bank.</p> : <p className="text-xs text-muted-foreground">Asked only once. Money comes straight to you. You can also add it later{guest ? "" : " in Settings"}.</p>}
                 </>
               ) : (
                 <p className="text-xs text-muted-foreground">Ask your account owner to add a UPI ID in Settings.</p>
@@ -487,23 +523,26 @@ function QuickNewDeal({ dirtyRef }: { dirtyRef: MutableRefObject<boolean> }) {
           <p className="text-xs text-muted-foreground">These are simple ready terms, not legal advice. For big projects, ask a lawyer. Your client signs online (not Aadhaar eSign).</p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setStep(3)}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
-            <Button className="gradient-btn text-white" size="lg" disabled={create.isPending || upiBad || !!editingTerm || addingTerm} onClick={() => create.mutate()} data-testid="button-quick-create">
+            <Button className="gradient-btn text-white" size="lg" disabled={create.isPending || upiBad || !!editingTerm || addingTerm} onClick={() => (guest ? continueToSignUp() : create.mutate())} data-testid="button-quick-create">
               {create.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}Make my link
             </Button>
           </div>
-          <LinkCostLine />
+          {guest
+            ? <p className="text-xs text-muted-foreground" data-testid="text-guest-next">Next: make a free account to send it. What you typed is saved. Your first 5 links are free, no card needed.</p>
+            : <LinkCostLine />}
         </div>
       )}
     </div>
   );
 }
 
-export default function NewDealPage() {
+export default function NewDealPage({ guest = false }: { guest?: boolean }) {
   const [, setLocation] = useLocation();
   // Set by the wizard once something is typed: the back arrow asks first (it used to drop everything silently).
   const dirtyRef = useRef(false);
-  // Anything to prefill belongs to the full form, which knows how to read it.
-  const [full] = useState(() => typeof window !== "undefined" && (window.location.pathname.endsWith("/full") || !!window.location.search || hasPendingDealPrefill()));
+  // Anything to prefill belongs to the full form, which knows how to read it. Never for a visitor (an ad's ?utm_…
+  // is not a prefill), and not when a deal made before sign-up is waiting: that one finishes here.
+  const [full] = useState(() => !guest && typeof window !== "undefined" && !readGuestDeal() && (window.location.pathname.endsWith("/full") || !!window.location.search || hasPendingDealPrefill()));
   if (full) {
     return <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-emerald-600" /></div>}><CreateDealPage /></Suspense>;
   }
@@ -511,17 +550,18 @@ export default function NewDealPage() {
     <div className="min-h-screen bg-background pb-24 lg:pb-12">
       <header className="glass-header sticky top-0 z-40">
         <div className="px-4 py-4 flex items-center gap-3 max-w-3xl mx-auto">
-          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => { if (!dirtyRef.current || window.confirm("Leave this page? What you typed here will be lost.")) setLocation("/deals"); }}><ArrowLeft className="w-5 h-5" /></Button>
-          <div className="min-w-0">
+          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => { if (!dirtyRef.current || window.confirm("Leave this page? What you typed here will be lost.")) setLocation(guest ? "/" : "/deals"); }}><ArrowLeft className="w-5 h-5" /></Button>
+          <div className="min-w-0 flex-1">
             <h1 className="text-lg font-bold">New deal</h1>
             <p className="text-xs text-muted-foreground">Quote, sign and advance in one WhatsApp link</p>
           </div>
+          {guest && <Button variant="ghost" size="sm" className="shrink-0 text-primary" onClick={() => setLocation("/auth?mode=signin")} data-testid="button-guest-login">Log in</Button>}
         </div>
       </header>
       <main className="px-4 py-6 max-w-3xl mx-auto">
-        <QuickNewDeal dirtyRef={dirtyRef} />
+        <QuickNewDeal dirtyRef={dirtyRef} guest={guest} />
       </main>
-      <BottomNav />
+      {!guest && <BottomNav />}
     </div>
   );
 }

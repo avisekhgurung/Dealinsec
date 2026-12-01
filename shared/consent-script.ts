@@ -43,10 +43,12 @@ export function consentScript(mode: "spa" | "server"): string {
  * footer's "Cookie settings"). Two equal buttons, no pre-ticked choice, not a modal: the page stays usable.
  */
 export function consentBanner(): string {
-  return `<div id="dis-consent" role="region" aria-label="Cookie choices" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:640px;margin:0 auto;background:#0f172a;color:#f8fafc;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
-    + `<p style="margin:0 0 12px">We'd like to use Google Analytics to understand how DealInSec is used. It sets cookies, and it stays off unless you accept. <a href="/cookies" style="color:#6ee7b7">Cookie policy</a></p>`
-    + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-consent="granted" style="flex:1;min-width:140px;min-height:44px;border:0;border-radius:10px;background:#10b981;color:#052e16;font-weight:600;cursor:pointer">Accept analytics</button>`
-    + `<button type="button" data-consent="denied" style="flex:1;min-width:140px;min-height:44px;border:1px solid #64748b;border-radius:10px;background:transparent;color:#f8fafc;font-weight:600;cursor:pointer">Decline</button></div></div>`
+  // A thin strip on the bottom edge (1 Dec 2026), like the app's: the old card covered half a phone screen.
+  return `<div id="dis-consent" role="region" aria-label="Cookie choices" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f172a;color:#f8fafc;border-top:1px solid #334155;padding:10px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.18);font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
+    + `<div style="max-width:1024px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">`
+    + `<p style="margin:0;flex:1 1 240px">We use Google Analytics cookies only if you accept. <a href="/cookies" style="color:#6ee7b7;font-weight:600">Cookie policy</a></p>`
+    + `<div style="display:flex;gap:8px;flex:1 1 auto;max-width:360px"><button type="button" data-consent="granted" style="flex:1;min-height:40px;padding:0 16px;border:0;border-radius:8px;background:#10b981;color:#052e16;font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer">Accept analytics</button>`
+    + `<button type="button" data-consent="denied" style="flex:1;min-height:40px;padding:0 16px;border:1px solid #64748b;border-radius:8px;background:transparent;color:#f8fafc;font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer">Decline</button></div></div></div>`
     + `<script>(function(){var b=document.getElementById('dis-consent');if(!b||!window.disConsent)return;function show(){b.hidden=false;var f=b.querySelector('button');if(f)f.focus()}`
     + `if(window.disConsent.get()===null)b.hidden=false;`
     + `b.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-consent]');if(!t)return;window.disConsent.set(t.getAttribute('data-consent'));b.hidden=true});`

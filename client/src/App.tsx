@@ -12,6 +12,7 @@ import { useLocation } from "wouter";
 // Eagerly loaded — always needed for first render
 import NotFound from "@/pages/not-found";
 import { CookieBanner } from "@/components/cookie-banner";
+import { hasGuestDeal } from "@/lib/guest-deal";
 import { RouteTransition } from "@/components/motion/route-transition";
 import { showsOnboarding, useFinishingOnboarding } from "@/lib/onboarding-finish";
 
@@ -176,6 +177,9 @@ function Router() {
             <AppProviders>
               <Switch>
                 <Route path="/auth" component={AuthPage} />
+                {/* A visitor makes their first deal before signing up (1 Dec 2026): "Make my link" saves it and opens
+                    sign-up, and the signed-in /deals/new picks it up (lib/guest-deal.ts). */}
+                <Route path="/deals/new">{() => <NewDealPage guest />}</Route>
                 <Route path="/forgot-password" component={ForgotPasswordPage} />
                 <Route path="/reset-password" component={ResetPasswordPage} />
                 {/* /pricing is intentionally NOT here — it's the in-app credit
@@ -215,7 +219,8 @@ function Router() {
   }
 
   const showShell = !isFullBleedRoute(location);
-  const home = "/dashboard";
+  // A deal made before sign-up is waiting: finish it first (Google sign-in comes back to "/").
+  const home = hasGuestDeal() ? "/deals/new" : "/dashboard";
 
   return (
     <Suspense fallback={<RouteLoader />}>
@@ -245,7 +250,7 @@ function Router() {
             <Route path="/start"><Redirect to="/deals/new" /></Route>
             <Route path="/deals" component={DealsPage} />
             <Route path="/deals/new/full" component={CreateDealPage} />
-            <Route path="/deals/new" component={NewDealPage} />
+            <Route path="/deals/new">{() => <NewDealPage />}</Route>
             <Route path="/deals/import" component={DealsImportPage} />
             <Route path="/deals/:id/quote" component={QuotePreviewPage} />
             <Route path="/deals/:id/edit" component={EditDealPage} />

@@ -6,6 +6,7 @@
  * regardless of where the draft came from.
  */
 import { hasPendingOutboundPrefill } from "./outbound-prefill";
+import { hasGuestDeal } from "./guest-deal";
 
 export const DEAL_PREFILL_KEY = "dis_deal_prefill";
 
@@ -22,6 +23,7 @@ export function hasPendingDealPrefill(): boolean {
  *  demo deal is waiting, Client Radar if the demo's client search is waiting,
  *  otherwise the ordinary dashboard. */
 export function postAuthDestination(): "/deals/new" | "/outbound" | "/dashboard" {
-  if (hasPendingDealPrefill()) return "/deals/new";
+  // A deal made before sign-up (lib/guest-deal.ts) finishes on the quick screen, like the demo deal on the full one.
+  if (hasPendingDealPrefill() || hasGuestDeal()) return "/deals/new";
   return hasPendingOutboundPrefill() ? "/outbound" : "/dashboard";
 }

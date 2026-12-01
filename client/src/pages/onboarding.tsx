@@ -17,6 +17,7 @@ import type { LocaleFields, LocaleSettings } from "@shared/schema";
 import { sameRegion } from "@shared/region";
 import { useLocation } from "wouter";
 import { postAuthDestination, hasPendingDealPrefill } from "@/lib/deal-prefill";
+import { hasGuestDeal } from "@/lib/guest-deal";
 import { hasPendingOutboundPrefill } from "@/lib/outbound-prefill";
 import { trackEvent } from "@/lib/analytics";
 import { clearSignupIntent, setFirstGoal } from "@/lib/first-goal";
@@ -131,7 +132,7 @@ export default function OnboardingPage() {
       // would swap this page for the workspace mid-handler (lib/onboarding-finish.ts).
       beginOnboardingFinish();
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      const restoring = hasPendingDealPrefill() || hasPendingOutboundPrefill();
+      const restoring = hasPendingDealPrefill() || hasPendingOutboundPrefill() || hasGuestDeal();
       toast({
         title: `Welcome aboard, ${nameParts[0]}`,
         description: restoring

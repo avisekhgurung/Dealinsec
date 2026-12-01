@@ -1322,8 +1322,12 @@ button:not(:disabled):active,
 
 /* Password pages: while the cookie banner is up, leave room under the card so the banner never covers its button.
    The banner sits 5.5rem up on phones/tablets and 1.25rem up on desktop, roughly 9rem tall. */
-html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 16rem; }
-@media (min-width: 1024px) { html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 11rem; } }
+html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 8rem; }
+@media (min-width: 1024px) { html:has([data-testid="cookie-banner"]) .auth-screen { padding-bottom: 5rem; } }
+/* The cookie strip: on the bottom edge, or just above the phone tab bar on screens that have one. */
+.dis-cookie-strip { bottom: 0; }
+:root:has(.dis-bottomnav) .dis-cookie-strip { bottom: var(--dis-bottomnav-h); }
+@media (min-width: 1024px) { :root:has(.dis-bottomnav) .dis-cookie-strip { bottom: 0; } }
 
 /* ── First run (/start): the live search screen (21 Nov 2026) ─────────────────────────────────────────────── */
 .dis-radar { position: relative; border-radius: 9999px; background:

@@ -37,23 +37,27 @@ export function CookieBanner() {
     setOpen(false);
     if (c === "granted") trackPageView(window.location.pathname);
   };
+  // A thin strip on the bottom edge (1 Dec 2026): the old card sat in the middle of a phone screen and hid the
+  // homepage's buttons on a first visit. It sits above the phone tab bar where there is one (.dis-cookie-strip).
   return (
     <div role="region" aria-label="Cookie choices" data-testid="cookie-banner"
-      className="fixed inset-x-3 bottom-[calc(var(--dis-bottomnav-h)+1.5rem)] z-[60] mx-auto max-w-xl rounded-2xl border border-neutral-700 bg-neutral-900 p-4 text-sm text-neutral-50 shadow-2xl lg:bottom-5">
-      <p className="leading-relaxed">
-        We'd like to use Google Analytics to understand how DealInSec is used. It sets cookies, and it stays off unless you accept.{" "}
-        <a href="/cookies" className="font-semibold text-emerald-300 underline-offset-2 hover:underline">Cookie policy</a>
-      </p>
-      {current && <p className="mt-1 text-xs text-neutral-400" data-testid="cookie-current">Your current choice: analytics {current === "granted" ? "allowed" : "off"}.</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button ref={first} type="button" onClick={() => choose("granted")} data-testid="cookie-accept"
-          className="min-h-[44px] flex-1 rounded-xl bg-emerald-500 px-4 font-semibold text-emerald-950 hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
-          Accept analytics
-        </button>
-        <button type="button" onClick={() => choose("denied")} data-testid="cookie-decline"
-          className="min-h-[44px] flex-1 rounded-xl border border-neutral-500 px-4 font-semibold text-neutral-50 hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
-          Decline
-        </button>
+      className="dis-cookie-strip fixed inset-x-0 z-[60] border-t border-neutral-700 bg-neutral-900 px-4 py-2.5 text-neutral-50 shadow-[0_-6px_20px_rgb(0_0_0/0.18)]">
+      <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <p className="flex-1 text-xs leading-snug sm:text-sm">
+          We use Google Analytics cookies only if you accept.{" "}
+          <a href="/cookies" className="font-semibold text-emerald-300 underline underline-offset-2">Cookie policy</a>
+          {current && <span className="text-neutral-400" data-testid="cookie-current"> Now: analytics {current === "granted" ? "allowed" : "off"}.</span>}
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <button ref={first} type="button" onClick={() => choose("granted")} data-testid="cookie-accept"
+            className="min-h-[40px] flex-1 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-emerald-950 hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:flex-none">
+            Accept analytics
+          </button>
+          <button type="button" onClick={() => choose("denied")} data-testid="cookie-decline"
+            className="min-h-[40px] flex-1 rounded-lg border border-neutral-500 px-4 text-sm font-semibold text-neutral-50 hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:flex-none">
+            Decline
+          </button>
+        </div>
       </div>
     </div>
   );

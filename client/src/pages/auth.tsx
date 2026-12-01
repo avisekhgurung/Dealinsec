@@ -31,6 +31,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { DealinsecLogo } from "@/components/dealinsec-logo";
 import { trackEvent } from "@/lib/analytics";
 import { postAuthDestination } from "@/lib/deal-prefill";
+import { hasGuestDeal } from "@/lib/guest-deal";
 import { authErrorMessage } from "@/lib/auth-copy";
 import { rememberSignupIntent } from "@/lib/first-goal";
 import { DEAL_LINK_LEAD } from "@shared/deal-link-copy";
@@ -51,8 +52,8 @@ const PROOF_POINTS = [
 
 /** Security facts, each one verifiable in the code — see the PRIVACY policy. */
 const TRUST_STRIP = [
-  { icon: Lock, title: "Encrypted in transit", sub: "Every request over HTTPS" },
-  { icon: KeyRound, title: "Passwords hashed", sub: "bcrypt — never stored plain" },
+  { icon: Lock, title: "Secure connection", sub: "Everything you send is encrypted" },
+  { icon: KeyRound, title: "Password kept safe", sub: "We can't read it" },
   { icon: Trash2, title: "Delete anytime", sub: "Settings → Your data" },
 ];
 
@@ -74,6 +75,8 @@ export default function AuthPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
+  // A deal made before sign-up is waiting (lib/guest-deal.ts): say so, so nobody thinks it was lost.
+  const [guestDeal] = useState(() => hasGuestDeal());
   const [mode, setMode] = useState<"signin" | "signup">(() => {
     // What they came for (a payments page's button adds intent=get_paid): kept so onboarding can pre-select it.
     rememberSignupIntent(window.location.search);
@@ -225,8 +228,10 @@ export default function AuthPage() {
               </h1>
               <p className="text-sm text-slate-500 mt-1.5 mb-6">
                 {mode === "signup"
-                  ? ("Send your quote as one link. Client signs and pays the advance. Your first 5 links are free, no card needed.")
-                  : "Log in and pick up where you left off."}
+                  ? (guestDeal
+                    ? "Your deal is saved. Make your account, and it opens ready to send. Your first 5 links are free, no card needed."
+                    : "Send your quote as one link. Client signs and pays the advance. Your first 5 links are free, no card needed.")
+                  : guestDeal ? "Log in and your deal opens ready to send." : "Log in and pick up where you left off."}
               </p>
 
               <button
