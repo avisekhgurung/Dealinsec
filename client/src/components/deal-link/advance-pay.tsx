@@ -72,9 +72,11 @@ export function AdvancePay(props: {
   onClaimed: () => void;
   /** The homepage's sample link: the pay buttons and QR open no UPI app, and nothing is tracked. */
   sample?: boolean;
+  /** The freelancer's own preview (server/owner-preview.ts): "I have paid" tells nobody and is not tracked. */
+  preview?: boolean;
 }) {
   const { pay } = props;
-  const track: typeof trackEvent = (...a) => { if (!props.sample) trackEvent(...a); };
+  const track: typeof trackEvent = (...a) => { if (!props.sample && !props.preview) trackEvent(...a); };
   // Sample only: which pay button was tapped, to say what a real link would do instead.
   const [sampleTap, setSampleTap] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -93,6 +95,7 @@ export function AdvancePay(props: {
   const refBad = refInput.trim() !== "" && refValue === undefined;
   const claim = useMutation({
     mutationFn: async () => {
+      if (props.preview) return { advanceClaimRef: refValue ?? null };
       const res = await fetch(`/api/public/deals/${props.token}/paid`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -197,7 +200,7 @@ export function AdvancePay(props: {
               href={props.sample ? undefined : a.href}
               role={props.sample ? "button" : undefined}
               data-testid={`button-pay-${a.id}`}
-              onClick={() => { if (props.sample) { setSampleTap(a.label); return; } wentToApp.current = true; trackEvent("public_advance_upi_open", { app: a.id }); }}
+              onClick={() => { if (props.sample) { setSampleTap(a.label); return; } wentToApp.current = true; track("public_advance_upi_open", { app: a.id }); }}
               className="h-14 rounded-2xl border border-neutral-300 dark:border-white/10 bg-white dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)] flex items-center gap-2.5 px-3 text-sm font-bold active:scale-[0.97] transition hover:border-emerald-500 dark:hover:border-emerald-400/60 dark:hover:bg-white/[0.07]"
             >
               <UpiAppLogo id={a.id} />
@@ -227,7 +230,7 @@ export function AdvancePay(props: {
           target="_blank"
           rel="noopener noreferrer nofollow"
           data-testid="button-pay-link"
-          onClick={() => trackEvent("public_advance_link_open")}
+          onClick={() => track("public_advance_link_open")}
           className="w-full h-12 rounded-xl text-white text-sm font-bold shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2"
           style={{ background: BRAND_GRADIENT }}
         >
@@ -259,7 +262,7 @@ export function AdvancePay(props: {
               </div>
             )}
             {hasLink && (
-              <a href={pay.paymentLink!} target="_blank" rel="noopener noreferrer nofollow" data-testid="button-pay-link" onClick={() => trackEvent("public_advance_link_open")} className="flex items-center gap-1.5 pt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              <a href={pay.paymentLink!} target="_blank" rel="noopener noreferrer nofollow" data-testid="button-pay-link" onClick={() => track("public_advance_link_open")} className="flex items-center gap-1.5 pt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                 Outside India? Pay on {pay.paymentHost} <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
@@ -295,7 +298,7 @@ export function AdvancePay(props: {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackEvent("public_advance_whatsapp")}
+              onClick={() => track("public_advance_whatsapp")}
               data-testid="button-tell-whatsapp"
               className="w-full h-11 rounded-xl bg-[#25D366] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
             >

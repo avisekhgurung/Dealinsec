@@ -27,6 +27,7 @@ import { createAgreementSignLink } from "./services/sharing";
 import { chargeForFirstLink } from "./billing/link-credits";
 import { clientIp } from "./client-ip";
 import { isValidSignatureDataUrl } from "./signature-data";
+import { OWNER_PREVIEW_ERROR, ownerIsViewing } from "./owner-preview";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -121,8 +122,11 @@ export function registerAgreementSignRoutes(app: Express) {
       if (!contract || contract.clientShareRevokedAt || !contract.clientSignShareSnapshot) {
         return res.status(404).json({ error: "This signing link is no longer available." });
       }
-      storage.updateContract(contract.id, { clientShareViewCount: (contract.clientShareViewCount ?? 0) + 1 }).catch(() => {});
+      // The freelancer's own look is a preview: not counted as a client view, and it cannot sign (below).
+      const ownerLooking = await ownerIsViewing(req, contract, (id) => storage.getUser(id));
+      if (!ownerLooking) storage.updateContract(contract.id, { clientShareViewCount: (contract.clientShareViewCount ?? 0) + 1 }).catch(() => {});
       res.json({
+        ...(ownerLooking ? { ownerPreview: true } : {}),
         snapshot: contract.clientSignShareSnapshot,
         signed: contract.signedByBrand,
         signedAt: contract.clientSignedAt,
@@ -164,6 +168,8 @@ export function registerAgreementSignRoutes(app: Express) {
       if (contract.signedByBrand) {
         return res.status(409).json({ error: "This agreement has already been signed.", signedAt: contract.clientSignedAt });
       }
+      // The freelancer signed in to the workspace that owns this agreement is never the client (server/owner-preview.ts).
+      if (await ownerIsViewing(req, contract, (id) => storage.getUser(id))) return res.status(403).json({ error: OWNER_PREVIEW_ERROR, ownerPreview: true });
 
       const signerName = String(req.body?.signerName || "").trim().slice(0, 120);
       if (signerName.length < 2) return res.status(400).json({ error: "Please enter the signer's full name." });

@@ -16,6 +16,7 @@ import { audienceForDealType, brandTermRows, type BrandTerms } from "@shared/aud
 import PublicSignPage, { fetchPublicAgreement } from "@/pages/public-sign";
 import { AdvancePay, type AdvancePayInfo } from "@/components/deal-link/advance-pay";
 import { ClientInvoiceList, ClientInvoicePage, type ClientInvoice } from "@/components/deal-link/client-invoice";
+import { OwnerPreviewBanner } from "@/components/deal-link/owner-preview-banner";
 
 interface Snapshot {
   issuerName: string;
@@ -197,6 +198,8 @@ function SampleEnd() {
  */
 function OneLinkView(props: {
   token: string; s: Snapshot; flow: Flow; accepted: boolean; sample?: boolean;
+  /** The freelancer's own look at their link (server/owner-preview.ts): every step works, nothing is saved. */
+  preview?: boolean;
   accepting: boolean; acceptError: string | null; onAccept: () => void; onSigned: () => void; onClaimed: () => void;
 }) {
   const { s, flow, accepted } = props;
@@ -229,6 +232,7 @@ function OneLinkView(props: {
     <div className="min-h-screen bg-neutral-50 dark:bg-transparent px-4 py-6 sm:py-12">
       <div className="max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto" ref={topRef}>
         {props.sample && <SampleBanner />}
+        {props.preview && <OwnerPreviewBanner clientName={s.clientName} />}
         <div className="flex items-center justify-between mb-5">
           <DealinsecLogo size="sm" withText />
           <span className="text-[11px] font-semibold text-neutral-400">{s.quoteNumber}</span>
@@ -297,7 +301,7 @@ function OneLinkView(props: {
                 <div data-testid="deal-link-sign-step">
                   {flow.agreement?.token && <AfterSignSteps s={s} withPay={withPay} fullPay={fullPay} />}
                   {flow.agreement?.token ? (
-                    <PublicSignPage token={flow.agreement.token} embedded onSigned={() => { setSignedNow(true); props.onSigned(); }} />
+                    <PublicSignPage token={flow.agreement.token} embedded preview={props.preview} onSigned={() => { setSignedNow(true); props.onSigned(); }} />
                   ) : (
                     <p className="text-sm text-neutral-600 dark:text-neutral-400">{s.issuerName} is getting the agreement ready. Please open this link again in a little while.</p>
                   )}
@@ -310,7 +314,7 @@ function OneLinkView(props: {
                     // The signed copy first, before money (29 Nov 2026): the client has their agreement whatever happens next.
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3" data-testid="signed-before-pay">
                       <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-800"><CheckCircle2 className="h-4 w-4" /> Agreement signed</p>
-                      {flow.agreement?.token && !props.sample && (
+                      {flow.agreement?.token && !props.sample && !props.preview && (
                         <a href={`/s/${flow.agreement.token}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:underline" data-testid="link-download-signed">
                           <Download className="h-4 w-4" /> Signed copy
                         </a>
@@ -331,6 +335,7 @@ function OneLinkView(props: {
                     receivedAt={flow.advanceReceivedAt}
                     onClaimed={() => { if (props.sample) setSampleClaimed(true); props.onClaimed(); }}
                     sample={props.sample}
+                    preview={props.preview}
                   />
                   {props.sample && sampleClaimed && <SampleEnd />}
                 </div>
@@ -364,7 +369,7 @@ function OneLinkView(props: {
                 <button type="button" onClick={() => setShowQuote((v) => !v)} className="font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100" data-testid="button-view-quote">
                   {showQuote ? "Hide quote" : "View quote"}
                 </button>
-                {signed && flow.agreement?.token && !props.sample && (
+                {signed && flow.agreement?.token && !props.sample && !props.preview && (
                   <a href={`/s/${flow.agreement.token}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100" data-testid="link-signed-agreement">Signed agreement</a>
                 )}
               </div>
@@ -398,7 +403,7 @@ export default function PublicQuotePage() {
   const [invoiceNumber] = useState(invoiceNumberFromPath);
   const [acceptedNow, setAcceptedNow] = useState(false);
 
-  const { data, isLoading, isError, error, refetch } = useQuery<{ snapshot: Snapshot; acceptedAt: string | null; flow?: Flow }>({
+  const { data, isLoading, isError, error, refetch } = useQuery<{ snapshot: Snapshot; acceptedAt: string | null; flow?: Flow; ownerPreview?: boolean }>({
     queryKey: ["/api/public/quotes", token],
     queryFn: async () => {
       const res = await fetch(`/api/public/quotes/${token}`);
@@ -411,17 +416,20 @@ export default function PublicQuotePage() {
     retry: false,
   });
   useEffect(() => {
-    if (data && !isSampleToken(token)) trackEvent("public_document_view", { type: "quote", audience: audienceForDealType(data.snapshot?.dealType) });
+    if (data && !isSampleToken(token) && !data.ownerPreview) trackEvent("public_document_view", { type: "quote", audience: audienceForDealType(data.snapshot?.dealType) });
   }, [!!data]);
 
   const accept = useMutation({
     mutationFn: async () => {
+      // The freelancer's own preview moves on without saving anything (the server refuses it anyway).
+      if (data?.ownerPreview) return { ok: true, preview: true };
       const res = await fetch(`/api/public/quotes/${token}/accept`, { method: "POST" });
       if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || "Couldn't accept");
       return res.json();
     },
     onSuccess: () => {
       setAcceptedNow(true);
+      if (data?.ownerPreview) return;
       if (!isSampleToken(token)) trackEvent("public_quote_accept", { audience: audienceForDealType(data?.snapshot?.dealType) });
       if (data?.flow) refetch();
     },
@@ -487,6 +495,7 @@ export default function PublicQuotePage() {
         flow={data.flow}
         accepted={accepted}
         sample={isSampleToken(token)}
+        preview={!!data.ownerPreview}
         accepting={accept.isPending}
         acceptError={accept.isError ? (accept.error as Error).message : null}
         onAccept={() => accept.mutate()}
@@ -499,6 +508,7 @@ export default function PublicQuotePage() {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 px-4 py-8 sm:py-14">
       <div className="max-w-2xl mx-auto">
+        {data.ownerPreview && <OwnerPreviewBanner clientName={s.clientName} />}
         <div className="flex items-center justify-between mb-6">
           <DealinsecLogo size="md" withText />
           <span className="text-xs font-semibold text-neutral-500">{s.quoteNumber} · v{s.version}</span>

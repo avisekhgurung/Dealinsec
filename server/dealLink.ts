@@ -37,6 +37,7 @@ import { isoDateInZone } from "@shared/invoice-numbering";
 import { balanceDaysFromTerms, refreshMoneyTerms } from "@shared/deal-templates";
 import { upiPayeeName } from "@shared/issuer-name";
 import { clientIp } from "./client-ip";
+import { OWNER_PREVIEW_ERROR, ownerIsViewing } from "./owner-preview";
 
 const inOrg = (r: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }) =>
   !!r && (r.organizationId ? r.organizationId === user.organizationId : r.userId === user.id);
@@ -65,7 +66,7 @@ export const paymentDetailsOf = (org: Partial<Organization> | null | undefined):
 });
 
 /** What the client's link shows past the quotation: the agreement to sign and, once signed, where to pay. */
-export async function oneLinkFlow(quote: { dealId: number; acceptedAt: Date | null; shareSnapshot: unknown }) {
+export async function oneLinkFlow(quote: { dealId: number; acceptedAt: Date | null; shareSnapshot: unknown }, opts: { ownerPreview?: boolean } = {}) {
   const snap = quote.shareSnapshot as QuoteShareSnapshot | null;
   if (!snap?.oneLink) return null;
   const deal = await storage.getDeal(quote.dealId);
@@ -74,7 +75,8 @@ export async function oneLinkFlow(quote: { dealId: number; acceptedAt: Date | nu
   const signed = !!contract?.signedByBrand;
   const agreementToken = contract && !contract.clientShareRevokedAt && contract.clientShareToken ? contract.clientShareToken : null;
   let pay: null | { upiId: string | null; payeeName: string; upiUri: string | null; paymentLink: string | null; paymentHost: string | null } = null;
-  if (signed && snap.advanceMinor) {
+  // The freelancer's own preview sees their pay step before any signature: these are their own pay details.
+  if ((signed || opts.ownerPreview) && snap.advanceMinor) {
     const org = deal.organizationId ? await storage.getOrganization(deal.organizationId) : undefined;
     const d = paymentDetailsOf(org);
     // Never an email address as the UPI payee (28 Nov 2026 audit); upiPayUri then names the UPI ID itself.
@@ -551,6 +553,8 @@ export function registerDealLinkRoutes(app: Express) {
       if (!quote || quote.shareRevokedAt || !snap?.oneLink || !snap.advanceMinor) return res.status(404).json({ error: "This link is no longer available." });
       const deal = await storage.getDeal(quote.dealId);
       const contract = deal ? await storage.getContractByDealId(deal.id) : undefined;
+      // The freelancer's own preview never tells them "the client paid" (server/owner-preview.ts).
+      if (await ownerIsViewing(req, quote, (id) => storage.getUser(id))) return res.status(403).json({ error: OWNER_PREVIEW_ERROR, ownerPreview: true });
       if (!deal || !contract?.signedByBrand) return res.status(409).json({ error: "Please sign the agreement first." });
       // Optional: the UPI transaction ID (UTR). Passed on to the freelancer, never checked; refused if it is not
       // shaped like a reference, so nothing odd reaches their email.

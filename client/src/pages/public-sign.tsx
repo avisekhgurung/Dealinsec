@@ -18,6 +18,7 @@ import { PublicAgreementDoc, type PublicAgreementSnapshot } from "@/components/d
 import { notADscPhrase } from "@shared/agreementClauses";
 import { audienceForDealType } from "@shared/audience";
 import { httpErrorStatus } from "@shared/http-error-kind";
+import { OwnerPreviewBanner } from "@/components/deal-link/owner-preview-banner";
 
 /** Everything the compact summary cards read, plus everything
  *  PublicAgreementDoc needs to render the full official document — one
@@ -48,7 +49,7 @@ export async function fetchPublicAgreement(token: string) {
   return res.json();
 }
 
-export default function PublicSignPage(props: { token?: string; embedded?: boolean; onSigned?: () => void } = {}) {
+export default function PublicSignPage(props: { token?: string; embedded?: boolean; onSigned?: () => void; preview?: boolean } = {}) {
   const [token] = useState(() => props.token ?? tokenFromPath());
   const embedded = !!props.embedded;
   const [signerName, setSignerName] = useState("");
@@ -70,17 +71,22 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
      *  page reload, when the locally-drawn `signatureDataUrl` state is gone. */
     signatureDataUrl: string | null;
     documentIntegrity: "verified" | "unavailable" | "mismatch" | null;
+    /** The freelancer signed in to the workspace that owns this link (server/owner-preview.ts). */
+    ownerPreview?: boolean;
   }>({
     queryKey: ["/api/public/agreements", token],
     queryFn: () => fetchPublicAgreement(token),
     retry: false,
   });
   useEffect(() => {
-    if (data && !isSampleToken(token)) trackEvent("public_agreement_view", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
+    if (data && !isSampleToken(token) && !data.ownerPreview && !props.preview) trackEvent("public_agreement_view", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
   }, [!!data]);
 
+  const preview = !!props.preview || !!data?.ownerPreview;
   const sign = useMutation({
     mutationFn: async () => {
+      // The freelancer's own preview moves on without signing anything (the server refuses it anyway).
+      if (preview) return { ok: true, preview: true };
       const res = await fetch(`/api/public/agreements/${token}/sign`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -91,8 +97,8 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
     },
     onSuccess: () => {
       setJustSigned(true);
-      // The homepage's sample link signs nothing real, so it never counts as a signature.
-      if (!isSampleToken(token)) {
+      // The homepage's sample link and the freelancer's own preview sign nothing real, so they never count.
+      if (!isSampleToken(token) && !preview) {
         trackEvent("public_agreement_sign", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
         trackEvent("agreement_signed", { audience: audienceForDealType((data as any)?.snapshot?.dealType) });
       }
@@ -179,6 +185,7 @@ export default function PublicSignPage(props: { token?: string; embedded?: boole
             <DealinsecLogo size="md" withText />
           </div>
         )}
+        {!embedded && preview && <div className="max-w-2xl mx-auto print:hidden"><OwnerPreviewBanner clientName={s.clientName} /></div>}
 
         <div className={embedded ? "print:hidden" : "max-w-2xl mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xl shadow-emerald-900/5 overflow-hidden print:hidden"}>
           {!embedded && <div className="h-1.5" style={{ background: BRAND_GRADIENT }} />}

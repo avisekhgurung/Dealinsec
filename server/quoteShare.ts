@@ -24,6 +24,7 @@ import { chargeForFirstLink } from "./billing/link-credits";
 import { oneLinkFlow } from "./dealLink";
 import { clientIp } from "./client-ip";
 import type { QuoteShareSnapshot } from "@shared/quoteShare";
+import { OWNER_PREVIEW_ERROR, ownerIsViewing } from "./owner-preview";
 
 const inOrg = (resource: { organizationId?: string | null; userId?: string | null } | null | undefined, user: { id: string; organizationId?: string | null }): boolean => {
   if (!resource) return false;
@@ -138,16 +139,15 @@ export function registerQuoteShareRoutes(app: Express) {
         return res.status(404).json({ error: "This quotation link is no longer available." });
       }
       // Best-effort: a lost view count is not worth failing the request over. The freelancer's own Preview (signed
-      // in to the workspace that owns the quote) is not the client opening it, so it isn't counted.
-      // No passport here: the session only carries the user id (server/auth.ts isAuthenticated), so read the user.
-      const sessionUserId = (req.session as { userId?: string } | undefined)?.userId;
-      const viewer = sessionUserId ? await storage.getUser(sessionUserId).catch(() => undefined) : undefined;
-      const ownerLooking = !!viewer && inOrg(quote, viewer);
+      // in to the workspace that owns the quote) is not the client opening it, so it isn't counted, and it is
+      // marked as a preview: the page lets them tap through, and the accept/sign/paid routes refuse them
+      // (server/owner-preview.ts). The pay details are their own, so the preview can show the pay step too.
+      const ownerLooking = await ownerIsViewing(req, quote, (id) => storage.getUser(id));
       if (!ownerLooking) storage.updateQuote(quote.id, { shareViewCount: (quote.shareViewCount ?? 0) + 1 }).catch(() => {});
       // A one-link deal also carries where the client is in signing and paying (server/dealLink.ts); a plain
       // quotation link gets exactly the response it always had.
-      const flow = await oneLinkFlow(quote);
-      res.json({ snapshot: quote.shareSnapshot, acceptedAt: quote.acceptedAt, ...(flow ? { flow } : {}) });
+      const flow = await oneLinkFlow(quote, { ownerPreview: ownerLooking });
+      res.json({ snapshot: quote.shareSnapshot, acceptedAt: quote.acceptedAt, ...(flow ? { flow } : {}), ...(ownerLooking ? { ownerPreview: true } : {}) });
     } catch (err) {
       console.error("[quote-share] public view error:", err);
       res.status(500).json({ error: "Couldn't load this quotation." });
@@ -167,6 +167,8 @@ export function registerQuoteShareRoutes(app: Express) {
         return res.status(404).json({ error: "This quotation link is no longer available." });
       }
       if (quote.acceptedAt) return res.json({ ok: true, acceptedAt: quote.acceptedAt }); // idempotent
+      // The freelancer's own preview never accepts for the client (server/owner-preview.ts).
+      if (await ownerIsViewing(req, quote, (id) => storage.getUser(id))) return res.status(403).json({ error: OWNER_PREVIEW_ERROR, ownerPreview: true });
       // The snapshot's own "valid until" is enforced, not just printed. Older snapshots carry no
       // timestamp and never expire (we can't invent a stricter deadline than the client was shown).
       const validUntilIso = (quote.shareSnapshot as { validUntilIso?: string } | null)?.validUntilIso;
