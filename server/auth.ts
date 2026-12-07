@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { storage } from "./storage";
 import { sendEmail, welcomeEmail, passwordResetEmail } from "./emails";
 import { signupClosed, SIGNUP_CLOSED_MESSAGE } from "./signup-closed";
+import { demoLoginEmail } from "./demo-login";
 
 const SALT_ROUNDS = 10;
 
@@ -14,10 +15,12 @@ const SALT_ROUNDS = 10;
  * must not become a signed-in session), then the user id. A regenerate error falls back to the old
  * session rather than failing the sign-in.
  */
-export function signIn(req: any, userId: string): Promise<void> {
+export function signIn(req: any, userId: string, opts: { demoGuest?: boolean } = {}): Promise<void> {
   return new Promise((resolve) => {
     req.session.regenerate(() => {
       (req.session as any).userId = userId;
+      // A shared demo-account session (server/demo-login.ts): account-level changes are refused for it.
+      if (opts.demoGuest) (req.session as any).demoGuest = true;
       req.session.save(() => resolve());
     });
   });
@@ -203,6 +206,33 @@ export async function setupAuth(app: Express) {
     } catch (error) {
       console.error("Login error:", error);
       res.status(500).json({ message: "Failed to login" });
+    }
+  });
+
+  // ── One-click demo login (demo copy only; server/demo-login.ts) ─────────
+  // The browser only learns whether the button exists. The account and its password stay on the server.
+  app.get("/api/public/demo-login", (_req, res) => {
+    res.json({ enabled: !!demoLoginEmail() });
+  });
+
+  app.post("/api/auth/demo-login", async (req, res) => {
+    const email = demoLoginEmail();
+    if (!email) return res.status(404).json({ message: "Not found" });
+    try {
+      if (throttled(`demo:ip:${clientIp(req)}`, 20)) {
+        return res.status(429).json({ message: "Too many attempts. Please wait a few minutes and try again." });
+      }
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        console.error("demo-login: DEMO_LOGIN_EMAIL has no account");
+        return res.status(503).json({ message: "The demo account isn't ready yet. Please try again later." });
+      }
+      await signIn(req, user.id, { demoGuest: true });
+      const { password: _, resetTokenHash: _rt, ...userWithoutPassword } = user as any;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Demo login error:", (error as Error)?.name ?? "Error");
+      res.status(500).json({ message: "Failed to open the demo" });
     }
   });
 

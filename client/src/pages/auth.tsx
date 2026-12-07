@@ -14,6 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,6 +98,26 @@ export default function AuthPage() {
   useEffect(() => {
     if (isAuthenticated) setLocation(postAuthDestination());
   }, [isAuthenticated, setLocation]);
+
+  // Demo copy only (server/demo-login.ts): a one-click login to the shared demo account, so recruiters and
+  // hiring teams never have to create an account. The server keeps the account and password; the page only
+  // learns whether the button exists. Sign-up is closed there, so the form is always the log-in form.
+  const { data: demo } = useQuery<{ enabled: boolean }>({ queryKey: ["/api/public/demo-login"], staleTime: Infinity, retry: false });
+  const demoOn = !!demo?.enabled;
+  useEffect(() => { if (demoOn) setMode("signin"); }, [demoOn]);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const openDemo = async () => {
+    setDemoLoading(true);
+    try {
+      await apiRequest("POST", "/api/auth/demo-login", {});
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      setLocation("/dashboard");
+    } catch (error: any) {
+      toast({ title: "Couldn't open the demo", description: authErrorMessage(error, "login"), variant: "destructive" });
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   // The signup form was shown (once per visit to it, not per keystroke).
   useEffect(() => {
@@ -207,14 +228,36 @@ export default function AuthPage() {
               </div>
 
               <h1 className="text-2xl font-bold tracking-tight" data-testid="auth-heading">
-                {mode === "signup" ? "Create your free account" : "Welcome back"}
-                <span className="ml-1.5" aria-hidden="true">{mode === "signup" ? "✨" : "👋"}</span>
+                {demoOn ? "Try the live demo" : mode === "signup" ? "Create your free account" : "Welcome back"}
+                <span className="ml-1.5" aria-hidden="true">{mode === "signup" && !demoOn ? "✨" : "👋"}</span>
               </h1>
               <p className="text-sm text-muted-foreground mt-1.5 mb-6">
-                {mode === "signup"
+                {demoOn ? "One click to look around: AI agents, leads, deals and invoices, with sample data." : mode === "signup"
                   ? (CLIENT_FINDER_HIDDEN ? "Send your quote as one link. Client signs and pays the advance. Free, no card needed." : "Find clients with evidence, and run every won deal from quotation to invoice, free. No credit card required.")
                   : "Log in and pick up where you left off."}
               </p>
+
+              {demoOn && (
+                <div className="mb-6 rounded-xl border-2 border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/30 p-4" data-testid="demo-login-box">
+                  <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">Recruiter or hiring team?</p>
+                  <p className="text-sm text-emerald-900/80 dark:text-emerald-100/80 mt-1">
+                    Explore the full product with the demo account. No sign-up, no password.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={openDemo}
+                    disabled={demoLoading}
+                    className="w-full h-12 mt-3 rounded-xl gradient-btn text-white font-bold shadow-lg shadow-emerald-600/20"
+                    data-testid="button-demo-login"
+                  >
+                    {demoLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}
+                    Log in to the demo
+                  </Button>
+                  <p className="text-xs text-emerald-900/70 dark:text-emerald-100/70 mt-2 text-center">
+                    The AI agents run for real. Account settings are locked on this shared account.
+                  </p>
+                </div>
+              )}
 
               {/* The archived copy has no Google sign-in keys (shared/flags.ts ARCHIVE_COPY): email and password only. */}
               {!ARCHIVE_COPY && <>
@@ -341,7 +384,7 @@ export default function AuthPage() {
                 </Button>
               </form>
 
-              <p className="text-sm text-muted-foreground mt-5 text-center">
+              {!demoOn && <p className="text-sm text-muted-foreground mt-5 text-center">
                 {mode === "signup" ? (
                   <>Already have an account?{" "}
                     <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setMode("signin")} data-testid="switch-signin">
@@ -355,7 +398,7 @@ export default function AuthPage() {
                     </button>
                   </>
                 )}
-              </p>
+              </p>}
 
               {/* Trust strip — facts, not badges */}
               <div className="mt-6 pt-5 border-t border-border grid grid-cols-3 gap-2">

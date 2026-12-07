@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { createServer } from "http";
 import { setupGoogleAuth } from './googleAuth';
 import { getSession } from './auth';
+import { demoGuestGuard } from './demo-login';
 import { storage } from './storage';
 import { registerToolPages, toolSitemapPaths } from './tools';
 import { registerBlogPages, blogSitemapPaths } from './blog';
@@ -191,6 +192,8 @@ process.on("uncaughtException", (e) => {
 
   // Session must come before passport
   app.use(getSession());
+  // Shared demo-account sessions can't change the account itself (server/demo-login.ts).
+  app.use(demoGuestGuard);
 
   // Google OAuth
   setupGoogleAuth();
