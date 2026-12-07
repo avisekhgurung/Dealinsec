@@ -20,8 +20,12 @@
 # Settings come from the environment, or from a file ".deploy.env" beside package.json (never committed):
 #   DEPLOY_HOST   the server's address                      (required)
 #   DEPLOY_KEY    the SSH key          default ~/.ssh/dealinsec_vps
-#   DEPLOY_ROOT   where the app lives  default /srv/dealinsec
-#   DEPLOY_SITE   the public address   default https://www.dealinsec.com
+#   DEPLOY_ROOT   where the app lives  default /srv/dealinsec-demo
+#   DEPLOY_SITE   the public address   default https://demo.dealinsec.com
+#
+# THIS BRANCH (archive/client-finder) IS THE DEMO COPY. Its defaults point at the demo copy on the same server
+# (its own folder, its own service on port 5001, its own database), and the script refuses outright to deploy onto the
+# live site's folder or service: the archived product must never replace dealinsec.com.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1091
@@ -30,9 +34,10 @@ cd "$(dirname "$0")/.."
 MODE="${1:-deploy}"
 HOST="${DEPLOY_HOST:-}"
 KEY="${DEPLOY_KEY:-$HOME/.ssh/dealinsec_vps}"
-ROOT="${DEPLOY_ROOT:-/srv/dealinsec}"
-SITE="${DEPLOY_SITE:-https://www.dealinsec.com}"
-SERVICE="${DEPLOY_SERVICE:-dealinsec}"
+ROOT="${DEPLOY_ROOT:-/srv/dealinsec-demo}"
+SITE="${DEPLOY_SITE:-https://demo.dealinsec.com}"
+SERVICE="${DEPLOY_SERVICE:-dealinsec-demo}"
+PORT="${DEPLOY_PORT:-5001}"
 KEEP_DAYS="${DEPLOY_KEEP_DAYS:-7}"
 TRIES="${DEPLOY_TRIES:-8}"
 PAUSE="${DEPLOY_PAUSE:-4}"
@@ -45,6 +50,11 @@ die()  { printf '\n!!  STOPPED: %s\n' "$*" >&2; exit 1; }
 [ -n "$HOST" ] || die "No server address. Put DEPLOY_HOST=<address> in a file named .deploy.env beside package.json."
 case "$ROOT" in /*/*) ;; *) die "DEPLOY_ROOT must be a full path like /srv/dealinsec, not '$ROOT'." ;; esac
 case "$MODE" in deploy|--check) ;; *) die "Unknown option '$MODE'. Use no option, or --check." ;; esac
+# The live site's folder, service, port and addresses are off limits from this branch, whatever .deploy.env says.
+case "${ROOT%/}" in /srv/dealinsec) die "This is the archived demo copy: it must never be deployed onto the live site's folder ($ROOT)." ;; esac
+[ "$SERVICE" != "dealinsec" ] || die "This is the archived demo copy: it must never restart or replace the live service."
+[ "$PORT" != "5000" ] || die "Port 5000 is the live site's. The demo copy uses 5001."
+case "$SITE" in *://www.dealinsec.com*|*://dealinsec.com*) die "This is the archived demo copy: its address is never the live site's ($SITE)." ;; esac
 
 SSH="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -i $KEY"
 # The server drops some connections (strangers knock on its SSH port all day), so every step that talks to it is
@@ -109,7 +119,7 @@ say "5/7  Restarting the app"
 retry as_root "systemctl restart $SERVICE" || die "The restart command could not be sent. The new files are uploaded and the site is still up on the old code. Run this again."
 healthy=""
 for _ in $(seq 1 15); do
-  code="$(as_root "systemctl is-active $SERVICE >/dev/null 2>&1 && curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5000/healthz" 2>/dev/null || true)"
+  code="$(as_root "systemctl is-active $SERVICE >/dev/null 2>&1 && curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/healthz" 2>/dev/null || true)"
   [ "$code" = "200" ] && { healthy=yes; break; }
   sleep "$PAUSE"
 done

@@ -73,7 +73,7 @@ export const SOCIAL_INTENT_HIDDEN = true;
  * Hidden, not deleted: tables, endpoints, components, Zee's tasks and the voice stack stay; `false` restores all of
  * it. Marketing copy is written by hand and was edited alongside this flag, not by it.
  */
-export const AI_TEAM_TRIMMED = true;
+export const AI_TEAM_TRIMMED = false;
 
 /**
  * CLIENT_FINDER_HIDDEN (26 Nov 2026, founder's decision): DealInSec is the ONE LINK that turns a client's "yes" into

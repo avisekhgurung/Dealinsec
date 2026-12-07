@@ -142,7 +142,7 @@ const NAV_LINKS: (NavLink | { label: string; items: NavLink[] })[] = CLIENT_FIND
     { label: "Live demo", href: "#try", note: "Plan a search, read a reply, see what's next" },
     { label: "Who it's for", href: "#audiences", note: "Freelancers, consultants and small agencies" },
   ] },
-  { label: "Nibo & Mika", href: "#ai-team" },
+  { label: "AI team", href: "#ai-team" },
   { label: "Pricing", href: "#pricing" },
   { label: "Resources", items: [
     { label: "Blog", href: "/blog" },
@@ -166,7 +166,7 @@ const DASHBOARD_LINKS = CLIENT_FINDER_HIDDEN ? [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
   { label: "Radar", href: "/outbound", icon: Briefcase },
   { label: "Leads", href: "/leads", icon: FileCheck },
-  { label: "AI Helpers", href: "/ai-league", icon: Receipt },
+  { label: "AI Team", href: "/ai-league", icon: Receipt },
   { label: "Profile", href: "/profile", icon: UserCircle },
 ];
 
@@ -810,7 +810,7 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
     `Up to ${pro.monthlyProspects} researched client leads every ${OUTBOUND_WINDOW_DAYS} days — the reason to contact, sources and dates, a named decision maker where one is published`,
     `${pro.monthlyDrafts} personalised outreach drafts, ready for you to approve and send`,
     "Unlimited saved leads and CSV export",
-    "More AI helper tasks for Nibo and Mika",
+    "More AI coworker tasks for Nibo, Mika and Zee",
     `Up to ${PRO_INCLUDED_SEATS} team members`,
   ];
   const agencyPerks = [
@@ -1070,7 +1070,7 @@ function PricingPreview({ isAuthenticated, onCTA }: { isAuthenticated: boolean; 
 /** The slim footer: the logo with its slogan, the main links, socials; then a quieter row of every page worth finding. */
 function Footer() {
   const main = [
-    { label: "Product", href: "#what" }, { label: "Nibo & Mika", href: "#ai-team" }, { label: DEAL_SUITE_LABEL, href: "#deal-suite" }, { label: "Pricing", href: "#pricing" }, { label: "Blog", href: "/blog" },
+    { label: "Product", href: "#what" }, { label: "AI team", href: "#ai-team" }, { label: DEAL_SUITE_LABEL, href: "#deal-suite" }, { label: "Pricing", href: "#pricing" }, { label: "Blog", href: "/blog" },
     { label: "Support", href: "mailto:support@dealinsec.com" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" },
   ];
   const more = [

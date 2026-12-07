@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { storage } from "./storage";
 import { sendEmail, welcomeEmail, passwordResetEmail } from "./emails";
+import { signupClosed, SIGNUP_CLOSED_MESSAGE } from "./signup-closed";
 
 const SALT_ROUNDS = 10;
 
@@ -101,6 +102,8 @@ export async function setupAuth(app: Express) {
   // Session is registered in index.ts before passport, so we don't register it again here
 
   app.post("/api/auth/signup", async (req, res) => {
+    // The demo copy runs with real AI keys: no new accounts there (server/signup-closed.ts).
+    if (signupClosed()) return res.status(403).json({ message: SIGNUP_CLOSED_MESSAGE });
     try {
       const { password, firstName, lastName, role } = req.body;
       // Stored lower-case, so sign-in, password reset and duplicate checks can never disagree about the case.
